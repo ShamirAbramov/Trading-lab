@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
-# Build the app and force-push it as a single commit to the gh-pages branch.
-# Price snapshots from the previously published site are merged in (they are not stored in main).
+# Build the app and force-push it as a single commit to gh-pages.
+# Price snapshots of the previously published site are merged in; if gh-pages exists but can't be
+# fetched right now, skip publishing rather than publish a site with missing charts.
 set -e
 mkdir -p lab/market
-git fetch -q --depth 1 origin gh-pages 2>/dev/null && {
+if git ls-remote --exit-code --heads origin gh-pages >/dev/null 2>&1; then
+  git fetch -q --depth 1 origin gh-pages || { echo "gh-pages fetch failed: skipping publish this run"; exit 0; }
   git show FETCH_HEAD:data/market_daily.json > lab/market/prev_daily.json 2>/dev/null || rm -f lab/market/prev_daily.json
   git show FETCH_HEAD:data/market_intraday.json > lab/market/prev_intraday.json 2>/dev/null || rm -f lab/market/prev_intraday.json
-} || true
+fi
 python -m tradinglab cloud site --out /tmp/site
 cd /tmp/site
 git init -q -b gh-pages

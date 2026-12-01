@@ -141,15 +141,15 @@ class NewsEngine:
             rep.risk_level = "unknown"
             rep.summary_he = "מקורות החדשות לא זמינים כרגע"
         if self.cache_dir:
-            os.makedirs(self.cache_dir, exist_ok=True)
-            with open(os.path.join(self.cache_dir, f"{symbol.upper()}.json"), "w", encoding="utf-8") as f:
-                json.dump(asdict(rep), f, ensure_ascii=False, indent=1)
+            from ..core.io import write_json
+            write_json(os.path.join(self.cache_dir, f"{symbol.upper()}.json"), asdict(rep), indent=1)
         return rep
 
 
 def load_cached(cache_dir: str, symbol: str) -> Optional[NewsReport]:
-    p = os.path.join(cache_dir, f"{symbol.upper()}.json")
-    if not os.path.exists(p):
+    from ..core.io import read_json
+    d = read_json(os.path.join(cache_dir, f"{symbol.upper()}.json"), None)
+    try:
+        return NewsReport(**d) if d else None
+    except TypeError:
         return None
-    with open(p, encoding="utf-8") as f:
-        return NewsReport(**json.load(f))

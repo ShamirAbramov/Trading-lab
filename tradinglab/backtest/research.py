@@ -109,13 +109,10 @@ def research(series: List[Series], cfg: EngineConfig, strategies: Optional[List[
 
 
 def save_evidence(ev: dict, path: str) -> None:
-    os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
-    with open(path, "w", encoding="utf-8") as f:
-        json.dump(ev, f, ensure_ascii=False, indent=1)
+    from ..core.io import write_json
+    write_json(path, ev, indent=1)
 
 
 def load_evidence(path: str) -> Optional[dict]:
-    if not path or not os.path.exists(path):
-        return None
-    with open(path, encoding="utf-8") as f:
-        return json.load(f)
+    from ..core.io import read_json
+    return read_json(path, None) if path else None

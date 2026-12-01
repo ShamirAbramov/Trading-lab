@@ -1,8 +1,8 @@
-# Swing: every weekday evening after the US close (21:40 UTC = 23:40 Israel winter / 00:40 summer)
+# Swing: every weekday after the US close and after the last day-trading run (22:10 UTC)
 name: swing
 on:
   schedule:
-    - cron: "40 21 * * 1-5"
+    - cron: "10 22 * * 1-5"
   workflow_dispatch:
 permissions:
   contents: write
@@ -29,10 +29,11 @@ jobs:
           ALPHAVANTAGE_API_KEY: ${{ secrets.ALPHAVANTAGE_API_KEY }}
         run: python -m tradinglab cloud run --mode swing
       - name: Save state
+        id: save
         if: always()
         run: bash .github/scripts/commit_state.sh "swing run"
       - name: Publish dashboard (gh-pages)
-        if: always()
+        if: always() && steps.save.outcome == 'success'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: bash .github/scripts/publish_site.sh

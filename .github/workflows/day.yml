@@ -2,7 +2,8 @@
 name: day
 on:
   schedule:
-    - cron: "*/15 13-21 * * 1-5"
+    - cron: "7,22,37,52 13-20 * * 1-5"
+    - cron: "7,22 21 * * 1-5"
   workflow_dispatch:
 permissions:
   contents: write
@@ -29,10 +30,11 @@ jobs:
           ALPHAVANTAGE_API_KEY: ${{ secrets.ALPHAVANTAGE_API_KEY }}
         run: python -m tradinglab cloud run --mode day
       - name: Save state
+        id: save
         if: always()
         run: bash .github/scripts/commit_state.sh "day run"
       - name: Publish dashboard (gh-pages)
-        if: always()
+        if: always() && steps.save.outcome == 'success'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: bash .github/scripts/publish_site.sh

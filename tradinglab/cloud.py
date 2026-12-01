@@ -40,6 +40,11 @@ class Cloud:
     def __init__(self, home: str = "lab", now: Optional[datetime] = None, provider=None, http=None):
         self.ws = Workspace(home)
         self.ws.init()
+        if self.ws.config["ui"].get("token") or self.ws.config["fx"].get("fallback") == 3.7:
+            self.ws.config["ui"]["token"] = None        # static site: no server, no token in the repo
+            if self.ws.config["fx"].get("fallback") == 3.7:
+                self.ws.config["fx"]["fallback"] = 3.3
+            self.ws.save()
         self.now = now or datetime.now(UTC)
         self.http = http or HttpClient(cache_dir=os.path.join(self.ws.home, "cache"))
         self.provider = provider or build_chain(self.ws.config["providers"], self.http)
@@ -70,6 +75,30 @@ class Cloud:
         return "post"
 
     def run(self, mode: str) -> dict:
+        """Run one job; record health (shown in the app) and alert loudly on failure."""
+        from .core.io import read_json, write_json
+        hp = os.path.join(self.ws.home, "health.json")
+        health = read_json(hp, {}) or {}
+        h = health.setdefault(mode, {})
+        try:
+            out = self._run(mode)
+            h.update(last_ok=self.now.isoformat(), error=None, fails=0, session=out.get("session"),
+                     fetch_errors=out.get("fetch_errors", 0), stale=out.get("stale", []))
+            write_json(hp, health, indent=1)
+            return out
+        except Exception as e:
+            h.update(last_error=self.now.isoformat(), error=f"{type(e).__name__}: {str(e)[:300]}",
+                     fails=h.get("fails", 0) + 1)
+            write_json(hp, health, indent=1)
+            try:
+                self.alerts().notify("halt", "Trading Lab — תקלה בהרצה",
+                                     f"הרצת {'סווינג' if mode == 'swing' else 'יומי'} נכשלה: {type(e).__name__}. "
+                                     f"המערכת תנסה שוב בהרצה הבאה.", key=f"fail-{mode}-{self.now:%Y%m%d%H}")
+            except Exception:
+                pass
+            raise
+
+    def _run(self, mode: str) -> dict:
         """Update the paper book with new bars, scan, fetch news for the top ideas, alert."""
         state = self.session_state()
         out = dict(mode=mode, session=state, time=self.now.isoformat())
@@ -89,6 +118,13 @@ class Cloud:
             book.http = self.http
             r = book.step(self.provider, now=self.now, alerts=hub, log=_log)
             out["bars"] = r["bars"]
+            out["fetch_errors"] = len(book.meta.get("last_fetch_errors", {}))
+            out["stale"] = book.meta.get("stale_symbols", [])
+            n_sym = max(1, len(book.engine.state))
+            if out["fetch_errors"] > 0.3 * n_sym:
+                hub.notify("data_warning", "Trading Lab — בעיית נתונים",
+                           f"{out['fetch_errors']} מתוך {n_sym} מניות לא התקבלו מספק הנתונים בהרצה האחרונה.",
+                           key=f"fetchfail-{mode}-{self.now:%Y%m%d%H}")
         out["scan"] = self.scan(mode, hub)
         if mode == "swing" and state in ("post", "closed_day"):
             self.daily_summary(hub)
@@ -103,18 +139,26 @@ class Cloud:
         def news_fn(sym):
             r = load_cached(news_dir, sym)
             return r.__dict__ if r else None
+        from .paper import completed
         syms = self.universe(mode)
+        eq_usd = self.ws.config["start_ils"] / self.ws.config["fx"].get("fallback", 3.3)
+        b = PaperBook(self.ws, mode)
+        if b.exists:
+            try:
+                pf = b.load().engine.portfolio
+                eq_usd = pf.equity_usd() if pf else eq_usd
+            except Exception:
+                pass
         sc = Scanner(self.provider, syms, ScanFilters(min_avg_dollar_volume=rk.min_avg_dollar_volume), ev, news_fn,
-                     equity_usd=self.ws.config["start_ils"] / self.ws.config["fx"].get("fallback", 3.7),
-                     risk_pct=rk.risk_per_trade_pct, log=_log)
-        daily = sc.fetch_daily(self.now.astimezone(cal.ET).date())
+                     equity_usd=eq_usd, risk_pct=rk.risk_per_trade_pct, log=_log)
+        daily = {k: completed(v, self.now) for k, v in sc.fetch_daily(self.now.astimezone(cal.ET).date()).items()}
         intra = {}
         if mode == "swing":
             res = sc.scan_swing(daily)
         else:
             for s in syms:
                 try:
-                    intra[s] = self.provider.intraday(s, "5m", 3)
+                    intra[s] = completed(self.provider.intraday(s, "5m", 3), self.now)
                 except ProviderError as e:
                     sc.errors[s] = str(e)
             res = sc.scan_day(intra, daily)
@@ -180,8 +224,9 @@ class Cloud:
         end = self.now.astimezone(cal.ET).date()
         syms = self.universe(mode)
         series, errors = load_series(self.provider, syms, mode, end - timedelta(days=365 * years), end, days=59, log=_log)
-        if not series:
-            raise RuntimeError(f"no data for research: {list(errors.items())[:3]}")
+        if not series or len(errors) > 0.2 * len(syms):
+            raise RuntimeError(f"research data incomplete ({len(errors)}/{len(syms)} symbols failed) — keeping previous "
+                               f"evidence: {list(errors.items())[:3]}")
         cfg = self.ws.engine_config(mode, self.ws.fx(end - timedelta(days=365 * years), end, self.http))
         ev = research(series, cfg, None, None, 4, log=_log)
         save_evidence(ev, os.path.join(self.ws.home, f"evidence_{mode}.json"))
@@ -219,6 +264,8 @@ def build_site(home: str, out: str, repo: Optional[str] = None) -> str:
             json.dump(obj, f, ensure_ascii=False, default=str)
 
     ov = overview(ws)
+    from .core.io import read_json as _rj
+    ov["health"] = _rj(os.path.join(ws.home, "health.json"), {})
     ov["built"] = datetime.now(UTC).isoformat()
     ov["repo"] = repo
     dump("overview.json", ov)

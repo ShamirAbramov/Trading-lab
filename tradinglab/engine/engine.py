@@ -58,6 +58,16 @@ class EngineConfig:
             self.risk = RiskConfig.for_mode(self.mode)
 
 
+def _split_ratio(prev_close: float, open_: float):
+    """If the jump looks like a stock split (n:1 or 1:n), return the share multiplier, else None."""
+    r = prev_close / open_
+    for n in (2, 3, 4, 5, 8, 10, 15, 20, 25, 30, 40, 50):
+        for k in (n, 1 / n):
+            if abs(r / k - 1) < 0.06:
+                return k
+    return None
+
+
 class _SymState:
     __slots__ = ("strats", "day", "open", "prev_close", "last_close", "high", "low", "cum_v", "pv", "idx",
                  "rv_hist", "dollar_days", "cur_dollar", "pend_entry", "pend_exit", "bars", "sess")
@@ -131,8 +141,14 @@ class Engine:
                                    f"(שער {self.portfolio.start_rate}, עלות המרה ${self.portfolio.fx_costs_usd:,.2f})")
 
     def _event(self, t, kind, msg, symbol=None, **data):
-        self.events.append(dict(time=(t or self.last_time).isoformat() if (t or self.last_time) else None,
+        self.event_seq = getattr(self, "event_seq", len(self.events)) + 1
+        self.events.append(dict(seq=self.event_seq, time=(t or self.last_time).isoformat() if (t or self.last_time) else None,
                                 kind=kind, symbol=symbol, message=msg, **data))
+
+    def trim(self, events: int = 3000, equity: int = 3000):
+        """Bound memory/pickle size for long-running paper books (daily_equity and trades are kept)."""
+        self.events = self.events[-events:]
+        self.equity = self.equity[-equity:]
 
     # ---------------------------------------------------------------- main entry points
     def run(self, series: List[Series], until: Optional[datetime] = None, close_at_end: bool = True) -> dict:
@@ -184,6 +200,15 @@ class Engine:
             b, st = bars[sym], self.state[sym]
             self._session_update(st, b, et, d, sess_bounds)
             if st.prev_close and abs(b.open / st.prev_close - 1) > cfg.risk.max_gap_pct and st.idx == 0:
+                k = _split_ratio(st.prev_close, b.open)
+                pos0 = pf.positions.get(sym)
+                if k and pos0:
+                    # split-adjusted data: rescale the open position instead of a fake gap stop
+                    pos0.qty, pos0.entry, pos0.stop = pos0.qty * k, pos0.entry / k, pos0.stop / k
+                    pos0.target = None if pos0.target is None else pos0.target / k
+                    pos0.trail_dist = None if pos0.trail_dist is None else pos0.trail_dist / k
+                    pos0.mfe, pos0.mae, pos0.last = pos0.mfe / k, pos0.mae / k, pos0.last / k
+                    self._event(t, "data_warning", f"{sym}: זוהה פיצול מניה ({k:g}:1) — הפוזיציה הותאמה", sym)
                 risk.flag_data(sym, d)
                 self._event(t, "data_warning", f"{sym}: פער פתיחה חריג {100 * (b.open / st.prev_close - 1):.1f}% "
                                                f"— כניסות נחסמו היום (בדוק פיצול/שגיאת נתונים)", sym)

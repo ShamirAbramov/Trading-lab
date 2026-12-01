@@ -16,6 +16,7 @@ from .alerts import AlertHub
 from .backtest.metrics import summarize
 from .backtest.research import load_evidence
 from .config import Workspace
+from .core.io import read_json, write_json
 from .core import calendar as cal
 from .core.bars import Series
 from .data.providers import Provider, ProviderError
@@ -109,8 +110,7 @@ class PaperBook:
         e.blackout_fn, e.news_risk_fn, e.priority_fn = saved[0], saved[1], saved[2]
         if e.risk and saved[3]:
             e.risk.blackout_fn, e.risk.news_risk_fn = saved[3]
-        with open(os.path.join(self.dir, "meta.json"), "w", encoding="utf-8") as f:
-            json.dump(self.meta, f, ensure_ascii=False, indent=1)
+        write_json(os.path.join(self.dir, "meta.json"), self.meta, indent=1)
         st = self.status()
         tmp = os.path.join(self.dir, "status.json.tmp")
         with open(tmp, "w", encoding="utf-8") as f:
@@ -120,21 +120,45 @@ class PaperBook:
     def load(self) -> "PaperBook":
         with open(os.path.join(self.dir, "engine.pkl"), "rb") as f:
             self.engine = pickle.load(f)   # local file written by this program only
-        with open(os.path.join(self.dir, "meta.json"), encoding="utf-8") as f:
-            self.meta = json.load(f)
+        self.meta = read_json(os.path.join(self.dir, "meta.json"), None) or \
+            dict(mode=self.mode, last_seq=getattr(self.engine, "event_seq", 0), recovered_meta=True)
         self._attach()
+        self.apply_config()
         return self
+
+    def apply_config(self):
+        """Settings and the evidence gate live in config/evidence, not in the pickle: re-apply them."""
+        from .strategies import make_strategy
+        e, ws = self.engine, self.ws
+        e.cfg.risk = ws.risk(self.mode)
+        e.cfg.costs = ws.costs()
+        if e.risk:
+            e.risk.cfg = e.cfg.risk
+        if e.portfolio:
+            e.portfolio.costs = e.cfg.costs
+        wanted = list(ws.strategies(self.mode))
+        have = [n for n, _ in e.strategy_specs]
+        if wanted != have:
+            e.strategy_specs = [(n, {}) for n in wanted]
+            for st in e.state.values():
+                st.strats = {n: st.strats[n] if n in st.strats else make_strategy(n) for n in wanted}
+            self.meta["strategies_changed"] = dict(from_=have, to=wanted, at=datetime.now(UTC).isoformat())
 
     # ---------------------------------------------------------------- lifecycle
     def _fetch(self, provider: Provider, symbols: List[str], now: datetime, warmup: bool) -> List[Series]:
         out, errors = [], {}
         end = cal.to_et(now).date()
+        last = self.engine.last_time if (self.engine and not warmup) else None
+        last_d = cal.to_et(last).date() if last else None
         for sym in symbols:
             try:
                 if self.mode == "swing":
-                    s = provider.daily(sym, end - timedelta(days=420 if warmup else 20), end)
+                    # catch up after gaps: always reach back past the last processed bar
+                    start = end - timedelta(days=420) if warmup else min(end - timedelta(days=20),
+                                                                         (last_d or end) - timedelta(days=7))
+                    s = provider.daily(sym, start, end)
                 else:
-                    n = 10 if warmup else 2
+                    n = 10 if warmup else min(59, 2 + sum(1 for _ in cal.trading_days(last_d, end)) if last_d else 2)
                     s = (provider.intraday(sym, "5m", n, end=end) if getattr(provider, "synthetic", False)
                          else provider.intraday(sym, "5m", n))
                 out.append(completed(s, now))
@@ -146,7 +170,11 @@ class PaperBook:
     def create(self, provider: Provider, symbols: List[str], now: Optional[datetime] = None,
                allow_synthetic: bool = False, log=print) -> dict:
         now = now or datetime.now(UTC)
-        cfg = self.ws.engine_config(self.mode, self._fx(now))
+        fx = self._fx(now)
+        if fx is None and self.ws.config["fx"].get("source") == "boi" and not getattr(self, "offline_fx", False) \
+                and not allow_synthetic:
+            raise RuntimeError("Bank of Israel rate unavailable — not opening the book on a guessed rate; will retry next run")
+        cfg = self.ws.engine_config(self.mode, fx)
         self.engine = Engine(cfg, self.ws.strategies(self.mode), symbols)
         self._attach()
         series = self._fetch(provider, symbols, now, warmup=True)
@@ -165,9 +193,10 @@ class PaperBook:
         e.day = None
         e.trading = True
         e._init_portfolio(cal.to_et(now).date())   # show the starting balance right away
-        self.meta = dict(mode=self.mode, created=now.isoformat(), synthetic=synthetic,
+        self.meta = dict(mode=self.mode, created=now.isoformat(), synthetic=synthetic, schema=2,
+                         last_seq=getattr(e, "event_seq", 0),
                          sources=sorted({s.source for s in series}), symbols=symbols,
-                         warmed_up_until=e.last_time.isoformat() if e.last_time else None, events_seen=0,
+                         warmed_up_until=e.last_time.isoformat() if e.last_time else None,
                          label=PAPER_TAG)
         self.save()
         log(f"paper book created ({self.mode}), warmed up on {sum(len(s.bars) for s in series):,} bars")
@@ -195,9 +224,34 @@ class PaperBook:
         series = self._fetch(provider, sorted(e.state), now, warmup=False)
         if any(s.synthetic for s in series) and not self.meta.get("synthetic"):
             raise ValueError("synthetic data appeared in a real-data paper book — refusing")
-        n = e.feed(series)
-        new = e.events[self.meta.get("events_seen", 0):]
-        self.meta["events_seen"] = len(e.events)
+        # Watermark: never move past a symbol whose data hasn't arrived yet (a late bar would be dropped
+        # forever). A symbol that keeps failing is let go after `max_lag` runs and reported as stale.
+        lag = self.meta.setdefault("lag", {})
+        max_lag = 1 if self.mode == "swing" else 2
+        lasts, stale = {}, []
+        got = {s.symbol: s for s in series}
+        for sym in sorted(e.state):
+            s = got.get(sym)
+            if s and s.bars and (e.last_time is None or s.bars[-1].time > e.last_time):
+                lasts[sym] = s.bars[-1].time
+                lag[sym] = 0
+            elif s and s.bars:
+                lag[sym] = 0                      # nothing new, but the source answered
+            else:
+                lag[sym] = lag.get(sym, 0) + 1
+                if lag[sym] <= max_lag:
+                    lasts[sym] = e.last_time      # hold the book back for this run
+                else:
+                    stale.append(sym)
+        self.meta["stale_symbols"] = stale
+        until = min((t for t in lasts.values() if t is not None), default=None)
+        n = e.feed(series, until=until) if until is not None else 0
+        seen = self.meta.get("last_seq")
+        if seen is None:   # books created before sequence numbers existed
+            seen = e.events[self.meta.get("events_seen", 0) - 1].get("seq", 0) if self.meta.get("events_seen") else 0
+        new = [ev for ev in e.events if ev.get("seq", 0) > seen]
+        self.meta["last_seq"] = getattr(e, "event_seq", 0)
+        e.trim()
         self.meta["last_step"] = now.isoformat()
         self.meta["last_bars"] = n
         sent = 0

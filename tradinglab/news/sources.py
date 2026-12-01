@@ -67,12 +67,13 @@ class EdgarClient:
     def __init__(self, http: Optional[HttpClient] = None, user_agent: Optional[str] = None):
         ua = user_agent or os.environ.get("SEC_USER_AGENT") or "TradingLab research (set SEC_USER_AGENT to 'Name email')"
         self.http = http or HttpClient(user_agent=ua)
+        self.hdr = {"User-Agent": ua}   # SEC requires a descriptive UA even when a shared client is passed in
         self._ciks: Optional[Dict[str, int]] = None
 
     def cik_map(self) -> Dict[str, int]:
         if self._ciks is None:
             try:
-                js = self.http.get_json("https://www.sec.gov/files/company_tickers.json", ttl=7 * 86400)
+                js = self.http.get_json("https://www.sec.gov/files/company_tickers.json", headers=self.hdr, ttl=7 * 86400)
             except HttpError as e:
                 raise SourceError(f"edgar tickers: {e}")
             self._ciks = {v["ticker"].upper(): int(v["cik_str"]) for v in js.values()}
@@ -87,7 +88,7 @@ class EdgarClient:
         if cik is None:
             return []  # ETFs / foreign filers without CIK in the map
         try:
-            js = self.http.get_json(f"https://data.sec.gov/submissions/CIK{cik:010d}.json", ttl=3600)
+            js = self.http.get_json(f"https://data.sec.gov/submissions/CIK{cik:010d}.json", headers=self.hdr, ttl=3600)
         except HttpError as e:
             raise SourceError(f"edgar submissions {symbol}: {e}")
         return self.parse_submissions(symbol, cik, js, since)

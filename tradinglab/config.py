@@ -21,12 +21,12 @@ DEFAULT_CONFIG = {
     "providers": ["yahoo", "stooq"],          # order = fallback chain; add "alphavantage" with a free key
     "commission": "ibkr_fixed",
     "costs": {"slippage_bps": 2.0, "stop_slippage_bps": 5.0, "fx_spread_bps": 25.0},
-    "fx": {"source": "boi", "fallback": 3.7},
+    "fx": {"source": "boi", "fallback": 3.3},
     "universe": None,                         # None = built-in list; or path / comma list
     "risk": {"day": {}, "swing": {}},         # overrides of RiskConfig fields per mode
     "strategies": {"day": None, "swing": None},  # None = all 8
     "alerts": {"ntfy_server": "https://ntfy.sh", "ntfy_topic": None, "telegram_token": None,
-               "telegram_chat_id": None, "min_priority": 3, "quiet_hours": [23, 7]},
+               "telegram_chat_id": None, "min_priority": 3, "quiet_hours": None},
     "news": {"sec_user_agent": None, "rss": ["yahoo", "google"]},
     "ui": {"port": 8765, "token": None},
     "budget_ils_month": 200,

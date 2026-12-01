@@ -11,7 +11,7 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: state
+  group: control        # never queued behind (or cancelled by) the trading runs
   cancel-in-progress: false
 jobs:
   control:

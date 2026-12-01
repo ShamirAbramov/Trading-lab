@@ -39,6 +39,7 @@ class HttpClient:
                  sleep: Callable[[float], None] = time.sleep):
         self.ua, self.transport, self.timeout, self.retries = user_agent, transport, timeout, retries
         self.min_interval = {"data.sec.gov": 0.15, "www.sec.gov": 0.15, "www.alphavantage.co": 1.0,
+                             "query1.finance.yahoo.com": 0.35, "stooq.com": 0.5,
                              **(min_interval or {})}
         self.cache_dir, self.sleep = cache_dir, sleep
         self._last: Dict[str, float] = {}
@@ -84,7 +85,7 @@ class HttpClient:
                 if e.status is not None and e.status < 500 and e.status != 429:
                     raise
                 if attempt < self.retries:
-                    self.sleep(2 ** attempt)
+                    self.sleep((5 if e.status == 429 else 1) * 2 ** attempt)
         raise err
 
     def get_json(self, url: str, headers=None, ttl: float = 0):

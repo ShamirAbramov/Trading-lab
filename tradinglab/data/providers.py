@@ -113,9 +113,12 @@ class YahooProvider(Provider):
         url = f"{self.BASE}{symbol.upper()}?range={days}d&interval={interval}&includePrePost=false"
         return self.parse(symbol, self._get(url), interval)
 
+    UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) "
+                        "Chrome/124.0 Safari/537.36"}
+
     def _get(self, url):
         try:
-            return json.loads(self.http.get(url, ttl=300).decode("utf-8"))
+            return json.loads(self.http.get(url, headers=self.UA, ttl=300).decode("utf-8"))
         except HttpError as e:
             raise ProviderError(f"yahoo: {e}")
 

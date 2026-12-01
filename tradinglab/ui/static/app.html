@@ -63,7 +63,7 @@ body.lock{overflow:hidden}
 .big{font-size:34px;font-weight:800}
 .chart{background:var(--card);border-radius:16px;padding:8px 4px 4px;margin:10px 0;position:relative}
 .chart svg{display:block;width:100%;height:auto;touch-action:none}
-.hover{font-size:12px;color:var(--mut);padding:0 10px 4px;min-height:18px;text-align:right}
+.hover{font-size:11.5px;color:var(--mut);padding:0 10px 4px;height:22px;text-align:right;direction:rtl;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lv{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:10px 0}
 .lv div{background:var(--card);border-radius:12px;padding:8px 10px}.lv .k{font-size:12px;color:var(--mut)}.lv .v{font-weight:750}
 .why{background:var(--card);border-radius:14px;padding:12px 14px;margin:10px 0;font-size:14.5px}
@@ -146,7 +146,7 @@ async function load() {
   files.forEach((f, i) => D[f] = res[i]);
   D.fxKnown = !!(D.paper_swing?.portfolio?.fx_rate || D.paper_day?.portfolio?.fx_rate);
   D.fx = D.paper_swing?.portfolio?.fx_rate || D.paper_day?.portfolio?.fx_rate || 3.3;
-  D.ok = !!D.overview;
+  D.ok = !!(D.scan_swing || D.market_daily || D.paper_swing);
 }
 function daily(sym) { return D.market_daily?.bars?.[sym] || null; }
 function intraday(sym) { return D.market_intraday?.bars?.[sym] || null; }
@@ -199,6 +199,7 @@ function pfValue(p) {
   return {usd: v, ils: v * D.fx};
 }
 function recordEquity(p) {
+  if (!D.fxKnown) return;               // never persist a portfolio priced with a guessed FX rate
   const today = new Date().toISOString().slice(0, 10), v = pfValue(p).ils;
   const last = p.eq[p.eq.length - 1];
   if (last && last.d === today) last.v = v; else p.eq.push({d: today, v});
@@ -214,7 +215,7 @@ function buy(sym, qty, price, sig) {
   if (sig) { x.stop = sig.stop; x.target = sig.target; x.strategy = sig.strategy; }
   p.pos[sym] = x;
   p.hist.unshift({t: new Date().toISOString(), sym, side: "buy", qty, price});
-  recordEquity(p); toast(`נקנו ${qty} ${sym} ב-${usd(price)}`); render(); openStock(sym, null, false);
+  recordEquity(p); toast(`נקנו ${qty} ${sym} ב-${usd(price)}`); render(); openStock(sym, $("#sheet").dataset.mode || null, false);
 }
 function sell(sym, qty, price) {
   const p = myPf(), x = p.pos[sym];
@@ -224,7 +225,7 @@ function sell(sym, qty, price) {
   p.cash += qty * price - COMMISSION; x.qty -= qty;
   if (x.qty <= 0) delete p.pos[sym];
   p.hist.unshift({t: new Date().toISOString(), sym, side: "sell", qty, price, pnl});
-  recordEquity(p); toast(`נמכרו ${qty} ${sym} · ${pnl >= 0 ? "רווח" : "הפסד"} ${usd(Math.abs(pnl))}`); render(); openStock(sym, null, false);
+  recordEquity(p); toast(`נמכרו ${qty} ${sym} · ${pnl >= 0 ? "רווח" : "הפסד"} ${usd(Math.abs(pnl))}`); render(); openStock(sym, $("#sheet").dataset.mode || null, false);
 }
 
 // ------------------------------------------------------------------ charts (SVG)
@@ -273,7 +274,8 @@ function bindCrosshair(id, bars) {
     const r = svg.getBoundingClientRect(), t = (e.touches ? e.touches[0] : e);
     const x = (t.clientX - r.left) / r.width * w, i = Math.max(0, Math.min(bars.length - 1, Math.floor((x - 4) / cw)));
     const b = bars[i]; line.setAttribute("x1", 4 + cw * (i + .5)); line.setAttribute("x2", 4 + cw * (i + .5)); line.setAttribute("opacity", ".6");
-    hv.textContent = `${fmtLbl(b[0])}   פתיחה ${b[1].toFixed(2)} · גבוה ${b[2].toFixed(2)} · נמוך ${b[3].toFixed(2)} · סגירה ${b[4].toFixed(2)}`;
+    const n = v => `<span class="num">${v.toFixed(2)}</span>`;
+    hv.innerHTML = `<span class="num">${fmtLbl(b[0])}</span> · פתיחה ${n(b[1])} · גבוה ${n(b[2])} · נמוך ${n(b[3])} · <b>סגירה ${n(b[4])}</b>`;
   };
   svg.addEventListener("pointermove", show); svg.addEventListener("pointerdown", show); svg.addEventListener("touchmove", show, {passive: true});
   svg.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") { line.setAttribute("opacity", "0"); hv.textContent = "החלק על הגרף לפרטים"; } });
@@ -285,6 +287,16 @@ function sigRow(o) {
   return `<button class="row" onclick="openStock('${o.symbol}','${o.mode}')">${logo(o.symbol)}
     <div class="nm"><b>${esc(name(o.symbol))}</b><small>${o.mode === "day" ? "יומי · " + ago(o.signal_time) : "סווינג · מהסגירה האחרונה"}</small><div>${watch ? '<span class="chip">למעקב בלבד</span>' : '<span class="chip buy">קנה</span>'}${gradeChip(o.grade)}</div></div>
     <div class="px"><b>${usd(q?.last ?? o.ref_price)}</b><small class="neg">סטופ ${usd(o.stop)}</small></div></button>`;
+}
+function healthBanner() {
+  const H = D.overview?.health || {}, out = [];
+  for (const [mode, h] of Object.entries(H)) {
+    if (h.error && (!h.last_ok || h.last_error > h.last_ok)) out.push(`הרצת ${mode === "swing" ? "הסווינג" : "המסחר היומי"} האחרונה נכשלה (${ago(h.last_error)}). המערכת תנסה שוב אוטומטית — הנתונים כאן עשויים להיות ישנים.`);
+    else if ((h.fetch_errors || 0) > 10) out.push(`בהרצה האחרונה חלק מהמניות לא התקבלו מספק הנתונים (${h.fetch_errors}).`);
+  }
+  const sw = H.swing?.last_ok;
+  if (sw && (Date.now() - Date.parse(sw)) > 4 * 86400000) out.push(`עדכון הסווינג האחרון היה ${ago(sw)} — ייתכן שההרצות האוטומטיות נעצרו.`);
+  return out.map(t => `<div class="card" style="border:1px solid #a16207;background:#2a2110;color:#fde68a;font-size:13.5px">⚠️ ${esc(t)}</div>`).join("");
 }
 function userAlerts() {
   const p = myPf(), out = [];
@@ -299,18 +311,22 @@ function renderSignals() {
   const m = market();
   if (!D.ok) return `<div class="empty">לא הצלחתי לטעון נתונים. בדוק חיבור לאינטרנט ולחץ רענון למעלה.</div>`;
   const all = signals();
-  let h = `<div class="mut" style="font-size:12.5px;margin:2px 2px 0">${m.label}${m.hours ? " · " + m.hours : ""} (שעון ישראל)</div>`;
+  let h = healthBanner() + `<div class="mut" style="font-size:12.5px;margin:2px 2px 0">${m.label}${m.hours ? " · " + m.hours + " (שעון ישראל)" : ""}</div>`;
   const alerts = userAlerts();
   if (alerts.length) h += `<div class="sec"><h2>🔴 למכור מהתיק שלך</h2></div>` + alerts.map(a => `<button class="row" onclick="openStock('${a.s}')">${logo(a.s)}<div class="nm"><b>${esc(name(a.s))}</b><small>${a.why}</small><div><span class="chip sell">${a.chip}</span></div></div><div class="px"><b>${usd(a.q.last)}</b></div></button>`).join("");
   const sw = all.filter(o => o.mode === "swing"), day = all.filter(o => o.mode === "day" && o.fresh && m.open);
   const good = [...day, ...sw].filter(o => o.grade !== "negative").sort((a, b) => (a.mode === "day" ? -1 : 1) - (b.mode === "day" ? -1 : 1) || (b.grade === "positive") - (a.grade === "positive") || b.score - a.score);
   const watch = [...day, ...sw].filter(o => o.grade === "negative");
-  h += `<div class="sec"><h2>🟢 לקנות</h2><span>${D.scan_swing ? "סריקה " + ago(D.scan_swing.created) : ""}</span></div>`;
+  const freshest = [D.scan_day && day.length ? D.scan_day.created : null, D.scan_swing?.created].filter(Boolean).sort().pop();
+  h += `<div class="sec"><h2>🟢 לקנות</h2><span>${freshest ? "סריקה " + ago(freshest) : ""}</span></div>`;
   h += good.length ? good.map(sigRow).join("") : `<div class="empty">אין כרגע איתות קנייה משיטה שעברה בדיקה.</div>`;
   h += `<div class="sec"><h2>⚡ מסחר יומי</h2><span>${m.open ? "מתעדכן כל 15 דקות" : "בזמן המסחר בלבד"}</span></div>`;
   if (!m.open) h += `<div class="empty">השוק סגור. איתותים יומיים יופיעו כאן בזמן המסחר${m.hours ? " — " + m.hours : ""}.</div>`;
   else if (!day.length) h += `<div class="empty">אין כרגע איתות יומי. הסריקה הבאה בעוד כמה דקות.</div>`;
-  else h += `<div class="note" style="text-align:right;margin:0 2px 4px">${day.length} איתותים יומיים פעילים — ראה למטה תחת "למעקב" אם השיטה לא עברה בדיקה.</div>`;
+  else {
+    const dg = day.filter(o => o.grade !== "negative").length, dw = day.length - dg;
+    h += `<div class="note" style="text-align:right;margin:0 2px 4px">${dg ? `${dg} איתותים יומיים מופיעים למעלה תחת "לקנות"` : "אין איתות יומי משיטה שעברה בדיקה"}${dw ? ` · ${dw} נוספים תחת "למעקב בלבד"` : ""}.</div>`;
+  }
   if (watch.length) h += `<details class="watch"><summary class="sec" style="list-style:none;cursor:pointer"><h2>👁️ למעקב בלבד (${watch.length})</h2><span>שיטות שנכשלו בבדיקה ▾</span></summary>
       <div class="note" style="text-align:right;margin:0 2px 6px">השיטות האלה הפסידו בבדיקה על נתוני עבר. מוצגות כדי שתוכל לעקוב — לא מומלץ לקנות לפיהן.</div>${watch.map(sigRow).join("")}</details>`;
   h += `<div class="note">לחץ על מניה לגרף, נקודות כניסה ויציאה וקנייה בתיק הווירטואלי שלך. סימולציה בלבד — לא ייעוץ השקעות.</div>`;
@@ -332,6 +348,7 @@ function renderMarket() {
     <div class="note">הגרף הקטן: 30 ימי מסחר אחרונים</div>`;
 }
 function renderMine() {
+  if (!D.ok) return `<div class="empty">לא הצלחתי לטעון מחירים. לחץ רענון למעלה.</div>`;
   const p = myPf(); recordEquity(p);
   const v = pfValue(p), chg = v.ils - p.start, pos = Object.entries(p.pos);
   let h = `<div class="hero"><div class="l">התיק הווירטואלי שלי</div><div class="v num">${ils(v.ils)}</div>
@@ -417,7 +434,7 @@ function openStock(sym, mode, push = true) {
       <div class="note">${held ? `בתיק שלך: ${held.qty} מניות · ` : ""}קנייה ומכירה בתיק הווירטואלי שלך במחיר האחרון${sig?.suggested_qty > 0 ? ` · הכמות המוצעת מגבילה הפסד לכ-₪100` : ""}</div>`;
   }
   h += `</div>`;
-  sh.innerHTML = h; sh.classList.add("on"); document.body.classList.add("lock"); sh.dataset.sym = sym; sh.dataset.price = price;
+  sh.innerHTML = h; sh.classList.add("on"); document.body.classList.add("lock"); sh.dataset.sym = sym; sh.dataset.price = price; sh.dataset.mode = sig ? sig.mode : (mode || "");
   bindCrosshair("cs", bars);
   if (push) history.pushState({s: sym}, "", "#" + sym);
 }

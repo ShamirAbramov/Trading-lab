@@ -152,7 +152,7 @@ class TestPaper(unittest.TestCase):
                 book.create(sp, syms, now=at_close(days[0]))
             st = book.create(sp, syms, now=at_close(days[0]), allow_synthetic=True)
             self.assertTrue(st["synthetic"])
-            self.assertAlmostEqual(st["portfolio"]["equity_ils"], st["portfolio"]["equity_usd"] * 3.7, delta=0.05)
+            self.assertAlmostEqual(st["portfolio"]["equity_ils"], st["portfolio"]["equity_usd"] * 3.3, delta=0.05)
             self.assertAlmostEqual(st["portfolio"]["equity_ils"], 20000 * (1 - 0.0025), delta=0.05)  # conversion cost
             for day in days[1:20]:
                 book.step(sp, now=at_close(day), log=lambda *a: None)

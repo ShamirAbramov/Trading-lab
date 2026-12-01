@@ -3,12 +3,23 @@ Telegram bot (free). Plus a local log. Deduplication, priority threshold, quiet 
 from __future__ import annotations
 
 import hashlib
+import time
 import json
 import os
 from datetime import datetime
 from typing import Callable, List, Optional
 
+from .core.io import read_json, write_json
 from .data.http import HttpClient, HttpError
+
+
+def _israel_now() -> datetime:
+    try:
+        from zoneinfo import ZoneInfo
+        return datetime.now(ZoneInfo("Asia/Jerusalem"))
+    except Exception:
+        from datetime import timedelta, timezone
+        return datetime.now(timezone(timedelta(hours=2)))
 
 PRIORITY = {"halt": 5, "kill": 5, "data_warning": 4, "entry": 4, "exit": 4, "signal": 3, "rejected": 2,
             "settlement": 1, "start": 2, "scan": 3, "summary": 3, "test": 3}
@@ -66,13 +77,11 @@ class FileNotifier(Notifier):
 
 class AlertHub:
     def __init__(self, notifiers: List[Notifier], min_priority: int = 3, quiet_hours=(23, 7),
-                 state_path: Optional[str] = None, now: Callable[[], datetime] = datetime.now):
+                 state_path: Optional[str] = None, now: Callable[[], datetime] = _israel_now):
         self.notifiers, self.min_priority, self.quiet = notifiers, min_priority, quiet_hours
         self.state_path, self.now = state_path, now
-        self.sent = set()
-        if state_path and os.path.exists(state_path):
-            with open(state_path, encoding="utf-8") as f:
-                self.sent = set(json.load(f))
+        raw = read_json(state_path, {}) if state_path else {}
+        self.sent = {k: 0 for k in raw} if isinstance(raw, list) else dict(raw or {})
         self.errors: List[str] = []
 
     def _quiet(self) -> bool:
@@ -88,17 +97,20 @@ class AlertHub:
         if k in self.sent:
             return False
         phone_ok = pr >= self.min_priority and not (self._quiet() and pr < 5)
-        ok = False
+        ok = phone_sent = False
+        phones = [n for n in self.notifiers if not isinstance(n, FileNotifier)]
         for n in self.notifiers:
             if not phone_ok and not isinstance(n, FileNotifier):
                 continue   # quiet hours / low priority: local log only
             try:
                 n.send(title, body, pr, TAGS.get(kind))
                 ok = True
+                phone_sent |= not isinstance(n, FileNotifier)
             except (HttpError, OSError) as e:
                 self.errors.append(f"{n.name}: {e}")
-        self.sent.add(k)
-        self._save()
+        if phone_sent or not phones or not phone_ok:
+            self.sent[k] = time.time()   # delivered, deliberately suppressed, or no phone channel configured
+            self._save()
         return ok and (phone_ok or len(self.notifiers) == 1)
 
     def from_events(self, events: List[dict], prefix: str = "") -> int:
@@ -111,9 +123,8 @@ class AlertHub:
 
     def _save(self):
         if self.state_path:
-            os.makedirs(os.path.dirname(os.path.abspath(self.state_path)), exist_ok=True)
-            with open(self.state_path, "w", encoding="utf-8") as f:
-                json.dump(sorted(self.sent)[-5000:], f)
+            keep = dict(sorted(self.sent.items(), key=lambda kv: kv[1])[-5000:])   # oldest dropped first
+            write_json(self.state_path, keep)
 
 
 def hub_from_config(cfg: dict, log_path: str, state_path: Optional[str] = None,

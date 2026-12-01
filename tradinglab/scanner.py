@@ -167,6 +167,5 @@ class Scanner:
 
 
 def save_scan(scan: dict, path: str):
-    os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
-    with open(path, "w", encoding="utf-8") as f:
-        json.dump(scan, f, ensure_ascii=False, indent=1)
+    from .core.io import write_json
+    write_json(path, scan, indent=1)

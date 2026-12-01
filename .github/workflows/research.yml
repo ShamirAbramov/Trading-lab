@@ -31,10 +31,11 @@ jobs:
           python -m tradinglab cloud research --mode swing
           python -m tradinglab cloud research --mode day
       - name: Save state
+        id: save
         if: always()
         run: bash .github/scripts/commit_state.sh "weekly research"
       - name: Publish dashboard (gh-pages)
-        if: always()
+        if: always() && steps.save.outcome == 'success'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: bash .github/scripts/publish_site.sh
