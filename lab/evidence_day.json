@@ -1,0 +1,996 @@
+{
+ "mode": "day",
+ "created": "2026-12-01T21:40:33",
+ "synthetic": false,
+ "sources": [
+  "yahoo"
+ ],
+ "symbols": [
+  "AAPL",
+  "AMD",
+  "AMZN",
+  "AVGO",
+  "BAC",
+  "COIN",
+  "COST",
+  "CRM",
+  "GOOGL",
+  "INTC",
+  "JPM",
+  "LLY",
+  "META",
+  "MSFT",
+  "MU",
+  "NFLX",
+  "NVDA",
+  "ORCL",
+  "PLTR",
+  "QQQ",
+  "SPY",
+  "TSLA",
+  "UBER",
+  "UNH",
+  "XOM"
+ ],
+ "folds": [
+  [
+   "2026-09-24T18:05:00+00:00",
+   "2026-10-12T16:10:00+00:00"
+  ],
+  [
+   "2026-10-12T16:10:00+00:00",
+   "2026-10-28T14:15:00+00:00"
+  ],
+  [
+   "2026-10-28T14:15:00+00:00",
+   "2026-11-12T19:50:00+00:00"
+  ],
+  [
+   "2026-11-12T19:50:00+00:00",
+   null
+  ]
+ ],
+ "period": [
+  "2026-09-09T13:30:00+00:00",
+  "2026-12-01T20:55:00+00:00"
+ ],
+ "costs": "ibkr_fixed",
+ "strategies": {
+  "orb": {
+   "title_he": "פריצת טווח הפתיחה",
+   "kind": "day",
+   "params_by_fold": [
+    {},
+    {},
+    {},
+    {}
+   ],
+   "evidence": {
+    "n": 147,
+    "grade": "negative",
+    "grade_he": "תוחלת שלילית או אפסית — לא להשתמש",
+    "mean_r": -0.3073,
+    "ci_low": -0.3908,
+    "ci_high": -0.2201,
+    "t_stat": -5.98
+   },
+   "net_pnl_ils": -2562.88,
+   "win_rate_pct": 27.2,
+   "avg_bars_held": 52.6,
+   "by_symbol": {
+    "AAPL": {
+     "n": 7,
+     "mean_r": -0.187
+    },
+    "AMD": {
+     "n": 2,
+     "mean_r": 0.278
+    },
+    "AMZN": {
+     "n": 6,
+     "mean_r": 0.093
+    },
+    "AVGO": {
+     "n": 5,
+     "mean_r": 0.085
+    },
+    "BAC": {
+     "n": 4,
+     "mean_r": -0.14
+    },
+    "COIN": {
+     "n": 5,
+     "mean_r": -0.477
+    },
+    "COST": {
+     "n": 8,
+     "mean_r": -0.012
+    },
+    "CRM": {
+     "n": 7,
+     "mean_r": -0.037
+    },
+    "GOOGL": {
+     "n": 8,
+     "mean_r": -0.265
+    },
+    "INTC": {
+     "n": 2,
+     "mean_r": -0.782
+    },
+    "JPM": {
+     "n": 6,
+     "mean_r": -0.683
+    },
+    "LLY": {
+     "n": 3,
+     "mean_r": -0.717
+    },
+    "META": {
+     "n": 3,
+     "mean_r": -0.402
+    },
+    "MSFT": {
+     "n": 4,
+     "mean_r": -0.77
+    },
+    "MU": {
+     "n": 4,
+     "mean_r": -0.04
+    },
+    "NFLX": {
+     "n": 2,
+     "mean_r": -0.795
+    },
+    "NVDA": {
+     "n": 7,
+     "mean_r": -0.658
+    },
+    "ORCL": {
+     "n": 5,
+     "mean_r": -0.336
+    },
+    "PLTR": {
+     "n": 4,
+     "mean_r": -0.076
+    },
+    "QQQ": {
+     "n": 18,
+     "mean_r": -0.461
+    },
+    "SPY": {
+     "n": 8,
+     "mean_r": -0.56
+    },
+    "TSLA": {
+     "n": 9,
+     "mean_r": -0.253
+    },
+    "UBER": {
+     "n": 7,
+     "mean_r": -0.308
+    },
+    "UNH": {
+     "n": 4,
+     "mean_r": -0.089
+    },
+    "XOM": {
+     "n": 9,
+     "mean_r": -0.217
+    }
+   }
+  },
+  "vwap_reclaim": {
+   "title_he": "חזרה מעל VWAP",
+   "kind": "day",
+   "params_by_fold": [
+    {},
+    {},
+    {},
+    {}
+   ],
+   "evidence": {
+    "n": 161,
+    "grade": "negative",
+    "grade_he": "תוחלת שלילית או אפסית — לא להשתמש",
+    "mean_r": -0.3797,
+    "ci_low": -0.4713,
+    "ci_high": -0.287,
+    "t_stat": -6.79
+   },
+   "net_pnl_ils": -1954.28,
+   "win_rate_pct": 26.1,
+   "avg_bars_held": 24.0,
+   "by_symbol": {
+    "AAPL": {
+     "n": 5,
+     "mean_r": -0.565
+    },
+    "AMD": {
+     "n": 2,
+     "mean_r": 1.122
+    },
+    "AMZN": {
+     "n": 3,
+     "mean_r": -0.291
+    },
+    "AVGO": {
+     "n": 2,
+     "mean_r": -1.0
+    },
+    "BAC": {
+     "n": 11,
+     "mean_r": -0.314
+    },
+    "COIN": {
+     "n": 11,
+     "mean_r": -0.415
+    },
+    "COST": {
+     "n": 4,
+     "mean_r": -0.492
+    },
+    "CRM": {
+     "n": 9,
+     "mean_r": -0.379
+    },
+    "GOOGL": {
+     "n": 5,
+     "mean_r": -0.902
+    },
+    "INTC": {
+     "n": 5,
+     "mean_r": -0.515
+    },
+    "JPM": {
+     "n": 10,
+     "mean_r": -0.217
+    },
+    "LLY": {
+     "n": 7,
+     "mean_r": -0.518
+    },
+    "META": {
+     "n": 8,
+     "mean_r": -0.392
+    },
+    "MSFT": {
+     "n": 8,
+     "mean_r": -0.193
+    },
+    "MU": {
+     "n": 5,
+     "mean_r": -0.352
+    },
+    "NFLX": {
+     "n": 7,
+     "mean_r": -0.199
+    },
+    "NVDA": {
+     "n": 3,
+     "mean_r": 0.502
+    },
+    "ORCL": {
+     "n": 8,
+     "mean_r": -0.539
+    },
+    "PLTR": {
+     "n": 7,
+     "mean_r": -0.214
+    },
+    "QQQ": {
+     "n": 6,
+     "mean_r": -0.892
+    },
+    "SPY": {
+     "n": 7,
+     "mean_r": -0.478
+    },
+    "TSLA": {
+     "n": 8,
+     "mean_r": -0.191
+    },
+    "UBER": {
+     "n": 10,
+     "mean_r": -0.623
+    },
+    "UNH": {
+     "n": 5,
+     "mean_r": -0.133
+    },
+    "XOM": {
+     "n": 5,
+     "mean_r": -0.429
+    }
+   }
+  },
+  "vwap_revert": {
+   "title_he": "חזרה לממוצע VWAP",
+   "kind": "day",
+   "params_by_fold": [
+    {},
+    {},
+    {},
+    {}
+   ],
+   "evidence": {
+    "n": 171,
+    "grade": "negative",
+    "grade_he": "תוחלת שלילית או אפסית — לא להשתמש",
+    "mean_r": -0.4348,
+    "ci_low": -0.5378,
+    "ci_high": -0.3285,
+    "t_stat": -6.92
+   },
+   "net_pnl_ils": -2814.57,
+   "win_rate_pct": 29.2,
+   "avg_bars_held": 14.5,
+   "by_symbol": {
+    "AAPL": {
+     "n": 7,
+     "mean_r": 0.142
+    },
+    "AMD": {
+     "n": 7,
+     "mean_r": -1.0
+    },
+    "AMZN": {
+     "n": 3,
+     "mean_r": -0.592
+    },
+    "AVGO": {
+     "n": 5,
+     "mean_r": -0.73
+    },
+    "BAC": {
+     "n": 11,
+     "mean_r": 0.051
+    },
+    "COIN": {
+     "n": 4,
+     "mean_r": 0.089
+    },
+    "COST": {
+     "n": 3,
+     "mean_r": -0.33
+    },
+    "CRM": {
+     "n": 8,
+     "mean_r": -0.353
+    },
+    "GOOGL": {
+     "n": 6,
+     "mean_r": -0.241
+    },
+    "INTC": {
+     "n": 8,
+     "mean_r": -0.353
+    },
+    "JPM": {
+     "n": 2,
+     "mean_r": 0.174
+    },
+    "LLY": {
+     "n": 7,
+     "mean_r": -0.528
+    },
+    "META": {
+     "n": 7,
+     "mean_r": -0.697
+    },
+    "MSFT": {
+     "n": 8,
+     "mean_r": -0.566
+    },
+    "MU": {
+     "n": 11,
+     "mean_r": -0.634
+    },
+    "NFLX": {
+     "n": 14,
+     "mean_r": -0.836
+    },
+    "NVDA": {
+     "n": 5,
+     "mean_r": -0.458
+    },
+    "ORCL": {
+     "n": 9,
+     "mean_r": -0.5
+    },
+    "PLTR": {
+     "n": 5,
+     "mean_r": -1.0
+    },
+    "QQQ": {
+     "n": 1,
+     "mean_r": -1.0
+    },
+    "SPY": {
+     "n": 1,
+     "mean_r": -1.0
+    },
+    "TSLA": {
+     "n": 6,
+     "mean_r": 0.004
+    },
+    "UBER": {
+     "n": 12,
+     "mean_r": -0.263
+    },
+    "UNH": {
+     "n": 16,
+     "mean_r": -0.423
+    },
+    "XOM": {
+     "n": 5,
+     "mean_r": -0.126
+    }
+   }
+  },
+  "gap_go": {
+   "title_he": "גאפ והמשך",
+   "kind": "day",
+   "params_by_fold": [
+    {},
+    {},
+    {},
+    {}
+   ],
+   "evidence": {
+    "n": 45,
+    "grade": "negative",
+    "grade_he": "תוחלת שלילית או אפסית — לא להשתמש",
+    "mean_r": -0.3877,
+    "ci_low": -0.5741,
+    "ci_high": -0.1862,
+    "t_stat": -3.29
+   },
+   "net_pnl_ils": -1581.57,
+   "win_rate_pct": 26.7,
+   "avg_bars_held": 41.5,
+   "by_symbol": {
+    "AAPL": {
+     "n": 1,
+     "mean_r": 0.072
+    },
+    "AMD": {
+     "n": 4,
+     "mean_r": -0.426
+    },
+    "AMZN": {
+     "n": 3,
+     "mean_r": -0.136
+    },
+    "AVGO": {
+     "n": 7,
+     "mean_r": -0.128
+    },
+    "COIN": {
+     "n": 2,
+     "mean_r": -0.97
+    },
+    "CRM": {
+     "n": 1,
+     "mean_r": -1.0
+    },
+    "INTC": {
+     "n": 5,
+     "mean_r": -0.814
+    },
+    "META": {
+     "n": 1,
+     "mean_r": 0.001
+    },
+    "MSFT": {
+     "n": 1,
+     "mean_r": 0.251
+    },
+    "MU": {
+     "n": 3,
+     "mean_r": -0.156
+    },
+    "NVDA": {
+     "n": 5,
+     "mean_r": -0.953
+    },
+    "ORCL": {
+     "n": 3,
+     "mean_r": -0.091
+    },
+    "PLTR": {
+     "n": 3,
+     "mean_r": -0.42
+    },
+    "TSLA": {
+     "n": 3,
+     "mean_r": -0.288
+    },
+    "UBER": {
+     "n": 1,
+     "mean_r": 1.737
+    },
+    "UNH": {
+     "n": 1,
+     "mean_r": -0.859
+    },
+    "XOM": {
+     "n": 1,
+     "mean_r": -1.0
+    }
+   }
+  },
+  "gap_reversal": {
+   "title_he": "היפוך גאפ שלילי",
+   "kind": "day",
+   "params_by_fold": [
+    {},
+    {},
+    {},
+    {}
+   ],
+   "evidence": {
+    "n": 82,
+    "grade": "negative",
+    "grade_he": "תוחלת שלילית או אפסית — לא להשתמש",
+    "mean_r": -0.0987,
+    "ci_low": -0.2731,
+    "ci_high": 0.0726,
+    "t_stat": -0.93
+   },
+   "net_pnl_ils": -1129.18,
+   "win_rate_pct": 42.7,
+   "avg_bars_held": 45.2,
+   "by_symbol": {
+    "AAPL": {
+     "n": 2,
+     "mean_r": 0.529
+    },
+    "AMD": {
+     "n": 9,
+     "mean_r": -0.308
+    },
+    "AMZN": {
+     "n": 1,
+     "mean_r": 0.054
+    },
+    "AVGO": {
+     "n": 6,
+     "mean_r": -0.048
+    },
+    "BAC": {
+     "n": 2,
+     "mean_r": 1.534
+    },
+    "COIN": {
+     "n": 12,
+     "mean_r": -0.338
+    },
+    "COST": {
+     "n": 1,
+     "mean_r": 0.701
+    },
+    "CRM": {
+     "n": 3,
+     "mean_r": -0.004
+    },
+    "GOOGL": {
+     "n": 1,
+     "mean_r": 1.486
+    },
+    "INTC": {
+     "n": 9,
+     "mean_r": -0.793
+    },
+    "JPM": {
+     "n": 1,
+     "mean_r": 1.791
+    },
+    "META": {
+     "n": 3,
+     "mean_r": 0.262
+    },
+    "MSFT": {
+     "n": 1,
+     "mean_r": 0.141
+    },
+    "MU": {
+     "n": 10,
+     "mean_r": 0.118
+    },
+    "NFLX": {
+     "n": 3,
+     "mean_r": -0.749
+    },
+    "NVDA": {
+     "n": 5,
+     "mean_r": -0.263
+    },
+    "ORCL": {
+     "n": 5,
+     "mean_r": -0.407
+    },
+    "PLTR": {
+     "n": 4,
+     "mean_r": 0.026
+    },
+    "TSLA": {
+     "n": 2,
+     "mean_r": 0.823
+    },
+    "UNH": {
+     "n": 2,
+     "mean_r": -0.115
+    }
+   }
+  },
+  "ema_pullback": {
+   "title_he": "תיקון לממוצע נע במגמה",
+   "kind": "day",
+   "params_by_fold": [
+    {},
+    {},
+    {},
+    {}
+   ],
+   "evidence": {
+    "n": 260,
+    "grade": "negative",
+    "grade_he": "תוחלת שלילית או אפסית — לא להשתמש",
+    "mean_r": -0.4453,
+    "ci_low": -0.526,
+    "ci_high": -0.3599,
+    "t_stat": -8.87
+   },
+   "net_pnl_ils": -2829.49,
+   "win_rate_pct": 26.9,
+   "avg_bars_held": 22.9,
+   "by_symbol": {
+    "AAPL": {
+     "n": 15,
+     "mean_r": -0.511
+    },
+    "AMD": {
+     "n": 5,
+     "mean_r": -0.045
+    },
+    "AMZN": {
+     "n": 13,
+     "mean_r": -0.077
+    },
+    "AVGO": {
+     "n": 8,
+     "mean_r": -0.433
+    },
+    "BAC": {
+     "n": 21,
+     "mean_r": -0.625
+    },
+    "COIN": {
+     "n": 12,
+     "mean_r": -0.455
+    },
+    "COST": {
+     "n": 13,
+     "mean_r": -0.256
+    },
+    "CRM": {
+     "n": 14,
+     "mean_r": -0.511
+    },
+    "GOOGL": {
+     "n": 10,
+     "mean_r": -0.573
+    },
+    "INTC": {
+     "n": 13,
+     "mean_r": -0.01
+    },
+    "JPM": {
+     "n": 11,
+     "mean_r": -0.242
+    },
+    "LLY": {
+     "n": 9,
+     "mean_r": -0.931
+    },
+    "META": {
+     "n": 5,
+     "mean_r": -1.0
+    },
+    "MSFT": {
+     "n": 7,
+     "mean_r": -0.406
+    },
+    "MU": {
+     "n": 6,
+     "mean_r": -0.74
+    },
+    "NFLX": {
+     "n": 15,
+     "mean_r": -0.374
+    },
+    "NVDA": {
+     "n": 4,
+     "mean_r": -0.175
+    },
+    "ORCL": {
+     "n": 6,
+     "mean_r": -0.52
+    },
+    "PLTR": {
+     "n": 3,
+     "mean_r": -1.0
+    },
+    "QQQ": {
+     "n": 9,
+     "mean_r": -0.273
+    },
+    "SPY": {
+     "n": 7,
+     "mean_r": -0.533
+    },
+    "TSLA": {
+     "n": 7,
+     "mean_r": -0.923
+    },
+    "UBER": {
+     "n": 16,
+     "mean_r": -0.543
+    },
+    "UNH": {
+     "n": 11,
+     "mean_r": -0.263
+    },
+    "XOM": {
+     "n": 20,
+     "mean_r": -0.425
+    }
+   }
+  },
+  "hod_breakout": {
+   "title_he": "פריצת שיא יומי",
+   "kind": "day",
+   "params_by_fold": [
+    {},
+    {},
+    {},
+    {}
+   ],
+   "evidence": {
+    "n": 63,
+    "grade": "negative",
+    "grade_he": "תוחלת שלילית או אפסית — לא להשתמש",
+    "mean_r": -0.1645,
+    "ci_low": -0.3563,
+    "ci_high": 0.0403,
+    "t_stat": -1.35
+   },
+   "net_pnl_ils": -240.23,
+   "win_rate_pct": 39.7,
+   "avg_bars_held": 25.7,
+   "by_symbol": {
+    "AAPL": {
+     "n": 2,
+     "mean_r": 0.593
+    },
+    "AMD": {
+     "n": 2,
+     "mean_r": -0.641
+    },
+    "AMZN": {
+     "n": 4,
+     "mean_r": -0.096
+    },
+    "AVGO": {
+     "n": 3,
+     "mean_r": -0.161
+    },
+    "BAC": {
+     "n": 5,
+     "mean_r": 0.331
+    },
+    "COST": {
+     "n": 8,
+     "mean_r": -0.598
+    },
+    "CRM": {
+     "n": 1,
+     "mean_r": -1.0
+    },
+    "GOOGL": {
+     "n": 2,
+     "mean_r": 0.19
+    },
+    "INTC": {
+     "n": 2,
+     "mean_r": 0.039
+    },
+    "JPM": {
+     "n": 2,
+     "mean_r": -0.298
+    },
+    "LLY": {
+     "n": 1,
+     "mean_r": -1.0
+    },
+    "META": {
+     "n": 1,
+     "mean_r": -1.0
+    },
+    "MSFT": {
+     "n": 1,
+     "mean_r": -1.0
+    },
+    "MU": {
+     "n": 2,
+     "mean_r": 1.38
+    },
+    "NFLX": {
+     "n": 1,
+     "mean_r": -0.586
+    },
+    "NVDA": {
+     "n": 5,
+     "mean_r": -0.763
+    },
+    "ORCL": {
+     "n": 3,
+     "mean_r": 0.188
+    },
+    "PLTR": {
+     "n": 5,
+     "mean_r": 0.298
+    },
+    "QQQ": {
+     "n": 4,
+     "mean_r": -0.139
+    },
+    "SPY": {
+     "n": 2,
+     "mean_r": -0.037
+    },
+    "TSLA": {
+     "n": 2,
+     "mean_r": -0.516
+    },
+    "UBER": {
+     "n": 1,
+     "mean_r": -1.0
+    },
+    "UNH": {
+     "n": 2,
+     "mean_r": 1.058
+    },
+    "XOM": {
+     "n": 2,
+     "mean_r": -1.0
+    }
+   }
+  },
+  "bb_squeeze": {
+   "title_he": "פריצה מכיווץ בולינגר",
+   "kind": "day",
+   "params_by_fold": [
+    {},
+    {},
+    {},
+    {}
+   ],
+   "evidence": {
+    "n": 271,
+    "grade": "negative",
+    "grade_he": "תוחלת שלילית או אפסית — לא להשתמש",
+    "mean_r": -0.3822,
+    "ci_low": -0.459,
+    "ci_high": -0.3042,
+    "t_stat": -7.85
+   },
+   "net_pnl_ils": -2941.39,
+   "win_rate_pct": 27.3,
+   "avg_bars_held": 30.9,
+   "by_symbol": {
+    "AAPL": {
+     "n": 14,
+     "mean_r": -0.467
+    },
+    "AMD": {
+     "n": 10,
+     "mean_r": -0.308
+    },
+    "AMZN": {
+     "n": 10,
+     "mean_r": -0.286
+    },
+    "AVGO": {
+     "n": 7,
+     "mean_r": -0.152
+    },
+    "BAC": {
+     "n": 20,
+     "mean_r": -0.622
+    },
+    "COIN": {
+     "n": 9,
+     "mean_r": -0.52
+    },
+    "COST": {
+     "n": 14,
+     "mean_r": -0.268
+    },
+    "CRM": {
+     "n": 11,
+     "mean_r": -0.263
+    },
+    "GOOGL": {
+     "n": 18,
+     "mean_r": -0.442
+    },
+    "INTC": {
+     "n": 9,
+     "mean_r": -0.522
+    },
+    "JPM": {
+     "n": 8,
+     "mean_r": -0.678
+    },
+    "LLY": {
+     "n": 12,
+     "mean_r": -0.373
+    },
+    "META": {
+     "n": 11,
+     "mean_r": -0.059
+    },
+    "MSFT": {
+     "n": 10,
+     "mean_r": -0.312
+    },
+    "MU": {
+     "n": 4,
+     "mean_r": -0.134
+    },
+    "NFLX": {
+     "n": 15,
+     "mean_r": -0.282
+    },
+    "NVDA": {
+     "n": 8,
+     "mean_r": -0.629
+    },
+    "ORCL": {
+     "n": 10,
+     "mean_r": -0.569
+    },
+    "PLTR": {
+     "n": 8,
+     "mean_r": -0.564
+    },
+    "QQQ": {
+     "n": 6,
+     "mean_r": 0.087
+    },
+    "SPY": {
+     "n": 5,
+     "mean_r": -0.503
+    },
+    "TSLA": {
+     "n": 9,
+     "mean_r": -0.273
+    },
+    "UBER": {
+     "n": 17,
+     "mean_r": -0.449
+    },
+    "UNH": {
+     "n": 13,
+     "mean_r": -0.336
+    },
+    "XOM": {
+     "n": 13,
+     "mean_r": -0.269
+    }
+   }
+  }
+ }
+}

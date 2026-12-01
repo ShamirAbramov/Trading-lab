@@ -1,0 +1,52 @@
+{
+  "version": "0.4",
+  "start_ils": 20000,
+  "account": "cash",
+  "providers": [
+    "yahoo",
+    "stooq"
+  ],
+  "commission": "ibkr_fixed",
+  "costs": {
+    "slippage_bps": 2.0,
+    "stop_slippage_bps": 5.0,
+    "fx_spread_bps": 25.0
+  },
+  "fx": {
+    "source": "boi",
+    "fallback": 3.7
+  },
+  "universe": null,
+  "risk": {
+    "day": {},
+    "swing": {}
+  },
+  "strategies": {
+    "day": null,
+    "swing": null
+  },
+  "alerts": {
+    "ntfy_server": "https://ntfy.sh",
+    "ntfy_topic": null,
+    "telegram_token": null,
+    "telegram_chat_id": null,
+    "min_priority": 3,
+    "quiet_hours": [
+      23,
+      7
+    ]
+  },
+  "news": {
+    "sec_user_agent": null,
+    "rss": [
+      "yahoo",
+      "google"
+    ]
+  },
+  "ui": {
+    "port": 8765,
+    "token": "5Yp_TW6XDpS02mQm"
+  },
+  "budget_ils_month": 200,
+  "monthly_costs": []
+}
