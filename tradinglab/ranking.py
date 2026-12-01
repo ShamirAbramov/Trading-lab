@@ -12,7 +12,7 @@ from typing import Optional
 
 from .backtest.metrics import MIN_TRADES_FOR_EVIDENCE
 
-GRADE_HE = {"positive": "הוכח סטטיסטית (היסטורית)", "inconclusive": "לא הוכח — תוצאה לא מובהקת",
+GRADE_HE = {"positive": "חיובי מובהק בבדיקה היסטורית — לא מבטיח עתיד", "inconclusive": "לא הוכח — תוצאה לא מובהקת",
             "negative": "שלילי בבדיקות — לא מומלץ", "insufficient": "לא הוכח — מעט מדי עסקאות",
             "no_data": "אין בדיקה היסטורית", None: "אין בדיקה היסטורית"}
 NEWS_MULT = {"high": 0.3, "medium": 0.75, "low": 1.0, "unknown": 0.9, None: 0.9}

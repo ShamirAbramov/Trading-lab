@@ -154,7 +154,7 @@ function spark(values, start) {
   return `<svg class="spark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><line x1="0" x2="${w}" y1="${Y(start)}" y2="${Y(start)}" stroke="#334155" stroke-dasharray="4 4"/><path d="${d}" fill="none" stroke="${col}" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`;
 }
 function gradePill(o) {
-  if (o.proven) return '<span class="pill g">הוכח היסטורית</span>';
+  if (o.proven) return '<span class="pill g">חיובי בבדיקה היסטורית</span>';
   if (o.evidence_grade === "synthetic") return '<span class="pill r">ראיות סינתטיות</span>';
   if (o.evidence_grade === "negative") return '<span class="pill r">שלילי בבדיקות</span>';
   return '<span class="pill y">לא הוכח</span>';
