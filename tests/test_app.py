@@ -100,6 +100,27 @@ class TestWorkspace(unittest.TestCase):
             self.assertEqual(ws2.budget()["limit_ils"], 200)
             self.assertEqual(ws2.budget()["committed_ils"], 0)
 
+    def test_evidence_gate(self):
+        from tradinglab.strategies import SWING_STRATEGIES
+        with tempfile.TemporaryDirectory() as d:
+            ws = Workspace(d)
+            ws.init()
+            self.assertEqual(ws.strategies("swing"), SWING_STRATEGIES)          # no evidence yet: all
+            grades = {n: "negative" for n in SWING_STRATEGIES}
+            grades.update(donchian="positive", high52="inconclusive")
+            ev = dict(synthetic=False, strategies={n: dict(evidence=dict(grade=g)) for n, g in grades.items()})
+            with open(os.path.join(d, "evidence_swing.json"), "w") as f:
+                json.dump(ev, f)
+            self.assertEqual(ws.strategies("swing"), ["donchian", "high52"])
+            ev["synthetic"] = True                                               # synthetic evidence never gates
+            with open(os.path.join(d, "evidence_swing.json"), "w") as f:
+                json.dump(ev, f)
+            self.assertEqual(ws.strategies("swing"), SWING_STRATEGIES)
+            ev = dict(synthetic=False, strategies={n: dict(evidence=dict(grade="negative")) for n in SWING_STRATEGIES})
+            with open(os.path.join(d, "evidence_swing.json"), "w") as f:
+                json.dump(ev, f)
+            self.assertEqual(ws.strategies("swing"), SWING_STRATEGIES)          # all rejected: observation mode
+
 
 class TestPaper(unittest.TestCase):
     def test_completed_filter(self):
@@ -122,6 +143,7 @@ class TestPaper(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             ws = Workspace(d)
             ws.init()
+            ws.config["fx"]["source"] = "fixed"
             sp = SyntheticProvider(seed=7)
             syms = ["AAPL", "MSFT", "JPM", "XOM", "KO", "NVDA", "META", "V"]
             days = list(cal.trading_days(date(2025, 9, 1), date(2025, 10, 31)))
@@ -154,6 +176,7 @@ class TestPaper(unittest.TestCase):
             ws = Workspace(d)
             ws.init()
             ws.config["risk"]["day"] = {"min_avg_dollar_volume": 0}
+            ws.config["fx"]["source"] = "fixed"
             sp = SyntheticProvider(seed=9)
             days = list(cal.trading_days(date(2025, 10, 1), date(2025, 10, 31)))
             book = PaperBook(ws, "day")

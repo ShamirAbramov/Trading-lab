@@ -56,6 +56,7 @@ class TestCloud(unittest.TestCase):
                 c = Cloud(home, now=close_of(day), provider=prov, http=offline_http())
                 c.ws.config["universe"] = ["AAPL", "MSFT", "JPM", "XOM", "KO", "NVDA"]
                 c.ws.config["risk"]["swing"] = {"min_avg_dollar_volume": 0}
+                c.ws.config["fx"]["source"] = "fixed"
                 out = c.run("swing")
                 self.assertEqual(out["session"], "post")
             st = json.load(open(os.path.join(home, "paper", "swing", "status.json"), encoding="utf-8"))

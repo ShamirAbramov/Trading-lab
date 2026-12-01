@@ -108,8 +108,24 @@ class Workspace:
                             kill_switch_path=self.kill_switch)
 
     def strategies(self, mode: str):
+        """Configured list, else every strategy WITHOUT negative real-data evidence.
+        If evidence rejects them all, keep all (observation mode) so live data keeps accumulating."""
         from .strategies import DAY_STRATEGIES, SWING_STRATEGIES
-        return self.config["strategies"].get(mode) or (DAY_STRATEGIES if mode == "day" else SWING_STRATEGIES)
+        if self.config["strategies"].get(mode):
+            return self.config["strategies"][mode]
+        allnames = DAY_STRATEGIES if mode == "day" else SWING_STRATEGIES
+        ev = self.evidence(mode)
+        if not ev or ev.get("synthetic"):
+            return allnames
+        keep = [n for n in allnames if (ev["strategies"].get(n) or {}).get("evidence", {}).get("grade") != "negative"]
+        return keep or allnames
+
+    def evidence(self, mode: str):
+        p = os.path.join(self.home, f"evidence_{mode}.json")
+        if not os.path.exists(p):
+            return None
+        with open(p, encoding="utf-8") as f:
+            return json.load(f)
 
     def budget(self) -> dict:
         items = self.config.get("monthly_costs") or []

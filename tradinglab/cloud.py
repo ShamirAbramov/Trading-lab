@@ -77,6 +77,7 @@ class Cloud:
             _log(f"market {state}: nothing to do for day mode")
             return out
         book = PaperBook(self.ws, mode)
+        book.http = self.http
         hub = self.alerts()
         if not book.exists:
             _log(f"creating {mode} paper book (warm-up on real data)…")
@@ -85,6 +86,7 @@ class Cloud:
                        key=f"created-{mode}")
         else:
             book.load()
+            book.http = self.http
             r = book.step(self.provider, now=self.now, alerts=hub, log=_log)
             out["bars"] = r["bars"]
         out["scan"] = self.scan(mode, hub)

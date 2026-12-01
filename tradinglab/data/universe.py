@@ -19,7 +19,7 @@ DEFAULT_UNIVERSE = [
     "BAC", "WFC", "GS", "MS", "C", "CVX", "COP", "CAT", "DE", "BA",
     "GE", "HON", "UPS", "NKE", "SBUX", "MCD", "DIS", "WMT", "TGT", "LOW",
     "PFE", "MRNA", "TMO", "ISRG", "PANW", "CRWD", "SNOW", "NOW", "INTU", "COIN",
-    "TEVA", "CHKP", "NICE", "WIX", "MNDY", "CYBR",   # Israel-related US listings
+    "TEVA", "CHKP", "NICE", "WIX", "MNDY",   # Israel-related US listings
 ]
 
 SECTORS = {

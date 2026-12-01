@@ -143,7 +143,7 @@ class PaperBook:
     def create(self, provider: Provider, symbols: List[str], now: Optional[datetime] = None,
                allow_synthetic: bool = False, log=print) -> dict:
         now = now or datetime.now(UTC)
-        cfg = self.ws.engine_config(self.mode)
+        cfg = self.ws.engine_config(self.mode, self._fx(now))
         self.engine = Engine(cfg, self.ws.strategies(self.mode), symbols)
         self._attach()
         series = self._fetch(provider, symbols, now, warmup=True)
@@ -170,10 +170,25 @@ class PaperBook:
         log(f"paper book created ({self.mode}), warmed up on {sum(len(s.bars) for s in series):,} bars")
         return self.status()
 
+    def _fx(self, now: datetime):
+        """Bank of Israel series (falls back to the configured fixed rate, labeled)."""
+        if self.ws.config["fx"].get("source") != "boi" or getattr(self, "offline_fx", False):
+            return None
+        try:
+            d = cal.to_et(now).date()
+            return self.ws.fx(d - timedelta(days=450), d, getattr(self, "http", None))
+        except Exception:
+            return None
+
     def step(self, provider: Provider, now: Optional[datetime] = None, alerts: Optional[AlertHub] = None,
              log=print) -> dict:
         now = now or datetime.now(UTC)
         e = self.engine
+        fx = self._fx(now)
+        if fx is not None and not fx.is_fixed:       # keep revaluing at the latest official rate
+            e.cfg.fx = fx
+            if e.portfolio:
+                e.portfolio.fx = fx
         series = self._fetch(provider, sorted(e.state), now, warmup=False)
         if any(s.synthetic for s in series) and not self.meta.get("synthetic"):
             raise ValueError("synthetic data appeared in a real-data paper book — refusing")
