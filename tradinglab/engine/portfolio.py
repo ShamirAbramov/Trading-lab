@@ -41,6 +41,7 @@ class Portfolio:
             raise ValueError("start_ils must be > 0")
         self.fx, self.costs, self.account, self.t_plus, self.fractional = fx, costs, account, t_plus, fractional
         self.start_ils = start_ils
+        self.start_day = start_day
         rate = fx.rate(start_day)
         usd, cost = costs.convert_ils_to_usd(start_ils, rate)
         self.start_rate = rate

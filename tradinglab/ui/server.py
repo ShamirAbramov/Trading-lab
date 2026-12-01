@@ -55,8 +55,11 @@ class Jobs:
 def _read_json(path):
     if not os.path.exists(path):
         return None
-    with open(path, encoding="utf-8") as f:
-        return json.load(f)
+    try:
+        with open(path, encoding="utf-8") as f:
+            return json.load(f)
+    except (ValueError, OSError):
+        return None   # half-written / corrupt file: treat as missing rather than break the page
 
 
 def make_handler(ws: Workspace, actions: Dict[str, Callable], jobs: Jobs):

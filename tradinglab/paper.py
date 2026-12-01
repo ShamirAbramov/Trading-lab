@@ -111,8 +111,11 @@ class PaperBook:
             e.risk.blackout_fn, e.risk.news_risk_fn = saved[3]
         with open(os.path.join(self.dir, "meta.json"), "w", encoding="utf-8") as f:
             json.dump(self.meta, f, ensure_ascii=False, indent=1)
-        with open(os.path.join(self.dir, "status.json"), "w", encoding="utf-8") as f:
-            json.dump(self.status(), f, ensure_ascii=False, indent=1)
+        st = self.status()
+        tmp = os.path.join(self.dir, "status.json.tmp")
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(st, f, ensure_ascii=False, indent=1)
+        os.replace(tmp, os.path.join(self.dir, "status.json"))
 
     def load(self) -> "PaperBook":
         with open(os.path.join(self.dir, "engine.pkl"), "rb") as f:
@@ -217,7 +220,7 @@ class PaperBook:
         if e is None:
             return dict(exists=False)
         pf = e.portfolio
-        day = e.day or date.today()
+        day = e.day or (pf.start_day if pf else date.today())
         res = e.result() if pf else None
         stats = None
         if res and res["daily_equity"]:

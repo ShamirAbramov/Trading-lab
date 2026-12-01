@@ -441,7 +441,7 @@ class Engine:
             daily_equity=self.daily_equity,
             signals=self.signals,
             events=self.events[-2000:],
-            portfolio=pf.snapshot(self.day) if pf else None,
+            portfolio=pf.snapshot(self.day or pf.start_day) if pf else None,
             risk=self.risk.status() if self.risk else None,
             config=dict(mode=self.cfg.mode, account=self.cfg.account, t_plus=self.cfg.t_plus,
                         fractional=self.cfg.fractional, costs=asdict(self.cfg.costs), risk=asdict(self.cfg.risk),

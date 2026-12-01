@@ -171,6 +171,16 @@ class TestSwingMechanics(unittest.TestCase):
         self.assertTrue(rej and rej[0]["reason"] in ("no_cash", "size_zero"))
 
 
+class TestFreshPortfolioSnapshot(unittest.TestCase):
+    def test_result_before_first_bar_with_daily_fx(self):
+        fx = FxSeries({date(2026, 1, 2): 3.2, date(2026, 1, 5): 3.25}, source="bank-of-israel")
+        e = Engine(swing_cfg(fx=fx), ["script_swing"], ["AAA"])
+        e._init_portfolio(date(2026, 1, 5))
+        r = e.result()
+        self.assertEqual(r["portfolio"]["fx_rate"], 3.25)
+        self.assertAlmostEqual(r["portfolio"]["equity_ils"], 20000, delta=1)
+
+
 class TestRiskGates(unittest.TestCase):
     def test_max_positions_and_sector(self):
         syms = ["NVDA", "AMD", "INTC", "KO"]
