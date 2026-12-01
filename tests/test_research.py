@@ -152,6 +152,16 @@ class TestScanner(unittest.TestCase):
         for k in ("atr_pct", "rsi14", "avg_dollar_volume", "gap_pct", "from_52w_high_pct"):
             self.assertIn(k, m)
 
+    def test_scan_day_freshness_window(self):
+        intra = {s: SP.intraday(s, "5m", 5, end=date(2025, 11, 26)) for s in SYMS}
+        sc = Scanner(SP, SYMS, ScanFilters(min_avg_dollar_volume=0, min_atr_pct=0))
+        wide = sc.scan_day(intra, fresh_minutes=6 * 60)
+        narrow = sc.scan_day(intra, fresh_minutes=0)
+        self.assertGreaterEqual(len(wide["opportunities"]), len(narrow["opportunities"]))
+        for o in wide["opportunities"]:
+            last = intra[o["symbol"]].bars[-1].time
+            self.assertLessEqual((last - datetime.fromisoformat(o["signal_time"])).total_seconds(), 6 * 3600)
+
     def test_scan_day(self):
         intra = {s: SP.intraday(s, "5m", 5, end=date(2025, 11, 26)) for s in SYMS[:4]}
         r = Scanner(SP, SYMS[:4], ScanFilters(min_avg_dollar_volume=0, min_atr_pct=0)).scan_day(intra)

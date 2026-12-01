@@ -229,7 +229,9 @@ class PaperBook:
         pend = [dict(symbol=s, strategy=st.pend_entry[0], created=st.pend_entry[2].isoformat(),
                      stop_hint=st.pend_entry[1].stop_price)
                 for s, st in e.state.items() if st.pend_entry]
-        return dict(exists=True, mode=self.mode, label=PAPER_TAG, synthetic=self.meta.get("synthetic", False),
+        exits = [dict(symbol=s, reason=st.pend_exit) for s, st in e.state.items()
+                 if st.pend_exit and pf and s in pf.positions]
+        return dict(exists=True, mode=self.mode, pending_exits=exits, label=PAPER_TAG, synthetic=self.meta.get("synthetic", False),
                     sources=self.meta.get("sources"), created=self.meta.get("created"),
                     last_step=self.meta.get("last_step"), last_bar=e.last_time.isoformat() if e.last_time else None,
                     fetch_errors=self.meta.get("last_fetch_errors", {}),

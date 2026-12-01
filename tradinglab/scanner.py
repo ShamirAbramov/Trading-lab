@@ -92,7 +92,8 @@ class Scanner:
         return self._finish(rows, opps, "swing", data)
 
     def scan_day(self, intraday: Dict[str, Series], daily: Optional[Dict[str, Series]] = None,
-                 strategies: Optional[List[str]] = None) -> dict:
+                 strategies: Optional[List[str]] = None, fresh_minutes: int = 20) -> dict:
+        """Signals fired on any of the bars of the last `fresh_minutes` (the cloud polls every ~15 min)."""
         strategies = strategies or DAY_STRATEGIES
         rows, opps = [], []
         cfg = EngineConfig(mode="day")
@@ -114,7 +115,7 @@ class Scanner:
             e.trading = False
             e.feed([s])
             sig = e.last_signals.get(sym)
-            if sig and sig[0] == last.time:
+            if sig and sig[0] >= last.time - timedelta(minutes=fresh_minutes):
                 opps.append(self._opportunity(sym, sig, m))
         return self._finish(rows, opps, "day", intraday)
 
