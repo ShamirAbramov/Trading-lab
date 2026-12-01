@@ -220,7 +220,7 @@ class PaperBook:
         if e is None:
             return dict(exists=False)
         pf = e.portfolio
-        day = e.day or (pf.start_day if pf else date.today())
+        day = e.day or (getattr(pf, 'start_day', None) if pf else None) or date.today()
         res = e.result() if pf else None
         stats = None
         if res and res["daily_equity"]:
