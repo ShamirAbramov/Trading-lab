@@ -1,3 +1,19 @@
+# Trading Lab
+
+**האפליקציה:** https://shamirabramov.github.io/Trading-lab/
+(קישור חלופי: https://raw.githack.com/ShamirAbramov/Trading-lab/gh-pages/index.html)
+
+פותחים מהאייפון ← שיתוף ← "הוסף למסך הבית". אין מה להתקין.
+
+- **איתותים** — מה לקנות ומה למכור עכשיו (מסחר יומי כל 15 דקות בזמן המסחר, סווינג כל ערב), עם כניסה, סטופ ויעד.
+- **מניות** — 84 מניות עם מחיר, שינוי וגרף.
+- **התיק שלי** — ₪20,000 וירטואליים: קונים ומוכרים בלחיצה ורואים רווח/הפסד.
+- **אוטומטי** — המערכת סוחרת לבד בכסף וירטואלי, ורואים את התוצאות.
+
+הכול רץ אוטומטית ב-GitHub Actions בחינם. סימולציה בלבד — אין חשבון מסחר ואין כסף אמיתי.
+
+---
+
 # Trading Lab 0.4: research lab and paper trading for US stocks
 
 > **Simulation only.** The codebase contains no connection to any broker. No real trading account, no real orders.

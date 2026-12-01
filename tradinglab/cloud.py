@@ -229,6 +229,16 @@ def build_site(home: str, out: str, repo: Optional[str] = None) -> str:
             if os.path.exists(src):
                 shutil.copy(src, os.path.join(data, dst))
     dump("reports.json", list_reports(ws))
+    # NYSE sessions for the app (holidays, early closes, DST handled by core.calendar)
+    today = datetime.now(UTC).astimezone(cal.ET).date()
+    sess = []
+    d = today - timedelta(days=3)
+    while len(sess) < 12:
+        s_ = cal.session(d)
+        if s_:
+            sess.append(dict(day=d.isoformat(), open=s_[0].astimezone(UTC).isoformat(), close=s_[1].astimezone(UTC).isoformat()))
+        d += timedelta(days=1)
+    dump("calendar.json", dict(sessions=sess))
     md = os.path.join(ws.home, "market")
     for name in ("daily", "intraday"):
         cur = _read(os.path.join(md, f"{name}.json"))
@@ -261,7 +271,8 @@ def build_site(home: str, out: str, repo: Optional[str] = None) -> str:
     with open(os.path.join(out, "full.html"), "w", encoding="utf-8") as f:   # advanced view
         f.write(page)
     shutil.copy(os.path.join(STATIC, "app.html"), os.path.join(out, "index.html"))      # default: the app
-    shutil.copy(os.path.join(STATIC, "manifest.webmanifest"), out)
+    for fn in ("manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png"):
+        shutil.copy(os.path.join(STATIC, fn), out)
     with open(os.path.join(out, ".nojekyll"), "w") as f:
         f.write("")
     return out
