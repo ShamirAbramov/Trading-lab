@@ -108,16 +108,17 @@ class Cloud:
                      equity_usd=self.ws.config["start_ils"] / self.ws.config["fx"].get("fallback", 3.7),
                      risk_pct=rk.risk_per_trade_pct, log=_log)
         daily = sc.fetch_daily(self.now.astimezone(cal.ET).date())
+        intra = {}
         if mode == "swing":
             res = sc.scan_swing(daily)
         else:
-            intra = {}
             for s in syms:
                 try:
                     intra[s] = self.provider.intraday(s, "5m", 3)
                 except ProviderError as e:
                     sc.errors[s] = str(e)
             res = sc.scan_day(intra, daily)
+        self._snapshot(daily, intra if mode == "day" else None)
         for o in res["opportunities"][:8]:          # news only for the top ideas (rate limits)
             try:
                 rep = self.news.report(o["symbol"], self.now)
@@ -134,6 +135,30 @@ class Cloud:
             hub.notify("scan", f"הזדמנויות {'סווינג' if mode == 'swing' else 'יומי'} ({len(res['opportunities'])})", body,
                        key=f"scan-{mode}-{res['opportunities'][0]['signal_time']}-{len(res['opportunities'])}")
         return len(res["opportunities"])
+
+    def _snapshot(self, daily, intra):
+        """Price data for the app's charts (not committed; merged with the previous site at publish)."""
+        d = os.path.join(self.ws.home, "market")
+        os.makedirs(d, exist_ok=True)
+        path = os.path.join(d, "daily.json")
+        bars = (_read(path) or {}).get("bars") or {}
+        for sym, s in (daily or {}).items():
+            if s.bars:
+                bars[sym] = [[cal.to_et(b.time).date().isoformat(), round(b.open, 4), round(b.high, 4), round(b.low, 4),
+                              round(b.close, 4), int(b.volume)] for b in s.bars[-160:]]
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(dict(updated=self.now.isoformat(), bars=bars), f)
+        if intra:
+            out = {}
+            for sym, s in intra.items():
+                if not s.bars:
+                    continue
+                last_day = cal.to_et(s.bars[-1].time).date()
+                out[sym] = [[cal.to_et(b.time).strftime("%H:%M"), round(b.open, 4), round(b.high, 4), round(b.low, 4),
+                             round(b.close, 4), int(b.volume)] for b in s.bars if cal.to_et(b.time).date() == last_day]
+            with open(os.path.join(d, "intraday.json"), "w", encoding="utf-8") as f:
+                json.dump(dict(updated=self.now.isoformat(),
+                               day=last_day.isoformat() if intra else None, bars=out), f)
 
     def daily_summary(self, hub):
         lines = []
@@ -173,6 +198,14 @@ class Cloud:
 
 
 # ---------------------------------------------------------------------- static site
+def _read(path):
+    try:
+        with open(path, encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return None
+
+
 def build_site(home: str, out: str, repo: Optional[str] = None) -> str:
     from .ui.server import list_reports, overview, settings_view
     ws = Workspace(home)
@@ -196,6 +229,17 @@ def build_site(home: str, out: str, repo: Optional[str] = None) -> str:
             if os.path.exists(src):
                 shutil.copy(src, os.path.join(data, dst))
     dump("reports.json", list_reports(ws))
+    md = os.path.join(ws.home, "market")
+    for name in ("daily", "intraday"):
+        cur = _read(os.path.join(md, f"{name}.json"))
+        prev = _read(os.path.join(md, f"prev_{name}.json"))
+        if name == "daily":
+            bars = {**((prev or {}).get("bars") or {}), **((cur or {}).get("bars") or {})}
+            obj = dict(updated=(cur or prev or {}).get("updated"), bars=bars) if bars else None
+        else:
+            obj = cur or prev
+        if obj:
+            dump(f"market_{name}.json", obj)
     sv = settings_view(ws)
     for k in ("telegram_token", "telegram_chat_id", "ntfy_topic"):   # public site: never publish channel secrets
         sv["alerts"].pop(k, None)
@@ -216,7 +260,7 @@ def build_site(home: str, out: str, repo: Optional[str] = None) -> str:
     page = page.replace("<title>", meta + "\n<title>", 1)
     with open(os.path.join(out, "full.html"), "w", encoding="utf-8") as f:   # advanced view
         f.write(page)
-    shutil.copy(os.path.join(STATIC, "simple.html"), os.path.join(out, "index.html"))  # default: simple view
+    shutil.copy(os.path.join(STATIC, "app.html"), os.path.join(out, "index.html"))      # default: the app
     shutil.copy(os.path.join(STATIC, "manifest.webmanifest"), out)
     with open(os.path.join(out, ".nojekyll"), "w") as f:
         f.write("")
