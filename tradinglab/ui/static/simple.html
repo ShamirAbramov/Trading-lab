@@ -93,13 +93,13 @@ function evTag(grade) {
   if (grade === "negative") return '<span class="tag r">✗ השיטה נכשלה בבדיקת העבר — לבחינה בלבד</span>';
   return '<span class="tag y">? השיטה עוד לא הוכחה — לבחינה בלבד</span>';
 }
-function buyCard(o, ev, fx, stale) {
+function buyCard(o, ev, fx, stale, swing) {
   const g = ev?.strategies?.[o.strategy]?.evidence?.grade || (o.proven ? "positive" : null);
   const tgt = o.target ? `<div><div class="k">יעד</div><div class="v">${usd(o.target)}</div><div class="p pos">+${pct(o.target, o.ref_price).replace("-", "")}</div></div>`
     : `<div><div class="k">יעד</div><div class="v" style="font-size:14px">סטופ נגרר</div><div class="p small">עולה עם המחיר</div></div>`;
   const qty = o.suggested_qty > 0 ? `כמות מוצעת לתיק של ₪20,000: <b>${o.suggested_qty}</b> מניות (≈${ils(o.suggested_qty * o.ref_price * fx)}) · סיכון מקסימלי ≈₪100`
     : `המניה יקרה מדי ביחס לסיכון המותר בתיק של ₪20,000`;
-  return `<div class="sig ${stale ? "stale" : ""}"><div class="h"><span class="act buy">קנה</span><span class="sym">${nm(o.symbol)}</span><span class="when">${ago(o.signal_time)}</span></div>
+  return `<div class="sig ${stale ? "stale" : ""}"><div class="h"><span class="act buy">קנה</span><span class="sym">${nm(o.symbol)}</span><span class="when">${swing ? "סגירת " + new Date(o.signal_time).toLocaleDateString("he-IL", {timeZone: "America/New_York", day: "2-digit", month: "2-digit"}) : ago(o.signal_time)}</span></div>
     <div class="lv"><div><div class="k">כניסה סביב</div><div class="v">${usd(o.ref_price)}</div><div class="p small">מחיר אחרון</div></div>
     <div><div class="k">סטופ (יציאה)</div><div class="v">${usd(o.stop)}</div><div class="p neg">${pct(o.stop, o.ref_price)}</div></div>${tgt}</div>
     <div class="why">${esc(WHY[o.strategy] || o.strategy_he)}</div><div class="qty">${qty}</div>
@@ -140,7 +140,7 @@ function sellCard(sym, reason, p) {
 
   const sOpps = (scS?.opportunities || []).slice().sort((a, b) => (b.proven - a.proven) || (b.score - a.score)).slice(0, 8);
   h += `<h2>🟢 קנייה — סווינג <span class="small">החזקה של ימים עד שבועות</span></h2>`;
-  h += sOpps.length ? `<div class="small" style="margin:0 2px 4px">מהסריקה של ${ago(scS.created)} · כניסה בפתיחת המסחר הבאה</div>` + sOpps.map(o => buyCard(o, evS, fx, false)).join("")
+  h += sOpps.length ? `<div class="small" style="margin:0 2px 4px">מהסריקה של ${ago(scS.created)} · כניסה בפתיחת המסחר הבאה</div>` + sOpps.map(o => buyCard(o, evS, fx, false, true)).join("")
     : `<div class="empty">אין איתות סווינג בסריקה האחרונה.</div>`;
 
   const card = (b, label) => {
