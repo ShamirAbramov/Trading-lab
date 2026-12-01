@@ -1,0 +1,34 @@
+# Manual controls from the phone: GitHub -> Actions -> control -> Run workflow
+name: control
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "kill-on = stop everything / kill-off = resume / test-alert"
+        required: true
+        type: choice
+        options: [kill-on, kill-off, test-alert]
+permissions:
+  contents: write
+concurrency:
+  group: state
+  cancel-in-progress: false
+jobs:
+  control:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          case "${{ inputs.action }}" in
+            kill-on)  python -m tradinglab cloud kill --on ;;
+            kill-off) python -m tradinglab cloud kill ;;
+            test-alert) python -m tradinglab cloud test-alert ;;
+          esac
+      - run: bash .github/scripts/commit_state.sh "control ${{ inputs.action }}"

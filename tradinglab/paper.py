@@ -1,0 +1,221 @@
+"""Paper trading (simulated money only): a persistent engine fed with real market data as it arrives.
+
+Same engine as the backtests, so live paper results are comparable with historical ones.
+Only COMPLETED bars are fed (a daily bar only after the close; a 5m bar only after it ends),
+so a partial bar can never be locked in.
+"""
+from __future__ import annotations
+
+import json
+import os
+import pickle
+from datetime import date, datetime, timedelta, timezone
+from typing import Callable, List, Optional
+
+from .alerts import AlertHub
+from .backtest.metrics import summarize
+from .backtest.research import load_evidence
+from .config import Workspace
+from .core import calendar as cal
+from .core.bars import Series
+from .data.providers import Provider, ProviderError
+from .engine.engine import Engine
+from .news.analyzer import load_cached
+from .ranking import strategy_priority
+
+UTC = timezone.utc
+PAPER_TAG = "סימולציה — כסף וירטואלי"
+
+
+def completed(s: Series, now: datetime) -> Series:
+    """Drop bars that are not finished yet at `now`."""
+    out = []
+    for b in s.bars:
+        et = cal.to_et(b.time)
+        if s.timeframe == "1d":
+            sess = cal.session(et.date())
+            if sess and now >= sess[1] + timedelta(minutes=20):
+                out.append(b)
+        else:
+            step = int(s.timeframe.rstrip("m"))
+            if b.time + timedelta(minutes=step) <= now:
+                out.append(b)
+    return Series(s.symbol, s.timeframe, out, s.source, s.synthetic, s.adjusted)
+
+
+def news_hooks(ws: Workspace, max_age_days: int = 3):
+    cache = os.path.join(ws.home, "news")
+
+    def _rep(sym, d):
+        r = load_cached(cache, sym)
+        if not r:
+            return None
+        try:
+            as_of = datetime.fromisoformat(r.as_of).date()
+        except ValueError:
+            return None
+        return r if abs((d - as_of).days) <= max_age_days else None
+
+    def blackout(sym, d):
+        r = _rep(sym, d)
+        return bool(r and r.blackout(d))
+
+    def risk(sym, d):
+        r = _rep(sym, d)
+        return r.risk_level if r else None
+    return blackout, risk
+
+
+class PaperBook:
+    def __init__(self, ws: Workspace, mode: str):
+        self.ws, self.mode = ws, mode
+        self.dir = os.path.join(ws.home, "paper", mode)
+        self.engine: Optional[Engine] = None
+        self.meta: dict = {}
+
+    # ---------------------------------------------------------------- persistence
+    @property
+    def exists(self) -> bool:
+        return os.path.exists(os.path.join(self.dir, "engine.pkl"))
+
+    def _attach(self):
+        b, r = news_hooks(self.ws)
+        ev = load_evidence(os.path.join(self.ws.home, f"evidence_{self.mode}.json"))
+        e = self.engine
+        e.blackout_fn, e.news_risk_fn = b, r
+        e.priority_fn = strategy_priority(ev) if ev else None
+        if e.risk:
+            e.risk.blackout_fn, e.risk.news_risk_fn = b, r
+            e.risk.kill_path = self.ws.kill_switch
+        e.cfg.kill_switch_path = self.ws.kill_switch
+
+    def _detach(self):
+        e = self.engine
+        saved = (e.blackout_fn, e.news_risk_fn, e.priority_fn,
+                 (e.risk.blackout_fn, e.risk.news_risk_fn) if e.risk else None)
+        e.blackout_fn = e.news_risk_fn = e.priority_fn = None
+        if e.risk:
+            e.risk.blackout_fn = e.risk.news_risk_fn = None
+        return saved
+
+    def save(self):
+        os.makedirs(self.dir, exist_ok=True)
+        saved = self._detach()
+        tmp = os.path.join(self.dir, "engine.pkl.tmp")
+        with open(tmp, "wb") as f:
+            pickle.dump(self.engine, f)
+        os.replace(tmp, os.path.join(self.dir, "engine.pkl"))
+        e = self.engine
+        e.blackout_fn, e.news_risk_fn, e.priority_fn = saved[0], saved[1], saved[2]
+        if e.risk and saved[3]:
+            e.risk.blackout_fn, e.risk.news_risk_fn = saved[3]
+        with open(os.path.join(self.dir, "meta.json"), "w", encoding="utf-8") as f:
+            json.dump(self.meta, f, ensure_ascii=False, indent=1)
+        with open(os.path.join(self.dir, "status.json"), "w", encoding="utf-8") as f:
+            json.dump(self.status(), f, ensure_ascii=False, indent=1)
+
+    def load(self) -> "PaperBook":
+        with open(os.path.join(self.dir, "engine.pkl"), "rb") as f:
+            self.engine = pickle.load(f)   # local file written by this program only
+        with open(os.path.join(self.dir, "meta.json"), encoding="utf-8") as f:
+            self.meta = json.load(f)
+        self._attach()
+        return self
+
+    # ---------------------------------------------------------------- lifecycle
+    def _fetch(self, provider: Provider, symbols: List[str], now: datetime, warmup: bool) -> List[Series]:
+        out, errors = [], {}
+        end = cal.to_et(now).date()
+        for sym in symbols:
+            try:
+                if self.mode == "swing":
+                    s = provider.daily(sym, end - timedelta(days=420 if warmup else 20), end)
+                else:
+                    n = 10 if warmup else 2
+                    s = (provider.intraday(sym, "5m", n, end=end) if getattr(provider, "synthetic", False)
+                         else provider.intraday(sym, "5m", n))
+                out.append(completed(s, now))
+            except ProviderError as e:
+                errors[sym] = str(e)
+        self.meta["last_fetch_errors"] = errors
+        return out
+
+    def create(self, provider: Provider, symbols: List[str], now: Optional[datetime] = None,
+               allow_synthetic: bool = False, log=print) -> dict:
+        now = now or datetime.now(UTC)
+        cfg = self.ws.engine_config(self.mode)
+        self.engine = Engine(cfg, self.ws.strategies(self.mode), symbols)
+        self._attach()
+        series = self._fetch(provider, symbols, now, warmup=True)
+        synthetic = any(s.synthetic for s in series)
+        if synthetic and not allow_synthetic:
+            raise ValueError("the data provider returned SYNTHETIC data; refusing to start paper trading on it "
+                             "(use --allow-synthetic for a clearly-labeled demo)")
+        if not series or not any(s.bars for s in series):
+            raise ValueError("no market data — check the provider (python -m tradinglab doctor)")
+        e = self.engine
+        e.trading = False
+        e.feed(series)
+        # fresh portfolio from the first live bar; strategies keep their warmed-up state
+        e.portfolio = e.risk = None
+        e.trades, e.events, e.equity, e.daily_equity = [], [], [], {}
+        e.day = None
+        e.trading = True
+        e._init_portfolio(cal.to_et(now).date())   # show the starting balance right away
+        self.meta = dict(mode=self.mode, created=now.isoformat(), synthetic=synthetic,
+                         sources=sorted({s.source for s in series}), symbols=symbols,
+                         warmed_up_until=e.last_time.isoformat() if e.last_time else None, events_seen=0,
+                         label=PAPER_TAG)
+        self.save()
+        log(f"paper book created ({self.mode}), warmed up on {sum(len(s.bars) for s in series):,} bars")
+        return self.status()
+
+    def step(self, provider: Provider, now: Optional[datetime] = None, alerts: Optional[AlertHub] = None,
+             log=print) -> dict:
+        now = now or datetime.now(UTC)
+        e = self.engine
+        series = self._fetch(provider, sorted(e.state), now, warmup=False)
+        if any(s.synthetic for s in series) and not self.meta.get("synthetic"):
+            raise ValueError("synthetic data appeared in a real-data paper book — refusing")
+        n = e.feed(series)
+        new = e.events[self.meta.get("events_seen", 0):]
+        self.meta["events_seen"] = len(e.events)
+        self.meta["last_step"] = now.isoformat()
+        self.meta["last_bars"] = n
+        sent = 0
+        if alerts and new:
+            prefix = "[דמו סינתטי] " if self.meta.get("synthetic") else "[נייר] "
+            sent = alerts.from_events(new, prefix)
+        self.save()
+        log(f"processed {n} new bars, {len(new)} events, {sent} alerts")
+        return dict(bars=n, events=new, alerts_sent=sent)
+
+    def reset_halt(self):
+        e = self.engine
+        if e.risk and e.portfolio:
+            e.risk.reset_halt(e.portfolio.equity_usd())
+            e._event(e.last_time, "start", "עצירת המסחר אופסה ידנית")
+            self.save()
+
+    def status(self) -> dict:
+        e = self.engine
+        if e is None:
+            return dict(exists=False)
+        pf = e.portfolio
+        day = e.day or date.today()
+        res = e.result() if pf else None
+        stats = None
+        if res and res["daily_equity"]:
+            stats = summarize(res)
+            stats.pop("by_strategy", None)
+        pend = [dict(symbol=s, strategy=st.pend_entry[0], created=st.pend_entry[2].isoformat(),
+                     stop_hint=st.pend_entry[1].stop_price)
+                for s, st in e.state.items() if st.pend_entry]
+        return dict(exists=True, mode=self.mode, label=PAPER_TAG, synthetic=self.meta.get("synthetic", False),
+                    sources=self.meta.get("sources"), created=self.meta.get("created"),
+                    last_step=self.meta.get("last_step"), last_bar=e.last_time.isoformat() if e.last_time else None,
+                    fetch_errors=self.meta.get("last_fetch_errors", {}),
+                    portfolio=pf.snapshot(day) if pf else None, risk=e.risk.status() if e.risk else None,
+                    pending=pend, trades=e.trades[-200:], events=e.events[-200:],
+                    daily_equity=e.daily_equity, stats=stats, start_ils=e.cfg.start_ils,
+                    kill_switch=os.path.exists(self.ws.kill_switch))

@@ -1,0 +1,165 @@
+# Trading Lab: development log by stage
+
+> Rule: everything here is a simulation. No real trading account, no real money, no purchases.
+> Synthetic data is labeled `synthetic=True` everywhere and is never shown as market data.
+
+---
+
+## Stage 1: auditing v0.2 (2026-12-01)
+
+**Test run:** `python -m unittest -v` → 13/13 pass (0.001s).
+The tests pass, but they only cover the happy path. Probe runs (in `/tmp/audit/probe.py`) found the following defects:
+
+| # | Defect | Severity | Evidence / impact | Fixed in 0.4 |
+|---|-------|--------|-----------|----------|
+| 1 | No forced exit before the close: positions carry overnight even though this is a "day-trading" engine | High | Probe: entry 2026-01-05 → exit 2026-01-06 | `DayEngine`: forced exit at 15:55 ET, no entries after 15:30 |
+| 2 | Opening gap above the target fills at the target price instead of the open | Medium | Probe: open at 20, exit recorded at 12.90 | `gap_target` → fill at the open |
+| 3 | `volume` must be an int. A CSV with fractional volume crashes | Medium | `ValueError: invalid literal for int()` | float volume |
+| 4 | No exchange calendar: the "day" follows the input file's time zone, not the NYSE session | High | Daily loss limit reset at the wrong time | `core/calendar.py`: NYSE holidays, early closes, ET without tzdata |
+| 5 | No commissions (only $0.01/share), no spread, no FX conversion, no settlement | High | P&L is overstated | `core/costs.py`, `engine/portfolio.py` (T+1, conversion fees) |
+| 6 | Fixed FX rate for the whole run | Medium | No currency P&L | `core/fx.py` daily series + Bank of Israel provider |
+| 7 | Single stock, single position, single strategy | High | Not a portfolio | `engine/engine.py` multi-symbol |
+| 8 | `signal()` slices `bars[:i+1]` on every bar: O(n²) | Low | 8,000 bars = 0.09s, grows quadratically | Incremental O(1) indicators |
+| 9 | No metrics: no equity curve, Max DD, statistical significance | Medium | Nothing to judge a strategy by | `backtest/metrics.py` + Monte Carlo + bootstrap |
+| 10 | No look-ahead test, no out-of-sample split | High | Risk of overfitting | Prefix-invariance test for all 16 strategies, walk-forward |
+| 11 | `PaperAccount.simulate` takes an exit price as input, which is not a simulation | Low | Unused | Removed |
+| 12 | Tests do not cover gap stop, target, end of data, daily reset | Medium | Gaps in coverage | Test suite per component |
+
+**Decisions:** v0.3 (crypto) is set aside. Version 0.4 is built for US stocks with an ILS account, per the new requirements.
+
+---
+
+## Stage 2: core layer (calendar, indicators, costs, FX)
+
+**Changes:**
+- `core/calendar.py`: NYSE calendar (holidays per Rule 7.2 including observed-day rules, special closures such as 2025-01-09, early closes at 13:00), a US/Eastern time zone implemented in code (no `tzdata` needed on Windows), and T+1 settlement (T+2 before 2024-05-28).
+- `core/indicators.py`: SMA, EMA, RSI (Wilder), ATR, StdDev, Bollinger, RollingMax/Min (O(1) monotonic queue), MACD, Lag. All incremental.
+- `core/costs.py`: commission models (IBKR Fixed, an example Israeli broker, zero), spread estimated from liquidity, slippage plus extra slippage on stops, SEC and FINRA TAF fees on sales, ILS↔USD conversion cost.
+- `core/fx.py`: daily rate series with carry-forward (no look-ahead).
+- `core/bars.py`: `Series` with provenance (`source`, `synthetic`, `adjusted`).
+
+**Tests:** 16/16. Includes the 2025 and 2026 holidays checked against the published dates, a comparison of the ET implementation with `zoneinfo` over 2,000 random timestamps, and DST transitions.
+
+**Open defects:** the SEC and TAF fee rates are approximate (they change every year); the Israeli broker commission is only an example.
+
+---
+
+## Stage 3: market-data connection layer + news engine
+
+**Changes:**
+- `data/http.py`: HTTP client with User-Agent, retries on 5xx/429, per-host pacing (SEC ≤10/s, Alpha Vantage), file cache, and an injectable transport for offline tests.
+- `data/providers.py`: one interface (`daily`, `intraday`) for **Stooq** (no key), **Yahoo chart** (no key, intraday up to 60 days, pre-market filtered out, split/dividend adjustment), **Alpha Vantage** (free key, 25/day, intraday end-stamps converted to start), **CSV** (local files with a meta file), **Synthetic** (labeled `synthetic=True`, on real NYSE sessions). `FallbackProvider` refuses synthetic data in a real-data chain unless explicitly allowed.
+- `data/fx_boi.py`: Bank of Israel representative rate, falls back to a fixed rate with a clear label.
+- `news/sources.py`: SEC EDGAR (filings, 8-K items, CIK mapping), RSS (Yahoo, Google News), Finnhub (earnings calendar + news, free key).
+- `news/sentiment.py`: transparent lexicon with negation handling. Every score lists the words that produced it.
+- `news/analyzer.py`: `NewsReport` per stock with risk flags (bankruptcy, delisting, restatement, dilution S-1/S-3/424B, management change, late filing, earnings within 5 days), earnings date confirmed or estimated, and `blackout()`. Point-in-time, so it is usable in backtests.
+
+**Tests:** 33/33 (cumulative). Every provider is tested against fixtures in the real response format, including errors (No data, rate limit, delisted).
+
+**⛔ External blocker:** the build environment has no internet access (Stooq, Yahoo, SEC, BOI, ntfy and Finnhub all return a connection failure). The providers have **not been verified against the live servers**. Test at the user's end: `python -m tradinglab doctor`.
+
+---
+
+## Stage 4: portfolio engine, risk management, day and swing engines, 16 strategies
+
+**Changes:**
+- `engine/portfolio.py`: multi-position portfolio. ILS account → initial conversion to USD (with conversion cost) → **cash account**: only settled cash can buy; sale proceeds wait for **T+1** (T+2 before May 2024). Margin account as an option. Equity valued in ILS at the daily rate, plus "liquidation value" net of costs and conversion back.
+- `engine/risk.py`: `RiskManager` with 15 gates and a Hebrew reason for each rejection: kill switch, halt on drawdown from peak, daily and weekly loss limits, cooldown after a losing streak, max positions, max trades per day, max per sector, minimum price, liquidity, data anomaly (gap >25%), PDT (margin account under $25k), earnings window, high news risk.
+- `engine/engine.py`: shared event-driven engine. `DayEngine`: forced exit 5 minutes before the close (including 13:00 early-close days), no entries in the last 30 minutes, positions never carried overnight. `SwingEngine`: multi-day holds, trailing stop, time stop, exit before earnings. Simultaneous signals ranked by setup strength (and later by evidence).
+- **16 strategies**: intraday (5m): `orb`, `vwap_reclaim`, `vwap_revert`, `gap_go`, `gap_reversal`, `ema_pullback`, `hod_breakout`, `bb_squeeze`. Swing (daily): `sma_cross`, `donchian`, `rsi2`, `bb_revert`, `macd_trend`, `ma_pullback`, `high52`, `nr7`. All long-only (cash account, no shorting).
+
+**Defect found and fixed during the stage:** in `feed()` the bar streams were lazy generators that captured the loop variable, so **only the last stock was traded**. The test `test_max_positions_and_sector` exposed it. Fixed by materializing a list.
+
+**Tests:** 69/69 (cumulative). Includes: T+1 that blocks a purchase from unsettled cash, all 15 risk gates, forced exit at 15:55 and at 12:55 on an early-close day, PDT on a margin account versus a cash account, stop-before-target, gap stop and gap target, trailing and time stops, sizing within the risk budget, costs and currency revaluation, **look-ahead check (prefix invariance) for all 16 strategies**, incremental run identical to a batch run, and a trigger scenario for every strategy.
+
+**Performance:** 40 stocks × 10 years of daily bars = 1.9s. 40 stocks × 60 days of 5m bars = 4.1s.
+
+**Open defects / limitations:**
+- Average daily dollar volume (ADV) for intraday data is known only from the second day of data (on the first day the liquidity filter does not run).
+- In backtests, a drawdown halt is permanent (in paper trading it is reset manually). For per-strategy evidence research the halt is disabled so each strategy is judged on its raw trades.
+- Strategy parameters are default values from the literature, not optimized. Nothing here proves profitability.
+
+---
+
+## Stage 5: advanced backtesting, statistical evidence, scanner, opportunity ranking
+
+**Changes:**
+- `backtest/metrics.py`: return, CAGR, Max DD, Sharpe/Sortino, PF, per-strategy breakdown, benchmark comparison (SPY in ILS terms), and **statistical evidence**: a 90% bootstrap confidence interval on expectancy (in R) plus a t statistic. Grades: positive (significant) / inconclusive / negative / small sample (<30 trades).
+- `backtest/montecarlo.py`: resampling of the trade sequence → 5/50/95 return percentiles, probability of loss, probability of a drawdown above 10%.
+- `backtest/research.py`: **walk-forward** per strategy. Parameters are chosen only on data before each fold. Only trades entered inside a test fold count as evidence. Portfolio-level brakes are removed so each strategy is judged on its own.
+- `backtest/report.py`: Hebrew RTL report with a **red banner on synthetic data**, an evidence banner, an equity curve, drawdown, per-strategy table, Monte Carlo, risk rejections, trades.
+- `ranking.py`: opportunity score = 55% measured out-of-sample evidence + 25% setup strength + 20% liquidity, × news multiplier. **A strategy without significant positive evidence is labeled "לא הוכח" (not proven) and does not get the evidence weight. Evidence computed on synthetic data is worth 0.**
+- `scanner.py`: screening metrics (ATR%, RSI, relative volume, gap, distance from the 52-week high, trend), price/liquidity/volatility filters, detection of strategies that fire on the **last** bar, suggested entry/stop/target/quantity, news integration.
+
+**Tests:** 83/83 (cumulative).
+
+**Synthetic data run (system check only, not market data):** 30 stocks × ~9 years. All 8 swing strategies came out negative or inconclusive out of sample after costs. **This is the expected result** on a random walk, and it confirms the system does not "invent" an edge. Runtime: research 4.7s, backtest 1.2s.
+
+**Open defects:**
+- Survivorship bias (today's universe). There is no free source for historical constituent lists.
+- Historical news inside backtests requires downloading EDGAR filings (supported, point-in-time). RSS headlines have no history.
+
+---
+
+## Stage 6: paper trading, phone alerts, Hebrew management UI, CLI
+
+**Changes:**
+- `paper.py`: persistent paper portfolio (the same engine). Warms up the strategies on history, then opens a virtual ₪20,000 portfolio. `step` processes **only completed bars** (a daily bar 20 minutes after the close, a 5m bar after it ends), so a partial bar is never locked in. **Refuses synthetic data** unless `--allow-synthetic` is passed, and then the portfolio is labeled everywhere. Reloading from disk gives a result identical to an uninterrupted run (tested).
+- `alerts.py`: ntfy (JSON publishing that supports Hebrew), Telegram, local log. Deduplication that persists across runs, priority threshold, quiet hours 23:00–07:00 (halts and the kill switch still go through; quiet hours only silence the phone channels, everything is still written to the log), and the system keeps running if a channel fails.
+- `ui/`: local server (stdlib) + a single Hebrew RTL PWA designed for iPhone: home screen (kill switch, equity in ILS, settled vs. pending cash, chart), portfolio (positions, pending orders, risk state, trades, event log), ranked opportunities with an evidence label, news and filings, strategies with confidence intervals, reports, risk settings (with validation), alerts and a test button. Access code required on every API call, protection against path traversal.
+- `config.py`: workspace, config.json, budget tracking (₪0 of ₪200 committed).
+- `__main__.py`: `init`, `doctor`, `fetch`, `research`, `backtest`, `scan`, `news`, `paper init|step|status|watch|reset-halt`, `ui`, `alert-test`, `strategies`, `demo`.
+
+**Defects found and fixed during the stage:**
+1. The synthetic provider was path-dependent: a different date window produced a different price path, so incremental replay saw inconsistent prices. Rebuilt with a fixed anchor and a per-day seed.
+2. A paper portfolio showed no balance until the first new bar. It now opens immediately.
+3. Quiet hours also blocked the local log. Now only the phone is silenced.
+4. Negative numbers in the UI tables rendered with the minus on the wrong side (RTL). Fixed with `direction:ltr` / `<bdi>`.
+
+**Tests:** **96/96** (cumulative, 24.8s). The UI was checked in a real browser on an iPhone-sized viewport (390×844) with no console errors. Screenshots (labeled synthetic) in `docs/screenshots/`.
+
+**Synthetic demo (`python -m tradinglab demo`, 73s):** research + backtest + scan + 30 sessions of paper trading in both modes. No strategy was "proven", which is the correct result on a random walk.
+
+---
+
+## Summary: requirements coverage
+
+| # | Requirement | Status |
+|---|-------|-------|
+| 1 | Review code, run tests, find defects | ✅ 12 defects documented in stage 1 |
+| 2 | Extensible architecture | ✅ package with layers; strategy / provider / notifier are plug-ins |
+| 3 | Modular connection layer for free data | ✅ Stooq, Yahoo, Alpha Vantage, CSV, BOI + fallback chain + cache · ⚠️ not verified live |
+| 4 | Automatic scanner | ✅ |
+| 5 | Separate day and swing engines | ✅ `DayEngine`, `SwingEngine` |
+| 6 | 8 strategies per engine | ✅ 8+8 |
+| 7 | Multi-stock portfolio | ✅ |
+| 8 | Backtesting with no future-data bias | ✅ next-bar fill, prefix test for all 16, walk-forward, point-in-time news |
+| 9 | Commissions, spreads, slippage, FX, settlement | ✅ |
+| 10 | Protections and risk | ✅ 15 gates + kill switch |
+| 11 | News and filings engine | ✅ EDGAR + RSS + Finnhub · ⚠️ not verified live |
+| 12 | Ranking based on measured performance | ✅ out-of-sample evidence + confidence interval |
+| 13 | Paper trading + Hebrew UI | ✅ |
+| 14 | Phone alerts | ✅ ntfy/Telegram · ⚠️ not verified live |
+| 15 | Automated tests | ✅ 96 |
+
+## External blockers
+
+1. **No internet in the build environment.** All external sources returned a connection failure. Every provider was built against its documented response format and tested with fixtures, but none has run against a real server. **Required action at your end:** `python -m tradinglab doctor`. If a source fails, the fallback chain moves to the next one, and the error is shown in the UI.
+2. **No real market data has been run yet**, so there is **no claim of profitability for any strategy**. The only results that exist are on synthetic data and they are negative, as expected.
+
+## Open defects / limitations
+
+- Yahoo is an unofficial API; it may block or change format. Stooq/Alpha Vantage are the backup.
+- Free intraday history is limited to 60 days, so the evidence for intraday strategies will be thin (likely "small sample" for some of them).
+- Survivorship bias in the stock list.
+- The SEC/TAF fee rates and the Israeli broker commission are approximate (update in config).
+- ADV for intraday data from the second day on.
+- The UI listens on the local network only; to reach it from outside the home a VPN (e.g. Tailscale, free) is required. Do not expose it to the internet.
+
+## Next tasks (0.5)
+
+1. Run `doctor` at your end and fix any provider that does not respond in the real format.
+2. `research` on real data (8 years daily, 60 days intraday) → first real evidence file.
+3. 30 trading days of paper trading for strategies graded "positive", and comparison of paper results with the backtest (drift detection).
+4. Partial-exit management, breakeven move, and per-strategy reports in the UI.
+5. Automatic weekly summary to the phone.

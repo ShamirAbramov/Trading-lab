@@ -1,0 +1,243 @@
+"""8 intraday (day-trading) strategies for 5-minute US-equity bars. Long only.
+All positions are force-closed by the DayEngine before the close."""
+from __future__ import annotations
+
+from collections import deque
+from math import sqrt
+
+from ..core.indicators import ATR, EMA, RSI, SMA, Bollinger
+from .base import Buy, Context, Strategy
+
+
+class _DayStrategy(Strategy):
+    kind = "day"
+
+    def setup(self):
+        self.day = None
+        self.atr = ATR(14)
+        self.vol = SMA(20)
+        self.init()
+
+    def init(self):
+        pass
+
+    def new_day(self, ctx):
+        pass
+
+    def on_bar(self, ctx: Context):
+        a = self.atr.update(ctx.bar)
+        avg_v = self.vol.update(ctx.bar.volume)
+        if ctx.session.day != self.day:
+            self.day = ctx.session.day
+            self.new_day(ctx)
+        return self.step(ctx, a, avg_v)
+
+    def step(self, ctx, atr, avg_vol):
+        raise NotImplementedError
+
+
+class OpeningRangeBreakout(_DayStrategy):
+    name, title_he = "orb", "פריצת טווח הפתיחה"
+    params = dict(range_min=15, rvol_min=1.2, last_entry_min=120, min_range_pct=0.002, max_range_pct=0.04,
+                  stop="low", reward=2.0)
+
+    def new_day(self, ctx):
+        self.hi = self.lo = None
+        self.done = False
+
+    def step(self, ctx, atr, avg_vol):
+        s, b = ctx.session, ctx.bar
+        if s.minutes_from_open < self.p["range_min"]:
+            self.hi = b.high if self.hi is None else max(self.hi, b.high)
+            self.lo = b.low if self.lo is None else min(self.lo, b.low)
+            return None
+        if self.done or ctx.in_position or self.hi is None or s.minutes_from_open > self.p["last_entry_min"]:
+            return None
+        rng = (self.hi - self.lo) / self.lo
+        if not self.p["min_range_pct"] <= rng <= self.p["max_range_pct"]:
+            self.done = True
+            return None
+        if b.close > self.hi and (s.rvol is None or s.rvol >= self.p["rvol_min"]):
+            self.done = True
+            stop = self.lo if self.p["stop"] == "low" else (self.hi + self.lo) / 2
+            return Buy(stop_price=stop, target_r=self.p["reward"], score=min(1.0, (s.rvol or 1) / 3), tag="orb")
+        return None
+
+
+class VwapReclaim(_DayStrategy):
+    name, title_he = "vwap_reclaim", "חזרה מעל VWAP"
+    params = dict(min_below=3, vol_mult=1.2, reward=2.0, start_min=30, min_to_close=60)
+
+    def new_day(self, ctx):
+        self.below = 0
+        self.dip_low = None
+
+    def step(self, ctx, atr, avg_vol):
+        s, b = ctx.session, ctx.bar
+        sig = None
+        if b.close < s.vwap:
+            self.below += 1
+            self.dip_low = b.low if self.dip_low is None else min(self.dip_low, b.low)
+        else:
+            if (self.below >= self.p["min_below"] and not ctx.in_position and avg_vol
+                    and s.minutes_from_open >= self.p["start_min"] and s.minutes_to_close >= self.p["min_to_close"]
+                    and b.volume >= self.p["vol_mult"] * avg_vol and self.dip_low < b.close):
+                sig = Buy(stop_price=self.dip_low, target_r=self.p["reward"],
+                          score=min(1.0, b.volume / avg_vol / 3), tag="vwap_reclaim")
+            self.below, self.dip_low = 0, None
+        return sig
+
+
+class VwapMeanReversion(_DayStrategy):
+    name, title_he = "vwap_revert", "חזרה לממוצע VWAP"
+    params = dict(k=2.0, rsi_max=30, atr_mult=1.5, start_min=30, min_to_close=45, cooldown=6)
+
+    def init(self):
+        self.rsi = RSI(14)
+
+    def new_day(self, ctx):
+        self.n, self.m, self.m2 = 0, 0.0, 0.0
+        self.cool = 0
+
+    def step(self, ctx, atr, avg_vol):
+        s, b = ctx.session, ctx.bar
+        r = self.rsi.update(b.close)
+        dev = b.close - s.vwap
+        self.n += 1
+        d = dev - self.m
+        self.m += d / self.n
+        self.m2 += d * (dev - self.m)
+        sd = sqrt(self.m2 / self.n) if self.n > 5 else None
+        self.cool = max(0, self.cool - 1)
+        if (sd and atr and r is not None and not ctx.in_position and not self.cool
+                and s.minutes_from_open >= self.p["start_min"] and s.minutes_to_close >= self.p["min_to_close"]
+                and dev < -self.p["k"] * sd and r < self.p["rsi_max"] and b.close > b.open and s.vwap > b.close):
+            self.cool = self.p["cooldown"]
+            return Buy(stop_dist=self.p["atr_mult"] * atr, target_price=s.vwap, target_r=None,
+                       score=min(1.0, -dev / sd / 4), tag="vwap_revert")
+        return None
+
+
+class GapAndGo(_DayStrategy):
+    name, title_he = "gap_go", "גאפ והמשך"
+    params = dict(min_gap=0.02, max_gap=0.15, window_min=60, reward=2.0)
+
+    def new_day(self, ctx):
+        self.first = None
+        self.gap = None
+        self.done = False
+
+    def step(self, ctx, atr, avg_vol):
+        s, b = ctx.session, ctx.bar
+        if self.first is None:
+            self.first = b
+            self.gap = (s.open / s.prev_close - 1) if s.prev_close else None
+            return None
+        if (self.done or ctx.in_position or self.gap is None or s.minutes_from_open > self.p["window_min"]
+                or not self.p["min_gap"] <= self.gap <= self.p["max_gap"] or self.first.close <= self.first.open):
+            return None
+        if b.close > self.first.high:
+            self.done = True
+            return Buy(stop_price=self.first.low, target_r=self.p["reward"], score=min(1.0, self.gap / 0.08),
+                       tag="gap_go")
+        return None
+
+
+class GapDownReversal(_DayStrategy):
+    name, title_he = "gap_reversal", "היפוך גאפ שלילי"
+    params = dict(max_gap=-0.02, min_gap=-0.12, after_min=15, window_min=120, reward=2.0)
+
+    def new_day(self, ctx):
+        self.done = False
+
+    def step(self, ctx, atr, avg_vol):
+        s, b = ctx.session, ctx.bar
+        if self.done or ctx.in_position or not s.prev_close:
+            return None
+        gap = s.open / s.prev_close - 1
+        if not self.p["min_gap"] <= gap <= self.p["max_gap"]:
+            self.done = True
+            return None
+        if not self.p["after_min"] <= s.minutes_from_open <= self.p["window_min"]:
+            return None
+        if b.close > s.open and b.close > s.vwap and s.low < b.close:
+            self.done = True
+            risk = b.close - s.low
+            if s.prev_close - b.close >= 1.5 * risk:
+                return Buy(stop_price=s.low, target_price=s.prev_close, target_r=None, score=0.6, tag="gap_fill")
+            return Buy(stop_price=s.low, target_r=self.p["reward"], score=0.5, tag="gap_reversal")
+        return None
+
+
+class EmaPullback(_DayStrategy):
+    name, title_he = "ema_pullback", "תיקון לממוצע נע במגמה"
+    params = dict(fast=9, slow=20, start_min=30, min_to_close=60, reward=2.0, cooldown=6)
+
+    def init(self):
+        self.f, self.s = EMA(self.p["fast"]), EMA(self.p["slow"])
+        self.cool = 0
+
+    def step(self, ctx, atr, avg_vol):
+        s, b = ctx.session, ctx.bar
+        f, sl = self.f.update(b.close), self.s.update(b.close)
+        self.cool = max(0, self.cool - 1)
+        if (f is None or sl is None or atr is None or ctx.in_position or self.cool
+                or s.minutes_from_open < self.p["start_min"] or s.minutes_to_close < self.p["min_to_close"]):
+            return None
+        if f > sl and b.close > s.vwap and b.low <= sl * 1.001 and b.close > f and b.close > b.open:
+            self.cool = self.p["cooldown"]
+            return Buy(stop_price=min(b.low, sl) - 0.5 * atr, target_r=self.p["reward"],
+                       score=min(1.0, (f - sl) / atr), tag="ema_pullback")
+        return None
+
+
+class HighOfDayBreakout(_DayStrategy):
+    name, title_he = "hod_breakout", "פריצת שיא יומי"
+    params = dict(after_min=60, rvol_min=1.5, atr_mult=1.5, reward=2.0, min_to_close=60, cooldown=12)
+
+    def new_day(self, ctx):
+        self.prior_high = None
+        self.cool = 0
+
+    def step(self, ctx, atr, avg_vol):
+        s, b = ctx.session, ctx.bar
+        ph, self.prior_high = self.prior_high, b.high if self.prior_high is None else max(self.prior_high, b.high)
+        self.cool = max(0, self.cool - 1)
+        if (ph is None or atr is None or ctx.in_position or self.cool or s.minutes_from_open < self.p["after_min"]
+                or s.minutes_to_close < self.p["min_to_close"]):
+            return None
+        if b.close > ph and b.close > s.vwap and s.rvol is not None and s.rvol >= self.p["rvol_min"]:
+            self.cool = self.p["cooldown"]
+            return Buy(stop_dist=self.p["atr_mult"] * atr, target_r=self.p["reward"], score=min(1.0, s.rvol / 4),
+                       tag="hod_breakout")
+        return None
+
+
+class BollingerSqueeze(_DayStrategy):
+    name, title_he = "bb_squeeze", "פריצה מכיווץ בולינגר"
+    params = dict(n=20, k=2.0, lookback=100, pct=0.2, recent=5, reward=2.0, min_to_close=60)
+
+    def init(self):
+        self.bb = Bollinger(self.p["n"], self.p["k"])
+        self.widths = deque(maxlen=self.p["lookback"])
+        self.since_squeeze = 999
+
+    def step(self, ctx, atr, avg_vol):
+        s, b = ctx.session, ctx.bar
+        self.bb.update(b.close)
+        w = self.bb.width
+        if w is None:
+            return None
+        if len(self.widths) >= self.p["lookback"] // 2:
+            q = sorted(self.widths)[int(len(self.widths) * self.p["pct"])]
+            self.since_squeeze = 0 if w <= q else self.since_squeeze + 1
+        self.widths.append(w)
+        if (not ctx.in_position and self.since_squeeze <= self.p["recent"] and b.close > self.bb.upper
+                and b.close > s.vwap and s.minutes_to_close >= self.p["min_to_close"] and self.bb.mid < b.close):
+            self.since_squeeze = 999
+            return Buy(stop_price=self.bb.mid, target_r=self.p["reward"], score=0.5, tag="bb_squeeze")
+        return None
+
+
+INTRADAY = [OpeningRangeBreakout, VwapReclaim, VwapMeanReversion, GapAndGo, GapDownReversal, EmaPullback,
+            HighOfDayBreakout, BollingerSqueeze]

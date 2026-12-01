@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1020">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Trading Lab — ניהול</title>
+<style>
+:root{--bg:#0b1020;--panel:#111a2e;--panel2:#162139;--line:#23314f;--tx:#e8ecf3;--mut:#93a1b8;--pos:#34d399;--neg:#f87171;--acc:#60a5fa;--warn:#fbbf24}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
+header{position:sticky;top:0;z-index:5;background:rgba(11,16,32,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:calc(env(safe-area-inset-top) + 10px) 14px 10px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+h1{font-size:17px;margin:0;font-weight:700}.tag{font-size:11px;color:var(--mut)}
+.seg{display:flex;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:3px}
+.seg button{border:0;background:none;color:var(--mut);padding:6px 12px;border-radius:8px;font:inherit;font-size:13px}
+.seg button.on{background:var(--acc);color:#04122b;font-weight:700}
+main{padding:12px 12px calc(84px + env(safe-area-inset-bottom));max-width:820px;margin:auto}
+nav{position:fixed;bottom:0;left:0;right:0;z-index:5;display:flex;background:rgba(17,26,46,.97);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;border:0;background:none;color:var(--mut);padding:9px 0 8px;font:inherit;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:2px}
+nav button .i{font-size:19px;line-height:1}nav button.on{color:var(--acc)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;margin:10px 0}
+.card h2{font-size:14px;margin:0 0 8px;color:var(--mut);font-weight:600;display:flex;justify-content:space-between;align-items:center}
+.big{font-size:28px;font-weight:750;direction:ltr;text-align:right;letter-spacing:-.5px}
+.row{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}.row:last-child{border:0}
+.k{color:var(--mut);font-size:13px}.v{direction:ltr;font-variant-numeric:tabular-nums}
+.pos{color:var(--pos)}.neg{color:var(--neg)}.mut{color:var(--mut)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.mini{background:var(--panel2);border-radius:10px;padding:8px 10px}
+.mini .k{font-size:12px}.mini .v{font-size:16px;font-weight:650}
+.btn{border:1px solid var(--line);background:var(--panel2);color:var(--tx);border-radius:11px;padding:10px 12px;font:inherit;font-size:14px;width:100%}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#04122b;font-weight:700}.btn:disabled{opacity:.5}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.banner{border-radius:12px;padding:10px 12px;margin:10px 0;font-size:13.5px;font-weight:600}
+.synth{background:#3f1515;border:1px solid #b91c1c;color:#fecaca}.warnb{background:#3b2a0a;border:1px solid #a16207;color:#fde68a}
+.okb{background:#0f2e1d;border:1px solid #15803d;color:#bbf7d0}
+.kill{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.switch{position:relative;width:58px;height:32px;flex:none}.switch input{display:none}
+.switch span{position:absolute;inset:0;background:#334155;border-radius:99px;transition:.2s}
+.switch span:before{content:"";position:absolute;width:26px;height:26px;right:3px;top:3px;background:#fff;border-radius:50%;transition:.2s}
+.switch input:checked+span{background:#dc2626}.switch input:checked+span:before{transform:translateX(-26px)}
+.opp{background:var(--panel2);border-radius:12px;padding:10px;margin:8px 0}
+.opp .h{display:flex;justify-content:space-between;align-items:center}.sym{font-weight:750;font-size:17px;direction:ltr}
+.score{font-weight:800;font-size:15px;border-radius:9px;padding:2px 9px;background:#1e293b;direction:ltr}
+.pill{display:inline-block;font-size:11.5px;padding:2px 8px;border-radius:99px;border:1px solid var(--line);margin:4px 0 0 4px}
+.pill.g{border-color:#15803d;color:#86efac}.pill.y{border-color:#a16207;color:#fde68a}.pill.r{border-color:#b91c1c;color:#fca5a5}
+.ev{font-size:13px;padding:7px 0;border-bottom:1px solid var(--line)}.ev:last-child{border:0}.ev .t{color:var(--mut);font-size:11.5px;direction:ltr;display:inline-block}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:7px 4px;border-bottom:1px solid var(--line);text-align:right}th{color:var(--mut);font-weight:600;font-size:12px}
+td.n{direction:ltr;text-align:right;font-variant-numeric:tabular-nums}
+input,select{width:100%;background:var(--panel2);border:1px solid var(--line);color:var(--tx);border-radius:10px;padding:9px 10px;font:inherit}
+label{display:block;font-size:12.5px;color:var(--mut);margin:8px 0 4px}
+svg.spark{width:100%;height:70px;display:block}
+.empty{color:var(--mut);text-align:center;padding:16px 6px;font-size:13.5px}
+.toast{position:fixed;bottom:calc(80px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:#1e293b;border:1px solid var(--line);padding:9px 14px;border-radius:10px;font-size:13.5px;z-index:9;display:none;max-width:90%}
+.hide{display:none}a{color:var(--acc)}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <div><h1>Trading Lab</h1><div class="tag">סימולציה בלבד · כסף וירטואלי · ללא חשבון מסחר</div></div>
+    <div class="seg" id="modeSeg"><button data-m="swing" class="on">סווינג</button><button data-m="day">יומי</button></div>
+  </div>
+</header>
+<main>
+  <div id="synthBanner" class="banner synth hide">⚠️ חלק מהנתונים במערכת סינתטיים (הדגמה). אין להתייחס אליהם כנתוני שוק.</div>
+  <section id="tab-home"></section>
+  <section id="tab-book" class="hide"></section>
+  <section id="tab-opps" class="hide"></section>
+  <section id="tab-news" class="hide"></section>
+  <section id="tab-more" class="hide"></section>
+</main>
+<nav id="nav">
+  <button data-t="home" class="on"><span class="i">⌂</span>בית</button>
+  <button data-t="book"><span class="i">💼</span>תיק</button>
+  <button data-t="opps"><span class="i">◎</span>הזדמנויות</button>
+  <button data-t="news"><span class="i">📰</span>חדשות</button>
+  <button data-t="more"><span class="i">⋯</span>עוד</button>
+</nav>
+<div class="toast" id="toast"></div>
+<script>
+"use strict";
+const S = {mode: "swing", tab: "home", token: null, ov: null};
+const $ = (s, el = document) => el.querySelector(s);
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ils = v => v == null ? "—" : (v < 0 ? "-" : "") + "₪" + Math.abs(v).toLocaleString("he-IL", {maximumFractionDigits: 0});
+const usd = v => v == null ? "—" : (v < 0 ? "-" : "") + "$" + Math.abs(v).toLocaleString("en-US", {maximumFractionDigits: 2});
+const pct = v => v == null ? "—" : (v > 0 ? "+" : "") + v.toFixed(2) + "%";
+const cls = v => v > 0 ? "pos" : v < 0 ? "neg" : "";
+const when = s => { if (!s) return "—"; try { return new Date(s).toLocaleString("he-IL", {timeZone: "Asia/Jerusalem", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"}); } catch (e) { return s; } };
+function toast(m) { const t = $("#toast"); t.textContent = m; t.style.display = "block"; clearTimeout(t._h); t._h = setTimeout(() => t.style.display = "none", 3200); }
+
+(function initToken() {
+  const u = new URL(location.href); const q = u.searchParams.get("token");
+  try { if (q) { localStorage.setItem("tl_token", q); history.replaceState(null, "", "/"); } S.token = q || localStorage.getItem("tl_token"); } catch (e) { S.token = q; }
+  try { S.mode = localStorage.getItem("tl_mode") || "swing"; } catch (e) {}
+})();
+
+const STATIC = !!document.querySelector('meta[name="tl-static"]');
+const REPO = (document.querySelector('meta[name="tl-repo"]') || {}).content || "";
+function staticPath(path) {
+  const p = path.split("?")[0].split("/").filter(Boolean);
+  if (path === "/api/overview") return "data/overview.json";
+  if (p[1] === "paper") return `data/paper_${p[2]}.json`;
+  if (p[1] === "scan") return `data/scan_${p[2]}.json`;
+  if (p[1] === "evidence") return `data/evidence_${p[2]}.json`;
+  if (p[1] === "news") return `data/news/${p[2].toUpperCase()}.json`;
+  if (p[1] === "reports") return "data/reports.json";
+  if (p[1] === "settings") return "data/settings.json";
+  if (p[1] === "jobs") return null;
+  return null;
+}
+const MISSING = {paper: {exists: false}, scan: {opportunities: [], missing: true}, evidence: {missing: true}, news: {missing: true}};
+function ghAction(workflow) {
+  if (!REPO) { toast("פעולה זו זמינה דרך GitHub"); return; }
+  window.open(`https://github.com/${REPO}/actions/workflows/${workflow}`, "_blank", "noopener");
+}
+async function api(path, opts = {}) {
+  if (STATIC) {
+    if (opts.method === "POST") {
+      if (path.startsWith("/api/kill")) { ghAction("control.yml"); throw new Error("מתג החירום מופעל דרך GitHub: Run workflow"); }
+      if (path.includes("/scan/") || path.includes("/step")) { ghAction(path.includes("/day/") ? "day.yml" : "swing.yml"); throw new Error("ההרצה מתבצעת דרך GitHub: Run workflow"); }
+      throw new Error("בגרסת הענן ההגדרות נערכות בקובץ lab/config.json במאגר");
+    }
+    const sp = staticPath(path);
+    const kind = path.split("/")[2];
+    if (!sp) return [];
+    const r = await fetch(sp + "?t=" + Date.now(), {cache: "no-store"});
+    if (!r.ok) return MISSING[kind] || {missing: true};
+    return r.json();
+  }
+  const r = await fetch(path, {method: opts.method || "GET", headers: {"X-Token": S.token || "", "Content-Type": "application/json"}, body: opts.body ? JSON.stringify(opts.body) : undefined});
+  if (r.status === 401) { const t = prompt("קוד גישה (מופיע בחלון השרת):"); if (t) { S.token = t; try { localStorage.setItem("tl_token", t); } catch (e) {} return api(path, opts); } throw new Error("unauthorized"); }
+  const j = await r.json(); if (r.status >= 400) throw new Error(j.error || r.status); return j;
+}
+async function runJob(path, label) {
+  if (STATIC) { try { await api(path, {method: "POST"}); } catch (e) { toast(e.message); } return; }
+  toast(label + "…");
+  const {job} = await api(path, {method: "POST"});
+  for (let i = 0; i < 600; i++) {
+    await new Promise(r => setTimeout(r, 1500));
+    const js = await api("/api/jobs"); const j = js.find(x => x.id === job);
+    if (j && j.state !== "running") { toast(j.state === "done" ? label + " ✓" : "שגיאה: " + (j.error || "")); await refresh(); return j; }
+  }
+}
+
+function spark(values, start) {
+  if (!values || values.length < 2) return '<div class="empty">אין עדיין נתוני הון</div>';
+  const w = 600, h = 70, lo = Math.min(start, ...values), hi = Math.max(start, ...values), r = (hi - lo) || 1;
+  const X = i => 4 + (w - 8) * i / (values.length - 1), Y = v => 4 + (h - 8) * (1 - (v - lo) / r);
+  const d = values.map((v, i) => (i ? "L" : "M") + X(i).toFixed(1) + "," + Y(v).toFixed(1)).join(" ");
+  const col = values[values.length - 1] >= start ? "#34d399" : "#f87171";
+  return `<svg class="spark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><line x1="0" x2="${w}" y1="${Y(start)}" y2="${Y(start)}" stroke="#334155" stroke-dasharray="4 4"/><path d="${d}" fill="none" stroke="${col}" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`;
+}
+function gradePill(o) {
+  if (o.proven) return '<span class="pill g">הוכח היסטורית</span>';
+  if (o.evidence_grade === "synthetic") return '<span class="pill r">ראיות סינתטיות</span>';
+  if (o.evidence_grade === "negative") return '<span class="pill r">שלילי בבדיקות</span>';
+  return '<span class="pill y">לא הוכח</span>';
+}
+function newsPill(l) { return l === "high" ? '<span class="pill r">סיכון חדשות גבוה</span>' : l === "medium" ? '<span class="pill y">סיכון חדשות בינוני</span>' : l === "low" ? '<span class="pill g">חדשות: תקין</span>' : ""; }
+
+// ---------------------------------------------------------------- tabs
+async function renderHome() {
+  const ov = S.ov = await api("/api/overview");
+  $("#synthBanner").classList.toggle("hide", !ov.synthetic_anywhere);
+  const b = ov.books[S.mode], sc = ov.scans[S.mode], ev = ov.evidence[S.mode];
+  const modeHe = S.mode === "swing" ? "סווינג" : "מסחר יומי";
+  let h = `<div class="card kill"><div><b>מתג חירום</b><div class="k">חוסם כניסות חדשות וסוגר את כל הפוזיציות בבר הבא</div></div>
+    <label class="switch"><input type="checkbox" id="killSw" ${ov.kill_switch ? "checked" : ""}><span></span></label></div>`;
+  if (b) {
+    const vals = Object.values(b.daily_equity || {}), chg = b.equity_ils != null ? b.equity_ils - b.start_ils : null;
+    h += `<div class="card"><h2>תיק ${modeHe} ${b.synthetic ? '<span class="pill r">דמו סינתטי</span>' : '<span class="pill">נתוני שוק</span>'}</h2>
+      <div class="big">${ils(b.equity_ils)}</div><div class="${cls(chg)} v" style="text-align:right">${chg == null ? "" : (chg >= 0 ? "+" : "") + ils(chg) + " (" + pct(100 * chg / b.start_ils) + ")"}</div>
+      ${spark(vals, b.start_ils)}
+      <div class="grid2"><div class="mini"><div class="k">מזומן מסולק</div><div class="v">${usd(b.cash_settled_usd)}</div></div>
+      <div class="mini"><div class="k">ממתין לסליקה</div><div class="v">${usd(b.cash_unsettled_usd)}</div></div>
+      <div class="mini"><div class="k">פוזיציות פתוחות</div><div class="v">${b.positions}</div></div>
+      <div class="mini"><div class="k">עסקאות</div><div class="v">${b.trades}</div></div></div>
+      ${b.halted ? '<div class="banner warnb">המסחר נעצר (תקרת ירידה). אפשר לאפס במסך "תיק".</div>' : ""}
+      <div class="k" style="margin-top:8px">עדכון אחרון: ${when(b.last_step)} · בר אחרון: ${when(b.last_bar)}</div></div>`;
+  } else {
+    h += `<div class="card"><h2>תיק ${modeHe}</h2><div class="empty">לא נוצר עדיין תיק נייר. צור אותו מהמחשב:<br><code>python -m tradinglab paper init --mode ${S.mode}</code></div></div>`;
+  }
+  h += `<div class="btns"><button class="btn pri" id="stepBtn" ${b ? "" : "disabled"}>עדכן נתונים עכשיו</button><button class="btn" id="scanBtn">הרץ סורק</button></div>`;
+  h += `<div class="card"><h2>הזדמנויות מובילות <span class="tag">${sc ? when(sc.created) : ""}</span></h2>`;
+  h += sc && sc.top.length ? sc.top.map(oppCard).join("") : '<div class="empty">אין הזדמנויות כרגע (או שהסורק לא רץ)</div>';
+  h += `</div><div class="card"><h2>ראיות לאסטרטגיות</h2>${ev ? `<div>${ev.proven.length} מתוך ${ev.tested} אסטרטגיות עם תוחלת חיובית מובהקת בבדיקה מחוץ למדגם${ev.synthetic ? ' <span class="pill r">חושב על נתונים סינתטיים — לא תקף</span>' : ""}</div><div class="k">עודכן ${when(ev.created)}</div>` : '<div class="empty">טרם הורץ מחקר: <code>python -m tradinglab research --mode ' + S.mode + '</code></div>'}</div>`;
+  if (STATIC) h += `<div class="card"><h2>ענן</h2><div class="row"><span class="k">דף עודכן</span><span>${when(ov.built)}</span></div><div class="k">המערכת רצה אוטומטית ב-GitHub: סווינג כל ערב אחרי הסגירה, יומי כל 15 דקות בזמן המסחר. הדף מתעדכן אחרי כל הרצה.</div>${REPO ? `<div class="btns" style="margin-top:8px"><button class="btn" onclick="ghAction('swing.yml')">הרץ סווינג עכשיו</button><button class="btn" onclick="ghAction('day.yml')">הרץ יומי עכשיו</button></div>` : ""}</div>`;
+  h += `<div class="card"><h2>תקציב חודשי</h2><div class="row"><span class="k">תקרה</span><span class="v">${ils(ov.budget.limit_ils)}</span></div><div class="row"><span class="k">מחויב</span><span class="v">${ils(ov.budget.committed_ils)}</span></div><div class="k">${esc(ov.budget.note)}</div></div>`;
+  $("#tab-home").innerHTML = h;
+  $("#killSw").onchange = async e => { const on = e.target.checked; if (STATIC) { e.target.checked = !on; ghAction("control.yml"); toast("מתג החירום: GitHub ← Run workflow"); return; } if (on && !confirm("להפעיל מתג חירום?")) { e.target.checked = false; return; } await api("/api/kill", {method: "POST", body: {on}}); toast(on ? "מתג חירום הופעל" : "מתג חירום כובה"); };
+  $("#stepBtn").onclick = () => runJob(`/api/paper/${S.mode}/step`, "מעדכן נתונים");
+  $("#scanBtn").onclick = () => runJob(`/api/scan/${S.mode}/run`, "סורק");
+}
+
+function oppCard(o) {
+  return `<div class="opp"><div class="h"><span class="sym">${esc(o.symbol)}</span><span class="score">${o.score}</span></div>
+    <div class="k">${esc(o.strategy_he)} · ${when(o.signal_time)}</div>
+    <div class="grid2" style="margin-top:6px"><div class="mini"><div class="k">ייחוס / סטופ</div><div class="v">${usd(o.ref_price)} / ${usd(o.stop)}</div></div>
+    <div class="mini"><div class="k">יעד · כמות מוצעת</div><div class="v">${o.target ? usd(o.target) : "נגרר"} · ${o.suggested_qty > 0 ? o.suggested_qty : "יקר לתיק"}</div></div></div>
+    <div>${gradePill(o)}${newsPill(o.news_level)}${o.synthetic ? '<span class="pill r">נתונים סינתטיים</span>' : ""}${o.earnings_date ? '<span class="pill">דוחות ' + esc(o.earnings_date) + "</span>" : ""}</div>
+    <div class="k" style="margin-top:4px">${esc(o.evidence_label)}${o.evidence_n ? ` · ${o.evidence_n} עסקאות מחוץ למדגם, תוחלת <bdi>${o.evidence_mean_r}R</bdi>` : ""}</div></div>`;
+}
+
+async function renderBook() {
+  const st = await api(`/api/paper/${S.mode}`);
+  if (!st.exists) { $("#tab-book").innerHTML = '<div class="card"><div class="empty">אין תיק נייר במצב זה</div></div>'; return; }
+  const pf = st.portfolio || {positions: []}, rk = st.risk || {};
+  let h = st.synthetic ? '<div class="banner synth">תיק הדגמה על נתונים סינתטיים</div>' : "";
+  h += `<div class="card"><h2>פוזיציות פתוחות (${pf.positions.length})</h2>`;
+  h += pf.positions.length ? pf.positions.map(p => `<div class="opp"><div class="h"><span class="sym">${esc(p.symbol)}</span><span class="v ${cls(p.unrealized_usd)}">${usd(p.unrealized_usd)}</span></div>
+    <div class="k">${p.qty} מניות · כניסה ${usd(p.entry)} · אחרון ${usd(p.last)}</div><div class="k">סטופ ${usd(p.stop)} · יעד ${p.target ? usd(p.target) : "—"} · ${esc(p.strategy)} · ${p.bars_held} ברים</div></div>`).join("") : '<div class="empty">אין פוזיציות</div>';
+  h += `</div><div class="card"><h2>פקודות ממתינות לפתיחה הבאה</h2>${st.pending.length ? st.pending.map(p => `<div class="row"><span>${esc(p.symbol)}</span><span class="k">${esc(p.strategy)}</span></div>`).join("") : '<div class="empty">אין</div>'}</div>`;
+  h += `<div class="card"><h2>מצב סיכונים</h2>
+    <div class="row"><span class="k">רווח/הפסד היום</span><span class="v ${cls(rk.day_pnl_usd)}">${usd(rk.day_pnl_usd)}</span></div>
+    <div class="row"><span class="k">רווח/הפסד השבוע</span><span class="v ${cls(rk.week_pnl_usd)}">${usd(rk.week_pnl_usd)}</span></div>
+    <div class="row"><span class="k">הפסדים ברצף</span><span class="v">${rk.consecutive_losses ?? 0}</span></div>
+    <div class="row"><span class="k">עצירה</span><span>${rk.halted ? '<span class="neg">פעילה</span>' : "לא"}</span></div>
+    ${rk.halted ? '<button class="btn" id="resetHalt">איפוס עצירה (אחרי בדיקה)</button>' : ""}</div>`;
+  const tr = (st.trades || []).slice().reverse();
+  h += `<div class="card"><h2>עסקאות אחרונות</h2>${tr.length ? `<table><tr><th>מניה</th><th>יציאה</th><th>₪</th><th>R</th></tr>${tr.slice(0, 40).map(t => `<tr><td>${esc(t.symbol)}</td><td class="mut">${when(t.exit_time)}</td><td class="n ${cls(t.pnl_ils)}">${ils(t.pnl_ils)}</td><td class="n">${t.r_multiple ?? "—"}</td></tr>`).join("")}</table>` : '<div class="empty">אין עדיין עסקאות</div>'}</div>`;
+  const ev = (st.events || []).slice(-25).reverse();
+  h += `<div class="card"><h2>יומן אירועים</h2>${ev.map(e => `<div class="ev"><span class="t">${when(e.time)}</span> <bdi>${esc(e.message)}</bdi></div>`).join("") || '<div class="empty">ריק</div>'}</div>`;
+  $("#tab-book").innerHTML = h;
+  const rh = $("#resetHalt"); if (rh) rh.onclick = () => confirm("לאפס עצירת מסחר?") && runJob(`/api/paper/${S.mode}/reset_halt`, "מאפס");
+}
+
+async function renderOpps() {
+  const sc = await api(`/api/scan/${S.mode}`);
+  let h = sc.synthetic ? '<div class="banner synth">תוצאות סריקה על נתונים סינתטיים (הדגמה)</div>' : "";
+  h += `<div class="card"><h2>הזדמנויות מדורגות <span class="tag">${when(sc.created)}</span></h2><div class="k">${esc(sc.disclaimer || "")}</div>`;
+  h += (sc.opportunities || []).length ? sc.opportunities.map(oppCard).join("") : '<div class="empty">אין הזדמנויות. לחץ "הרץ סורק".</div>';
+  h += `<button class="btn pri" id="scanBtn2">הרץ סורק עכשיו</button></div>`;
+  if (sc.metrics) h += `<div class="card"><h2>מסננים</h2><div class="k">${sc.passed ?? 0} מתוך ${sc.fetched ?? 0} מניות עברו את המסננים${Object.keys(sc.errors || {}).length ? " · " + Object.keys(sc.errors).length + " ללא נתונים" : ""}</div></div>`;
+  $("#tab-opps").innerHTML = h;
+  $("#scanBtn2").onclick = () => runJob(`/api/scan/${S.mode}/run`, "סורק");
+}
+
+async function renderNews(sym) {
+  let h = `<div class="card"><h2>ניתוח חדשות ודיווחים רשמיים</h2><div style="display:flex;gap:8px"><input id="nsym" placeholder="סימול, למשל AAPL" value="${esc(sym || "")}" style="direction:ltr;text-align:right"><button class="btn pri" id="nbtn" style="width:auto">בדוק</button></div></div><div id="nres"></div>`;
+  $("#tab-news").innerHTML = h;
+  $("#nbtn").onclick = () => renderNews($("#nsym").value.trim().toUpperCase());
+  if (!sym) return;
+  let r = await api(`/api/news/${encodeURIComponent(sym)}`);
+  if (r.job) { $("#nres").innerHTML = '<div class="empty">אוסף נתונים מ-SEC ומכותרות…</div>'; for (let i = 0; i < 40 && r.job; i++) { await new Promise(x => setTimeout(x, 1500)); const js = await api("/api/jobs"); const j = js.find(x => x.id === r.job); if (j && j.state !== "running") { r = await api(`/api/news/${encodeURIComponent(sym)}`); if (j.state === "error") { $("#nres").innerHTML = `<div class="card empty">שגיאה: ${esc(j.error)}</div>`; return; } } } }
+  if (r.missing) { $("#nres").innerHTML = '<div class="card empty">אין נתונים</div>'; return; }
+  const lvl = {high: "גבוה", medium: "בינוני", low: "נמוך", unknown: "לא ידוע"}[r.risk_level] || r.risk_level;
+  let o = `<div class="card"><h2>${esc(r.symbol)} — רמת סיכון: ${lvl}</h2><div>${esc(r.summary_he)}</div>
+    <div class="row"><span class="k">דוחות כספיים הבאים</span><span>${r.earnings_date ? esc(r.earnings_date) + (r.earnings_source === "confirmed" ? " (מאושר)" : " (הערכה)") : "—"}</span></div>
+    <div class="row"><span class="k">סנטימנט כותרות (7 ימים)</span><span class="v ${cls(r.sentiment)}">${r.sentiment ?? "—"}</span></div>
+    ${(r.errors || []).length ? `<div class="k">מקורות שלא הגיבו: ${esc(r.errors.join(" | ").slice(0, 200))}</div>` : ""}</div>`;
+  o += `<div class="card"><h2>דגלים</h2>${(r.flags || []).map(f => `<div class="ev">${f.weight < 0 ? "⚠️" : "ℹ️"} ${esc(f.he)} ${f.date ? '<span class="t">' + esc(f.date) + "</span>" : ""} ${f.url ? `<a href="${esc(f.url)}" target="_blank" rel="noopener">מקור</a>` : ""}</div>`).join("") || '<div class="empty">אין</div>'}</div>`;
+  o += `<div class="card"><h2>כותרות</h2>${(r.headlines || []).map(x => `<div class="ev"><span class="v ${cls(x.sentiment)}" style="display:inline-block">${x.sentiment}</span> <a href="${esc(x.url)}" target="_blank" rel="noopener" style="direction:ltr">${esc(x.title)}</a> <span class="t">${when(x.time)} · ${esc(x.source)}</span></div>`).join("") || '<div class="empty">אין כותרות</div>'}</div>`;
+  $("#nres").innerHTML = o;
+}
+
+async function renderMore() {
+  const [ev, reps, st] = await Promise.all([api(`/api/evidence/${S.mode}`), api("/api/reports"), api("/api/settings")]);
+  let h = `<div class="card"><h2>אסטרטגיות — ראיות מבדיקה מחוץ למדגם</h2>`;
+  if (ev.missing) h += '<div class="empty">טרם הורץ מחקר למצב זה</div>';
+  else {
+    if (ev.synthetic) h += '<div class="banner synth">המחקר רץ על נתונים סינתטיים — הראיות אינן תקפות לשוק</div>';
+    h += `<table><tr><th>אסטרטגיה</th><th>עסקאות</th><th>תוחלת R</th><th>רווח סמך 90%</th></tr>${Object.entries(ev.strategies).map(([n, s]) => `<tr><td>${esc(s.title_he)}<div class="k">${esc(s.evidence.grade_he)}</div></td><td>${s.evidence.n}</td><td class="n ${cls(s.evidence.mean_r)}">${s.evidence.mean_r ?? "—"}</td><td class="mut" style="direction:ltr">[${s.evidence.ci_low ?? "—"}, ${s.evidence.ci_high ?? "—"}]</td></tr>`).join("")}</table><div class="k">תקופה ${esc((ev.period || [])[0]?.slice(0, 10))} → ${esc((ev.period || [])[1]?.slice(0, 10))} · מקורות: ${esc((ev.sources || []).join(", "))}</div>`;
+  }
+  h += `</div><div class="card"><h2>דוחות בדיקה היסטורית</h2>${reps.length ? reps.map(r => `<div class="row"><a href="${esc(STATIC ? r.url.replace(/^\//, "") : r.url + "?token=" + encodeURIComponent(S.token || ""))}" target="_blank">${esc(r.name)}</a><span class="v ${cls(r.return_pct)}">${pct(r.return_pct)}${r.synthetic ? " ⚠️" : ""}</span></div>`).join("") : '<div class="empty">אין דוחות</div>'}</div>`;
+  const rk = st.risk[S.mode];
+  const fld = (k, label, step) => `<label>${label}</label><input data-k="${k}" type="number" step="${step}" value="${rk[k]}">`;
+  h += `<div class="card"><h2>ניהול סיכונים — ${S.mode === "swing" ? "סווינג" : "יומי"}</h2>
+    ${fld("risk_per_trade_pct", "סיכון לעסקה (שבר מההון, 0.005 = 0.5%)", "0.001")}${fld("daily_loss_limit_pct", "תקרת הפסד יומי (שבר)", "0.001")}
+    ${fld("weekly_loss_limit_pct", "תקרת הפסד שבועי (שבר)", "0.001")}${fld("max_drawdown_halt_pct", "עצירה בירידה מהשיא (שבר)", "0.01")}
+    ${fld("max_positions", "מקסימום פוזיציות", "1")}${fld("max_position_pct", "גודל פוזיציה מקסימלי (שבר)", "0.01")}
+    ${fld("max_trades_per_day", "מקסימום עסקאות ביום", "1")}${fld("min_avg_dollar_volume", "מחזור יומי מינימלי ($)", "1000000")}
+    <button class="btn pri" id="saveRisk" style="margin-top:10px">שמור</button></div>`;
+  if (STATIC) h += `<div class="card"><h2>התראות לטלפון</h2><div>ערוצים פעילים: ${esc((st.alerts.channels || []).join(", ") || "לא הוגדר")}</div><div class="k">ההתראות נשלחות מהענן. בדיקה: GitHub ← Actions ← control ← test-alert.</div><button class="btn" style="margin-top:8px" onclick="ghAction('control.yml')">שלח התראת בדיקה</button></div>`;
+  else h += `<div class="card"><h2>התראות לטלפון</h2><div class="k">ntfy: התקן את האפליקציה ntfy (חינם) והירשם לנושא שלך. טלגרם: אפשרי דרך config.json.</div>
+    <label>נושא ntfy (ארוך וקשה לניחוש)</label><input id="ntfy" style="direction:ltr" value="${esc(st.alerts.ntfy_topic || "")}">
+    <div class="btns" style="margin-top:10px"><button class="btn pri" id="saveAl">שמור</button><button class="btn" id="testAl">שלח התראת בדיקה</button></div></div>`;
+  h += `<div class="card"><h2>מערכת</h2><div class="row"><span class="k">ספקי נתונים</span><span class="v">${esc(st.providers.join(" → "))}</span></div><div class="row"><span class="k">מודל עמלות</span><span class="v">${esc(st.commission)}</span></div><div class="row"><span class="k">סוג חשבון (מדומה)</span><span>${st.account === "cash" ? "מזומן, T+1" : "מרג׳ין"}</span></div><div class="row"><span class="k">הון התחלתי</span><span class="v">${ils(st.start_ils)}</span></div></div>`;
+  $("#tab-more").innerHTML = h;
+  $("#saveRisk").onclick = async () => { if (STATIC) { if (REPO) window.open(`https://github.com/${REPO}/edit/main/lab/config.json`, "_blank"); return; } const vals = {}; document.querySelectorAll("#tab-more input[data-k]").forEach(i => vals[i.dataset.k] = Number(i.value)); try { await api("/api/settings", {method: "POST", body: {risk: {[S.mode]: vals}}}); toast("נשמר"); } catch (e) { toast("שגיאה: " + e.message); } };
+  if (!STATIC) $("#saveAl").onclick = async () => { if (STATIC) { toast("נושא ההתראות מוגדר כסוד במאגר (NTFY_TOPIC)"); return; } await api("/api/settings", {method: "POST", body: {alerts: {ntfy_topic: $("#ntfy").value.trim() || null}}}); toast("נשמר"); };
+  if (!STATIC) $("#testAl").onclick = async () => { if (STATIC) { ghAction("control.yml"); return; } const r = await api("/api/alerts/test", {method: "POST"}); toast(r.sent ? "נשלחה" : "לא נשלחה — בדוק הגדרות"); };
+}
+
+const R = {home: renderHome, book: renderBook, opps: renderOpps, news: () => renderNews(), more: renderMore};
+async function refresh() { try { await R[S.tab](); } catch (e) { $("#tab-" + S.tab).innerHTML = `<div class="card empty">שגיאה: ${esc(e.message)}</div>`; } }
+$("#nav").onclick = e => { const b = e.target.closest("button"); if (!b) return; S.tab = b.dataset.t; document.querySelectorAll("#nav button").forEach(x => x.classList.toggle("on", x === b)); document.querySelectorAll("main section").forEach(s => s.classList.toggle("hide", s.id !== "tab-" + S.tab)); refresh(); };
+$("#modeSeg").onclick = e => { const b = e.target.closest("button"); if (!b) return; S.mode = b.dataset.m; try { localStorage.setItem("tl_mode", S.mode); } catch (x) {} document.querySelectorAll("#modeSeg button").forEach(x => x.classList.toggle("on", x === b)); refresh(); };
+document.querySelectorAll("#modeSeg button").forEach(x => x.classList.toggle("on", x.dataset.m === S.mode));
+refresh(); setInterval(() => { if (S.tab === "home" || S.tab === "book") refresh(); }, 60000);
+</script>
+</body>
+</html>

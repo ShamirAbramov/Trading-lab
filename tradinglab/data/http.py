@@ -1,0 +1,95 @@
+"""Small HTTP client: User-Agent, timeouts, retries with backoff, per-host pacing, file cache.
+The transport is injectable so every provider can be tested offline with fixtures."""
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from typing import Callable, Dict, Optional
+
+
+class HttpError(Exception):
+    def __init__(self, url: str, status: Optional[int], msg: str):
+        super().__init__(f"{status or 'ERR'} {url}: {msg}")
+        self.url, self.status = url, status
+
+
+Transport = Callable[[str, Dict[str, str], Optional[bytes], float], bytes]
+
+
+def urllib_transport(url: str, headers: Dict[str, str], body: Optional[bytes], timeout: float) -> bytes:
+    req = urllib.request.Request(url, data=body, headers=headers, method="POST" if body is not None else "GET")
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return r.read()
+    except urllib.error.HTTPError as e:
+        raise HttpError(url, e.code, e.reason) from None
+    except Exception as e:
+        raise HttpError(url, None, str(e)) from None
+
+
+class HttpClient:
+    def __init__(self, user_agent: str = "TradingLab/0.4 (research; contact: set-your-email@example.com)",
+                 transport: Transport = urllib_transport, timeout: float = 30, retries: int = 2,
+                 min_interval: Optional[Dict[str, float]] = None, cache_dir: Optional[str] = None,
+                 sleep: Callable[[float], None] = time.sleep):
+        self.ua, self.transport, self.timeout, self.retries = user_agent, transport, timeout, retries
+        self.min_interval = {"data.sec.gov": 0.15, "www.sec.gov": 0.15, "www.alphavantage.co": 1.0,
+                             **(min_interval or {})}
+        self.cache_dir, self.sleep = cache_dir, sleep
+        self._last: Dict[str, float] = {}
+        self.calls = 0
+
+    def _pace(self, host: str):
+        gap = self.min_interval.get(host, 0)
+        if gap:
+            wait = self._last.get(host, 0) + gap - time.monotonic()
+            if wait > 0:
+                self.sleep(wait)
+        self._last[host] = time.monotonic()
+
+    def _cache_path(self, url: str) -> Optional[str]:
+        if not self.cache_dir:
+            return None
+        os.makedirs(self.cache_dir, exist_ok=True)
+        return os.path.join(self.cache_dir, hashlib.sha1(url.encode()).hexdigest() + ".bin")
+
+    def get(self, url: str, headers: Optional[Dict[str, str]] = None, ttl: float = 0) -> bytes:
+        cp = self._cache_path(url) if ttl > 0 else None
+        if cp and os.path.exists(cp) and time.time() - os.path.getmtime(cp) < ttl:
+            with open(cp, "rb") as f:
+                return f.read()
+        data = self.request(url, headers=headers)
+        if cp:
+            with open(cp + ".part", "wb") as f:
+                f.write(data)
+            os.replace(cp + ".part", cp)
+        return data
+
+    def request(self, url: str, headers: Optional[Dict[str, str]] = None, body: Optional[bytes] = None) -> bytes:
+        h = {"User-Agent": self.ua, "Accept": "*/*", **(headers or {})}
+        host = urllib.parse.urlparse(url).netloc
+        err = None
+        for attempt in range(self.retries + 1):
+            self._pace(host)
+            try:
+                self.calls += 1
+                return self.transport(url, h, body, self.timeout)
+            except HttpError as e:
+                err = e
+                if e.status is not None and e.status < 500 and e.status != 429:
+                    raise
+                if attempt < self.retries:
+                    self.sleep(2 ** attempt)
+        raise err
+
+    def get_json(self, url: str, headers=None, ttl: float = 0):
+        return json.loads(self.get(url, headers, ttl).decode("utf-8"))
+
+    def post_json(self, url: str, payload: dict, headers=None) -> bytes:
+        return self.request(url, {"Content-Type": "application/json; charset=utf-8", **(headers or {})},
+                            json.dumps(payload, ensure_ascii=False).encode("utf-8"))

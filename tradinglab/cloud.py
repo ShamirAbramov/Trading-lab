@@ -1,0 +1,220 @@
+"""Cloud mode: one-shot jobs for GitHub Actions + a static dashboard for GitHub Pages.
+
+Nothing to install for the user: Actions runs these on a schedule, commits the state
+(lab/) back to the repo and publishes site/ to GitHub Pages.
+"""
+from __future__ import annotations
+
+import json
+import os
+import shutil
+from datetime import datetime, timedelta, timezone
+from typing import Optional
+
+from .alerts import hub_from_config
+from .backtest.research import load_evidence, research, save_evidence
+from .backtest.runner import backtest, load_series
+from .config import Workspace
+from .core import calendar as cal
+from .data.http import HttpClient
+from .data.providers import ProviderError, build_chain
+from .data.universe import load_universe
+from .news.analyzer import NewsEngine
+from .news.sources import EdgarClient, FinnhubClient, RssClient
+from .paper import PaperBook
+from .scanner import ScanFilters, Scanner, save_scan
+
+UTC = timezone.utc
+STATIC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ui", "static")
+
+# Day mode polls every ~15 min: keep the intraday list short to stay polite with free sources.
+DAY_UNIVERSE = ["SPY", "QQQ", "AAPL", "MSFT", "NVDA", "AMZN", "GOOGL", "META", "TSLA", "AMD", "AVGO", "NFLX",
+                "JPM", "BAC", "XOM", "UNH", "LLY", "COST", "CRM", "ORCL", "PLTR", "UBER", "MU", "INTC", "COIN"]
+
+
+def _log(*a):
+    print(datetime.now(UTC).strftime("%H:%M:%S"), *a, flush=True)
+
+
+class Cloud:
+    def __init__(self, home: str = "lab", now: Optional[datetime] = None, provider=None, http=None):
+        self.ws = Workspace(home)
+        self.ws.init()
+        self.now = now or datetime.now(UTC)
+        self.http = http or HttpClient(cache_dir=os.path.join(self.ws.home, "cache"))
+        self.provider = provider or build_chain(self.ws.config["providers"], self.http)
+        ua = os.environ.get("SEC_USER_AGENT") or self.ws.config["news"].get("sec_user_agent") or \
+            "TradingLab research tradinglab@users.noreply.github.com"
+        self.news = NewsEngine(EdgarClient(self.http, ua), RssClient(self.http, self.ws.config["news"].get("rss")),
+                               FinnhubClient(http=self.http), cache_dir=os.path.join(self.ws.home, "news"))
+
+    def universe(self, mode):
+        if mode == "day":
+            return load_universe(self.ws.config.get("universe_day") or DAY_UNIVERSE)
+        return load_universe(self.ws.config.get("universe"))
+
+    def alerts(self):
+        return hub_from_config(self.ws.config, os.path.join(self.ws.home, "alerts.log"),
+                               os.path.join(self.ws.home, "alerts_sent.json"), self.http)
+
+    # ------------------------------------------------------------------ jobs
+    def session_state(self) -> str:
+        et = self.now.astimezone(cal.ET)
+        s = cal.session(et.date())
+        if not s:
+            return "closed_day"
+        if et < s[0]:
+            return "pre"
+        if et <= s[1] + timedelta(minutes=10):
+            return "open"
+        return "post"
+
+    def run(self, mode: str) -> dict:
+        """Update the paper book with new bars, scan, fetch news for the top ideas, alert."""
+        state = self.session_state()
+        out = dict(mode=mode, session=state, time=self.now.isoformat())
+        if mode == "day" and state not in ("open", "post"):
+            _log(f"market {state}: nothing to do for day mode")
+            return out
+        book = PaperBook(self.ws, mode)
+        hub = self.alerts()
+        if not book.exists:
+            _log(f"creating {mode} paper book (warm-up on real data)…")
+            book.create(self.provider, self.universe(mode), now=self.now, log=_log)
+            hub.notify("start", "Trading Lab", f"תיק נייר {'סווינג' if mode == 'swing' else 'יומי'} נפתח: ₪{self.ws.config['start_ils']:,} וירטואליים",
+                       key=f"created-{mode}")
+        else:
+            book.load()
+            r = book.step(self.provider, now=self.now, alerts=hub, log=_log)
+            out["bars"] = r["bars"]
+        out["scan"] = self.scan(mode, hub)
+        if mode == "swing" and state in ("post", "closed_day"):
+            self.daily_summary(hub)
+        return out
+
+    def scan(self, mode: str, hub=None) -> int:
+        ev = load_evidence(os.path.join(self.ws.home, f"evidence_{mode}.json"))
+        rk = self.ws.risk(mode)
+        news_dir = os.path.join(self.ws.home, "news")
+        from .news.analyzer import load_cached
+
+        def news_fn(sym):
+            r = load_cached(news_dir, sym)
+            return r.__dict__ if r else None
+        syms = self.universe(mode)
+        sc = Scanner(self.provider, syms, ScanFilters(min_avg_dollar_volume=rk.min_avg_dollar_volume), ev, news_fn,
+                     equity_usd=self.ws.config["start_ils"] / self.ws.config["fx"].get("fallback", 3.7),
+                     risk_pct=rk.risk_per_trade_pct, log=_log)
+        daily = sc.fetch_daily(self.now.astimezone(cal.ET).date())
+        if mode == "swing":
+            res = sc.scan_swing(daily)
+        else:
+            intra = {}
+            for s in syms:
+                try:
+                    intra[s] = self.provider.intraday(s, "5m", 3)
+                except ProviderError as e:
+                    sc.errors[s] = str(e)
+            res = sc.scan_day(intra, daily)
+        for o in res["opportunities"][:8]:          # news only for the top ideas (rate limits)
+            try:
+                rep = self.news.report(o["symbol"], self.now)
+                o["news_level"], o["news_summary"], o["earnings_date"] = rep.risk_level, rep.summary_he, rep.earnings_date
+            except Exception as e:  # news is optional
+                o["news_summary"] = f"שגיאת חדשות: {e}"
+        save_scan(res, os.path.join(self.ws.home, "scans", f"latest_{mode}.json"))
+        _log(f"scan {mode}: {res['passed']}/{res['fetched']} passed, {len(res['opportunities'])} opportunities, "
+             f"{len(res['errors'])} data errors")
+        if hub and res["opportunities"]:
+            top = res["opportunities"][:5]
+            body = "\n".join(f"{o['symbol']} · {o['strategy_he']} · ציון {o['score']} · {'הוכח' if o['proven'] else 'לא הוכח'}"
+                             for o in top)
+            hub.notify("scan", f"הזדמנויות {'סווינג' if mode == 'swing' else 'יומי'} ({len(res['opportunities'])})", body,
+                       key=f"scan-{mode}-{res['opportunities'][0]['signal_time']}-{len(res['opportunities'])}")
+        return len(res["opportunities"])
+
+    def daily_summary(self, hub):
+        lines = []
+        for mode in ("swing", "day"):
+            b = PaperBook(self.ws, mode)
+            if not b.exists:
+                continue
+            st = b.load().status()
+            pf = st.get("portfolio") or {}
+            if pf:
+                ch = pf["equity_ils"] - st["start_ils"]
+                lines.append(f"{'סווינג' if mode == 'swing' else 'יומי'}: ₪{pf['equity_ils']:,.0f} ({'+' if ch >= 0 else ''}{ch:,.0f}) · "
+                             f"{len(pf['positions'])} פוזיציות")
+        if lines:
+            d = self.now.astimezone(cal.ET).date().isoformat()
+            hub.notify("summary", "סיכום יום — תיק נייר", "\n".join(lines), key=f"summary-{d}")
+
+    def research(self, mode: str, years: int = 8) -> dict:
+        end = self.now.astimezone(cal.ET).date()
+        syms = self.universe(mode)
+        series, errors = load_series(self.provider, syms, mode, end - timedelta(days=365 * years), end, days=59, log=_log)
+        if not series:
+            raise RuntimeError(f"no data for research: {list(errors.items())[:3]}")
+        cfg = self.ws.engine_config(mode, self.ws.fx(end - timedelta(days=365 * years), end, self.http))
+        ev = research(series, cfg, None, None, 4, log=_log)
+        save_evidence(ev, os.path.join(self.ws.home, f"evidence_{mode}.json"))
+        bench = None
+        if mode == "swing":
+            try:
+                bench = self.provider.daily("SPY", end - timedelta(days=365 * years), end)
+            except ProviderError:
+                pass
+        name = f"{mode}-latest"
+        backtest(series, cfg, self.ws.strategies(mode), bench, ev, os.path.join(self.ws.home, "reports", name),
+                 title="בדיקה היסטורית — " + ("סווינג" if mode == "swing" else "מסחר יומי") + " (נתוני שוק)")
+        return dict(symbols=len(series), errors=len(errors))
+
+
+# ---------------------------------------------------------------------- static site
+def build_site(home: str, out: str, repo: Optional[str] = None) -> str:
+    from .ui.server import list_reports, overview, settings_view
+    ws = Workspace(home)
+    if os.path.exists(out):
+        shutil.rmtree(out)
+    data = os.path.join(out, "data")
+    os.makedirs(os.path.join(data, "news"), exist_ok=True)
+
+    def dump(name, obj):
+        with open(os.path.join(data, name), "w", encoding="utf-8") as f:
+            json.dump(obj, f, ensure_ascii=False, default=str)
+
+    ov = overview(ws)
+    ov["built"] = datetime.now(UTC).isoformat()
+    ov["repo"] = repo
+    dump("overview.json", ov)
+    for mode in ("swing", "day"):
+        for src, dst in ((os.path.join(ws.home, "paper", mode, "status.json"), f"paper_{mode}.json"),
+                         (os.path.join(ws.home, "scans", f"latest_{mode}.json"), f"scan_{mode}.json"),
+                         (os.path.join(ws.home, f"evidence_{mode}.json"), f"evidence_{mode}.json")):
+            if os.path.exists(src):
+                shutil.copy(src, os.path.join(data, dst))
+    dump("reports.json", list_reports(ws))
+    sv = settings_view(ws)
+    for k in ("telegram_token", "telegram_chat_id", "ntfy_topic"):   # public site: never publish channel secrets
+        sv["alerts"].pop(k, None)
+    sv["alerts"]["channels"] = [c for c, env in (("ntfy", "NTFY_TOPIC"), ("telegram", "TELEGRAM_BOT_TOKEN"))
+                                if os.environ.get(env)]
+    dump("settings.json", sv)
+    nd = os.path.join(ws.home, "news")
+    if os.path.isdir(nd):
+        for fn in os.listdir(nd):
+            if fn.endswith(".json"):
+                shutil.copy(os.path.join(nd, fn), os.path.join(data, "news", fn))
+    rd = os.path.join(ws.home, "reports")
+    if os.path.isdir(rd):
+        shutil.copytree(rd, os.path.join(out, "reports"))
+    with open(os.path.join(STATIC, "index.html"), encoding="utf-8") as f:
+        page = f.read()
+    meta = f'<meta name="tl-static" content="1"><meta name="tl-repo" content="{repo or ""}">'
+    page = page.replace("<title>", meta + "\n<title>", 1)
+    with open(os.path.join(out, "index.html"), "w", encoding="utf-8") as f:
+        f.write(page)
+    shutil.copy(os.path.join(STATIC, "manifest.webmanifest"), out)
+    with open(os.path.join(out, ".nojekyll"), "w") as f:
+        f.write("")
+    return out
