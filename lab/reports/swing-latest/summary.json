@@ -8,146 +8,88 @@
   "start": "2018-12-03T09:30:00-05:00",
   "end": "2026-12-01T09:30:00-05:00",
   "trading_days": 2009,
-  "trades": 66,
+  "trades": 122,
   "start_ils": 20000,
-  "end_ils": 17114.42,
-  "net_pnl_ils": -2885.58,
-  "return_pct": -14.43,
-  "cagr_pct": -1.94,
-  "realized_pnl_ils": -415.77,
-  "win_rate_pct": 31.8,
-  "profit_factor": 0.87,
-  "avg_win_ils": 132.35,
-  "avg_loss_ils": -71.0,
-  "max_drawdown_ils": 6673.41,
+  "end_ils": 20691.86,
+  "net_pnl_ils": 691.86,
+  "return_pct": 3.46,
+  "cagr_pct": 0.43,
+  "realized_pnl_ils": 3252.18,
+  "win_rate_pct": 34.4,
+  "profit_factor": 1.5,
+  "avg_win_ils": 232.47,
+  "avg_loss_ils": -81.39,
+  "max_drawdown_ils": 8068.37,
   "max_drawdown_pct": 31.12,
-  "sharpe": -0.15,
-  "sortino": -0.21,
-  "fees_usd": 131.99,
+  "sharpe": 0.09,
+  "sortino": 0.14,
+  "fees_usd": 245.96,
   "fx_costs_usd": 13.45,
-  "avg_bars_held": 18.9,
+  "avg_bars_held": 32.8,
   "exit_reasons": {
-   "signal_exit": 26,
-   "target": 2,
-   "time_stop": 1,
-   "stop": 29,
-   "gap_stop": 8
+   "stop": 58,
+   "gap_stop": 13,
+   "signal_exit": 50,
+   "time_stop": 1
   },
   "rejections": {
-   "max_positions": 25934,
-   "cooldown": 5,
-   "bad_stop": 1,
-   "sector": 5,
-   "size_zero": 1,
-   "halted": 8109
+   "max_positions": 6403,
+   "cooldown": 11,
+   "sector": 29,
+   "size_zero": 4,
+   "halted": 3367
   },
   "halted": true,
   "evidence": {
-   "n": 66,
-   "grade": "negative",
-   "grade_he": "תוחלת שלילית או אפסית — לא להשתמש",
-   "mean_r": -0.1063,
-   "ci_low": -0.3482,
-   "ci_high": 0.1625,
-   "t_stat": -0.66
+   "n": 122,
+   "grade": "inconclusive",
+   "grade_he": "תוחלת חיובית אך לא מובהקת — לא הוכח",
+   "mean_r": 0.3198,
+   "ci_low": -0.0035,
+   "ci_high": 0.6631,
+   "t_stat": 1.57
   },
   "by_strategy": {
-   "bb_revert": {
-    "trades": 3,
-    "net_pnl_ils": -272.96,
-    "win_rate_pct": 0.0,
-    "evidence": {
-     "n": 3,
-     "grade": "insufficient",
-     "grade_he": "מדגם קטן (3 עסקאות) — לא ניתן להסיק",
-     "mean_r": -1.1747,
-     "ci_low": -1.272,
-     "ci_high": -1.0773,
-     "t_stat": -13.19
-    }
-   },
    "donchian": {
-    "trades": 33,
-    "net_pnl_ils": 333.67,
-    "win_rate_pct": 33.3,
+    "trades": 100,
+    "net_pnl_ils": 3357.56,
+    "win_rate_pct": 35.0,
     "evidence": {
-     "n": 33,
-     "grade": "inconclusive",
-     "grade_he": "תוחלת חיובית אך לא מובהקת — לא הוכח",
-     "mean_r": 0.0797,
-     "ci_low": -0.3722,
-     "ci_high": 0.5469,
-     "t_stat": 0.29
+     "n": 100,
+     "grade": "positive",
+     "grade_he": "תוחלת חיובית מובהקת (90%) בבדיקה היסטורית",
+     "mean_r": 0.382,
+     "ci_low": 0.0129,
+     "ci_high": 0.794,
+     "t_stat": 1.6
     }
    },
    "high52": {
-    "trades": 1,
-    "net_pnl_ils": -83.4,
-    "win_rate_pct": 0.0,
-    "evidence": {
-     "n": 1,
-     "grade": "insufficient",
-     "grade_he": "מדגם קטן (1 עסקאות) — לא ניתן להסיק",
-     "mean_r": -1.0,
-     "ci_low": null,
-     "ci_high": null,
-     "t_stat": null
-    }
-   },
-   "ma_pullback": {
-    "trades": 11,
-    "net_pnl_ils": -60.37,
-    "win_rate_pct": 36.4,
-    "evidence": {
-     "n": 11,
-     "grade": "insufficient",
-     "grade_he": "מדגם קטן (11 עסקאות) — לא ניתן להסיק",
-     "mean_r": -0.1108,
-     "ci_low": -0.5675,
-     "ci_high": 0.4275,
-     "t_stat": -0.34
-    }
-   },
-   "macd_trend": {
     "trades": 6,
-    "net_pnl_ils": -215.74,
-    "win_rate_pct": 0.0,
+    "net_pnl_ils": -24.12,
+    "win_rate_pct": 50.0,
     "evidence": {
      "n": 6,
      "grade": "insufficient",
      "grade_he": "מדגם קטן (6 עסקאות) — לא ניתן להסיק",
-     "mean_r": -0.4378,
-     "ci_low": -0.565,
-     "ci_high": -0.2943,
-     "t_stat": -4.96
+     "mean_r": 0.108,
+     "ci_low": -0.7403,
+     "ci_high": 0.9728,
+     "t_stat": 0.19
     }
    },
-   "nr7": {
-    "trades": 4,
-    "net_pnl_ils": 74.65,
-    "win_rate_pct": 50.0,
+   "sma_cross": {
+    "trades": 16,
+    "net_pnl_ils": -81.26,
+    "win_rate_pct": 25.0,
     "evidence": {
-     "n": 4,
+     "n": 16,
      "grade": "insufficient",
-     "grade_he": "מדגם קטן (4 עסקאות) — לא ניתן להסיק",
-     "mean_r": 0.2005,
-     "ci_low": -1.0,
-     "ci_high": 1.256,
-     "t_stat": 0.29
-    }
-   },
-   "rsi2": {
-    "trades": 8,
-    "net_pnl_ils": -191.62,
-    "win_rate_pct": 50.0,
-    "evidence": {
-     "n": 8,
-     "grade": "insufficient",
-     "grade_he": "מדגם קטן (8 עסקאות) — לא ניתן להסיק",
-     "mean_r": -0.2596,
-     "ci_low": -0.6655,
-     "ci_high": 0.1146,
-     "t_stat": -1.03
+     "grade_he": "מדגם קטן (16 עסקאות) — לא ניתן להסיק",
+     "mean_r": 0.0101,
+     "ci_low": -0.5489,
+     "ci_high": 0.6793,
+     "t_stat": 0.03
     }
    }
   },
@@ -160,14 +102,14 @@
  },
  "montecarlo": {
   "runs": 2000,
-  "trades": 66,
-  "return_p5": -9.46,
-  "return_p50": -2.08,
-  "return_p95": 6.0,
-  "maxdd_p50": 5.69,
-  "maxdd_p95": 10.82,
-  "prob_loss_pct": 66.2,
-  "prob_dd_over_pct": 8.1,
+  "trades": 122,
+  "return_p5": -1.07,
+  "return_p50": 16.1,
+  "return_p95": 35.4,
+  "maxdd_p50": 5.3,
+  "maxdd_p95": 10.62,
+  "prob_loss_pct": 6.1,
+  "prob_dd_over_pct": 7.5,
   "dd_threshold_pct": 10.0
  },
  "config": {
@@ -218,12 +160,7 @@
  "strategies": [
   "sma_cross",
   "donchian",
-  "rsi2",
-  "bb_revert",
-  "macd_trend",
-  "ma_pullback",
-  "high52",
-  "nr7"
+  "high52"
  ],
  "symbols": [
   "AAPL",
