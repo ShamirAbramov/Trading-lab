@@ -120,11 +120,11 @@ def hub_from_config(cfg: dict, log_path: str, state_path: Optional[str] = None,
                     http: Optional[HttpClient] = None) -> AlertHub:
     a = cfg.get("alerts", {})
     ns: List[Notifier] = [FileNotifier(log_path)]
-    topic = a.get("ntfy_topic") or os.environ.get("NTFY_TOPIC")
+    topic = os.environ.get("NTFY_TOPIC") or a.get("ntfy_topic")
     if topic:
         ns.append(NtfyNotifier(topic, a.get("ntfy_server") or "https://ntfy.sh", http))
-    tok = a.get("telegram_token") or os.environ.get("TELEGRAM_BOT_TOKEN")
-    chat = a.get("telegram_chat_id") or os.environ.get("TELEGRAM_CHAT_ID")
+    tok = os.environ.get("TELEGRAM_BOT_TOKEN") or a.get("telegram_token")
+    chat = os.environ.get("TELEGRAM_CHAT_ID") or a.get("telegram_chat_id")
     if tok and chat:
         ns.append(TelegramNotifier(tok, chat, http))
     qh = a.get("quiet_hours")

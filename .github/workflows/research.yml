@@ -6,8 +6,6 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
-  pages: write
-  id-token: write
 concurrency:
   group: state
   cancel-in-progress: false
@@ -33,18 +31,8 @@ jobs:
       - name: Save state
         if: always()
         run: bash .github/scripts/commit_state.sh "weekly research"
-      - name: Build site
+      - name: Publish dashboard (gh-pages)
         if: always()
-        run: python -m tradinglab cloud site
-      - uses: actions/upload-pages-artifact@v3
-        if: always()
-        with:
-          path: site
-  deploy:
-    needs: run
-    if: always()
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-    steps:
-      - uses: actions/deploy-pages@v4
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash .github/scripts/publish_site.sh
