@@ -68,7 +68,8 @@ class TestCloud(unittest.TestCase):
             for f in ("index.html", "manifest.webmanifest", "data/overview.json", "data/paper_swing.json",
                       "data/scan_swing.json", "data/settings.json", "data/reports.json"):
                 self.assertTrue(os.path.exists(os.path.join(site, f)), f)
-            page = open(os.path.join(site, "index.html"), encoding="utf-8").read()
+            self.assertIn("התיק הווירטואלי שלך", open(os.path.join(site, "index.html"), encoding="utf-8").read())
+            page = open(os.path.join(site, "full.html"), encoding="utf-8").read()
             self.assertIn('name="tl-static"', page)
             self.assertIn('content="user/trading-lab"', page)
             ov = json.load(open(os.path.join(site, "data", "overview.json"), encoding="utf-8"))

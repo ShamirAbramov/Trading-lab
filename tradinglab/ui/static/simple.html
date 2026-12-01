@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1020">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>התיק שלי — Trading Lab</title>
+<style>
+:root{--bg:#0b1020;--card:#131c33;--line:#24314f;--tx:#eef2f8;--mut:#9aa7bd;--pos:#34d399;--neg:#f87171;--acc:#60a5fa}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:17px/1.55 system-ui,-apple-system,"Segoe UI",Arial,sans-serif;padding:calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 24px)}
+.wrap{max-width:560px;margin:auto}
+.small{font-size:13px;color:var(--mut)}
+.hero{text-align:center;padding:18px 0 8px}
+.hero .lbl{color:var(--mut);font-size:15px}
+.hero .val{font-size:46px;font-weight:800;letter-spacing:-1px;direction:ltr}
+.hero .chg{font-size:18px;font-weight:600;direction:ltr;display:inline-block}
+.pos{color:var(--pos)}.neg{color:var(--neg)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin:14px 0}
+.card h2{margin:0 0 10px;font-size:18px}
+.item{padding:12px 0;border-bottom:1px solid var(--line)}.item:last-child{border:0;padding-bottom:0}
+.item b{font-size:18px}
+.why{color:var(--mut);font-size:15px;margin-top:3px}
+.tag{display:inline-block;font-size:13px;padding:2px 10px;border-radius:99px;margin-top:6px;border:1px solid var(--line)}
+.tag.g{border-color:#15803d;color:#86efac}.tag.y{border-color:#a16207;color:#fde68a}
+.empty{color:var(--mut);font-size:15px}
+.note{background:#1d2742;border-radius:14px;padding:12px 14px;font-size:14px;color:#cbd5e1;margin-top:14px}
+a{color:var(--acc)}
+</style>
+</head>
+<body><div class="wrap" id="app"><div class="hero"><div class="lbl">טוען…</div></div></div>
+<script>
+"use strict";
+const NAMES = {AAPL:"Apple",MSFT:"Microsoft",NVDA:"Nvidia",AMZN:"Amazon",GOOGL:"Google",META:"Meta",TSLA:"Tesla",AVGO:"Broadcom",JPM:"JPMorgan",V:"Visa",MA:"Mastercard",UNH:"UnitedHealth",XOM:"Exxon",LLY:"Eli Lilly",JNJ:"Johnson & Johnson",PG:"Procter & Gamble",HD:"Home Depot",COST:"Costco",ABBV:"AbbVie",MRK:"Merck",PEP:"Pepsi",KO:"Coca-Cola",ADBE:"Adobe",CRM:"Salesforce",NFLX:"Netflix",AMD:"AMD",INTC:"Intel",CSCO:"Cisco",ORCL:"Oracle",QCOM:"Qualcomm",TXN:"Texas Instruments",MU:"Micron",PYPL:"PayPal",UBER:"Uber",ABNB:"Airbnb",PLTR:"Palantir",BAC:"Bank of America",WFC:"Wells Fargo",GS:"Goldman Sachs",DIS:"Disney",WMT:"Walmart",NKE:"Nike",SBUX:"Starbucks",MCD:"McDonald's",BA:"Boeing",GE:"GE",HON:"Honeywell",UPS:"UPS",CAT:"Caterpillar",TEVA:"Teva",CHKP:"Check Point",NICE:"NICE",WIX:"Wix",MNDY:"Monday.com",SPY:"מדד S&P 500",QQQ:"מדד נאסד\"ק",COIN:"Coinbase",SHOP:"Shopify",PANW:"Palo Alto",CRWD:"CrowdStrike",SNOW:"Snowflake",NOW:"ServiceNow",INTU:"Intuit"};
+const WHY = {
+  donchian: "המניה עלתה לשיא של כמעט 3 חודשים. השיטה קונה מניות שפורצות למעלה ונשארת איתן כל עוד המגמה נמשכת.",
+  high52: "המניה בשיא של שנה, ובמחזור מסחר גבוה מהרגיל. מניות כאלה נוטות לעיתים להמשיך לעלות.",
+  sma_cross: "המגמה של המניה התהפכה כלפי מעלה (הממוצע הקצר עבר את הארוך), בתוך מגמה עולה של שנה.",
+  rsi2: "המניה ירדה חזק בימים האחרונים בתוך מגמה עולה — קנייה של ירידה זמנית.",
+  bb_revert: "המניה ירדה חריג מתחת לממוצע — הימור על חזרה לממוצע.",
+  macd_trend: "התנופה של המניה התחילה לעלות מחדש בתוך מגמה עולה.",
+  ma_pullback: "מניה במגמה עולה שירדה מעט ונגעה בממוצע ההחזקה שלה.",
+  nr7: "המניה הייתה שקטה במיוחד ועכשיו פרצה למעלה."
+};
+const ils = v => (v < 0 ? "-" : "") + "₪" + Math.abs(v).toLocaleString("he-IL", {maximumFractionDigits: 0});
+const usd = v => "$" + Number(v).toLocaleString("en-US", {maximumFractionDigits: 2});
+const nm = s => NAMES[s] ? `${NAMES[s]} <span class="small">(${s})</span>` : s;
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function ago(iso) {
+  if (!iso) return "לא ידוע";
+  const m = Math.round((Date.now() - new Date(iso)) / 60000);
+  if (m < 60) return `לפני ${m} דקות`;
+  if (m < 48 * 60) return `לפני ${Math.round(m / 60)} שעות`;
+  return `לפני ${Math.round(m / 1440)} ימים`;
+}
+async function get(p) { try { const r = await fetch(p + "?t=" + Date.now(), {cache: "no-store"}); return r.ok ? r.json() : null; } catch (e) { return null; } }
+
+(async () => {
+  const [ov, book, scan, ev, dayEv] = await Promise.all([get("data/overview.json"), get("data/paper_swing.json"),
+    get("data/scan_swing.json"), get("data/evidence_swing.json"), get("data/evidence_day.json")]);
+  const app = document.getElementById("app");
+  if (!book || !book.exists) { app.innerHTML = '<div class="card">המערכת עוד לא אספה נתונים. נסה שוב מאוחר יותר.</div>'; return; }
+  const pf = book.portfolio, start = book.start_ils, chg = pf.equity_ils - start;
+  let h = `<div class="hero"><div class="lbl">התיק הווירטואלי שלך</div><div class="val">${ils(pf.equity_ils)}</div>
+    <div class="chg ${chg >= 0 ? "pos" : "neg"}">${chg >= 0 ? "+" : ""}${ils(chg)} מאז ההתחלה (${ils(start)})</div>
+    ${!(book.trades || []).length && !pf.positions.length ? '<div class="small">(הירידה הקטנה = עלות המרת השקלים לדולרים)</div>' : ""}
+    <div class="small" style="margin-top:6px">כסף וירטואלי בלבד · עודכן ${ago(book.last_step || ov?.built)}</div></div>`;
+
+  // what the system holds now
+  h += `<div class="card"><h2>📦 מה המערכת מחזיקה עכשיו</h2>`;
+  if (!pf.positions.length) h += `<div class="empty">כרגע אין מניות בתיק — המערכת מחכה להזדמנות טובה. זה תקין.</div>`;
+  for (const p of pf.positions) {
+    const up = p.unrealized_usd >= 0;
+    h += `<div class="item"><b>${nm(p.symbol)}</b><div>${p.qty} מניות, נקנו ב-${usd(p.entry)} · עכשיו ${usd(p.last)}
+      <span class="${up ? "pos" : "neg"}" style="direction:ltr;display:inline-block">(${up ? "+" : ""}${usd(p.unrealized_usd)})</span></div>
+      <div class="why">אם תרד ל-${usd(p.stop)} המערכת תמכור כדי להגביל את ההפסד.</div></div>`;
+  }
+  h += `</div>`;
+
+  // ideas for today — only methods that passed the 8-year test
+  const good = (scan?.opportunities || []).filter(o => o.proven).slice(0, 4);
+  h += `<div class="card"><h2>💡 רעיונות מהסריקה האחרונה</h2>`;
+  if (!good.length) h += `<div class="empty">אין היום רעיון שעומד בכל הבדיקות. המערכת לא ממציאה הזדמנויות.</div>`;
+  for (const o of good) {
+    const e = ev?.strategies?.[o.strategy]?.evidence;
+    h += `<div class="item"><b>${nm(o.symbol)}</b> · ${usd(o.ref_price)}
+      <div class="why">${esc(WHY[o.strategy] || o.strategy_he)}</div>
+      <div class="why">יציאה אם תרד ל-${usd(o.stop)}${o.target ? ` · יעד ${usd(o.target)}` : ""}</div>
+      <span class="tag g">השיטה עברה בדיקה על 8 שנים${e ? ` (${e.n} עסקאות)` : ""}</span>
+      ${o.news_level === "high" ? '<span class="tag y">יש חדשות שליליות — זהירות</span>' : ""}</div>`;
+  }
+  h += `</div>`;
+
+  // recent trades
+  const tr = (book.trades || []).slice(-5).reverse();
+  if (tr.length) {
+    h += `<div class="card"><h2>🧾 עסקאות אחרונות</h2>`;
+    for (const t of tr) h += `<div class="item">${nm(t.symbol)} — <span class="${t.pnl_ils >= 0 ? "pos" : "neg"}" style="direction:ltr;display:inline-block">${t.pnl_ils >= 0 ? "+" : ""}${ils(t.pnl_ils)}</span></div>`;
+    h += `</div>`;
+  }
+
+  // honest status in one paragraph
+  const passed = ev ? Object.values(ev.strategies).filter(s => s.evidence.grade === "positive").length : 0;
+  const dayPassed = dayEv ? Object.values(dayEv.strategies).filter(s => s.evidence.grade === "positive").length : 0;
+  h += `<div class="note"><b>בקיצור:</b> בדקתי 8 שיטות לטווח של ימים-שבועות על 8 שנים של נתונים אמיתיים — ${passed} עברו, ורק הן פועלות בתיק.
+    מסחר יומי (קנייה ומכירה באותו יום): ${dayPassed ? dayPassed + " שיטות עברו" : "אף שיטה לא עברה את הבדיקה, ולכן לא כדאי לסמוך עליו כרגע"}.
+    הצלחה בעבר לא מבטיחה רווח בעתיד — לכן כרגע הכול בכסף וירטואלי, כדי לראות אם זה עובד גם מכאן והלאה.</div>
+    <div class="small" style="text-align:center;margin-top:14px"><a href="full.html">תצוגה מלאה למתקדמים</a></div>`;
+  app.innerHTML = h;
+})();
+</script>
+</body></html>

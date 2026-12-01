@@ -214,8 +214,9 @@ def build_site(home: str, out: str, repo: Optional[str] = None) -> str:
         page = f.read()
     meta = f'<meta name="tl-static" content="1"><meta name="tl-repo" content="{repo or ""}">'
     page = page.replace("<title>", meta + "\n<title>", 1)
-    with open(os.path.join(out, "index.html"), "w", encoding="utf-8") as f:
+    with open(os.path.join(out, "full.html"), "w", encoding="utf-8") as f:   # advanced view
         f.write(page)
+    shutil.copy(os.path.join(STATIC, "simple.html"), os.path.join(out, "index.html"))  # default: simple view
     shutil.copy(os.path.join(STATIC, "manifest.webmanifest"), out)
     with open(os.path.join(out, ".nojekyll"), "w") as f:
         f.write("")
