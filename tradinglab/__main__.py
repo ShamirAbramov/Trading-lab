@@ -419,6 +419,8 @@ def cmd_cloud(a):
         c.alerts().notify("kill", "מתג חירום", "הופעל — הפוזיציות ייסגרו בהרצה הבאה" if a.on else "כובה",
                           key=f"kill-{time.time()}")
         print("kill switch", "ON" if a.on else "OFF")
+    elif a.action == "watch":
+        print(json.dumps(c.watch(), ensure_ascii=False))
     elif a.action == "session":
         print(c.session_state())
     elif a.action == "test-alert":
@@ -468,7 +470,7 @@ def main(argv=None):
     p.add_argument("--port", type=int); p.add_argument("--host", default="0.0.0.0"); p.set_defaults(fn=cmd_ui)
     p = sub.add_parser("alert-test", help="send a test notification"); common(p, False, False); p.set_defaults(fn=cmd_alert_test)
     p = sub.add_parser("cloud", help="GitHub Actions jobs: run | research | site | kill | test-alert"); common(p, True, False)
-    p.add_argument("action", choices=["run", "research", "site", "kill", "test-alert", "session"])
+    p.add_argument("action", choices=["run", "research", "site", "kill", "test-alert", "session", "watch"])
     p.add_argument("--out", default="site"); p.add_argument("--on", action="store_true")
     p.set_defaults(fn=cmd_cloud)
     p = sub.add_parser("demo", help="full end-to-end demo on SYNTHETIC data (separate workspace)"); common(p, False, False)

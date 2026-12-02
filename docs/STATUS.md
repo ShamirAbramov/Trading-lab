@@ -192,3 +192,11 @@ The tests pass, but they only cover the happy path. Probe runs (in `/tmp/audit/p
 - Fix: `live.yml` runs **all the time**. During the session it scans every ~3 minutes, and outside it every hour (including nights and weekends), plus a main swing pass ~25 minutes after the close. Each run lasts ~5h40m and starts the next one itself (`ensure_chain.sh`, via workflow_dispatch). Every other workflow also checks at its end that the chain is alive. The cron (every two hours) is only a backup.
 - Research runs in a separate queue so the chain does not displace it.
 - Simulation with a fake clock: session→close→off hours→handoff, passed.
+
+### Faster scanning (2026-12-02)
+- A full day-trading scan **~20 seconds after every 5-minute bar closes** (instead of every 3 minutes unaligned). The strategies decide on closed bars, so this is the minimum latency that matters: a signal is detected within less than a minute of the bar it formed on.
+- **A price check every minute** between scans (one batched request per 20 stocks): an immediate alert when a stock breaks above its opening range or makes a new daily high (before the bar closes, labeled "for review"), and when a held position hits its stop or target.
+- Day-trading universe expanded from 25 to **50** stocks. New stocks join the existing virtual portfolio automatically, with their indicators warmed on history.
+- The app shows the minute prices during the session.
+- Simulation with a fake clock: scan at second 20 of every bar plus a check every 60 seconds. Tests: 120/120, browser: 17/17.
+- Limitation: the page itself updates about every 7 minutes (GitHub Pages limit), so the real-time channel is the phone alert.

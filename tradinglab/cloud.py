@@ -28,8 +28,10 @@ UTC = timezone.utc
 STATIC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ui", "static")
 
 # Day mode polls every ~15 min: keep the intraday list short to stay polite with free sources.
-DAY_UNIVERSE = ["SPY", "QQQ", "AAPL", "MSFT", "NVDA", "AMZN", "GOOGL", "META", "TSLA", "AMD", "AVGO", "NFLX",
-                "JPM", "BAC", "XOM", "UNH", "LLY", "COST", "CRM", "ORCL", "PLTR", "UBER", "MU", "INTC", "COIN"]
+DAY_UNIVERSE = ["SPY", "QQQ", "IWM", "SMH", "AAPL", "MSFT", "NVDA", "AMZN", "GOOGL", "META", "TSLA", "AMD", "AVGO",
+                "NFLX", "JPM", "BAC", "WFC", "GS", "MS", "C", "XOM", "CVX", "UNH", "LLY", "COST", "WMT", "CRM", "ORCL",
+                "ADBE", "NOW", "PLTR", "UBER", "MU", "INTC", "QCOM", "TXN", "AMAT", "LRCX", "PANW", "CRWD", "SNOW",
+                "SHOP", "ABNB", "PYPL", "COIN", "BA", "GE", "CAT", "DIS", "NKE"]
 
 
 def _log(*a):
@@ -116,7 +118,7 @@ class Cloud:
         else:
             book.load()
             book.http = self.http
-            r = book.step(self.provider, now=self.now, alerts=hub, log=_log)
+            r = book.step(self.provider, now=self.now, alerts=hub, log=_log, universe=self.universe(mode))
             out["bars"] = r["bars"]
             out["fetch_errors"] = len(book.meta.get("last_fetch_errors", {}))
             out["stale"] = book.meta.get("stale_symbols", [])
@@ -163,6 +165,8 @@ class Cloud:
                     sc.errors[s] = str(e)
             res = sc.scan_day(intra, daily)
         self._snapshot(daily, intra if mode == "day" else None)
+        if mode == "day":
+            self._arm(intra)
         for o in res["opportunities"][:8]:          # news only for the top ideas (rate limits)
             try:
                 rep = self.news.report(o["symbol"], self.now)
@@ -203,6 +207,76 @@ class Cloud:
             with open(os.path.join(d, "intraday.json"), "w", encoding="utf-8") as f:
                 json.dump(dict(updated=self.now.isoformat(),
                                day=last_day.isoformat() if intra else None, bars=out), f)
+
+    # ------------------------------------------------------------------ fast watch (every ~60s)
+    def _arm(self, intra):
+        """Price levels worth watching between bar closes: opening-range high and high of day."""
+        armed = {}
+        for sym, s in (intra or {}).items():
+            if not s.bars:
+                continue
+            day = cal.to_et(s.bars[-1].time).date()
+            today = [b for b in s.bars if cal.to_et(b.time).date() == day]
+            if len(today) < 3:
+                continue
+            armed[sym] = dict(day=day.isoformat(), orb_high=max(b.high for b in today[:3]),
+                              hod=max(b.high for b in today), last=today[-1].close, bars=len(today))
+        from .core.io import write_json
+        write_json(os.path.join(self.ws.home, "market", "armed.json"), dict(updated=self.now.isoformat(), levels=armed))
+
+    def watch(self) -> dict:
+        """1-minute check between full scans: stop/target hits on the auto portfolios and live breakouts
+        above armed levels. Alerts immediately; the full strategy check still happens at the bar close."""
+        from .core.io import read_json, write_json
+        from .data.providers import YahooProvider
+        if self.session_state() != "open":
+            return dict(skipped="market closed")
+        armed = (read_json(os.path.join(self.ws.home, "market", "armed.json")) or {}).get("levels") or {}
+        positions = []
+        for mode in ("day", "swing"):
+            st = read_json(os.path.join(self.ws.home, "paper", mode, "status.json")) or {}
+            for p in (st.get("portfolio") or {}).get("positions") or []:
+                positions.append((mode, p))
+        syms = sorted(set(armed) | {p["symbol"] for _, p in positions})
+        if not syms:
+            return dict(watched=0)
+        yp = next((p for p in getattr(self.provider, "providers", [self.provider]) if isinstance(p, YahooProvider)), None)
+        prices = yp.spark(syms) if yp else {}
+        hub, sent = self.alerts(), 0
+        et = self.now.astimezone(cal.ET)
+        sess = cal.session(et.date())
+        mins = (et - sess[0]).total_seconds() / 60 if sess else 0
+        day = et.date().isoformat()
+        for mode, p in positions:
+            q = prices.get(p["symbol"])
+            if not q:
+                continue
+            if p.get("stop") and q["price"] <= p["stop"]:
+                sent += hub.notify("exit", f"⚠️ {p['symbol']} ירדה לסטופ", f"מחיר {q['price']:.2f} ≤ סטופ {p['stop']:.2f} · "
+                                   f"התיק האוטומטי ({'יומי' if mode == 'day' else 'סווינג'}) ייצא בבר הבא",
+                                   key=f"w-stop-{mode}-{p['symbol']}-{p.get('opened')}")
+            elif p.get("target") and q["price"] >= p["target"]:
+                sent += hub.notify("exit", f"🎯 {p['symbol']} הגיעה ליעד", f"מחיר {q['price']:.2f} ≥ יעד {p['target']:.2f}",
+                                   key=f"w-tgt-{mode}-{p['symbol']}-{p.get('opened')}")
+        breakouts = []
+        for sym, lv in armed.items():
+            q = prices.get(sym)
+            if not q or lv.get("day") != day:
+                continue
+            if 15 <= mins <= 120 and q["price"] > lv["orb_high"] * 1.001:
+                breakouts.append(sym)
+                sent += hub.notify("signal", f"⚡ {sym} פורצת את טווח הפתיחה",
+                                   f"מחיר {q['price']:.2f} מעל {lv['orb_high']:.2f} · בזמן אמת, לפני סגירת הנר — "
+                                   f"השיטה לא הוכחה בבדיקות, למעקב", key=f"w-orb-{sym}-{day}")
+            elif mins >= 60 and q["price"] > lv["hod"] * 1.003:
+                breakouts.append(sym)
+                sent += hub.notify("signal", f"⚡ {sym} בשיא יומי חדש",
+                                   f"מחיר {q['price']:.2f} מעל השיא הקודם {lv['hod']:.2f} · בזמן אמת — למעקב",
+                                   key=f"w-hod-{sym}-{day}")
+        write_json(os.path.join(self.ws.home, "market", "live.json"),
+                   dict(updated=self.now.isoformat(), prices={k: round(v["price"], 4) for k, v in prices.items()},
+                        breakouts=breakouts))
+        return dict(watched=len(syms), priced=len(prices), alerts=sent, breakouts=breakouts)
 
     def daily_summary(self, hub):
         lines = []
@@ -287,6 +361,9 @@ def build_site(home: str, out: str, repo: Optional[str] = None) -> str:
         d += timedelta(days=1)
     dump("calendar.json", dict(sessions=sess))
     md = os.path.join(ws.home, "market")
+    lv = _read(os.path.join(md, "live.json"))
+    if lv:
+        dump("market_live.json", lv)
     for name in ("daily", "intraday"):
         cur = _read(os.path.join(md, f"{name}.json"))
         prev = _read(os.path.join(md, f"prev_{name}.json"))

@@ -212,10 +212,35 @@ class PaperBook:
         except Exception:
             return None
 
+    def add_symbols(self, provider: Provider, symbols: List[str], now: datetime, log=print) -> List[str]:
+        """Bring new universe symbols into an existing book: warm their strategies on history
+        (no trading) up to the book's last bar, then hand the warmed state to the live engine."""
+        e = self.engine
+        new = [s.upper() for s in symbols if s.upper() not in e.state]
+        if not new or e.last_time is None:
+            return []
+        series = self._fetch(provider, new, now, warmup=True)
+        series = [Series(x.symbol, x.timeframe, [b for b in x.bars if b.time <= e.last_time], x.source, x.synthetic,
+                         x.adjusted) for x in series]
+        tmp = Engine(e.cfg, [(n, dict(p)) for n, p in e.strategy_specs], [x.symbol for x in series])
+        tmp.trading = False
+        tmp.feed(series)
+        added = []
+        for x in series:
+            if x.bars:
+                e.state[x.symbol] = tmp.state[x.symbol]
+                added.append(x.symbol)
+        if added:
+            log(f"added {len(added)} symbol(s) to the {self.mode} book: {', '.join(added)}")
+            self.meta["symbols"] = sorted(e.state)
+        return added
+
     def step(self, provider: Provider, now: Optional[datetime] = None, alerts: Optional[AlertHub] = None,
-             log=print) -> dict:
+             log=print, universe: Optional[List[str]] = None) -> dict:
         now = now or datetime.now(UTC)
         e = self.engine
+        if universe:
+            self.add_symbols(provider, universe, now, log)
         fx = self._fx(now)
         if fx is not None and not fx.is_fixed:       # keep revaluing at the latest official rate
             e.cfg.fx = fx

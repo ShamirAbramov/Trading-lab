@@ -116,6 +116,59 @@ class YahooProvider(Provider):
     UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) "
                         "Chrome/124.0 Safari/537.36"}
 
+    def spark(self, symbols, interval: str = "1m") -> Dict[str, dict]:
+        """Last price for many symbols at once (batches of 20, one request each).
+        Returns {SYMBOL: {"price": float, "time": datetime, "day_high": float|None}}; missing symbols are omitted."""
+        out: Dict[str, dict] = {}
+        syms = [x.upper() for x in symbols]
+        for i in range(0, len(syms), 20):
+            chunk = ",".join(syms[i:i + 20])
+            for base in ("https://query1.finance.yahoo.com/v7/finance/spark",
+                         "https://query1.finance.yahoo.com/v8/finance/spark"):
+                try:
+                    js = self._get(f"{base}?symbols={chunk}&range=1d&interval={interval}", ttl=20)
+                except ProviderError:
+                    continue
+                got = self.parse_spark(js)
+                if got:
+                    out.update(got)
+                    break
+        return out
+
+    @staticmethod
+    def parse_spark(js) -> Dict[str, dict]:
+        """Tolerant parser for both spark payload shapes."""
+        out = {}
+        if isinstance(js, dict) and "spark" in js:
+            items = (js.get("spark") or {}).get("result") or []
+            pairs = [(it.get("symbol"), (it.get("response") or [None])[0]) for it in items]
+        elif isinstance(js, dict):  # v8 legacy shape: {"AAPL": {"timestamp": [...], "close": [...]}}
+            pairs = [(k, v) for k, v in js.items() if isinstance(v, dict)]
+        else:
+            pairs = []
+        for sym, r in pairs:
+            if not sym or not isinstance(r, dict):
+                continue
+            ts = r.get("timestamp") or []
+            closes = r.get("close")
+            if closes is None:
+                q = ((r.get("indicators") or {}).get("quote") or [{}])[0]
+                closes = q.get("close") or []
+            meta = r.get("meta") or {}
+            price, t = meta.get("regularMarketPrice"), meta.get("regularMarketTime")
+            if price is None:
+                for k in range(len(closes) - 1, -1, -1):
+                    if closes[k] is not None:
+                        price, t = closes[k], (ts[k] if k < len(ts) else None)
+                        break
+            if price is None:
+                continue
+            vals = [c for c in closes if c is not None]
+            out[sym.upper()] = dict(price=float(price),
+                                    time=datetime.fromtimestamp(t, UTC) if t else None,
+                                    day_high=meta.get("regularMarketDayHigh") or (max(vals) if vals else None))
+        return out
+
     def _get(self, url, ttl=300):
         try:
             return json.loads(self.http.get(url, headers=self.UA, ttl=ttl).decode("utf-8"))

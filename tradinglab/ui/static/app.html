@@ -144,7 +144,7 @@ function market() {
 // ------------------------------------------------------------------ data
 const D = {};
 async function load() {
-  const files = ["overview", "paper_swing", "paper_day", "scan_swing", "scan_day", "evidence_swing", "evidence_day", "market_daily", "market_intraday", "calendar"];
+  const files = ["overview", "paper_swing", "paper_day", "scan_swing", "scan_day", "evidence_swing", "evidence_day", "market_daily", "market_intraday", "calendar", "market_live"];
   const res = await Promise.all(files.map(f => get(`data/${f}.json`)));
   let failed = 0;
   files.forEach((f, i) => { if (res[i] != null) D[f] = res[i]; else failed++; });   // a failed refresh keeps the previous data
@@ -168,6 +168,8 @@ function quote(sym) {
     last = i[i.length - 1][4]; asOf = D.market_intraday.updated; todayIsIntra = true;
   }
   const ref = todayIsIntra && d && d[d.length - 1][0] === D.market_intraday.day ? prevClose : (d ? (todayIsIntra ? d[d.length - 1][4] : prevClose) : null);
+  const lv = D.market_live?.prices?.[sym];                       // 1-minute prices during the session
+  if (lv && market().open && D.market_live.updated && (!asOf || D.market_live.updated > asOf)) { last = lv; asOf = D.market_live.updated; }
   const lastDay = todayIsIntra ? D.market_intraday.day : (d ? d[d.length - 1][0] : null);
   const lastTime = todayIsIntra ? i[i.length - 1][0] : null;
   return {last, chg: ref ? (last / ref - 1) * 100 : null, asOf, lastDay, lastTime};
@@ -335,7 +337,7 @@ function renderSignals() {
   const freshest = [D.scan_day && day.length ? D.scan_day.created : null, D.scan_swing?.created].filter(Boolean).sort().pop();
   h += `<div class="sec"><h2>🟢 לקנות</h2><span>${freshest ? "סריקה " + ago(freshest) : ""}</span></div>`;
   h += good.length ? good.map(sigRow).join("") : `<div class="empty">אין כרגע איתות קנייה משיטה שעברה בדיקה.</div>`;
-  h += `<div class="sec"><h2>⚡ מסחר יומי</h2><span>${m.open ? "מתעדכן כל 15 דקות" : "בזמן המסחר בלבד"}</span></div>`;
+  h += `<div class="sec"><h2>⚡ מסחר יומי</h2><span>${m.open ? "נסרק בכל סגירת נר (5 דק') · מחיר כל דקה" : "בזמן המסחר בלבד"}</span></div>`;
   if (!m.open) h += `<div class="empty">השוק סגור. איתותים יומיים יופיעו כאן בזמן המסחר${m.hours ? " — " + m.hours : ""}.</div>`;
   else if (!day.length) h += `<div class="empty">אין כרגע איתות יומי. הסריקה הבאה בעוד כמה דקות.</div>`;
   else {
@@ -361,7 +363,7 @@ function marketRows() {
 }
 function renderMarket() {
   return `<input class="search" id="search" placeholder="חיפוש מניה (שם או סימול)" value="${esc(mktFilter)}">
-    <div class="note" style="margin:2px 0 6px;text-align:right">${market().open ? "בזמן המסחר המחירים מתעדכנים כל 15 דקות" : "מחירי הסגירה האחרונים · השינוי מול יום המסחר הקודם"}</div>
+    <div class="note" style="margin:2px 0 6px;text-align:right">${market().open ? "בזמן המסחר: מחירים נבדקים כל דקה (המסך מתעדכן כל כמה דקות; התראה לטלפון יוצאת מיד)" : "מחירי הסגירה האחרונים · השינוי מול יום המסחר הקודם"}</div>
     <div id="mlist">${marketRows()}</div>
     <div class="note">הגרף הקטן: 30 ימי מסחר אחרונים</div>`;
 }

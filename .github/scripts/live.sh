@@ -1,17 +1,20 @@
 #!/usr/bin/env bash
 # ALWAYS-ON scanner (one GitHub job at a time, chained back to back):
-# - US session open : day-trading scan every ~3 min (alerts go out immediately from each scan)
+# - US session open : full day-trading scan ~20s after every 5-minute bar closes (strategies decide on
+#                     closed bars), plus a 1-minute price watch in between (breakouts, stops, targets)
 # - outside session : swing scan + news/filings every ~60 min (incl. nights and weekends)
 # - right after the close: final day pass + the main swing pass of the day
 # - app republished at most every ~7 min (GitHub Pages ~10 builds/hour), state saved ~hourly
 # A hosted job may run 6h at most: after MAX_MIN this run starts the next one and exits.
 set -u
-SCAN_SEC=${SCAN_SEC:-180}
+BAR_SEC=${BAR_SEC:-300}
+BAR_LAG=${BAR_LAG:-20}
+WATCH_SEC=${WATCH_SEC:-60}
 OFF_SEC=${OFF_SEC:-3600}
 PUBLISH_SEC=${PUBLISH_SEC:-420}
 COMMIT_SEC=${COMMIT_SEC:-3600}
 MAX_MIN=${MAX_MIN:-340}
-start=$(date +%s); last_pub=0; last_commit=$start; last_off=0; scans=0; prev=""
+start=$(date +%s); last_pub=0; last_commit=$start; last_off=0; scans=0; prev=""; next_scan=0; last_watch=0
 log() { echo "$(date -u +%H:%M:%S) $*"; }
 publish() { bash .github/scripts/publish_site.sh >/dev/null 2>&1 && log "published" || log "publish failed"; last_pub=$(date +%s); }
 commit() { bash .github/scripts/commit_state.sh "$1" >/dev/null 2>&1 && log "state saved" || log "state save failed"; last_commit=$(date +%s); }
@@ -21,11 +24,18 @@ while :; do
   [ $(( (now - start) / 60 )) -ge "$MAX_MIN" ] && { log "time budget reached"; break; }
   state=$(python -m tradinglab cloud session 2>/dev/null || echo error)
   if [ "$state" = "open" ]; then
-    t0=$(date +%s)
-    run day
-    [ $(( $(date +%s) - last_pub )) -ge "$PUBLISH_SEC" ] && publish
-    [ $(( $(date +%s) - last_commit )) -ge "$COMMIT_SEC" ] && commit "live day"
-    spent=$(( $(date +%s) - t0 )); [ "$spent" -lt "$SCAN_SEC" ] && sleep $((SCAN_SEC - spent))
+    now=$(date +%s)
+    if [ "$now" -ge "$next_scan" ]; then
+      run day
+      now=$(date +%s); next_scan=$(( (now / BAR_SEC + 1) * BAR_SEC + BAR_LAG ))   # right after the next bar closes
+      [ $((now - last_pub)) -ge "$PUBLISH_SEC" ] && publish
+      [ $((now - last_commit)) -ge "$COMMIT_SEC" ] && commit "live day"
+    elif [ $((now - last_watch)) -ge "$WATCH_SEC" ]; then
+      python -m tradinglab cloud watch > /tmp/watch.log 2>&1 && log "watch: $(tail -1 /tmp/watch.log | cut -c1-120)" || log "watch failed: $(tail -1 /tmp/watch.log | cut -c1-120)"
+      last_watch=$(date +%s)
+    fi
+    now=$(date +%s); wait_s=$(( next_scan - now )); [ $((WATCH_SEC - (now - last_watch))) -lt "$wait_s" ] && wait_s=$((WATCH_SEC - (now - last_watch)))
+    [ "$wait_s" -gt 0 ] && sleep "$wait_s"
   else
     if [ "$prev" = "open" ] && [ "$state" = "post" ]; then      # the bell just rang
       run day; commit "after close"; publish
