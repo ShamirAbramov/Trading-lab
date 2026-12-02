@@ -64,7 +64,9 @@ def events_for(bars):
                 cover = max(sstop, x.open) if i else sstop
                 break
         cover = cover if cover is not None else path[-1].close
-        sret = (entry - cover) / entry - COST - 0.04 * len(path) / HOLD
+        # borrow fee by tier (annualised): <$5 or thin -> 100%, $5-20 -> 20%, >$20 -> 3%
+        fee = 1.0 if (b.close < 5 or base < 1e6) else 0.20 if b.close < 20 else 0.03
+        sret = (entry - cover) / entry - COST - fee * len(path) / 252
         out.append(dict(day=b.time.date().isoformat(), stage=stage, price=b.close, ratio=b.close * b.volume / base,
                         ret=ret, reason=reason, d1=path[0].close / entry - 1 - COST, sret=sret))
     return out
@@ -116,7 +118,10 @@ def main():
                          ("1st half", [e for e in ev if e["stage"] == st and e["day"] < mid]),
                          ("2nd half", [e for e in ev if e["stage"] == st and e["day"] >= mid]),
                          ("<$1", [e for e in ev if e["stage"] == st and e["price"] < 1]),
-                         (">$5", [e for e in ev if e["stage"] == st and e["price"] >= 5])):
+                         (">$5", [e for e in ev if e["stage"] == st and e["price"] >= 5]),
+                         (">$5 1st", [e for e in ev if e["stage"] == st and e["price"] >= 5 and e["day"] < mid]),
+                         (">$5 2nd", [e for e in ev if e["stage"] == st and e["price"] >= 5 and e["day"] >= mid]),
+                         (">$20", [e for e in ev if e["stage"] == st and e["price"] >= 20])):
             r = sorted(e["sret"] for e in sub)
             if r:
                 print(f"RESULT SHORT {st:6s} {lab:8s} n={len(r):5d} mean={100 * mean(r):+6.1f}% median={100 * median(r):+6.1f}% "
