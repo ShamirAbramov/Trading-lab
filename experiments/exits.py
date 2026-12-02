@@ -50,6 +50,10 @@ SWING_VARIANTS = {
     "time20": dict(x_time_stop=20),
     "time60": dict(x_time_stop=60),
     "notime": dict(x_time_stop=0),
+    # high win-rate geometries: wide stop, small fixed target, no trailing, bounded holding time
+    "hw4_05": dict(x_stop_atr=4.0, x_target_r=0.5, x_trail_atr=0, x_time_stop=20),
+    "hw4_033": dict(x_stop_atr=4.0, x_target_r=0.33, x_trail_atr=0, x_time_stop=20),
+    "hw6_025": dict(x_stop_atr=6.0, x_target_r=0.25, x_trail_atr=0, x_time_stop=20),
 }
 DAY_VARIANTS = {
     "base": {},
@@ -67,6 +71,8 @@ DAY_VARIANTS = {
     "stop2atr": dict(x_stop_atr=2.0),
     "chand2": dict(x_trail_atr=2.0, x_trail_ref="high"),
     "time12": dict(x_time_stop=12),
+    "hw2_05": dict(x_stop_atr=2.0, x_target_r=0.5, x_trail_atr=0),
+    "hw3_033": dict(x_stop_atr=3.0, x_target_r=0.33, x_trail_atr=0),
 }
 
 _G: dict = {}   # shared with forked workers: series, cfg, bounds
