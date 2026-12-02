@@ -48,15 +48,14 @@ def kmeans(X: List[List[float]], k: int = 4, iters: int = 60, seed: int = 7):
 
 
 def _name(c_raw: List[float], vol_med: float) -> str:
-    up = c_raw[3] > 0
-    calm = c_raw[1] <= vol_med
-    if up and calm:
-        return "שוק עולה ורגוע"
-    if up:
-        return "שוק עולה ותנודתי"
-    if calm:
-        return "שוק יורד/מדשדש ורגוע"
-    return "שוק יורד ותנודתי (לחץ)"
+    ret20, vol, _, d200 = c_raw
+    if d200 < 0 and vol > 40:
+        return "פאניקה / קריסה"
+    if d200 < 0:
+        return "שוק יורד ותנודתי"
+    if ret20 <= 1:
+        return "מגמה עולה בהפסקה / תיקון"
+    return "שוק עולה ורגוע" if vol <= vol_med else "שוק עולה ותנודתי"
 
 
 def train_regimes(spy_bars: Sequence, trades: List[dict], log=print) -> Optional[dict]:
