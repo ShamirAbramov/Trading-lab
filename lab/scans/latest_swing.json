@@ -1,6 +1,6 @@
 {
  "mode": "swing",
- "created": "2026-12-02T10:56:25+00:00",
+ "created": "2026-12-02T12:01:35+00:00",
  "universe": 550,
  "fetched": 549,
  "passed": 542,
@@ -32,7 +32,15 @@
     "ליד שיא שנתי",
     "חזקה מהשוק"
    ],
-   "score": 46.1,
+   "agree": [
+    "donchian",
+    "high52",
+    "momentum",
+    "pocket_pivot",
+    "sma_cross"
+   ],
+   "agree_n": 5,
+   "score": 54.1,
    "evidence_grade": "inconclusive",
    "evidence_label": "לא הוכח — תוצאה לא מובהקת",
    "proven": false,
@@ -49,6 +57,7 @@
     "liquidity": 0.556,
     "news": 1.0
    },
+   "confluence_bonus": 8.0,
    "ai_prob": 0.344,
    "ai_active": false,
    "ai_analogs": {
@@ -80,7 +89,12 @@
     "חזקה מהשוק",
     "תנודתית מאוד"
    ],
-   "score": 45.2,
+   "agree": [
+    "donchian",
+    "macd_trend"
+   ],
+   "agree_n": 2,
+   "score": 53.2,
    "evidence_grade": "inconclusive",
    "evidence_label": "לא הוכח — תוצאה לא מובהקת",
    "proven": false,
@@ -97,6 +111,7 @@
     "liquidity": 1.0,
     "news": 1.0
    },
+   "confluence_bonus": 8.0,
    "ai_prob": 0.248,
    "ai_active": false,
    "ai_analogs": {
@@ -127,7 +142,12 @@
    "tags": [
     "חזקה מהשוק"
    ],
-   "score": 45.2,
+   "agree": [
+    "donchian",
+    "macd_trend"
+   ],
+   "agree_n": 2,
+   "score": 53.2,
    "evidence_grade": "inconclusive",
    "evidence_label": "לא הוכח — תוצאה לא מובהקת",
    "proven": false,
@@ -144,12 +164,223 @@
     "liquidity": 1.0,
     "news": 1.0
    },
+   "confluence_bonus": 8.0,
    "ai_prob": 0.274,
    "ai_active": false,
    "ai_analogs": {
     "n": 40,
     "win_pct": 20.0,
     "mean_r": 0.026
+   }
+  },
+  {
+   "symbol": "HON",
+   "strategy": "donchian",
+   "strategy_he": "פריצת ערוץ דונצ'יאן (צבים)",
+   "tag": "donchian",
+   "signal_time": "2026-12-01T09:30:00-05:00",
+   "ref_price": 233.86,
+   "stop": 220.02,
+   "target": null,
+   "risk_per_share": 13.84,
+   "reward_r": null,
+   "suggested_qty": 2,
+   "trailing": false,
+   "time_stop": null,
+   "news_level": "low",
+   "news_summary": "לא זוהו אירועי סיכון בדיווחים/כותרות",
+   "earnings_date": null,
+   "synthetic": false,
+   "source": "yahoo",
+   "tags": [
+    "חזקה מהשוק"
+   ],
+   "agree": [
+    "donchian",
+    "macd_trend"
+   ],
+   "agree_n": 2,
+   "score": 51.9,
+   "evidence_grade": "inconclusive",
+   "evidence_label": "לא הוכח — תוצאה לא מובהקת",
+   "proven": false,
+   "evidence_n": 270,
+   "evidence_mean_r": 0.0896,
+   "evidence_ci_low": -0.1153,
+   "symbol_history": null,
+   "components": {
+    "evidence": 0.232,
+    "setup": 0.5,
+    "liquidity": 0.933,
+    "news": 1.0
+   },
+   "confluence_bonus": 8.0,
+   "ai_prob": 0.313,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 35.0,
+    "mean_r": 0.243
+   }
+  },
+  {
+   "symbol": "UPS",
+   "strategy": "donchian",
+   "strategy_he": "פריצת ערוץ דונצ'יאן (צבים)",
+   "tag": "donchian",
+   "signal_time": "2026-12-01T09:30:00-05:00",
+   "ref_price": 115.3,
+   "stop": 110.21,
+   "target": null,
+   "risk_per_share": 5.09,
+   "reward_r": null,
+   "suggested_qty": 6,
+   "trailing": false,
+   "time_stop": null,
+   "news_level": "low",
+   "news_summary": "לא זוהו אירועי סיכון בדיווחים/כותרות",
+   "earnings_date": null,
+   "synthetic": false,
+   "source": "yahoo",
+   "tags": [
+    "ליד שיא שנתי",
+    "חזקה מהשוק"
+   ],
+   "agree": [
+    "donchian",
+    "golden_cross",
+    "macd_trend"
+   ],
+   "agree_n": 3,
+   "score": 51.9,
+   "evidence_grade": "inconclusive",
+   "evidence_label": "לא הוכח — תוצאה לא מובהקת",
+   "proven": false,
+   "evidence_n": 270,
+   "evidence_mean_r": 0.0896,
+   "evidence_ci_low": -0.1153,
+   "symbol_history": null,
+   "components": {
+    "evidence": 0.232,
+    "setup": 0.5,
+    "liquidity": 0.933,
+    "news": 1.0
+   },
+   "confluence_bonus": 8.0,
+   "ai_prob": 0.244,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 25.0,
+    "mean_r": 0.033
+   }
+  },
+  {
+   "symbol": "U",
+   "strategy": "momentum",
+   "strategy_he": "מומנטום חזק (6 חודשים)",
+   "tag": "momentum",
+   "signal_time": "2026-12-01T09:30:00-05:00",
+   "ref_price": 53.61,
+   "stop": 46.44,
+   "target": null,
+   "risk_per_share": 7.17,
+   "reward_r": null,
+   "suggested_qty": 4,
+   "trailing": true,
+   "time_stop": 40,
+   "news_level": "low",
+   "news_summary": "לא זוהו אירועי סיכון בדיווחים/כותרות",
+   "earnings_date": null,
+   "synthetic": false,
+   "source": "yahoo",
+   "tags": [
+    "חזקה מהשוק",
+    "תנודתית מאוד"
+   ],
+   "agree": [
+    "macd_trend",
+    "momentum"
+   ],
+   "agree_n": 2,
+   "score": 47.5,
+   "evidence_grade": "negative",
+   "evidence_label": "שלילי בבדיקות — לא מומלץ",
+   "proven": false,
+   "evidence_n": 1247,
+   "evidence_mean_r": -0.1048,
+   "evidence_ci_low": -0.1548,
+   "symbol_history": null,
+   "components": {
+    "evidence": 0.0,
+    "setup": 1.0,
+    "liquidity": 0.945,
+    "news": 0.9
+   },
+   "confluence_bonus": 8.0,
+   "ai_prob": 0.341,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 27.5,
+    "mean_r": -0.089
+   }
+  },
+  {
+   "symbol": "VRSN",
+   "strategy": "donchian",
+   "strategy_he": "פריצת ערוץ דונצ'יאן (צבים)",
+   "tag": "donchian",
+   "signal_time": "2026-12-01T09:30:00-05:00",
+   "ref_price": 327.87,
+   "stop": 311.07,
+   "target": null,
+   "risk_per_share": 16.8,
+   "reward_r": null,
+   "suggested_qty": 1,
+   "trailing": false,
+   "time_stop": null,
+   "news_level": "low",
+   "news_summary": "לא זוהו אירועי סיכון בדיווחים/כותרות",
+   "earnings_date": null,
+   "synthetic": false,
+   "source": "yahoo",
+   "tags": [
+    "ליד שיא שנתי",
+    "חזקה מהשוק"
+   ],
+   "agree": [
+    "donchian",
+    "high52",
+    "ma_pullback",
+    "nr7",
+    "pocket_pivot"
+   ],
+   "agree_n": 5,
+   "score": 46.0,
+   "evidence_grade": "inconclusive",
+   "evidence_label": "לא הוכח — תוצאה לא מובהקת",
+   "proven": false,
+   "evidence_n": 270,
+   "evidence_mean_r": 0.0896,
+   "evidence_ci_low": -0.1153,
+   "symbol_history": {
+    "n": 1,
+    "mean_r": 6.481
+   },
+   "components": {
+    "evidence": 0.232,
+    "setup": 0.5,
+    "liquidity": 0.849,
+    "news": 0.9
+   },
+   "confluence_bonus": 8.0,
+   "ai_prob": 0.282,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 30.0,
+    "mean_r": -0.013
    }
   },
   {
@@ -174,6 +405,10 @@
    "tags": [
     "חזקה מהשוק"
    ],
+   "agree": [
+    "donchian"
+   ],
+   "agree_n": 1,
    "score": 45.2,
    "evidence_grade": "inconclusive",
    "evidence_label": "לא הוכח — תוצאה לא מובהקת",
@@ -216,6 +451,10 @@
    "synthetic": false,
    "source": "yahoo",
    "tags": [],
+   "agree": [
+    "ma_pullback"
+   ],
+   "agree_n": 1,
    "score": 45.0,
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
@@ -242,63 +481,72 @@
    }
   },
   {
-   "symbol": "HON",
+   "symbol": "TKO",
    "strategy": "donchian",
    "strategy_he": "פריצת ערוץ דונצ'יאן (צבים)",
    "tag": "donchian",
    "signal_time": "2026-12-01T09:30:00-05:00",
-   "ref_price": 233.86,
-   "stop": 220.02,
+   "ref_price": 202.73,
+   "stop": 189.81,
    "target": null,
-   "risk_per_share": 13.84,
+   "risk_per_share": 12.92,
    "reward_r": null,
    "suggested_qty": 2,
    "trailing": false,
    "time_stop": null,
-   "news_level": "low",
-   "news_summary": "לא זוהו אירועי סיכון בדיווחים/כותרות",
+   "news_level": null,
+   "news_summary": null,
    "earnings_date": null,
    "synthetic": false,
    "source": "yahoo",
    "tags": [
     "חזקה מהשוק"
    ],
-   "score": 43.9,
+   "agree": [
+    "donchian",
+    "macd_trend"
+   ],
+   "agree_n": 2,
+   "score": 45.0,
    "evidence_grade": "inconclusive",
    "evidence_label": "לא הוכח — תוצאה לא מובהקת",
    "proven": false,
    "evidence_n": 270,
    "evidence_mean_r": 0.0896,
    "evidence_ci_low": -0.1153,
-   "symbol_history": null,
+   "symbol_history": {
+    "n": 1,
+    "mean_r": -1.0
+   },
    "components": {
     "evidence": 0.232,
     "setup": 0.5,
-    "liquidity": 0.933,
-    "news": 1.0
+    "liquidity": 0.792,
+    "news": 0.9
    },
-   "ai_prob": 0.313,
+   "confluence_bonus": 8.0,
+   "ai_prob": 0.252,
    "ai_active": false,
    "ai_analogs": {
     "n": 40,
-    "win_pct": 35.0,
-    "mean_r": 0.243
+    "win_pct": 22.5,
+    "mean_r": -0.19
    }
   },
   {
-   "symbol": "UPS",
-   "strategy": "donchian",
-   "strategy_he": "פריצת ערוץ דונצ'יאן (צבים)",
-   "tag": "donchian",
+   "symbol": "DIS",
+   "strategy": "momentum",
+   "strategy_he": "מומנטום חזק (6 חודשים)",
+   "tag": "momentum",
    "signal_time": "2026-12-01T09:30:00-05:00",
-   "ref_price": 115.3,
-   "stop": 110.21,
+   "ref_price": 130.98,
+   "stop": 123.26,
    "target": null,
-   "risk_per_share": 5.09,
+   "risk_per_share": 7.72,
    "reward_r": null,
-   "suggested_qty": 6,
-   "trailing": false,
-   "time_stop": null,
+   "suggested_qty": 3,
+   "trailing": true,
+   "time_stop": 40,
    "news_level": "low",
    "news_summary": "לא זוהו אירועי סיכון בדיווחים/כותרות",
    "earnings_date": null,
@@ -308,26 +556,33 @@
     "ליד שיא שנתי",
     "חזקה מהשוק"
    ],
-   "score": 43.9,
-   "evidence_grade": "inconclusive",
-   "evidence_label": "לא הוכח — תוצאה לא מובהקת",
+   "agree": [
+    "donchian",
+    "high52",
+    "momentum"
+   ],
+   "agree_n": 3,
+   "score": 40.6,
+   "evidence_grade": "negative",
+   "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 270,
-   "evidence_mean_r": 0.0896,
-   "evidence_ci_low": -0.1153,
+   "evidence_n": 1247,
+   "evidence_mean_r": -0.1048,
+   "evidence_ci_low": -0.1548,
    "symbol_history": null,
    "components": {
-    "evidence": 0.232,
-    "setup": 0.5,
-    "liquidity": 0.933,
+    "evidence": 0.0,
+    "setup": 0.502,
+    "liquidity": 1.0,
     "news": 1.0
    },
-   "ai_prob": 0.244,
+   "confluence_bonus": 8.0,
+   "ai_prob": 0.271,
    "ai_active": false,
    "ai_analogs": {
     "n": 40,
-    "win_pct": 25.0,
-    "mean_r": 0.033
+    "win_pct": 22.5,
+    "mean_r": -0.422
    }
   },
   {
@@ -354,6 +609,10 @@
     "גאפ +2.2%",
     "תנודתית מאוד"
    ],
+   "agree": [
+    "ma_pullback"
+   ],
+   "agree_n": 1,
    "score": 40.4,
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
@@ -374,51 +633,6 @@
     "n": 40,
     "win_pct": 35.0,
     "mean_r": -0.115
-   }
-  },
-  {
-   "symbol": "U",
-   "strategy": "momentum",
-   "strategy_he": "מומנטום חזק (6 חודשים)",
-   "tag": "momentum",
-   "signal_time": "2026-12-01T09:30:00-05:00",
-   "ref_price": 53.61,
-   "stop": 46.44,
-   "target": null,
-   "risk_per_share": 7.17,
-   "reward_r": null,
-   "suggested_qty": 4,
-   "trailing": true,
-   "time_stop": 40,
-   "news_level": null,
-   "news_summary": null,
-   "earnings_date": null,
-   "synthetic": false,
-   "source": "yahoo",
-   "tags": [
-    "חזקה מהשוק",
-    "תנודתית מאוד"
-   ],
-   "score": 39.5,
-   "evidence_grade": "negative",
-   "evidence_label": "שלילי בבדיקות — לא מומלץ",
-   "proven": false,
-   "evidence_n": 1247,
-   "evidence_mean_r": -0.1048,
-   "evidence_ci_low": -0.1548,
-   "symbol_history": null,
-   "components": {
-    "evidence": 0.0,
-    "setup": 1.0,
-    "liquidity": 0.945,
-    "news": 0.9
-   },
-   "ai_prob": 0.341,
-   "ai_active": false,
-   "ai_analogs": {
-    "n": 40,
-    "win_pct": 27.5,
-    "mean_r": -0.089
    }
   },
   {
@@ -444,6 +658,11 @@
     "ליד שיא שנתי",
     "חזקה מהשוק"
    ],
+   "agree": [
+    "donchian",
+    "ma_pullback"
+   ],
+   "agree_n": 2,
    "score": 39.3,
    "evidence_grade": "inconclusive",
    "evidence_label": "לא הוכח — תוצאה לא מובהקת",
@@ -464,6 +683,60 @@
     "n": 40,
     "win_pct": 37.5,
     "mean_r": 0.398
+   }
+  },
+  {
+   "symbol": "EL",
+   "strategy": "momentum",
+   "strategy_he": "מומנטום חזק (6 חודשים)",
+   "tag": "momentum",
+   "signal_time": "2026-12-01T09:30:00-05:00",
+   "ref_price": 116.46,
+   "stop": 105.88,
+   "target": null,
+   "risk_per_share": 10.58,
+   "reward_r": null,
+   "suggested_qty": 2,
+   "trailing": true,
+   "time_stop": 40,
+   "news_level": null,
+   "news_summary": null,
+   "earnings_date": null,
+   "synthetic": false,
+   "source": "yahoo",
+   "tags": [
+    "חזקה מהשוק"
+   ],
+   "agree": [
+    "donchian",
+    "macd_trend",
+    "momentum"
+   ],
+   "agree_n": 3,
+   "score": 38.9,
+   "evidence_grade": "negative",
+   "evidence_label": "שלילי בבדיקות — לא מומלץ",
+   "proven": false,
+   "evidence_n": 1247,
+   "evidence_mean_r": -0.1048,
+   "evidence_ci_low": -0.1548,
+   "symbol_history": {
+    "n": 1,
+    "mean_r": -0.591
+   },
+   "components": {
+    "evidence": 0.0,
+    "setup": 0.676,
+    "liquidity": 0.872,
+    "news": 0.9
+   },
+   "confluence_bonus": 8.0,
+   "ai_prob": 0.345,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 32.5,
+    "mean_r": -0.152
    }
   },
   {
@@ -488,6 +761,11 @@
    "tags": [
     "חזקה מהשוק"
    ],
+   "agree": [
+    "ibs_reversion",
+    "rsi2"
+   ],
+   "agree_n": 2,
    "score": 38.9,
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
@@ -535,6 +813,10 @@
    "tags": [
     "חזקה מהשוק"
    ],
+   "agree": [
+    "ibs_reversion"
+   ],
+   "agree_n": 1,
    "score": 38.8,
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
@@ -582,6 +864,11 @@
    "tags": [
     "חזקה מהשוק"
    ],
+   "agree": [
+    "ibs_reversion",
+    "rsi2"
+   ],
+   "agree_n": 2,
    "score": 38.4,
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
@@ -629,6 +916,10 @@
    "tags": [
     "חזקה מהשוק"
    ],
+   "agree": [
+    "ibs_reversion"
+   ],
+   "agree_n": 1,
    "score": 38.4,
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
@@ -677,6 +968,13 @@
     "נפח חריג",
     "חזקה מהשוק"
    ],
+   "agree": [
+    "donchian",
+    "ma_pullback",
+    "momentum",
+    "pocket_pivot"
+   ],
+   "agree_n": 4,
    "score": 38.4,
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
@@ -697,54 +995,6 @@
     "n": 40,
     "win_pct": 37.5,
     "mean_r": 0.04
-   }
-  },
-  {
-   "symbol": "VRSN",
-   "strategy": "donchian",
-   "strategy_he": "פריצת ערוץ דונצ'יאן (צבים)",
-   "tag": "donchian",
-   "signal_time": "2026-12-01T09:30:00-05:00",
-   "ref_price": 327.87,
-   "stop": 311.07,
-   "target": null,
-   "risk_per_share": 16.8,
-   "reward_r": null,
-   "suggested_qty": 1,
-   "trailing": false,
-   "time_stop": null,
-   "news_level": null,
-   "news_summary": null,
-   "earnings_date": null,
-   "synthetic": false,
-   "source": "yahoo",
-   "tags": [
-    "ליד שיא שנתי",
-    "חזקה מהשוק"
-   ],
-   "score": 38.0,
-   "evidence_grade": "inconclusive",
-   "evidence_label": "לא הוכח — תוצאה לא מובהקת",
-   "proven": false,
-   "evidence_n": 270,
-   "evidence_mean_r": 0.0896,
-   "evidence_ci_low": -0.1153,
-   "symbol_history": {
-    "n": 1,
-    "mean_r": 6.481
-   },
-   "components": {
-    "evidence": 0.232,
-    "setup": 0.5,
-    "liquidity": 0.849,
-    "news": 0.9
-   },
-   "ai_prob": 0.282,
-   "ai_active": false,
-   "ai_analogs": {
-    "n": 40,
-    "win_pct": 30.0,
-    "mean_r": -0.013
    }
   },
   {
@@ -769,6 +1019,13 @@
    "tags": [
     "חזקה מהשוק"
    ],
+   "agree": [
+    "ibs_reversion",
+    "ma_pullback",
+    "momentum",
+    "rsi2"
+   ],
+   "agree_n": 4,
    "score": 37.9,
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
@@ -816,6 +1073,10 @@
    "tags": [
     "חזקה מהשוק"
    ],
+   "agree": [
+    "ibs_reversion"
+   ],
+   "agree_n": 1,
    "score": 37.8,
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
@@ -861,6 +1122,12 @@
    "synthetic": false,
    "source": "yahoo",
    "tags": [],
+   "agree": [
+    "bb_revert",
+    "ibs_reversion",
+    "rsi2"
+   ],
+   "agree_n": 3,
    "score": 37.7,
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
@@ -908,6 +1175,10 @@
    "tags": [
     "חזקה מהשוק"
    ],
+   "agree": [
+    "ma_pullback"
+   ],
+   "agree_n": 1,
    "score": 37.6,
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
@@ -953,6 +1224,10 @@
    "synthetic": false,
    "source": "yahoo",
    "tags": [],
+   "agree": [
+    "ma_pullback"
+   ],
+   "agree_n": 1,
    "score": 37.5,
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
@@ -1001,6 +1276,12 @@
     "ליד שיא שנתי",
     "חזקה מהשוק"
    ],
+   "agree": [
+    "ma_pullback",
+    "macd_trend",
+    "momentum"
+   ],
+   "agree_n": 3,
    "score": 37.5,
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
@@ -1045,6 +1326,11 @@
    "tags": [
     "חזקה מהשוק"
    ],
+   "agree": [
+    "ibs_reversion",
+    "macd_trend"
+   ],
+   "agree_n": 2,
    "score": 37.4,
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
@@ -1071,18 +1357,18 @@
    }
   },
   {
-   "symbol": "TKO",
-   "strategy": "donchian",
-   "strategy_he": "פריצת ערוץ דונצ'יאן (צבים)",
-   "tag": "donchian",
+   "symbol": "XLY",
+   "strategy": "macd_trend",
+   "strategy_he": "MACD במגמה עולה",
+   "tag": "macd",
    "signal_time": "2026-12-01T09:30:00-05:00",
-   "ref_price": 202.73,
-   "stop": 189.81,
+   "ref_price": 121.41,
+   "stop": 116.06,
    "target": null,
-   "risk_per_share": 12.92,
+   "risk_per_share": 5.35,
    "reward_r": null,
-   "suggested_qty": 2,
-   "trailing": false,
+   "suggested_qty": 5,
+   "trailing": true,
    "time_stop": null,
    "news_level": null,
    "news_summary": null,
@@ -1092,29 +1378,134 @@
    "tags": [
     "חזקה מהשוק"
    ],
-   "score": 37.0,
-   "evidence_grade": "inconclusive",
-   "evidence_label": "לא הוכח — תוצאה לא מובהקת",
+   "agree": [
+    "macd_trend",
+    "pocket_pivot"
+   ],
+   "agree_n": 2,
+   "score": 37.2,
+   "evidence_grade": "negative",
+   "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 270,
-   "evidence_mean_r": 0.0896,
-   "evidence_ci_low": -0.1153,
-   "symbol_history": {
-    "n": 1,
-    "mean_r": -1.0
-   },
+   "evidence_n": 1941,
+   "evidence_mean_r": -0.1446,
+   "evidence_ci_low": -0.1742,
+   "symbol_history": null,
    "components": {
-    "evidence": 0.232,
+    "evidence": 0.0,
     "setup": 0.5,
-    "liquidity": 0.792,
+    "liquidity": 1.0,
     "news": 0.9
    },
-   "ai_prob": 0.252,
+   "confluence_bonus": 8.0,
+   "ai_prob": 0.337,
    "ai_active": false,
    "ai_analogs": {
     "n": 40,
-    "win_pct": 22.5,
-    "mean_r": -0.19
+    "win_pct": 40.0,
+    "mean_r": -0.159
+   }
+  },
+  {
+   "symbol": "MPWR",
+   "strategy": "macd_trend",
+   "strategy_he": "MACD במגמה עולה",
+   "tag": "macd",
+   "signal_time": "2026-12-01T09:30:00-05:00",
+   "ref_price": 1425.77,
+   "stop": 1220.28,
+   "target": null,
+   "risk_per_share": 205.49,
+   "reward_r": null,
+   "suggested_qty": 0,
+   "trailing": true,
+   "time_stop": null,
+   "news_level": null,
+   "news_summary": null,
+   "earnings_date": null,
+   "synthetic": false,
+   "source": "yahoo",
+   "tags": [
+    "חזקה מהשוק",
+    "תנודתית מאוד"
+   ],
+   "agree": [
+    "macd_trend",
+    "sma_cross"
+   ],
+   "agree_n": 2,
+   "score": 37.2,
+   "evidence_grade": "negative",
+   "evidence_label": "שלילי בבדיקות — לא מומלץ",
+   "proven": false,
+   "evidence_n": 1941,
+   "evidence_mean_r": -0.1446,
+   "evidence_ci_low": -0.1742,
+   "symbol_history": null,
+   "components": {
+    "evidence": 0.0,
+    "setup": 0.5,
+    "liquidity": 1.0,
+    "news": 0.9
+   },
+   "confluence_bonus": 8.0,
+   "ai_prob": 0.4,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 32.5,
+    "mean_r": 0.243
+   }
+  },
+  {
+   "symbol": "MSI",
+   "strategy": "momentum",
+   "strategy_he": "מומנטום חזק (6 חודשים)",
+   "tag": "momentum",
+   "signal_time": "2026-12-01T09:30:00-05:00",
+   "ref_price": 546.17,
+   "stop": 517.45,
+   "target": null,
+   "risk_per_share": 28.72,
+   "reward_r": null,
+   "suggested_qty": 1,
+   "trailing": true,
+   "time_stop": 40,
+   "news_level": null,
+   "news_summary": null,
+   "earnings_date": null,
+   "synthetic": false,
+   "source": "yahoo",
+   "tags": [
+    "חזקה מהשוק"
+   ],
+   "agree": [
+    "macd_trend",
+    "momentum",
+    "pocket_pivot"
+   ],
+   "agree_n": 3,
+   "score": 37.1,
+   "evidence_grade": "negative",
+   "evidence_label": "שלילי בבדיקות — לא מומלץ",
+   "proven": false,
+   "evidence_n": 1247,
+   "evidence_mean_r": -0.1048,
+   "evidence_ci_low": -0.1548,
+   "symbol_history": null,
+   "components": {
+    "evidence": 0.0,
+    "setup": 0.537,
+    "liquidity": 0.944,
+    "news": 0.9
+   },
+   "confluence_bonus": 8.0,
+   "ai_prob": 0.29,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 27.5,
+    "mean_r": -0.168
    }
   },
   {
@@ -1139,6 +1530,11 @@
    "tags": [
     "חזקה מהשוק"
    ],
+   "agree": [
+    "ibs_reversion",
+    "macd_trend"
+   ],
+   "agree_n": 2,
    "score": 36.9,
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
@@ -1184,6 +1580,10 @@
    "synthetic": false,
    "source": "yahoo",
    "tags": [],
+   "agree": [
+    "ibs_reversion"
+   ],
+   "agree_n": 1,
    "score": 36.8,
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
@@ -1231,6 +1631,11 @@
    "tags": [
     "חזקה מהשוק"
    ],
+   "agree": [
+    "ibs_reversion",
+    "ma_pullback"
+   ],
+   "agree_n": 2,
    "score": 36.7,
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
@@ -1278,6 +1683,10 @@
    "tags": [
     "חזקה מהשוק"
    ],
+   "agree": [
+    "ma_pullback"
+   ],
+   "agree_n": 1,
    "score": 36.7,
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
@@ -1298,6 +1707,60 @@
     "n": 40,
     "win_pct": 25.0,
     "mean_r": -0.418
+   }
+  },
+  {
+   "symbol": "LMT",
+   "strategy": "macd_trend",
+   "strategy_he": "MACD במגמה עולה",
+   "tag": "macd",
+   "signal_time": "2026-12-01T09:30:00-05:00",
+   "ref_price": 599.25,
+   "stop": 566.2,
+   "target": null,
+   "risk_per_share": 33.05,
+   "reward_r": null,
+   "suggested_qty": 0,
+   "trailing": true,
+   "time_stop": null,
+   "news_level": null,
+   "news_summary": null,
+   "earnings_date": null,
+   "synthetic": false,
+   "source": "yahoo",
+   "tags": [
+    "חזקה מהשוק"
+   ],
+   "agree": [
+    "golden_cross",
+    "macd_trend",
+    "pocket_pivot"
+   ],
+   "agree_n": 3,
+   "score": 36.6,
+   "evidence_grade": "negative",
+   "evidence_label": "שלילי בבדיקות — לא מומלץ",
+   "proven": false,
+   "evidence_n": 1941,
+   "evidence_mean_r": -0.1446,
+   "evidence_ci_low": -0.1742,
+   "symbol_history": {
+    "n": 1,
+    "mean_r": -0.339
+   },
+   "components": {
+    "evidence": 0.0,
+    "setup": 0.5,
+    "liquidity": 0.963,
+    "news": 0.9
+   },
+   "confluence_bonus": 8.0,
+   "ai_prob": 0.299,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 32.5,
+    "mean_r": -0.039
    }
   },
   {
@@ -1322,6 +1785,10 @@
    "tags": [
     "חזקה מהשוק"
    ],
+   "agree": [
+    "ma_pullback"
+   ],
+   "agree_n": 1,
    "score": 36.3,
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
@@ -1369,6 +1836,10 @@
    "tags": [
     "חזקה מהשוק"
    ],
+   "agree": [
+    "ma_pullback"
+   ],
+   "agree_n": 1,
    "score": 36.3,
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
@@ -1389,6 +1860,111 @@
     "n": 40,
     "win_pct": 27.5,
     "mean_r": -0.205
+   }
+  },
+  {
+   "symbol": "FOXA",
+   "strategy": "macd_trend",
+   "strategy_he": "MACD במגמה עולה",
+   "tag": "macd",
+   "signal_time": "2026-12-01T09:30:00-05:00",
+   "ref_price": 68.05,
+   "stop": 63.48,
+   "target": null,
+   "risk_per_share": 4.57,
+   "reward_r": null,
+   "suggested_qty": 6,
+   "trailing": true,
+   "time_stop": null,
+   "news_level": null,
+   "news_summary": null,
+   "earnings_date": null,
+   "synthetic": false,
+   "source": "yahoo",
+   "tags": [
+    "חזקה מהשוק"
+   ],
+   "agree": [
+    "ma_pullback",
+    "macd_trend",
+    "pocket_pivot"
+   ],
+   "agree_n": 3,
+   "score": 36.1,
+   "evidence_grade": "negative",
+   "evidence_label": "שלילי בבדיקות — לא מומלץ",
+   "proven": false,
+   "evidence_n": 1941,
+   "evidence_mean_r": -0.1446,
+   "evidence_ci_low": -0.1742,
+   "symbol_history": {
+    "n": 7,
+    "mean_r": 0.197
+   },
+   "components": {
+    "evidence": 0.0,
+    "setup": 0.5,
+    "liquidity": 0.936,
+    "news": 0.9
+   },
+   "confluence_bonus": 8.0,
+   "ai_prob": 0.282,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 27.5,
+    "mean_r": -0.21
+   }
+  },
+  {
+   "symbol": "CMG",
+   "strategy": "momentum",
+   "strategy_he": "מומנטום חזק (6 חודשים)",
+   "tag": "momentum",
+   "signal_time": "2026-12-01T09:30:00-05:00",
+   "ref_price": 38.34,
+   "stop": 35.49,
+   "target": null,
+   "risk_per_share": 2.85,
+   "reward_r": null,
+   "suggested_qty": 10,
+   "trailing": true,
+   "time_stop": 40,
+   "news_level": null,
+   "news_summary": null,
+   "earnings_date": null,
+   "synthetic": false,
+   "source": "yahoo",
+   "tags": [],
+   "agree": [
+    "donchian",
+    "momentum"
+   ],
+   "agree_n": 2,
+   "score": 36.0,
+   "evidence_grade": "negative",
+   "evidence_label": "שלילי בבדיקות — לא מומלץ",
+   "proven": false,
+   "evidence_n": 1247,
+   "evidence_mean_r": -0.1048,
+   "evidence_ci_low": -0.1548,
+   "symbol_history": {
+    "n": 8,
+    "mean_r": -0.014
+   },
+   "components": {
+    "evidence": 0.0,
+    "setup": 0.517,
+    "liquidity": 0.912,
+    "news": 0.9
+   },
+   "confluence_bonus": 8.0,
+   "ai_prob": 0.274,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 22.5,
+    "mean_r": -0.381
    }
   },
   {
@@ -1413,6 +1989,11 @@
    "tags": [
     "חזקה מהשוק"
    ],
+   "agree": [
+    "ibs_reversion",
+    "momentum"
+   ],
+   "agree_n": 2,
    "score": 35.9,
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
@@ -1460,6 +2041,10 @@
    "tags": [
     "חזקה מהשוק"
    ],
+   "agree": [
+    "ma_pullback"
+   ],
+   "agree_n": 1,
    "score": 35.8,
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
@@ -1507,6 +2092,10 @@
    "tags": [
     "חזקה מהשוק"
    ],
+   "agree": [
+    "ma_pullback"
+   ],
+   "agree_n": 1,
    "score": 35.7,
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
@@ -1554,6 +2143,11 @@
    "tags": [
     "חזקה מהשוק"
    ],
+   "agree": [
+    "ibs_reversion",
+    "macd_trend"
+   ],
+   "agree_n": 2,
    "score": 35.5,
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
@@ -1580,6 +2174,165 @@
    }
   },
   {
+   "symbol": "CME",
+   "strategy": "momentum",
+   "strategy_he": "מומנטום חזק (6 חודשים)",
+   "tag": "momentum",
+   "signal_time": "2026-12-01T09:30:00-05:00",
+   "ref_price": 318.83,
+   "stop": 303.26,
+   "target": null,
+   "risk_per_share": 15.57,
+   "reward_r": null,
+   "suggested_qty": 1,
+   "trailing": true,
+   "time_stop": 40,
+   "news_level": null,
+   "news_summary": null,
+   "earnings_date": null,
+   "synthetic": false,
+   "source": "yahoo",
+   "tags": [
+    "ליד שיא שנתי",
+    "חזקה מהשוק"
+   ],
+   "agree": [
+    "momentum",
+    "pocket_pivot"
+   ],
+   "agree_n": 2,
+   "score": 35.4,
+   "evidence_grade": "negative",
+   "evidence_label": "שלילי בבדיקות — לא מומלץ",
+   "proven": false,
+   "evidence_n": 1247,
+   "evidence_mean_r": -0.1048,
+   "evidence_ci_low": -0.1548,
+   "symbol_history": {
+    "n": 3,
+    "mean_r": -0.044
+   },
+   "components": {
+    "evidence": 0.0,
+    "setup": 0.475,
+    "liquidity": 0.928,
+    "news": 0.9
+   },
+   "confluence_bonus": 8.0,
+   "ai_prob": 0.304,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 30.0,
+    "mean_r": -0.316
+   }
+  },
+  {
+   "symbol": "WAT",
+   "strategy": "macd_trend",
+   "strategy_he": "MACD במגמה עולה",
+   "tag": "macd",
+   "signal_time": "2026-12-01T09:30:00-05:00",
+   "ref_price": 469.71,
+   "stop": 439.7,
+   "target": null,
+   "risk_per_share": 30.01,
+   "reward_r": null,
+   "suggested_qty": 1,
+   "trailing": true,
+   "time_stop": null,
+   "news_level": null,
+   "news_summary": null,
+   "earnings_date": null,
+   "synthetic": false,
+   "source": "yahoo",
+   "tags": [
+    "חזקה מהשוק"
+   ],
+   "agree": [
+    "ma_pullback",
+    "macd_trend",
+    "pocket_pivot"
+   ],
+   "agree_n": 3,
+   "score": 35.2,
+   "evidence_grade": "negative",
+   "evidence_label": "שלילי בבדיקות — לא מומלץ",
+   "proven": false,
+   "evidence_n": 1941,
+   "evidence_mean_r": -0.1446,
+   "evidence_ci_low": -0.1742,
+   "symbol_history": {
+    "n": 2,
+    "mean_r": -0.379
+   },
+   "components": {
+    "evidence": 0.0,
+    "setup": 0.5,
+    "liquidity": 0.888,
+    "news": 0.9
+   },
+   "confluence_bonus": 8.0,
+   "ai_prob": 0.281,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 25.0,
+    "mean_r": -0.082
+   }
+  },
+  {
+   "symbol": "RBLX",
+   "strategy": "momentum",
+   "strategy_he": "מומנטום חזק (6 חודשים)",
+   "tag": "momentum",
+   "signal_time": "2026-12-01T09:30:00-05:00",
+   "ref_price": 58.03,
+   "stop": 49.45,
+   "target": null,
+   "risk_per_share": 8.58,
+   "reward_r": null,
+   "suggested_qty": 3,
+   "trailing": true,
+   "time_stop": 40,
+   "news_level": null,
+   "news_summary": null,
+   "earnings_date": null,
+   "synthetic": false,
+   "source": "yahoo",
+   "tags": [
+    "חזקה מהשוק",
+    "תנודתית מאוד"
+   ],
+   "agree": [
+    "donchian",
+    "momentum"
+   ],
+   "agree_n": 2,
+   "score": 35.0,
+   "evidence_grade": "negative",
+   "evidence_label": "שלילי בבדיקות — לא מומלץ",
+   "proven": false,
+   "evidence_n": 1247,
+   "evidence_mean_r": -0.1048,
+   "evidence_ci_low": -0.1548,
+   "symbol_history": null,
+   "components": {
+    "evidence": 0.0,
+    "setup": 0.483,
+    "liquidity": 0.897,
+    "news": 0.9
+   },
+   "confluence_bonus": 8.0,
+   "ai_prob": 0.409,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 37.5,
+    "mean_r": -0.04
+   }
+  },
+  {
    "symbol": "CAH",
    "strategy": "ibs_reversion",
    "strategy_he": "קניית חולשה (3 ימי ירידה)",
@@ -1602,6 +2355,12 @@
     "נפח חריג",
     "חזקה מהשוק"
    ],
+   "agree": [
+    "ibs_reversion",
+    "momentum",
+    "rsi2"
+   ],
+   "agree_n": 3,
    "score": 34.8,
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
@@ -1628,6 +2387,167 @@
    }
   },
   {
+   "symbol": "FERG",
+   "strategy": "macd_trend",
+   "strategy_he": "MACD במגמה עולה",
+   "tag": "macd",
+   "signal_time": "2026-12-01T09:30:00-05:00",
+   "ref_price": 258.72,
+   "stop": 241.93,
+   "target": null,
+   "risk_per_share": 16.79,
+   "reward_r": null,
+   "suggested_qty": 1,
+   "trailing": true,
+   "time_stop": null,
+   "news_level": null,
+   "news_summary": null,
+   "earnings_date": null,
+   "synthetic": false,
+   "source": "yahoo",
+   "tags": [
+    "חזקה מהשוק"
+   ],
+   "agree": [
+    "golden_cross",
+    "macd_trend"
+   ],
+   "agree_n": 2,
+   "score": 34.7,
+   "evidence_grade": "negative",
+   "evidence_label": "שלילי בבדיקות — לא מומלץ",
+   "proven": false,
+   "evidence_n": 1941,
+   "evidence_mean_r": -0.1446,
+   "evidence_ci_low": -0.1742,
+   "symbol_history": {
+    "n": 3,
+    "mean_r": -0.432
+   },
+   "components": {
+    "evidence": 0.0,
+    "setup": 0.5,
+    "liquidity": 0.86,
+    "news": 0.9
+   },
+   "confluence_bonus": 8.0,
+   "ai_prob": 0.23,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 17.5,
+    "mean_r": -0.336
+   }
+  },
+  {
+   "symbol": "IR",
+   "strategy": "macd_trend",
+   "strategy_he": "MACD במגמה עולה",
+   "tag": "macd",
+   "signal_time": "2026-12-01T09:30:00-05:00",
+   "ref_price": 87.33,
+   "stop": 81.42,
+   "target": null,
+   "risk_per_share": 5.91,
+   "reward_r": null,
+   "suggested_qty": 5,
+   "trailing": true,
+   "time_stop": null,
+   "news_level": null,
+   "news_summary": null,
+   "earnings_date": null,
+   "synthetic": false,
+   "source": "yahoo",
+   "tags": [
+    "חזקה מהשוק"
+   ],
+   "agree": [
+    "macd_trend",
+    "momentum",
+    "pocket_pivot"
+   ],
+   "agree_n": 3,
+   "score": 34.5,
+   "evidence_grade": "negative",
+   "evidence_label": "שלילי בבדיקות — לא מומלץ",
+   "proven": false,
+   "evidence_n": 1941,
+   "evidence_mean_r": -0.1446,
+   "evidence_ci_low": -0.1742,
+   "symbol_history": {
+    "n": 3,
+    "mean_r": -0.764
+   },
+   "components": {
+    "evidence": 0.0,
+    "setup": 0.5,
+    "liquidity": 0.846,
+    "news": 0.9
+   },
+   "confluence_bonus": 8.0,
+   "ai_prob": 0.25,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 20.0,
+    "mean_r": -0.386
+   }
+  },
+  {
+   "symbol": "DD",
+   "strategy": "macd_trend",
+   "strategy_he": "MACD במגמה עולה",
+   "tag": "macd",
+   "signal_time": "2026-12-01T09:30:00-05:00",
+   "ref_price": 157.45,
+   "stop": 148.98,
+   "target": null,
+   "risk_per_share": 8.47,
+   "reward_r": null,
+   "suggested_qty": 3,
+   "trailing": true,
+   "time_stop": null,
+   "news_level": null,
+   "news_summary": null,
+   "earnings_date": null,
+   "synthetic": false,
+   "source": "yahoo",
+   "tags": [
+    "ליד שיא שנתי",
+    "חזקה מהשוק"
+   ],
+   "agree": [
+    "golden_cross",
+    "macd_trend"
+   ],
+   "agree_n": 2,
+   "score": 33.5,
+   "evidence_grade": "negative",
+   "evidence_label": "שלילי בבדיקות — לא מומלץ",
+   "proven": false,
+   "evidence_n": 1941,
+   "evidence_mean_r": -0.1446,
+   "evidence_ci_low": -0.1742,
+   "symbol_history": {
+    "n": 4,
+    "mean_r": -0.365
+   },
+   "components": {
+    "evidence": 0.0,
+    "setup": 0.5,
+    "liquidity": 0.789,
+    "news": 0.9
+   },
+   "confluence_bonus": 8.0,
+   "ai_prob": 0.242,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 22.5,
+    "mean_r": -0.276
+   }
+  },
+  {
    "symbol": "BR",
    "strategy": "ibs_reversion",
    "strategy_he": "קניית חולשה (3 ימי ירידה)",
@@ -1647,6 +2567,11 @@
    "synthetic": false,
    "source": "yahoo",
    "tags": [],
+   "agree": [
+    "ibs_reversion",
+    "rsi2"
+   ],
+   "agree_n": 2,
    "score": 33.1,
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
@@ -1694,6 +2619,11 @@
    "tags": [
     "חזקה מהשוק"
    ],
+   "agree": [
+    "ma_pullback",
+    "pocket_pivot"
+   ],
+   "agree_n": 2,
    "score": 33.0,
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
@@ -1738,6 +2668,12 @@
    "tags": [
     "חזקה מהשוק"
    ],
+   "agree": [
+    "ibs_reversion",
+    "ma_pullback",
+    "rsi2"
+   ],
+   "agree_n": 3,
    "score": 32.8,
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
@@ -1764,51 +2700,6 @@
    }
   },
   {
-   "symbol": "DIS",
-   "strategy": "momentum",
-   "strategy_he": "מומנטום חזק (6 חודשים)",
-   "tag": "momentum",
-   "signal_time": "2026-12-01T09:30:00-05:00",
-   "ref_price": 130.98,
-   "stop": 123.26,
-   "target": null,
-   "risk_per_share": 7.72,
-   "reward_r": null,
-   "suggested_qty": 3,
-   "trailing": true,
-   "time_stop": 40,
-   "news_level": "low",
-   "news_summary": "לא זוהו אירועי סיכון בדיווחים/כותרות",
-   "earnings_date": null,
-   "synthetic": false,
-   "source": "yahoo",
-   "tags": [
-    "ליד שיא שנתי",
-    "חזקה מהשוק"
-   ],
-   "score": 32.6,
-   "evidence_grade": "negative",
-   "evidence_label": "שלילי בבדיקות — לא מומלץ",
-   "proven": false,
-   "evidence_n": 1247,
-   "evidence_mean_r": -0.1048,
-   "evidence_ci_low": -0.1548,
-   "symbol_history": null,
-   "components": {
-    "evidence": 0.0,
-    "setup": 0.502,
-    "liquidity": 1.0,
-    "news": 1.0
-   },
-   "ai_prob": 0.271,
-   "ai_active": false,
-   "ai_analogs": {
-    "n": 40,
-    "win_pct": 22.5,
-    "mean_r": -0.422
-   }
-  },
-  {
    "symbol": "GE",
    "strategy": "macd_trend",
    "strategy_he": "MACD במגמה עולה",
@@ -1828,6 +2719,10 @@
    "synthetic": false,
    "source": "yahoo",
    "tags": [],
+   "agree": [
+    "macd_trend"
+   ],
+   "agree_n": 1,
    "score": 32.5,
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
@@ -1873,6 +2768,10 @@
    "synthetic": false,
    "source": "yahoo",
    "tags": [],
+   "agree": [
+    "ibs_reversion"
+   ],
+   "agree_n": 1,
    "score": 32.4,
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
@@ -1920,6 +2819,11 @@
    "tags": [
     "חזקה מהשוק"
    ],
+   "agree": [
+    "ibs_reversion",
+    "rsi2"
+   ],
+   "agree_n": 2,
    "score": 32.3,
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
@@ -1968,6 +2872,11 @@
     "ליד שיא שנתי",
     "חזקה מהשוק"
    ],
+   "agree": [
+    "ma_pullback",
+    "nr7"
+   ],
+   "agree_n": 2,
    "score": 31.9,
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
@@ -2010,6 +2919,11 @@
    "synthetic": false,
    "source": "yahoo",
    "tags": [],
+   "agree": [
+    "ibs_reversion",
+    "rsi2"
+   ],
+   "agree_n": 2,
    "score": 31.7,
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
@@ -2036,6 +2950,58 @@
    }
   },
   {
+   "symbol": "OMC",
+   "strategy": "momentum",
+   "strategy_he": "מומנטום חזק (6 חודשים)",
+   "tag": "momentum",
+   "signal_time": "2026-12-01T09:30:00-05:00",
+   "ref_price": 91.58,
+   "stop": 85.41,
+   "target": null,
+   "risk_per_share": 6.17,
+   "reward_r": null,
+   "suggested_qty": 4,
+   "trailing": true,
+   "time_stop": 40,
+   "news_level": null,
+   "news_summary": null,
+   "earnings_date": null,
+   "synthetic": false,
+   "source": "yahoo",
+   "tags": [
+    "ליד שיא שנתי",
+    "חזקה מהשוק"
+   ],
+   "agree": [
+    "donchian",
+    "macd_trend",
+    "momentum"
+   ],
+   "agree_n": 3,
+   "score": 31.4,
+   "evidence_grade": "negative",
+   "evidence_label": "שלילי בבדיקות — לא מומלץ",
+   "proven": false,
+   "evidence_n": 1247,
+   "evidence_mean_r": -0.1048,
+   "evidence_ci_low": -0.1548,
+   "symbol_history": null,
+   "components": {
+    "evidence": 0.0,
+    "setup": 0.405,
+    "liquidity": 0.795,
+    "news": 0.9
+   },
+   "confluence_bonus": 8.0,
+   "ai_prob": 0.31,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 30.0,
+    "mean_r": -0.348
+   }
+  },
+  {
    "symbol": "WRB",
    "strategy": "ibs_reversion",
    "strategy_he": "קניית חולשה (3 ימי ירידה)",
@@ -2057,6 +3023,11 @@
    "tags": [
     "חזקה מהשוק"
    ],
+   "agree": [
+    "ibs_reversion",
+    "rsi2"
+   ],
+   "agree_n": 2,
    "score": 31.4,
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
@@ -2104,6 +3075,10 @@
    "tags": [
     "חזקה מהשוק"
    ],
+   "agree": [
+    "ma_pullback"
+   ],
+   "agree_n": 1,
    "score": 31.2,
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
@@ -2148,6 +3123,10 @@
    "tags": [
     "חזקה מהשוק"
    ],
+   "agree": [
+    "ibs_reversion"
+   ],
+   "agree_n": 1,
    "score": 30.9,
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
@@ -2174,53 +3153,6 @@
    }
   },
   {
-   "symbol": "EL",
-   "strategy": "momentum",
-   "strategy_he": "מומנטום חזק (6 חודשים)",
-   "tag": "momentum",
-   "signal_time": "2026-12-01T09:30:00-05:00",
-   "ref_price": 116.46,
-   "stop": 105.88,
-   "target": null,
-   "risk_per_share": 10.58,
-   "reward_r": null,
-   "suggested_qty": 2,
-   "trailing": true,
-   "time_stop": 40,
-   "news_level": null,
-   "news_summary": null,
-   "earnings_date": null,
-   "synthetic": false,
-   "source": "yahoo",
-   "tags": [
-    "חזקה מהשוק"
-   ],
-   "score": 30.9,
-   "evidence_grade": "negative",
-   "evidence_label": "שלילי בבדיקות — לא מומלץ",
-   "proven": false,
-   "evidence_n": 1247,
-   "evidence_mean_r": -0.1048,
-   "evidence_ci_low": -0.1548,
-   "symbol_history": {
-    "n": 1,
-    "mean_r": -0.591
-   },
-   "components": {
-    "evidence": 0.0,
-    "setup": 0.676,
-    "liquidity": 0.872,
-    "news": 0.9
-   },
-   "ai_prob": 0.345,
-   "ai_active": false,
-   "ai_analogs": {
-    "n": 40,
-    "win_pct": 32.5,
-    "mean_r": -0.152
-   }
-  },
-  {
    "symbol": "XYZ",
    "strategy": "ma_pullback",
    "strategy_he": "תיקון ל-EMA20 במגמה",
@@ -2242,6 +3174,10 @@
    "tags": [
     "נפח חריג"
    ],
+   "agree": [
+    "ma_pullback"
+   ],
+   "agree_n": 1,
    "score": 30.5,
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
@@ -2262,6 +3198,60 @@
     "n": 40,
     "win_pct": 20.0,
     "mean_r": -0.531
+   }
+  },
+  {
+   "symbol": "FOX",
+   "strategy": "macd_trend",
+   "strategy_he": "MACD במגמה עולה",
+   "tag": "macd",
+   "signal_time": "2026-12-01T09:30:00-05:00",
+   "ref_price": 61.02,
+   "stop": 56.9,
+   "target": null,
+   "risk_per_share": 4.12,
+   "reward_r": null,
+   "suggested_qty": 7,
+   "trailing": true,
+   "time_stop": null,
+   "news_level": null,
+   "news_summary": null,
+   "earnings_date": null,
+   "synthetic": false,
+   "source": "yahoo",
+   "tags": [
+    "חזקה מהשוק"
+   ],
+   "agree": [
+    "ma_pullback",
+    "macd_trend",
+    "pocket_pivot"
+   ],
+   "agree_n": 3,
+   "score": 30.1,
+   "evidence_grade": "negative",
+   "evidence_label": "שלילי בבדיקות — לא מומלץ",
+   "proven": false,
+   "evidence_n": 1941,
+   "evidence_mean_r": -0.1446,
+   "evidence_ci_low": -0.1742,
+   "symbol_history": {
+    "n": 14,
+    "mean_r": 0.376
+   },
+   "components": {
+    "evidence": 0.0,
+    "setup": 0.5,
+    "liquidity": 0.606,
+    "news": 0.9
+   },
+   "confluence_bonus": 8.0,
+   "ai_prob": 0.263,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 22.5,
+    "mean_r": -0.277
    }
   },
   {
@@ -2286,6 +3276,11 @@
    "tags": [
     "חזקה מהשוק"
    ],
+   "agree": [
+    "ma_pullback",
+    "pocket_pivot"
+   ],
+   "agree_n": 2,
    "score": 30.1,
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
@@ -2328,6 +3323,10 @@
    "synthetic": false,
    "source": "yahoo",
    "tags": [],
+   "agree": [
+    "ma_pullback"
+   ],
+   "agree_n": 1,
    "score": 30.0,
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
@@ -2375,6 +3374,10 @@
    "tags": [
     "חזקה מהשוק"
    ],
+   "agree": [
+    "ma_pullback"
+   ],
+   "agree_n": 1,
    "score": 29.8,
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
@@ -2422,6 +3425,11 @@
    "tags": [
     "חזקה מהשוק"
    ],
+   "agree": [
+    "golden_cross",
+    "ma_pullback"
+   ],
+   "agree_n": 2,
    "score": 29.4,
    "evidence_grade": "insufficient",
    "evidence_label": "לא הוכח — מעט מדי עסקאות",
@@ -2439,95 +3447,6 @@
    "ai_prob": 0.183,
    "ai_active": false,
    "ai_analogs": null
-  },
-  {
-   "symbol": "XLY",
-   "strategy": "macd_trend",
-   "strategy_he": "MACD במגמה עולה",
-   "tag": "macd",
-   "signal_time": "2026-12-01T09:30:00-05:00",
-   "ref_price": 121.41,
-   "stop": 116.06,
-   "target": null,
-   "risk_per_share": 5.35,
-   "reward_r": null,
-   "suggested_qty": 5,
-   "trailing": true,
-   "time_stop": null,
-   "news_level": null,
-   "news_summary": null,
-   "earnings_date": null,
-   "synthetic": false,
-   "source": "yahoo",
-   "tags": [
-    "חזקה מהשוק"
-   ],
-   "score": 29.2,
-   "evidence_grade": "negative",
-   "evidence_label": "שלילי בבדיקות — לא מומלץ",
-   "proven": false,
-   "evidence_n": 1941,
-   "evidence_mean_r": -0.1446,
-   "evidence_ci_low": -0.1742,
-   "symbol_history": null,
-   "components": {
-    "evidence": 0.0,
-    "setup": 0.5,
-    "liquidity": 1.0,
-    "news": 0.9
-   },
-   "ai_prob": 0.337,
-   "ai_active": false,
-   "ai_analogs": {
-    "n": 40,
-    "win_pct": 40.0,
-    "mean_r": -0.159
-   }
-  },
-  {
-   "symbol": "MPWR",
-   "strategy": "macd_trend",
-   "strategy_he": "MACD במגמה עולה",
-   "tag": "macd",
-   "signal_time": "2026-12-01T09:30:00-05:00",
-   "ref_price": 1425.77,
-   "stop": 1220.28,
-   "target": null,
-   "risk_per_share": 205.49,
-   "reward_r": null,
-   "suggested_qty": 0,
-   "trailing": true,
-   "time_stop": null,
-   "news_level": null,
-   "news_summary": null,
-   "earnings_date": null,
-   "synthetic": false,
-   "source": "yahoo",
-   "tags": [
-    "חזקה מהשוק",
-    "תנודתית מאוד"
-   ],
-   "score": 29.2,
-   "evidence_grade": "negative",
-   "evidence_label": "שלילי בבדיקות — לא מומלץ",
-   "proven": false,
-   "evidence_n": 1941,
-   "evidence_mean_r": -0.1446,
-   "evidence_ci_low": -0.1742,
-   "symbol_history": null,
-   "components": {
-    "evidence": 0.0,
-    "setup": 0.5,
-    "liquidity": 1.0,
-    "news": 0.9
-   },
-   "ai_prob": 0.4,
-   "ai_active": false,
-   "ai_analogs": {
-    "n": 40,
-    "win_pct": 32.5,
-    "mean_r": 0.243
-   }
   },
   {
    "symbol": "NXPI",
@@ -2552,6 +3471,10 @@
     "חזקה מהשוק",
     "תנודתית מאוד"
    ],
+   "agree": [
+    "macd_trend"
+   ],
+   "agree_n": 1,
    "score": 29.2,
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
@@ -2572,50 +3495,6 @@
     "n": 40,
     "win_pct": 35.0,
     "mean_r": -0.003
-   }
-  },
-  {
-   "symbol": "MSI",
-   "strategy": "momentum",
-   "strategy_he": "מומנטום חזק (6 חודשים)",
-   "tag": "momentum",
-   "signal_time": "2026-12-01T09:30:00-05:00",
-   "ref_price": 546.17,
-   "stop": 517.45,
-   "target": null,
-   "risk_per_share": 28.72,
-   "reward_r": null,
-   "suggested_qty": 1,
-   "trailing": true,
-   "time_stop": 40,
-   "news_level": null,
-   "news_summary": null,
-   "earnings_date": null,
-   "synthetic": false,
-   "source": "yahoo",
-   "tags": [
-    "חזקה מהשוק"
-   ],
-   "score": 29.1,
-   "evidence_grade": "negative",
-   "evidence_label": "שלילי בבדיקות — לא מומלץ",
-   "proven": false,
-   "evidence_n": 1247,
-   "evidence_mean_r": -0.1048,
-   "evidence_ci_low": -0.1548,
-   "symbol_history": null,
-   "components": {
-    "evidence": 0.0,
-    "setup": 0.537,
-    "liquidity": 0.944,
-    "news": 0.9
-   },
-   "ai_prob": 0.29,
-   "ai_active": false,
-   "ai_analogs": {
-    "n": 40,
-    "win_pct": 27.5,
-    "mean_r": -0.168
    }
   },
   {
@@ -2640,6 +3519,10 @@
    "tags": [
     "חזקה מהשוק"
    ],
+   "agree": [
+    "ma_pullback"
+   ],
+   "agree_n": 1,
    "score": 28.8,
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
@@ -2666,100 +3549,6 @@
    }
   },
   {
-   "symbol": "LMT",
-   "strategy": "macd_trend",
-   "strategy_he": "MACD במגמה עולה",
-   "tag": "macd",
-   "signal_time": "2026-12-01T09:30:00-05:00",
-   "ref_price": 599.25,
-   "stop": 566.2,
-   "target": null,
-   "risk_per_share": 33.05,
-   "reward_r": null,
-   "suggested_qty": 0,
-   "trailing": true,
-   "time_stop": null,
-   "news_level": null,
-   "news_summary": null,
-   "earnings_date": null,
-   "synthetic": false,
-   "source": "yahoo",
-   "tags": [
-    "חזקה מהשוק"
-   ],
-   "score": 28.6,
-   "evidence_grade": "negative",
-   "evidence_label": "שלילי בבדיקות — לא מומלץ",
-   "proven": false,
-   "evidence_n": 1941,
-   "evidence_mean_r": -0.1446,
-   "evidence_ci_low": -0.1742,
-   "symbol_history": {
-    "n": 1,
-    "mean_r": -0.339
-   },
-   "components": {
-    "evidence": 0.0,
-    "setup": 0.5,
-    "liquidity": 0.963,
-    "news": 0.9
-   },
-   "ai_prob": 0.299,
-   "ai_active": false,
-   "ai_analogs": {
-    "n": 40,
-    "win_pct": 32.5,
-    "mean_r": -0.039
-   }
-  },
-  {
-   "symbol": "FOXA",
-   "strategy": "macd_trend",
-   "strategy_he": "MACD במגמה עולה",
-   "tag": "macd",
-   "signal_time": "2026-12-01T09:30:00-05:00",
-   "ref_price": 68.05,
-   "stop": 63.48,
-   "target": null,
-   "risk_per_share": 4.57,
-   "reward_r": null,
-   "suggested_qty": 6,
-   "trailing": true,
-   "time_stop": null,
-   "news_level": null,
-   "news_summary": null,
-   "earnings_date": null,
-   "synthetic": false,
-   "source": "yahoo",
-   "tags": [
-    "חזקה מהשוק"
-   ],
-   "score": 28.1,
-   "evidence_grade": "negative",
-   "evidence_label": "שלילי בבדיקות — לא מומלץ",
-   "proven": false,
-   "evidence_n": 1941,
-   "evidence_mean_r": -0.1446,
-   "evidence_ci_low": -0.1742,
-   "symbol_history": {
-    "n": 7,
-    "mean_r": 0.197
-   },
-   "components": {
-    "evidence": 0.0,
-    "setup": 0.5,
-    "liquidity": 0.936,
-    "news": 0.9
-   },
-   "ai_prob": 0.282,
-   "ai_active": false,
-   "ai_analogs": {
-    "n": 40,
-    "win_pct": 27.5,
-    "mean_r": -0.21
-   }
-  },
-  {
    "symbol": "IEX",
    "strategy": "ma_pullback",
    "strategy_he": "תיקון ל-EMA20 במגמה",
@@ -2781,6 +3570,10 @@
    "tags": [
     "חזקה מהשוק"
    ],
+   "agree": [
+    "ma_pullback"
+   ],
+   "agree_n": 1,
    "score": 28.1,
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
@@ -2807,51 +3600,6 @@
    }
   },
   {
-   "symbol": "CMG",
-   "strategy": "momentum",
-   "strategy_he": "מומנטום חזק (6 חודשים)",
-   "tag": "momentum",
-   "signal_time": "2026-12-01T09:30:00-05:00",
-   "ref_price": 38.34,
-   "stop": 35.49,
-   "target": null,
-   "risk_per_share": 2.85,
-   "reward_r": null,
-   "suggested_qty": 10,
-   "trailing": true,
-   "time_stop": 40,
-   "news_level": null,
-   "news_summary": null,
-   "earnings_date": null,
-   "synthetic": false,
-   "source": "yahoo",
-   "tags": [],
-   "score": 28.0,
-   "evidence_grade": "negative",
-   "evidence_label": "שלילי בבדיקות — לא מומלץ",
-   "proven": false,
-   "evidence_n": 1247,
-   "evidence_mean_r": -0.1048,
-   "evidence_ci_low": -0.1548,
-   "symbol_history": {
-    "n": 8,
-    "mean_r": -0.014
-   },
-   "components": {
-    "evidence": 0.0,
-    "setup": 0.517,
-    "liquidity": 0.912,
-    "news": 0.9
-   },
-   "ai_prob": 0.274,
-   "ai_active": false,
-   "ai_analogs": {
-    "n": 40,
-    "win_pct": 22.5,
-    "mean_r": -0.381
-   }
-  },
-  {
    "symbol": "ACGL",
    "strategy": "rsi2",
    "strategy_he": "RSI(2) קניית חולשה במגמה",
@@ -2873,6 +3621,11 @@
    "tags": [
     "חזקה מהשוק"
    ],
+   "agree": [
+    "bb_revert",
+    "rsi2"
+   ],
+   "agree_n": 2,
    "score": 27.7,
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
@@ -2920,6 +3673,10 @@
    "tags": [
     "חזקה מהשוק"
    ],
+   "agree": [
+    "ibs_reversion"
+   ],
+   "agree_n": 1,
    "score": 27.6,
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
@@ -2967,6 +3724,11 @@
    "tags": [
     "חזקה מהשוק"
    ],
+   "agree": [
+    "bb_revert",
+    "rsi2"
+   ],
+   "agree_n": 2,
    "score": 27.6,
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
@@ -2993,54 +3755,6 @@
    }
   },
   {
-   "symbol": "CME",
-   "strategy": "momentum",
-   "strategy_he": "מומנטום חזק (6 חודשים)",
-   "tag": "momentum",
-   "signal_time": "2026-12-01T09:30:00-05:00",
-   "ref_price": 318.83,
-   "stop": 303.26,
-   "target": null,
-   "risk_per_share": 15.57,
-   "reward_r": null,
-   "suggested_qty": 1,
-   "trailing": true,
-   "time_stop": 40,
-   "news_level": null,
-   "news_summary": null,
-   "earnings_date": null,
-   "synthetic": false,
-   "source": "yahoo",
-   "tags": [
-    "ליד שיא שנתי",
-    "חזקה מהשוק"
-   ],
-   "score": 27.4,
-   "evidence_grade": "negative",
-   "evidence_label": "שלילי בבדיקות — לא מומלץ",
-   "proven": false,
-   "evidence_n": 1247,
-   "evidence_mean_r": -0.1048,
-   "evidence_ci_low": -0.1548,
-   "symbol_history": {
-    "n": 3,
-    "mean_r": -0.044
-   },
-   "components": {
-    "evidence": 0.0,
-    "setup": 0.475,
-    "liquidity": 0.928,
-    "news": 0.9
-   },
-   "ai_prob": 0.304,
-   "ai_active": false,
-   "ai_analogs": {
-    "n": 40,
-    "win_pct": 30.0,
-    "mean_r": -0.316
-   }
-  },
-  {
    "symbol": "BNY",
    "strategy": "macd_trend",
    "strategy_he": "MACD במגמה עולה",
@@ -3060,6 +3774,11 @@
    "synthetic": false,
    "source": "yahoo",
    "tags": [],
+   "agree": [
+    "ma_pullback",
+    "macd_trend"
+   ],
+   "agree_n": 2,
    "score": 27.3,
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
@@ -3107,6 +3826,10 @@
    "tags": [
     "מתחת לממוצע 200"
    ],
+   "agree": [
+    "macd_trend"
+   ],
+   "agree_n": 1,
    "score": 27.3,
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
@@ -3133,53 +3856,6 @@
    }
   },
   {
-   "symbol": "WAT",
-   "strategy": "macd_trend",
-   "strategy_he": "MACD במגמה עולה",
-   "tag": "macd",
-   "signal_time": "2026-12-01T09:30:00-05:00",
-   "ref_price": 469.71,
-   "stop": 439.7,
-   "target": null,
-   "risk_per_share": 30.01,
-   "reward_r": null,
-   "suggested_qty": 1,
-   "trailing": true,
-   "time_stop": null,
-   "news_level": null,
-   "news_summary": null,
-   "earnings_date": null,
-   "synthetic": false,
-   "source": "yahoo",
-   "tags": [
-    "חזקה מהשוק"
-   ],
-   "score": 27.2,
-   "evidence_grade": "negative",
-   "evidence_label": "שלילי בבדיקות — לא מומלץ",
-   "proven": false,
-   "evidence_n": 1941,
-   "evidence_mean_r": -0.1446,
-   "evidence_ci_low": -0.1742,
-   "symbol_history": {
-    "n": 2,
-    "mean_r": -0.379
-   },
-   "components": {
-    "evidence": 0.0,
-    "setup": 0.5,
-    "liquidity": 0.888,
-    "news": 0.9
-   },
-   "ai_prob": 0.281,
-   "ai_active": false,
-   "ai_analogs": {
-    "n": 40,
-    "win_pct": 25.0,
-    "mean_r": -0.082
-   }
-  },
-  {
    "symbol": "GD",
    "strategy": "nr7",
    "strategy_he": "פריצת NR7 / Inside Bar",
@@ -3199,6 +3875,11 @@
    "synthetic": false,
    "source": "yahoo",
    "tags": [],
+   "agree": [
+    "macd_trend",
+    "nr7"
+   ],
+   "agree_n": 2,
    "score": 27.0,
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
@@ -3225,51 +3906,6 @@
    }
   },
   {
-   "symbol": "RBLX",
-   "strategy": "momentum",
-   "strategy_he": "מומנטום חזק (6 חודשים)",
-   "tag": "momentum",
-   "signal_time": "2026-12-01T09:30:00-05:00",
-   "ref_price": 58.03,
-   "stop": 49.45,
-   "target": null,
-   "risk_per_share": 8.58,
-   "reward_r": null,
-   "suggested_qty": 3,
-   "trailing": true,
-   "time_stop": 40,
-   "news_level": null,
-   "news_summary": null,
-   "earnings_date": null,
-   "synthetic": false,
-   "source": "yahoo",
-   "tags": [
-    "חזקה מהשוק",
-    "תנודתית מאוד"
-   ],
-   "score": 27.0,
-   "evidence_grade": "negative",
-   "evidence_label": "שלילי בבדיקות — לא מומלץ",
-   "proven": false,
-   "evidence_n": 1247,
-   "evidence_mean_r": -0.1048,
-   "evidence_ci_low": -0.1548,
-   "symbol_history": null,
-   "components": {
-    "evidence": 0.0,
-    "setup": 0.483,
-    "liquidity": 0.897,
-    "news": 0.9
-   },
-   "ai_prob": 0.409,
-   "ai_active": false,
-   "ai_analogs": {
-    "n": 40,
-    "win_pct": 37.5,
-    "mean_r": -0.04
-   }
-  },
-  {
    "symbol": "NSC",
    "strategy": "nr7",
    "strategy_he": "פריצת NR7 / Inside Bar",
@@ -3289,6 +3925,11 @@
    "synthetic": false,
    "source": "yahoo",
    "tags": [],
+   "agree": [
+    "ma_pullback",
+    "nr7"
+   ],
+   "agree_n": 2,
    "score": 26.9,
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
@@ -3315,100 +3956,6 @@
    }
   },
   {
-   "symbol": "FERG",
-   "strategy": "macd_trend",
-   "strategy_he": "MACD במגמה עולה",
-   "tag": "macd",
-   "signal_time": "2026-12-01T09:30:00-05:00",
-   "ref_price": 258.72,
-   "stop": 241.93,
-   "target": null,
-   "risk_per_share": 16.79,
-   "reward_r": null,
-   "suggested_qty": 1,
-   "trailing": true,
-   "time_stop": null,
-   "news_level": null,
-   "news_summary": null,
-   "earnings_date": null,
-   "synthetic": false,
-   "source": "yahoo",
-   "tags": [
-    "חזקה מהשוק"
-   ],
-   "score": 26.7,
-   "evidence_grade": "negative",
-   "evidence_label": "שלילי בבדיקות — לא מומלץ",
-   "proven": false,
-   "evidence_n": 1941,
-   "evidence_mean_r": -0.1446,
-   "evidence_ci_low": -0.1742,
-   "symbol_history": {
-    "n": 3,
-    "mean_r": -0.432
-   },
-   "components": {
-    "evidence": 0.0,
-    "setup": 0.5,
-    "liquidity": 0.86,
-    "news": 0.9
-   },
-   "ai_prob": 0.23,
-   "ai_active": false,
-   "ai_analogs": {
-    "n": 40,
-    "win_pct": 17.5,
-    "mean_r": -0.336
-   }
-  },
-  {
-   "symbol": "IR",
-   "strategy": "macd_trend",
-   "strategy_he": "MACD במגמה עולה",
-   "tag": "macd",
-   "signal_time": "2026-12-01T09:30:00-05:00",
-   "ref_price": 87.33,
-   "stop": 81.42,
-   "target": null,
-   "risk_per_share": 5.91,
-   "reward_r": null,
-   "suggested_qty": 5,
-   "trailing": true,
-   "time_stop": null,
-   "news_level": null,
-   "news_summary": null,
-   "earnings_date": null,
-   "synthetic": false,
-   "source": "yahoo",
-   "tags": [
-    "חזקה מהשוק"
-   ],
-   "score": 26.5,
-   "evidence_grade": "negative",
-   "evidence_label": "שלילי בבדיקות — לא מומלץ",
-   "proven": false,
-   "evidence_n": 1941,
-   "evidence_mean_r": -0.1446,
-   "evidence_ci_low": -0.1742,
-   "symbol_history": {
-    "n": 3,
-    "mean_r": -0.764
-   },
-   "components": {
-    "evidence": 0.0,
-    "setup": 0.5,
-    "liquidity": 0.846,
-    "news": 0.9
-   },
-   "ai_prob": 0.25,
-   "ai_active": false,
-   "ai_analogs": {
-    "n": 40,
-    "win_pct": 20.0,
-    "mean_r": -0.386
-   }
-  },
-  {
    "symbol": "ICE",
    "strategy": "momentum",
    "strategy_he": "מומנטום חזק (6 חודשים)",
@@ -3430,6 +3977,10 @@
    "tags": [
     "חזקה מהשוק"
    ],
+   "agree": [
+    "momentum"
+   ],
+   "agree_n": 1,
    "score": 26.3,
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
@@ -3474,6 +4025,10 @@
    "tags": [
     "חזקה מהשוק"
    ],
+   "agree": [
+    "nr7"
+   ],
+   "agree_n": 1,
    "score": 26.2,
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
@@ -3523,6 +4078,10 @@
     "גאפ -2.5%",
     "תנודתית מאוד"
    ],
+   "agree": [
+    "momentum"
+   ],
+   "agree_n": 1,
    "score": 26.2,
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
@@ -3567,6 +4126,11 @@
    "tags": [
     "חזקה מהשוק"
    ],
+   "agree": [
+    "ma_pullback",
+    "momentum"
+   ],
+   "agree_n": 2,
    "score": 26.0,
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
@@ -3612,6 +4176,11 @@
    "synthetic": false,
    "source": "yahoo",
    "tags": [],
+   "agree": [
+    "ma_pullback",
+    "nr7"
+   ],
+   "agree_n": 2,
    "score": 25.9,
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
@@ -3660,6 +4229,10 @@
     "ליד שיא שנתי",
     "חזקה מהשוק"
    ],
+   "agree": [
+    "momentum"
+   ],
+   "agree_n": 1,
    "score": 25.6,
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
@@ -3686,54 +4259,6 @@
    }
   },
   {
-   "symbol": "DD",
-   "strategy": "macd_trend",
-   "strategy_he": "MACD במגמה עולה",
-   "tag": "macd",
-   "signal_time": "2026-12-01T09:30:00-05:00",
-   "ref_price": 157.45,
-   "stop": 148.98,
-   "target": null,
-   "risk_per_share": 8.47,
-   "reward_r": null,
-   "suggested_qty": 3,
-   "trailing": true,
-   "time_stop": null,
-   "news_level": null,
-   "news_summary": null,
-   "earnings_date": null,
-   "synthetic": false,
-   "source": "yahoo",
-   "tags": [
-    "ליד שיא שנתי",
-    "חזקה מהשוק"
-   ],
-   "score": 25.5,
-   "evidence_grade": "negative",
-   "evidence_label": "שלילי בבדיקות — לא מומלץ",
-   "proven": false,
-   "evidence_n": 1941,
-   "evidence_mean_r": -0.1446,
-   "evidence_ci_low": -0.1742,
-   "symbol_history": {
-    "n": 4,
-    "mean_r": -0.365
-   },
-   "components": {
-    "evidence": 0.0,
-    "setup": 0.5,
-    "liquidity": 0.789,
-    "news": 0.9
-   },
-   "ai_prob": 0.242,
-   "ai_active": false,
-   "ai_analogs": {
-    "n": 40,
-    "win_pct": 22.5,
-    "mean_r": -0.276
-   }
-  },
-  {
    "symbol": "VLTO",
    "strategy": "ibs_reversion",
    "strategy_he": "קניית חולשה (3 ימי ירידה)",
@@ -3755,6 +4280,11 @@
    "tags": [
     "חזקה מהשוק"
    ],
+   "agree": [
+    "ibs_reversion",
+    "momentum"
+   ],
+   "agree_n": 2,
    "score": 25.3,
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
@@ -3799,6 +4329,10 @@
    "tags": [
     "מתחת לממוצע 200"
    ],
+   "agree": [
+    "macd_trend"
+   ],
+   "agree_n": 1,
    "score": 25.1,
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
@@ -3846,6 +4380,11 @@
    "tags": [
     "חזקה מהשוק"
    ],
+   "agree": [
+    "ma_pullback",
+    "pocket_pivot"
+   ],
+   "agree_n": 2,
    "score": 24.7,
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
@@ -3888,6 +4427,10 @@
    "synthetic": false,
    "source": "yahoo",
    "tags": [],
+   "agree": [
+    "rsi2"
+   ],
+   "agree_n": 1,
    "score": 24.3,
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
@@ -3933,6 +4476,10 @@
    "synthetic": false,
    "source": "yahoo",
    "tags": [],
+   "agree": [
+    "ibs_reversion"
+   ],
+   "agree_n": 1,
    "score": 24.1,
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
@@ -3978,6 +4525,10 @@
    "synthetic": false,
    "source": "yahoo",
    "tags": [],
+   "agree": [
+    "ibs_reversion"
+   ],
+   "agree_n": 1,
    "score": 24.0,
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
@@ -4025,6 +4576,11 @@
    "tags": [
     "חזקה מהשוק"
    ],
+   "agree": [
+    "ma_pullback",
+    "rsi2"
+   ],
+   "agree_n": 2,
    "score": 23.9,
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
@@ -4072,6 +4628,10 @@
    "tags": [
     "חזקה מהשוק"
    ],
+   "agree": [
+    "rsi2"
+   ],
+   "agree_n": 1,
    "score": 23.7,
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
@@ -4119,6 +4679,10 @@
    "tags": [
     "חזקה מהשוק"
    ],
+   "agree": [
+    "ma_pullback"
+   ],
+   "agree_n": 1,
    "score": 23.6,
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
@@ -4139,51 +4703,6 @@
     "n": 40,
     "win_pct": 47.5,
     "mean_r": 0.281
-   }
-  },
-  {
-   "symbol": "OMC",
-   "strategy": "momentum",
-   "strategy_he": "מומנטום חזק (6 חודשים)",
-   "tag": "momentum",
-   "signal_time": "2026-12-01T09:30:00-05:00",
-   "ref_price": 91.58,
-   "stop": 85.41,
-   "target": null,
-   "risk_per_share": 6.17,
-   "reward_r": null,
-   "suggested_qty": 4,
-   "trailing": true,
-   "time_stop": 40,
-   "news_level": null,
-   "news_summary": null,
-   "earnings_date": null,
-   "synthetic": false,
-   "source": "yahoo",
-   "tags": [
-    "ליד שיא שנתי",
-    "חזקה מהשוק"
-   ],
-   "score": 23.4,
-   "evidence_grade": "negative",
-   "evidence_label": "שלילי בבדיקות — לא מומלץ",
-   "proven": false,
-   "evidence_n": 1247,
-   "evidence_mean_r": -0.1048,
-   "evidence_ci_low": -0.1548,
-   "symbol_history": null,
-   "components": {
-    "evidence": 0.0,
-    "setup": 0.405,
-    "liquidity": 0.795,
-    "news": 0.9
-   },
-   "ai_prob": 0.31,
-   "ai_active": false,
-   "ai_analogs": {
-    "n": 40,
-    "win_pct": 30.0,
-    "mean_r": -0.348
    }
   },
   {
@@ -4208,6 +4727,10 @@
    "tags": [
     "חזקה מהשוק"
    ],
+   "agree": [
+    "momentum"
+   ],
+   "agree_n": 1,
    "score": 23.1,
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
@@ -4255,6 +4778,11 @@
    "tags": [
     "חזקה מהשוק"
    ],
+   "agree": [
+    "ma_pullback",
+    "macd_trend"
+   ],
+   "agree_n": 2,
    "score": 23.1,
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
@@ -4302,6 +4830,10 @@
    "tags": [
     "חזקה מהשוק"
    ],
+   "agree": [
+    "ma_pullback"
+   ],
+   "agree_n": 1,
    "score": 23.0,
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
@@ -4347,6 +4879,10 @@
    "synthetic": false,
    "source": "yahoo",
    "tags": [],
+   "agree": [
+    "ma_pullback"
+   ],
+   "agree_n": 1,
    "score": 22.8,
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
@@ -4394,6 +4930,10 @@
    "tags": [
     "חזקה מהשוק"
    ],
+   "agree": [
+    "rsi2"
+   ],
+   "agree_n": 1,
    "score": 22.5,
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
@@ -4441,6 +4981,11 @@
    "tags": [
     "חזקה מהשוק"
    ],
+   "agree": [
+    "ma_pullback",
+    "momentum"
+   ],
+   "agree_n": 2,
    "score": 22.4,
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
@@ -4467,53 +5012,6 @@
    }
   },
   {
-   "symbol": "FOX",
-   "strategy": "macd_trend",
-   "strategy_he": "MACD במגמה עולה",
-   "tag": "macd",
-   "signal_time": "2026-12-01T09:30:00-05:00",
-   "ref_price": 61.02,
-   "stop": 56.9,
-   "target": null,
-   "risk_per_share": 4.12,
-   "reward_r": null,
-   "suggested_qty": 7,
-   "trailing": true,
-   "time_stop": null,
-   "news_level": null,
-   "news_summary": null,
-   "earnings_date": null,
-   "synthetic": false,
-   "source": "yahoo",
-   "tags": [
-    "חזקה מהשוק"
-   ],
-   "score": 22.1,
-   "evidence_grade": "negative",
-   "evidence_label": "שלילי בבדיקות — לא מומלץ",
-   "proven": false,
-   "evidence_n": 1941,
-   "evidence_mean_r": -0.1446,
-   "evidence_ci_low": -0.1742,
-   "symbol_history": {
-    "n": 14,
-    "mean_r": 0.376
-   },
-   "components": {
-    "evidence": 0.0,
-    "setup": 0.5,
-    "liquidity": 0.606,
-    "news": 0.9
-   },
-   "ai_prob": 0.263,
-   "ai_active": false,
-   "ai_analogs": {
-    "n": 40,
-    "win_pct": 22.5,
-    "mean_r": -0.277
-   }
-  },
-  {
    "symbol": "DOV",
    "strategy": "pocket_pivot",
    "strategy_he": "פוקט פיבוט (נפח מוסדי)",
@@ -4535,6 +5033,10 @@
    "tags": [
     "חזקה מהשוק"
    ],
+   "agree": [
+    "pocket_pivot"
+   ],
+   "agree_n": 1,
    "score": 22.0,
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
@@ -4579,6 +5081,11 @@
    "tags": [
     "חזקה מהשוק"
    ],
+   "agree": [
+    "ma_pullback",
+    "pocket_pivot"
+   ],
+   "agree_n": 2,
    "score": 20.8,
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
@@ -4623,6 +5130,10 @@
    "tags": [
     "חזקה מהשוק"
    ],
+   "agree": [
+    "rsi2"
+   ],
+   "agree_n": 1,
    "score": 20.7,
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
@@ -4670,6 +5181,11 @@
    "tags": [
     "חזקה מהשוק"
    ],
+   "agree": [
+    "golden_cross",
+    "ma_pullback"
+   ],
+   "agree_n": 2,
    "score": 19.8,
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
@@ -4717,6 +5233,12 @@
    "tags": [
     "חזקה מהשוק"
    ],
+   "agree": [
+    "macd_trend",
+    "momentum",
+    "rsi2"
+   ],
+   "agree_n": 3,
    "score": 19.3,
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
@@ -4764,6 +5286,11 @@
    "tags": [
     "חזקה מהשוק"
    ],
+   "agree": [
+    "ibs_reversion",
+    "rsi2"
+   ],
+   "agree_n": 2,
    "score": 19.1,
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
@@ -4811,6 +5338,10 @@
    "tags": [
     "חזקה מהשוק"
    ],
+   "agree": [
+    "ma_pullback"
+   ],
+   "agree_n": 1,
    "score": 19.1,
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
@@ -4855,6 +5386,10 @@
    "tags": [
     "חזקה מהשוק"
    ],
+   "agree": [
+    "ma_pullback"
+   ],
+   "agree_n": 1,
    "score": 18.4,
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
@@ -4902,6 +5437,10 @@
    "tags": [
     "חזקה מהשוק"
    ],
+   "agree": [
+    "rsi2"
+   ],
+   "agree_n": 1,
    "score": 17.5,
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
@@ -4949,6 +5488,10 @@
    "tags": [
     "חזקה מהשוק"
    ],
+   "agree": [
+    "rsi2"
+   ],
+   "agree_n": 1,
    "score": 17.3,
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
@@ -4994,6 +5537,10 @@
    "synthetic": false,
    "source": "yahoo",
    "tags": [],
+   "agree": [
+    "rsi2"
+   ],
+   "agree_n": 1,
    "score": 17.2,
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
@@ -5041,6 +5588,10 @@
    "tags": [
     "חזקה מהשוק"
    ],
+   "agree": [
+    "rsi2"
+   ],
+   "agree_n": 1,
    "score": 16.3,
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
@@ -5086,6 +5637,10 @@
    "synthetic": false,
    "source": "yahoo",
    "tags": [],
+   "agree": [
+    "rsi2"
+   ],
+   "agree_n": 1,
    "score": 15.8,
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
@@ -5131,6 +5686,10 @@
    "synthetic": false,
    "source": "yahoo",
    "tags": [],
+   "agree": [
+    "ma_pullback"
+   ],
+   "agree_n": 1,
    "score": 14.4,
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
@@ -5178,6 +5737,11 @@
    "tags": [
     "חזקה מהשוק"
    ],
+   "agree": [
+    "ma_pullback",
+    "macd_trend"
+   ],
+   "agree_n": 2,
    "score": 13.5,
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
