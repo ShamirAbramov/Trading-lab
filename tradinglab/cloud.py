@@ -199,6 +199,7 @@ class Cloud:
         self._snapshot(daily, intra if mode == "day" else None)
         if mode == "day":
             self._arm(intra)
+        self._ai(mode, res, daily if mode == "swing" else intra)
         for o in res["opportunities"][:8]:          # news only for the top ideas (rate limits)
             try:
                 rep = self.news.report(o["symbol"], self.now)
@@ -227,6 +228,28 @@ class Cloud:
             hub.notify("scan", f"הזדמנויות {'סווינג' if mode == 'swing' else 'יומי'} ({len(res['opportunities'])})", body,
                        key=f"scan-{mode}-{res['opportunities'][0]['signal_time']}-{len(res['opportunities'])}")
         return len(res["opportunities"])
+
+    def _ai(self, mode, res, series):
+        """AI probability for every opportunity; re-ranks only when the model proved itself out-of-sample."""
+        from . import ml
+        doc = ml.load(self.ws.home, mode)
+        if not doc or not doc.get("model"):
+            return
+        spy = getattr(series.get("SPY"), "bars", None)
+        base = doc.get("base_rate") or 0.5
+        for o in res["opportunities"]:
+            s = series.get(o["symbol"])
+            try:
+                p = ml.score(doc, s.bars if s else None, o["strategy"], spy)
+            except Exception:
+                p = None
+            if p is None:
+                continue
+            o["ai_prob"], o["ai_active"] = round(p, 3), bool(doc.get("active"))
+            if doc.get("active"):
+                o["score"] = round(max(0.0, min(100.0, o["score"] + 60 * (p - base))), 1)
+        if doc.get("active"):
+            res["opportunities"].sort(key=lambda o: -o["score"])
 
     def _snapshot(self, daily, intra):
         """Price data for the app's charts (not committed; merged with the previous site at publish)."""
@@ -379,8 +402,16 @@ class Cloud:
             raise RuntimeError(f"research data incomplete ({len(errors)}/{len(syms)} symbols failed) — keeping previous "
                                f"evidence: {list(errors.items())[:3]}")
         cfg = self.ws.engine_config(mode, self.ws.fx(end - timedelta(days=365 * years), end, self.http))
-        ev = research(series, cfg, None, None, 4, log=_log)
+        oos_trades: list = []
+        ev = research(series, cfg, None, None, 4, log=_log, collect=oos_trades)
         save_evidence(ev, os.path.join(self.ws.home, f"evidence_{mode}.json"))
+        try:                                            # AI layer: learn which signals tend to work
+            from . import ml
+            by_sym = {s.symbol: s for s in series}
+            doc = ml.train(oos_trades, by_sym, mode, spy=by_sym.get("SPY"), log=_log)
+            ml.save(doc, self.ws.home)
+        except Exception as e:
+            _log(f"AI training failed: {type(e).__name__}: {e}")
         bench = None
         if mode == "swing":
             try:
@@ -441,6 +472,11 @@ def build_site(home: str, out: str, repo: Optional[str] = None) -> str:
     lv = _read(os.path.join(md, "live.json"))
     if lv:
         dump("market_live.json", lv)
+    for mode in ("swing", "day"):
+        ai = _read(os.path.join(ws.home, f"ai_{mode}.json"))
+        if ai:
+            ai.pop("model", None)                       # weights stay private-ish; the page needs the test only
+            dump(f"ai_{mode}.json", ai)
     br = _read(os.path.join(ws.home, "breadth.json"))
     if br:
         dump("market_breadth.json", br)

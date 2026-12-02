@@ -148,7 +148,7 @@ function market() {
 // ------------------------------------------------------------------ data
 const D = {};
 async function load() {
-  const files = ["overview", "paper_swing", "paper_day", "scan_swing", "scan_day", "evidence_swing", "evidence_day", "market_daily", "market_intraday", "calendar", "market_live", "market_premarket", "market_breadth", "track_swing", "track_day"];
+  const files = ["overview", "paper_swing", "paper_day", "scan_swing", "scan_day", "evidence_swing", "evidence_day", "market_daily", "market_intraday", "calendar", "market_live", "market_premarket", "market_breadth", "track_swing", "track_day", "ai_swing", "ai_day"];
   const res = await Promise.all(files.map(f => get(`data/${f}.json`)));
   let failed = 0;
   files.forEach((f, i) => { if (res[i] != null) D[f] = res[i]; else failed++; });   // a failed refresh keeps the previous data
@@ -306,7 +306,7 @@ function bindCrosshair(id, bars) {
 function sigRow(o) {
   const q = quote(o.symbol), watch = o.grade === "negative";
   return `<button class="row" onclick="openStock('${o.symbol}','${o.mode}')">${logo(o.symbol)}
-    <div class="nm"><b>${esc(name(o.symbol))}</b><small>${o.mode === "day" ? "יומי · " + ago(o.signal_time) : "סווינג · מהסגירה האחרונה"}</small><div>${watch ? '<span class="chip">למעקב בלבד</span>' : '<span class="chip buy">קנה</span>'}${gradeChip(o.grade)}${(o.tags || []).slice(0, 2).map(t => `<span class="chip">${esc(t)}</span>`).join("")}</div></div>
+    <div class="nm"><b>${esc(name(o.symbol))}</b><small>${o.mode === "day" ? "יומי · " + ago(o.signal_time) : "סווינג · מהסגירה האחרונה"}</small><div>${watch ? '<span class="chip">למעקב בלבד</span>' : '<span class="chip buy">קנה</span>'}${gradeChip(o.grade)}${o.ai_prob != null ? `<span class="chip" title="סיכוי הצלחה לפי מודל ה-AI">🤖 ${Math.round(100 * o.ai_prob)}%</span>` : ""}${(o.tags || []).slice(0, 2).map(t => `<span class="chip">${esc(t)}</span>`).join("")}</div></div>
     <div class="px"><b>${usd(q?.last ?? o.ref_price)}</b><small class="neg">סטופ ${usd(o.stop)}</small></div></button>`;
 }
 function healthBanner() {
@@ -462,6 +462,23 @@ function analyticsCard(b) {
   if (er.length) h += `<div class="note">סיבות יציאה: ${er.map(([k, n]) => `${esc(EXIT[k] || k)} ${n}`).join(" · ")}</div>`;
   return h;
 }
+const FEAT_HE = {ret1: "תשואה יומית", ret5: "תשואה שבועית", ret20: "תשואה חודשית", ret63: "תשואה 3 חודשים", d_sma20: "מרחק מממוצע 20",
+  d_sma50: "מרחק מממוצע 50", d_sma200: "מרחק מממוצע 200", rsi14: "RSI", atr_pct: "תנודתיות", rvol: "נפח יחסי", range_pos: "מיקום בטווח 20 יום",
+  d_hi252: "מרחק משיא שנתי", gap: "גאפ פתיחה", bar_pos: "סגירה ביחס לנר", spy_ret20: "מגמת השוק בחודש", spy_trend: "השוק מעל/מתחת לממוצע"};
+function aiCard() {
+  const a = D["ai_" + autoMode];
+  let h = `<div class="sec"><h2>🤖 שכבת AI</h2><span>${a ? (a.active ? '<span class="pos">פעילה</span>' : '<span class="mut">במעקב בלבד</span>') : ""}</span></div>`;
+  if (!a) return h + '<div class="empty">המודל יאומן במחקר השבועי הקרוב</div>';
+  if (!a.test) return h + `<div class="empty">${esc(a.reason || "אין מספיק נתונים לאימון")}</div>`;
+  const t = a.test;
+  h += `<div class="card"><div style="margin-bottom:8px">מודל למידת מכונה שלמד מ-${a.n.toLocaleString("he-IL")} עסקאות עבר, ונותן לכל אות סיכוי הצלחה. ${esc(a.reason)}.</div>
+    <div class="mut" style="font-size:13px;margin-bottom:4px">מבחן על ${t.n.toLocaleString("he-IL")} עסקאות שהמודל לא ראה:</div>
+    <div class="grid2"><div class="stat"><div class="k">כל האותות</div><div class="v num ${cls(t.base_mean_r)}">${t.base_mean_r}R</div><div class="mut" style="font-size:11px">הצלחה ${t.base_win_pct}%</div></div>
+    <div class="stat"><div class="k">חצי עליון לפי AI</div><div class="v num ${cls(t.top_half_mean_r)}">${t.top_half_mean_r}R</div><div class="mut" style="font-size:11px">הצלחה ${t.top_half_win_pct}%</div></div></div>
+    <div class="note" style="text-align:right">דיוק הדירוג (AUC): ${t.auc ?? "—"} · 0.5 = ניחוש, מעל 0.55 = יש ערך. ${a.active ? "האותות מדורגים מחדש לפי המודל." : "המודל לא משנה את הדירוג עד שיוכיח את עצמו."}</div>
+    ${(a.top_features || []).length ? `<div class="mut" style="font-size:13px">מה הכי משפיע: ${a.top_features.map(([k, w]) => `${esc(FEAT_HE[k] || k)} ${w > 0 ? "↑" : "↓"}`).join(" · ")}</div>` : ""}</div>`;
+  return h;
+}
 function renderAuto() {
   const b = autoMode === "swing" ? D.paper_swing : D.paper_day;
   let h = `<div class="seg"><button class="${autoMode === "swing" ? "on" : ""}" onclick="autoMode='swing';render()">סווינג</button><button class="${autoMode === "day" ? "on" : ""}" onclick="autoMode='day';render()">מסחר יומי</button></div>`;
@@ -487,7 +504,7 @@ function renderAuto() {
   const tr = (b.trades || []).slice().reverse().slice(0, 20);
   h += `<div class="sec"><h2>עסקאות שנסגרו</h2><span>${(b.trades || []).length}</span></div>`;
   h += tr.length ? tr.map(t => `<div class="row">${logo(t.symbol)}<div class="nm"><b>${esc(name(t.symbol))}</b><small>${esc(EXIT[t.reason] || "יציאה")} · ${new Date(t.exit_time).toLocaleDateString("he-IL")}</small></div><div class="px"><b class="${cls(t.pnl_ils)}">${t.pnl_ils >= 0 ? "+" : ""}${ils(t.pnl_ils)}</b></div></div>`).join("") : '<div class="empty">עוד אין עסקאות שנסגרו</div>';
-  h += protectCard(b) + analyticsCard(b);
+  h += protectCard(b) + analyticsCard(b) + aiCard();
   const tk = autoMode === "swing" ? D.track_swing : D.track_day;
   h += `<div class="sec"><h2>תוצאות האותות בפועל</h2><span>${tk ? tk.summary.total : 0} אותות</span></div>`;
   if (tk && tk.summary.strategies.length) {
@@ -550,7 +567,7 @@ function openStock(sym, mode, push = true) {
       <div><div class="k">סטופ</div><div class="v num neg">${usd(stop)}</div><div class="k num">${stop ? pctTxt((stop / ref - 1) * 100) : ""}</div></div>
       <div><div class="k">יעד</div><div class="v num pos">${tgt ? usd(tgt) : "נגרר"}</div><div class="k num">${tgt ? pctTxt((tgt / ref - 1) * 100) : "עולה עם המחיר"}</div></div></div>`;
   }
-  if (sig) h += `<div class="why"><b>${sig.mode === "day" ? "איתות יומי" : "איתות סווינג"}${sig.grade === "negative" ? " (למעקב בלבד)" : ""}:</b> ${esc(WHY[sig.strategy] || sig.strategy_he)}${sig.suggested_qty === 0 ? '<div class="mut" style="margin-top:4px">⚠️ המרחק לסטופ גדול ביחס לתיק של ₪20,000 — גם מניה אחת מסכנת יותר מ-₪100.</div>' : ""}<div style="margin-top:6px">${gradeChip(sig.grade)}${(sig.tags || []).map(t => `<span class="chip">${esc(t)}</span>`).join("")}${sig.news_level === "high" ? '<span class="chip r">חדשות שליליות</span>' : ""}${sig.earnings_date ? `<span class="chip y">דוחות ${esc(sig.earnings_date)}</span>` : ""}</div></div>`;
+  if (sig) h += `<div class="why"><b>${sig.mode === "day" ? "איתות יומי" : "איתות סווינג"}${sig.grade === "negative" ? " (למעקב בלבד)" : ""}:</b> ${esc(WHY[sig.strategy] || sig.strategy_he)}${sig.suggested_qty === 0 ? '<div class="mut" style="margin-top:4px">⚠️ המרחק לסטופ גדול ביחס לתיק של ₪20,000 — גם מניה אחת מסכנת יותר מ-₪100.</div>' : ""}<div style="margin-top:6px">${gradeChip(sig.grade)}${sig.ai_prob != null ? `<span class="chip">🤖 סיכוי ${Math.round(100 * sig.ai_prob)}%${sig.ai_active ? "" : " (ניסיוני)"}</span>` : ""}${(sig.tags || []).map(t => `<span class="chip">${esc(t)}</span>`).join("")}${sig.news_level === "high" ? '<span class="chip r">חדשות שליליות</span>' : ""}${sig.earnings_date ? `<span class="chip y">דוחות ${esc(sig.earnings_date)}</span>` : ""}</div></div>`;
   if (auto) h += `<div class="why">🤖 המערכת האוטומטית מחזיקה ${shares(auto.qty)} (כניסה ${usd(auto.entry)}).</div>`;
   if (price) {
     h += `<div class="stepper"><button onclick="step(-1)">−</button><div class="q"><b id="qty">${suggested}</b><small id="qcost">${ils(suggested * price * D.fx)}</small></div><button onclick="step(1)">+</button></div>

@@ -54,7 +54,7 @@ def _fold_bounds(series: List[Series], folds: int):
 
 def research(series: List[Series], cfg: EngineConfig, strategies: Optional[List[str]] = None,
              grids: Optional[Dict[str, Dict[str, list]]] = None, folds: int = 4, min_train_trades: int = 10,
-             log=print) -> dict:
+             log=print, collect: Optional[list] = None) -> dict:
     cfg = deepcopy(cfg)
     cfg.risk = research_risk(cfg.risk)
     names = strategies or [n for n, c in STRATEGIES.items() if c.kind == cfg.mode and not n.startswith("script")]
@@ -90,6 +90,8 @@ def research(series: List[Series], cfg: EngineConfig, strategies: Optional[List[
                 oos += [t for t in tr if datetime.fromisoformat(t["entry_time"]) >= start
                         and (end is None or datetime.fromisoformat(t["entry_time"]) < end)
                         and t["reason"] != "end_of_data"]
+        if collect is not None:
+            collect.extend(oos)
         rs = [t["r_multiple"] for t in oos if t["r_multiple"] is not None]
         by_sym = defaultdict(list)
         for t in oos:
