@@ -8,72 +8,77 @@
   "yahoo"
  ],
  "created": "2026-12-01T22:34:53.870359+00:00",
- "last_step": "2026-12-02T16:50:20.872472+00:00",
- "last_bar": "2026-12-02T16:45:00+00:00",
+ "last_step": "2026-12-02T17:55:21.112057+00:00",
+ "last_bar": "2026-12-02T17:50:00+00:00",
  "fetch_errors": {},
  "portfolio": {
-  "cash_settled_usd": 2799.06,
-  "cash_unsettled_usd": 0,
-  "unsettled": [],
-  "positions_value_usd": 3313.66,
-  "equity_usd": 6112.72,
+  "cash_settled_usd": 1369.29,
+  "cash_unsettled_usd": 1421.44,
+  "unsettled": [
+   [
+    "2026-12-03",
+    1421.44
+   ]
+  ],
+  "positions_value_usd": 3305.38,
+  "equity_usd": 6096.11,
   "fx_rate": 3.257,
   "fx_source": "bank-of-israel",
-  "equity_ils": 19909.14,
-  "liquidation_ils": 19846.08,
+  "equity_ils": 19855.04,
+  "liquidation_ils": 19792.12,
   "exposure_pct": 54.2,
-  "fees_usd": 3.0,
+  "fees_usd": 5.04,
   "fx_costs_usd": 15.35,
   "positions": [
-   {
-    "symbol": "ABBV",
-    "qty": 5.0,
-    "entry": 288.2364,
-    "last": 287.62,
-    "stop": 284.7235,
-    "target": 295.2623,
-    "strategy": "bb_squeeze",
-    "opened": "2026-12-02T14:35:00+00:00",
-    "bars_held": 27,
-    "unrealized_usd": -4.08,
-    "risk_usd": 20.74
-   },
    {
     "symbol": "AMGN",
     "qty": 1.0,
     "entry": 482.4047,
-    "last": 484.44,
+    "last": 481.9,
     "stop": 467.2077,
     "target": 512.7987,
     "strategy": "bb_squeeze",
     "opened": "2026-12-02T14:35:00+00:00",
-    "bars_held": 27,
-    "unrealized_usd": 1.04,
+    "bars_held": 40,
+    "unrealized_usd": -1.5,
     "risk_usd": 17.58
    },
    {
     "symbol": "BA",
     "qty": 8.0,
     "entry": 174.9525,
-    "last": 173.89,
+    "last": 174.55,
     "stop": 173.1815,
     "target": 178.4943,
     "strategy": "bb_squeeze",
     "opened": "2026-12-02T14:35:00+00:00",
-    "bars_held": 27,
-    "unrealized_usd": -9.5,
+    "bars_held": 40,
+    "unrealized_usd": -4.22,
     "risk_usd": 17.32
+   },
+   {
+    "symbol": "HD",
+    "qty": 4.0,
+    "entry": 357.1921,
+    "last": 356.77,
+    "stop": 356.28,
+    "target": 359.0164,
+    "strategy": "vwap_reclaim",
+    "opened": "2026-12-02T17:40:00+00:00",
+    "bars_held": 3,
+    "unrealized_usd": -2.69,
+    "risk_usd": 6.83
    }
   ]
  },
  "risk": {
   "halted": false,
   "kill_switch": false,
-  "day_pnl_usd": 0.0,
-  "week_pnl_usd": 0.0,
-  "consecutive_losses": 0,
+  "day_pnl_usd": -20.74,
+  "week_pnl_usd": -20.74,
+  "consecutive_losses": 1,
   "cooldown_until": null,
-  "trades_today": 3,
+  "trades_today": 4,
   "peak_equity_usd": 6153.0,
   "regime_ok": true,
   "shock_until": null,
@@ -90,11 +95,34 @@
    "start_equity_usd": 6125.27
   },
   "rejections": {
-   "max_positions": 169
+   "max_positions": 294
   }
  },
  "pending": [],
- "trades": [],
+ "trades": [
+  {
+   "symbol": "ABBV",
+   "strategy": "bb_squeeze",
+   "tag": "bb_squeeze",
+   "entry_time": "2026-12-02T14:35:00+00:00",
+   "exit_time": "2026-12-02T17:35:00+00:00",
+   "qty": 5.0,
+   "entry": 288.2364,
+   "exit": 284.4957,
+   "stop": 284.7235,
+   "target": 295.2623,
+   "pnl_usd": -20.74,
+   "pnl_ils": -67.56,
+   "fees_usd": 2.04,
+   "r_multiple": -1.0,
+   "ret_pct": -1.439,
+   "bars_held": 36,
+   "reason": "stop",
+   "mfe_pct": 0.982,
+   "mae_pct": -1.298,
+   "day_trade": true
+  }
+ ],
  "events": [
   {
    "time": "2026-12-01T20:55:00+00:00",
@@ -170,10 +198,44 @@
    "stop": 173.1815,
    "target": 178.4943,
    "risk_usd": 17.32
+  },
+  {
+   "seq": 8,
+   "time": "2026-12-02T17:35:00+00:00",
+   "kind": "exit",
+   "symbol": "ABBV",
+   "message": "❌ יצאנו מ-ABBV (סטופ): $-20.74 (₪-68, -1.0R)",
+   "strategy": "bb_squeeze",
+   "reason": "stop",
+   "pnl_usd": -20.74,
+   "pnl_ils": -67.56
+  },
+  {
+   "seq": 9,
+   "time": "2026-12-02T17:35:00+00:00",
+   "kind": "signal",
+   "symbol": "HD",
+   "message": "איתות קנייה HD — חזרה מעל VWAP (vwap_reclaim)",
+   "strategy": "vwap_reclaim",
+   "price": 357.0849914550781,
+   "score": 1.0
+  },
+  {
+   "seq": 10,
+   "time": "2026-12-02T17:40:00+00:00",
+   "kind": "entry",
+   "symbol": "HD",
+   "message": "נכנסנו ל-HD: 4 מניות ב-$357.19, סטופ $356.28, יעד $359.02",
+   "strategy": "vwap_reclaim",
+   "qty": 4.0,
+   "price": 357.1921,
+   "stop": 356.28,
+   "target": 359.0164,
+   "risk_usd": 6.83
   }
  ],
  "daily_equity": {
-  "2026-12-02": 19909.14
+  "2026-12-02": 19855.04
  },
  "stats": {
   "synthetic": false,
@@ -182,50 +244,58 @@
   ],
   "mode": "day",
   "start": "2026-12-02T14:30:00+00:00",
-  "end": "2026-12-02T16:45:00+00:00",
+  "end": "2026-12-02T17:50:00+00:00",
   "trading_days": 1,
-  "trades": 0,
+  "trades": 1,
   "start_ils": 20000,
-  "end_ils": 19909.14,
-  "net_pnl_ils": -90.86,
-  "return_pct": -0.45,
+  "end_ils": 19855.04,
+  "net_pnl_ils": -144.96,
+  "return_pct": -0.72,
   "cagr_pct": null,
-  "realized_pnl_ils": 0,
-  "win_rate_pct": null,
-  "profit_factor": null,
+  "realized_pnl_ils": -67.56,
+  "win_rate_pct": 0.0,
+  "profit_factor": 0.0,
   "avg_win_ils": null,
-  "avg_loss_ils": null,
-  "max_drawdown_ils": 90.86,
-  "max_drawdown_pct": 0.45,
+  "avg_loss_ils": -67.56,
+  "max_drawdown_ils": 144.96,
+  "max_drawdown_pct": 0.72,
   "sharpe": null,
   "sortino": null,
-  "fees_usd": 3.0,
+  "fees_usd": 5.04,
   "fx_costs_usd": 15.35,
-  "avg_bars_held": null,
-  "max_consec_losses": 0,
+  "avg_bars_held": 36,
+  "max_consec_losses": 1,
   "payoff_ratio": null,
-  "avg_mfe_pct": null,
-  "avg_mae_pct": null,
-  "exit_reasons": {},
+  "avg_mfe_pct": 0.98,
+  "avg_mae_pct": -1.3,
+  "exit_reasons": {
+   "stop": 1
+  },
   "rejections": {
-   "max_positions": 169
+   "max_positions": 294
   },
   "halted": false,
   "evidence": {
-   "n": 0,
-   "grade": "no_data",
-   "grade_he": "אין עסקאות",
-   "mean_r": null,
+   "n": 1,
+   "grade": "insufficient",
+   "grade_he": "מדגם קטן (1 עסקאות) — לא ניתן להסיק",
+   "mean_r": -1.0,
    "ci_low": null,
    "ci_high": null,
    "t_stat": null,
    "ci_low_adj": null,
    "n_tests": 1,
-   "n_clusters": 0,
+   "n_clusters": 1,
    "p_boot": null,
-   "method": "none"
+   "method": "iid"
   },
-  "by_strategy": {},
+  "by_strategy": {
+   "bb_squeeze": {
+    "trades": 1,
+    "net_pnl_ils": -67.56,
+    "win_rate_pct": 0.0
+   }
+  },
   "benchmark": null
  },
  "start_ils": 20000,
