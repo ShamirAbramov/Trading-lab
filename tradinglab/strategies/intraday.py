@@ -35,12 +35,12 @@ class _DayStrategy(Strategy):
         p, s = self.p, ctx.session
         if isinstance(act, Buy):
             # the fill happens at the next bar's open (~5 min later)
-            if p["x_skip_open_min"] and s.minutes_from_open + 5 < p["x_skip_open_min"]:
+            if p.get("x_skip_open_min") and s.minutes_from_open + 5 < p["x_skip_open_min"]:
                 return None
-            if p["x_last_entry_min"] is not None and s.minutes_from_open + 5 > p["x_last_entry_min"]:
+            if p.get("x_last_entry_min") is not None and s.minutes_from_open + 5 > p["x_last_entry_min"]:
                 return None
             return apply_exit_overrides(act, p, a)
-        if act is None and p["x_vwap_exit"] and ctx.in_position and ctx.bars_held >= 1 and ctx.bar.close < s.vwap:
+        if act is None and p.get("x_vwap_exit") and ctx.in_position and ctx.bars_held >= 1 and ctx.bar.close < s.vwap:
             return Sell("vwap_lost")
         return act
 

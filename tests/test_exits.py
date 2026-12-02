@@ -100,3 +100,28 @@ class TestDefaultsReproduce(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+
+class OldPickleParamsTest(__import__("unittest").TestCase):
+    def test_day_strategies_without_exit_params_run(self):
+        """Day books pickled before the x_* knobs existed must keep scanning (KeyError 'x_vwap_exit' regression)."""
+        import random
+        from datetime import date, timedelta
+
+        from tradinglab.core import calendar as cal
+        from tradinglab.core.bars import Bar, Series
+        from tradinglab.engine.engine import Engine, EngineConfig
+        from tradinglab.strategies import DAY_STRATEGIES
+        r, bars, p = random.Random(1), [], 100.0
+        for d in (date(2026, 6, 1), date(2026, 6, 2)):
+            o, c = cal.session(d)
+            t = o
+            while t < c:
+                p *= 1 + r.gauss(0, 0.003)
+                bars.append(Bar(t, p, p * 1.002, p * 0.998, p, 1e5))
+                t += timedelta(minutes=5)
+        e = Engine(EngineConfig(mode="day"), list(DAY_STRATEGIES), ["AAA"])
+        for st in e.state["AAA"].strats.values():
+            st.p = {k: v for k, v in st.p.items() if not k.startswith("x_")}
+        e.run([Series("AAA", "5m", bars, source="t")])
