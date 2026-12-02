@@ -8,12 +8,12 @@
   "yahoo"
  ],
  "created": "2026-12-01T22:34:53.870359+00:00",
- "last_step": "2026-12-02T20:10:21.537992+00:00",
- "last_bar": "2026-12-02T20:05:00+00:00",
+ "last_step": "2026-12-02T21:10:18.061002+00:00",
+ "last_bar": "2026-12-02T20:55:00+00:00",
  "fetch_errors": {},
  "portfolio": {
   "cash_settled_usd": 12.65,
-  "cash_unsettled_usd": 5476.7,
+  "cash_unsettled_usd": 6093.82,
   "unsettled": [
    [
     "2026-12-03",
@@ -30,52 +30,33 @@
    [
     "2026-12-03",
     1383.3
+   ],
+   [
+    "2026-12-03",
+    481.24
+   ],
+   [
+    "2026-12-03",
+    135.88
    ]
   ],
-  "positions_value_usd": 620.39,
-  "equity_usd": 6109.74,
+  "positions_value_usd": 0,
+  "equity_usd": 6106.47,
   "fx_rate": 3.258,
   "fx_source": "bank-of-israel",
-  "equity_ils": 19905.53,
-  "liquidation_ils": 19848.61,
-  "exposure_pct": 10.2,
-  "fees_usd": 10.16,
+  "equity_ils": 19894.88,
+  "liquidation_ils": 19845.15,
+  "exposure_pct": 0.0,
+  "fees_usd": 12.17,
   "fx_costs_usd": 15.35,
-  "positions": [
-   {
-    "symbol": "AMGN",
-    "qty": 1.0,
-    "entry": 482.4047,
-    "last": 483.64,
-    "stop": 467.2077,
-    "target": 512.7987,
-    "strategy": "bb_squeeze",
-    "opened": "2026-12-02T14:35:00+00:00",
-    "bars_held": 67,
-    "unrealized_usd": 0.24,
-    "risk_usd": 17.58
-   },
-   {
-    "symbol": "TJX",
-    "qty": 1.0,
-    "entry": 136.761,
-    "last": 136.75,
-    "stop": 136.2077,
-    "target": 137.8677,
-    "strategy": "ema_pullback",
-    "opened": "2026-12-02T19:20:00+00:00",
-    "bars_held": 10,
-    "unrealized_usd": -1.01,
-    "risk_usd": 2.67
-   }
-  ]
+  "positions": []
  },
  "risk": {
   "halted": false,
   "kill_switch": false,
-  "day_pnl_usd": -14.75,
-  "week_pnl_usd": -14.75,
-  "consecutive_losses": 1,
+  "day_pnl_usd": -18.8,
+  "week_pnl_usd": -18.8,
+  "consecutive_losses": 3,
   "cooldown_until": null,
   "trades_today": 6,
   "peak_equity_usd": 6153.0,
@@ -187,6 +168,50 @@
    "reason": "stop",
    "mfe_pct": 1.628,
    "mae_pct": -1.091,
+   "day_trade": true
+  },
+  {
+   "symbol": "AMGN",
+   "strategy": "bb_squeeze",
+   "tag": "bb_squeeze",
+   "entry_time": "2026-12-02T14:35:00+00:00",
+   "exit_time": "2026-12-02T20:55:00+00:00",
+   "qty": 1.0,
+   "entry": 482.4047,
+   "exit": 482.2553,
+   "stop": 467.2077,
+   "target": 512.7987,
+   "pnl_usd": -2.16,
+   "pnl_ils": -7.05,
+   "fees_usd": 2.01,
+   "r_multiple": -0.123,
+   "ret_pct": -0.448,
+   "bars_held": 76,
+   "reason": "session_flat",
+   "mfe_pct": 0.733,
+   "mae_pct": -1.102,
+   "day_trade": true
+  },
+  {
+   "symbol": "TJX",
+   "strategy": "ema_pullback",
+   "tag": "ema_pullback",
+   "entry_time": "2026-12-02T19:20:00+00:00",
+   "exit_time": "2026-12-02T20:55:00+00:00",
+   "qty": 1.0,
+   "entry": 136.761,
+   "exit": 136.8839,
+   "stop": 136.2077,
+   "target": 137.8677,
+   "pnl_usd": -1.88,
+   "pnl_ils": -6.13,
+   "fees_usd": 2.0,
+   "r_multiple": -0.706,
+   "ret_pct": -1.375,
+   "bars_held": 19,
+   "reason": "session_flat",
+   "mfe_pct": 0.504,
+   "mae_pct": -0.096,
    "day_trade": true
   }
  ],
@@ -454,10 +479,32 @@
    "message": "MSFT: כניסה נדחתה — מקסימום עסקאות ליום",
    "strategy": "ema_pullback",
    "reason": "max_trades"
+  },
+  {
+   "seq": 26,
+   "time": "2026-12-02T20:55:00+00:00",
+   "kind": "exit",
+   "symbol": "AMGN",
+   "message": "❌ יצאנו מ-AMGN (סגירה לפני סוף המסחר): $-2.16 (₪-7, -0.123R)",
+   "strategy": "bb_squeeze",
+   "reason": "session_flat",
+   "pnl_usd": -2.16,
+   "pnl_ils": -7.05
+  },
+  {
+   "seq": 27,
+   "time": "2026-12-02T20:55:00+00:00",
+   "kind": "exit",
+   "symbol": "TJX",
+   "message": "❌ יצאנו מ-TJX (סגירה לפני סוף המסחר): $-1.88 (₪-6, -0.706R)",
+   "strategy": "ema_pullback",
+   "reason": "session_flat",
+   "pnl_usd": -1.88,
+   "pnl_ils": -6.13
   }
  ],
  "daily_equity": {
-  "2026-12-02": 19905.53
+  "2026-12-02": 19894.88
  },
  "stats": {
   "synthetic": false,
@@ -466,33 +513,34 @@
   ],
   "mode": "day",
   "start": "2026-12-02T14:30:00+00:00",
-  "end": "2026-12-02T20:05:00+00:00",
+  "end": "2026-12-02T20:55:00+00:00",
   "trading_days": 1,
-  "trades": 4,
+  "trades": 6,
   "start_ils": 20000,
-  "end_ils": 19905.53,
-  "net_pnl_ils": -94.47,
-  "return_pct": -0.47,
+  "end_ils": 19894.88,
+  "net_pnl_ils": -105.12,
+  "return_pct": -0.53,
   "cagr_pct": null,
-  "realized_pnl_ils": -48.04,
-  "win_rate_pct": 25.0,
-  "profit_factor": 0.67,
+  "realized_pnl_ils": -61.22,
+  "win_rate_pct": 16.7,
+  "profit_factor": 0.62,
   "avg_win_ils": 98.18,
-  "avg_loss_ils": -48.74,
-  "max_drawdown_ils": 94.47,
-  "max_drawdown_pct": 0.47,
+  "avg_loss_ils": -31.88,
+  "max_drawdown_ils": 105.12,
+  "max_drawdown_pct": 0.53,
   "sharpe": null,
   "sortino": null,
-  "fees_usd": 10.16,
+  "fees_usd": 12.17,
   "fx_costs_usd": 15.35,
-  "avg_bars_held": 29,
-  "max_consec_losses": 2,
-  "payoff_ratio": 2.01,
-  "avg_mfe_pct": 1.31,
-  "avg_mae_pct": -0.73,
+  "avg_bars_held": 35.2,
+  "max_consec_losses": 3,
+  "payoff_ratio": 3.08,
+  "avg_mfe_pct": 1.08,
+  "avg_mae_pct": -0.69,
   "exit_reasons": {
    "stop": 3,
-   "target": 1
+   "target": 1,
+   "session_flat": 2
   },
   "rejections": {
    "max_positions": 571,
@@ -501,23 +549,28 @@
   },
   "halted": false,
   "evidence": {
-   "n": 4,
+   "n": 6,
    "grade": "insufficient",
-   "grade_he": "מדגם קטן (4 עסקאות) — לא ניתן להסיק",
-   "mean_r": -0.3553,
-   "ci_low": -1.0,
+   "grade_he": "מדגם קטן (6 עסקאות) — לא ניתן להסיק",
+   "mean_r": -0.375,
+   "ci_low": -0.902,
    "ci_high": 0.2895,
-   "t_stat": -0.55,
-   "ci_low_adj": -1.0,
+   "t_stat": -0.9,
+   "ci_low_adj": -0.902,
    "n_tests": 1,
-   "n_clusters": 4,
-   "p_boot": 0.7483,
+   "n_clusters": 6,
+   "p_boot": 0.8168,
    "method": "iid"
   },
   "by_strategy": {
    "bb_squeeze": {
-    "trades": 2,
-    "net_pnl_ils": -123.97,
+    "trades": 3,
+    "net_pnl_ils": -131.02,
+    "win_rate_pct": 0.0
+   },
+   "ema_pullback": {
+    "trades": 1,
+    "net_pnl_ils": -6.13,
     "win_rate_pct": 0.0
    },
    "vwap_reclaim": {
