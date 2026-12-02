@@ -186,8 +186,11 @@ def train(trades: List[dict], series: Dict[str, object], mode: str, spy=None, ma
                 top_half_mean_r=round(_mean(top), 3), bottom_half_mean_r=round(_mean(bot), 3),
                 top_half_win_pct=round(100 * _mean([1 if r > 0 else 0 for r in top]), 1))
     res["test"] = test
+    # Active only if it ranks better than chance AND the signals it prefers actually make money:
+    # re-ranking a family of losing signals (top half still < 0 R) must not promote them as "AI-approved".
     res["active"] = bool(a is not None and a >= 0.53 and len(te) >= MIN_TEST
-                         and test["top_half_mean_r"] > test["base_mean_r"] + 0.03)
+                         and test["top_half_mean_r"] > test["base_mean_r"] + 0.03
+                         and test["top_half_mean_r"] > 0)
     res["reason"] = ("שיפר את התוצאות על נתונים שלא ראה — פעיל" if res["active"]
                      else "לא הוכיח שיפור על נתונים שלא ראה — מוצג בלבד, לא משפיע")
     full = fit([_vector(e[2], e[1], strategies) for e in ex], [e[3] for e in ex])

@@ -1,0 +1,38 @@
+# WATCHDOG (read-only): every 30 min, independently of the live chain, check that the system is alive:
+# a live run is active, the app was published recently, scans succeed. On a problem it
+#   - opens (or updates) a GitHub issue "Trading Lab watchdog"  -> GitHub emails / app-notifies the owner,
+#     so this works even before a phone alert channel (NTFY_TOPIC) is configured,
+#   - sends a phone alert when a channel is configured (only when the issue is first opened),
+#   - restarts the live chain if no live run is active.
+# When everything is healthy again it closes the issue. It never commits, trades or publishes.
+name: watchdog
+on:
+  schedule:
+    - cron: "17,47 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: write
+  issues: write
+concurrency:
+  group: watchdog
+  cancel-in-progress: true
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check
+        id: check
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: bash .github/scripts/watchdog.sh

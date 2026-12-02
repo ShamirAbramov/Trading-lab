@@ -92,12 +92,14 @@ def research(series: List[Series], cfg: EngineConfig, strategies: Optional[List[
                         and t["reason"] != "end_of_data"]
         if collect is not None:
             collect.extend(oos)
-        rs = [t["r_multiple"] for t in oos if t["r_multiple"] is not None]
+        scored = [t for t in oos if t["r_multiple"] is not None]
+        rs = [t["r_multiple"] for t in scored]
         by_sym = defaultdict(list)
-        for t in oos:
-            if t["r_multiple"] is not None:
-                by_sym[t["symbol"]].append(t["r_multiple"])
-        ev = evidence(rs)
+        for t in scored:
+            by_sym[t["symbol"]].append(t["r_multiple"])
+        # week-block bootstrap + Bonferroni over every strategy tested in this family (and every grid point)
+        n_tests = sum(len(combos((grids or {}).get(n, {}))) for n in names)
+        ev = evidence(rs, [t["entry_time"] for t in scored], n_tests=n_tests)
         out["strategies"][name] = dict(
             title_he=STRATEGIES[name].title_he, kind=STRATEGIES[name].kind, params_by_fold=chosen,
             evidence=ev, net_pnl_ils=round(sum(t["pnl_ils"] for t in oos), 2),
@@ -106,7 +108,7 @@ def research(series: List[Series], cfg: EngineConfig, strategies: Optional[List[
             by_symbol={s: dict(n=len(v), mean_r=round(sum(v) / len(v), 3)) for s, v in sorted(by_sym.items())},
         )
         log(f"  {name:<14} OOS trades={ev['n']:>4}  meanR={ev['mean_r']}  CI90=[{ev['ci_low']}, {ev['ci_high']}]  "
-            f"{ev['grade']}")
+            f"adjLow={ev['ci_low_adj']} weeks={ev['n_clusters']}  {ev['grade']}")
     return out
 
 

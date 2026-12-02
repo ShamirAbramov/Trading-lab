@@ -52,6 +52,15 @@ class MlTest(unittest.TestCase):
         p = ml.score(doc, self.series["S2"].bars, "a")
         self.assertTrue(0 < p < 1)
 
+    def test_better_ranking_of_losers_stays_shadow(self):
+        tr = trades_from(self.series, lambda f, r: (f["ret5"] > 0) if r.random() < 0.85 else (r.random() < 0.5))
+        for t in tr:                                            # same pattern, but every trade family loses money
+            t["r_multiple"] = 0.1 if t["r_multiple"] > 0 else -1.0
+        doc = ml.train(tr, self.series, "swing", log=lambda *a: None)
+        self.assertGreater(doc["test"]["auc"], 0.65)
+        self.assertLess(doc["test"]["top_half_mean_r"], 0)
+        self.assertFalse(doc["active"])
+
     def test_noise_stays_shadow(self):
         tr = trades_from(self.series, lambda f, r: r.random() < 0.5, seed=11)
         doc = ml.train(tr, self.series, "swing", log=lambda *a: None)
