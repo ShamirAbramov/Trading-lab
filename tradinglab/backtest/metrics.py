@@ -68,6 +68,14 @@ def _benchmark(bench: Optional[Series], start: str, end: str, fx) -> Optional[di
                 synthetic=bench.synthetic)
 
 
+def _max_streak(flags) -> int:
+    best = cur = 0
+    for f in flags:
+        cur = cur + 1 if f else 0
+        best = max(best, cur)
+    return best
+
+
 def summarize(res: dict, benchmark: Optional[Series] = None, fx=None) -> dict:
     trades = res["trades"]
     start_ils = res["start_ils"]
@@ -121,6 +129,10 @@ def summarize(res: dict, benchmark: Optional[Series] = None, fx=None) -> dict:
         sharpe=sharpe, sortino=sortino,
         fees_usd=pf.get("fees_usd"), fx_costs_usd=pf.get("fx_costs_usd"),
         avg_bars_held=round(mean(t["bars_held"] for t in trades), 1) if trades else None,
+        max_consec_losses=_max_streak([p <= 0 for p in pnls]),
+        payoff_ratio=round(mean(wins) / -mean(losses), 2) if wins and losses and mean(losses) < 0 else None,
+        avg_mfe_pct=round(mean(t["mfe_pct"] for t in trades if t.get("mfe_pct") is not None), 2) if trades else None,
+        avg_mae_pct=round(mean(t["mae_pct"] for t in trades if t.get("mae_pct") is not None), 2) if trades else None,
         exit_reasons=dict(Counter(t["reason"] for t in trades)),
         rejections=(res.get("risk") or {}).get("rejections", {}),
         halted=(res.get("risk") or {}).get("halted", False),

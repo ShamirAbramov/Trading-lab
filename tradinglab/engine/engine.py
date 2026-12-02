@@ -261,6 +261,15 @@ class Engine:
                         self._event(t, "regime", "השוק חזר מעל ממוצע 200 — כניסות סווינג מותרות" if ok_now
                                     else "S&P 500 ירד מתחת לממוצע 200 יום — כניסות סווינג חדשות נחסמות", "SPY")
                     risk.regime_ok = ok_now
+            if sym == "SPY":                                     # circuit breaker on a market shock
+                ref = st.sess.prev_close if cfg.mode == "day" else getattr(self, "_spy_prev", None)
+                lim = getattr(cfg.risk, "shock_pct", 0.02) * (1.0 if cfg.mode == "day" else 1.5)
+                if ref and b.close <= ref * (1 - lim) and getattr(risk, "shock_until", None) != (
+                        d if cfg.mode == "day" else cal.next_trading_day(d, 1)):
+                    risk.shock_until = d if cfg.mode == "day" else cal.next_trading_day(d, 1)
+                    self._event(t, "shock", f"בלם חירום: S&P 500 ירד {100 * (b.close / ref - 1):.1f}% — "
+                                            f"אין כניסות חדשות {'עד סוף היום' if cfg.mode == 'day' else 'עד מחר'}", "SPY")
+                self._spy_prev = b.close
             pos = pf.positions.get(sym)
             if pos:
                 pos.last = b.close
@@ -397,6 +406,11 @@ class Engine:
         for _ in range(3):
             fees = costs.buy_fees(q, fill) + costs.sell_fees(q, stop_fill)
             q = max(0.0, (budget - fees) / per_share)
+        heat = sum(max(0.0, p.qty * ((p.last or p.entry) - p.stop)) for p in pf.positions.values())
+        heat_left = getattr(cfg.risk, "max_heat_pct", 0.03) * equity - heat
+        if heat_left <= 0:
+            return reject("heat")
+        q = min(q, heat_left / per_share)                       # never exceed the portfolio-wide risk cap
         q_cap = cfg.risk.max_position_pct * equity / fill
         bp = pf.buying_power()
         q_cash = max(0.0, (bp - costs.buy_fees(min(q, q_cap), fill)) / fill)

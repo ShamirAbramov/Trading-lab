@@ -448,7 +448,8 @@ def build_site(home: str, out: str, repo: Optional[str] = None) -> str:
     for mode in ("swing", "day"):
         recs = tracking.load(ws.home, mode)
         if recs:
-            dump(f"track_{mode}.json", dict(summary=tracking.summary(recs), recent=recs[-60:][::-1]))
+            dump(f"track_{mode}.json", dict(summary=tracking.summary(recs), recent=recs[-60:][::-1],
+                                            disabled=ws.live_disabled(mode)))
     pm = _read(os.path.join(md, "premarket.json"))
     if pm:
         dump("market_premarket.json", pm)

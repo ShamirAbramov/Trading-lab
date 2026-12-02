@@ -31,6 +31,8 @@ REASONS_HE = {
     "bad_stop": "הסטופ מעל מחיר הכניסה (גאפ)",
     "after_cutoff": "אחרי שעת הכניסה האחרונה",
     "already_open": "כבר קיימת פוזיציה במניה",
+    "heat": "הסיכון הכולל בתיק כבר בתקרה (סכום ההפסדים האפשריים עד הסטופים)",
+    "shock": "בלם חירום: נפילה חדה בשוק — אין כניסות חדשות עד שירגע",
     "regime": "שוק יורד (S&P 500 מתחת לממוצע 200 יום) — כניסות סווינג חסומות",
 }
 
@@ -54,6 +56,8 @@ class RiskConfig:
     block_high_news_risk: bool = True
     max_gap_pct: float = 0.25
     regime_filter: bool = False              # block new swing longs while SPY < its 200-day average
+    max_heat_pct: float = 0.03               # total open risk (to every stop) <= 3% of equity
+    shock_pct: float = 0.02                  # market circuit breaker: SPY down this much -> no new entries
 
     def validate(self):
         for k, v in asdict(self).items():
@@ -94,6 +98,7 @@ class RiskManager:
         self.suspect: Dict[str, date] = {}
         self.rejections: Counter = Counter()
         self.regime_ok = True
+        self.shock_until: Optional[date] = None
 
     # ---------------------------------------------------------------- state updates
     def new_day(self, d: date, equity: float):
@@ -160,6 +165,7 @@ class RiskManager:
             ("earnings", c.earnings_blackout and self.blackout_fn is not None and self.blackout_fn(symbol, d)),
             ("news_risk", c.block_high_news_risk and self.news_risk_fn is not None
              and self.news_risk_fn(symbol, d) == "high"),
+            ("shock", getattr(self, "shock_until", None) is not None and d <= self.shock_until),
             ("regime", getattr(c, "regime_filter", False) and not intraday and not getattr(self, "regime_ok", True)),
         ]
         for reason, bad in checks:
@@ -177,9 +183,17 @@ class RiskManager:
         return len(self.day_trades)
 
     def status(self) -> dict:
+        c = self.cfg
         return dict(halted=self.halted, kill_switch=self.kill_switch(), day_pnl_usd=round(self.day_pnl, 2),
                     week_pnl_usd=round(self.week_pnl, 2), consecutive_losses=self.consec_losses,
                     cooldown_until=self.cooldown_until.isoformat() if self.cooldown_until else None,
                     trades_today=self.trades_today, peak_equity_usd=round(self.peak, 2),
                     regime_ok=getattr(self, "regime_ok", True),
+                    shock_until=self.shock_until.isoformat() if getattr(self, "shock_until", None) else None,
+                    max_heat_pct=getattr(self.cfg, "max_heat_pct", 0.03),
+                    limits=dict(daily_loss_pct=c.daily_loss_limit_pct, weekly_loss_pct=c.weekly_loss_limit_pct,
+                                max_drawdown_pct=c.max_drawdown_halt_pct, risk_per_trade_pct=c.risk_per_trade_pct,
+                                max_positions=c.max_positions, max_per_sector=c.max_per_sector,
+                                max_heat_pct=getattr(c, "max_heat_pct", 0.03), shock_pct=getattr(c, "shock_pct", 0.02),
+                                start_equity_usd=round(self.start_equity, 2)),
                     rejections=dict(self.rejections))

@@ -21,9 +21,9 @@ def _israel_now() -> datetime:
         from datetime import timedelta, timezone
         return datetime.now(timezone(timedelta(hours=2)))
 
-PRIORITY = {"halt": 5, "kill": 5, "data_warning": 4, "entry": 4, "exit": 4, "signal": 3, "rejected": 2,
+PRIORITY = {"halt": 5, "kill": 5, "shock": 5, "regime": 4, "data_warning": 4, "entry": 4, "exit": 4, "signal": 3, "rejected": 2,
             "settlement": 1, "start": 2, "scan": 3, "summary": 3, "test": 3}
-TAGS = {"entry": ["chart_with_upwards_trend"], "exit": ["moneybag"], "halt": ["rotating_light"],
+TAGS = {"entry": ["chart_with_upwards_trend"], "exit": ["moneybag"], "halt": ["rotating_light"], "shock": ["rotating_light"], "regime": ["warning"],
         "signal": ["bell"], "data_warning": ["warning"], "scan": ["mag"], "test": ["white_check_mark"]}
 
 

@@ -315,7 +315,8 @@ class PaperBook:
         stats = None
         if res and res["daily_equity"]:
             stats = summarize(res)
-            stats.pop("by_strategy", None)
+            stats["by_strategy"] = {k: dict(trades=v["trades"], net_pnl_ils=v["net_pnl_ils"], win_rate_pct=v["win_rate_pct"])
+                                    for k, v in (stats.get("by_strategy") or {}).items()}
         pend = [dict(symbol=s, strategy=st.pend_entry[0], created=st.pend_entry[2].isoformat(),
                      stop_hint=st.pend_entry[1].stop_price)
                 for s, st in e.state.items() if st.pend_entry]

@@ -82,6 +82,18 @@ class TrackingTest(unittest.TestCase):
         self.assertEqual(br["sectors"][0]["sector"], "tech")
         self.assertIsNone(tracking.breadth(up, lambda s: "tech", min_symbols=200))
 
+    def test_live_disable_switches_off_failing_strategy(self):
+        from tradinglab.config import Workspace
+        ws = Workspace(self.home)
+        now = datetime(2026, 8, 30, tzinfo=UTC)
+        bars = daily([100, 100] + [100] * 3)
+        bars[2] = Bar(bars[2].time, 100, 100.5, 80, 85, 1e6)          # every signal hits its stop next day
+        opps = [dict(opp(f"S{i}", bars[0].time, 90, 130, strat="rsi2")) for i in range(16)]
+        tracking.record(self.home, "swing", opps, now)
+        tracking.update(self.home, "swing", {f"S{i}": S(bars) for i in range(16)}, now)
+        self.assertEqual(ws.live_disabled("swing"), ["rsi2"])
+        self.assertNotIn("rsi2", ws.strategies("swing"))
+
 
 if __name__ == "__main__":
     unittest.main()

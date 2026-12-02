@@ -235,13 +235,27 @@ class TestRiskGates(unittest.TestCase):
     def test_drawdown_halt(self):
         crash = [(100, 101, 99, 100), (100, 101, 99, 100)] + [(100 - 9 * i, 101 - 9 * i, 90 - 9 * i, 91 - 9 * i)
                                                                for i in range(1, 8)]
-        rc = RiskConfig(max_position_pct=1.0, risk_per_trade_pct=0.09, max_drawdown_halt_pct=0.05, daily_loss_limit_pct=0.5,
+        rc = RiskConfig(max_position_pct=1.0, risk_per_trade_pct=0.09, max_drawdown_halt_pct=0.05, max_heat_pct=1.0, daily_loss_limit_pct=0.5,
                         min_avg_dollar_volume=0, max_per_sector=9)
         r, _ = run_swing([daily("AAA", crash), flat_days("BBB", 9)],
                          {("AAA", 0): Buy(stop_pct=0.6, target_r=None), ("BBB", 5): Buy(stop_pct=0.1)}, risk=rc)
         self.assertTrue(r["risk"]["halted"])
         self.assertIn("halted", r["risk"]["rejections"])
         self.assertTrue(any(e["kind"] == "halt" for e in r["events"]))
+
+    def test_portfolio_heat_cap(self):
+        rc = RiskConfig(max_position_pct=1.0, risk_per_trade_pct=0.02, max_heat_pct=0.03, daily_loss_limit_pct=0.5,
+                        min_avg_dollar_volume=0, max_per_sector=9, max_positions=5)
+        r, e = run_swing([flat_days("AAA", 6), flat_days("BBB", 6)],
+                         {("AAA", 0): Buy(stop_pct=0.1, target_r=None), ("BBB", 1): Buy(stop_pct=0.1, target_r=None)}, risk=rc)
+        qty = {ev["symbol"]: ev["qty"] for ev in r["events"] if ev["kind"] == "entry"}
+        self.assertEqual(qty, {"AAA": 10, "BBB": 5})        # 2% + 1% = the 3% total-risk cap; BBB trimmed
+
+    def test_market_shock_breaker(self):
+        spy = daily("SPY", [(100, 101, 99, 100), (100, 101, 99, 100), (100, 100, 95, 96), (96, 97, 95, 96), (96, 97, 95, 96)])
+        r, _ = run_swing([spy, flat_days("AAA", 5)], {("AAA", 2): Buy(stop_pct=0.1), ("AAA", 3): Buy(stop_pct=0.1)})
+        self.assertTrue(any(e["kind"] == "shock" for e in r["events"]))
+        self.assertGreaterEqual(r["risk"]["rejections"].get("shock", 0), 1)
 
     def test_earnings_blackout_and_exit(self):
         s = flat_days("AAA", 8)

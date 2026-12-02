@@ -116,9 +116,22 @@ class Workspace:
         allnames = DAY_STRATEGIES if mode == "day" else SWING_STRATEGIES
         ev = self.evidence(mode)
         if not ev or ev.get("synthetic"):
-            return allnames
-        keep = [n for n in allnames if (ev["strategies"].get(n) or {}).get("evidence", {}).get("grade") != "negative"]
+            keep = list(allnames)
+        else:
+            keep = [n for n in allnames if (ev["strategies"].get(n) or {}).get("evidence", {}).get("grade") != "negative"]
+        bad = set(self.live_disabled(mode))            # failing in live tracking -> switched off automatically
+        keep = [n for n in keep if n not in bad] or keep
         return keep or allnames
+
+    def live_disabled(self, mode: str):
+        """Strategies whose live signals clearly fail: >= 15 finished, losing on average, win rate < 40%."""
+        try:
+            from . import tracking
+            s = tracking.summary(tracking.load(self.home, mode))
+        except Exception:
+            return []
+        return [g["strategy"] for g in s["strategies"]
+                if g["closed"] >= 15 and (g["avg_ret_pct"] or 0) < 0 and (g["win_rate_pct"] or 0) < 40]
 
     def evidence(self, mode: str):
         p = os.path.join(self.home, f"evidence_{mode}.json")
