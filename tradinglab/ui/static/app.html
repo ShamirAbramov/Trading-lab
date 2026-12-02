@@ -538,7 +538,7 @@ function renderAuto() {
     const rec = (tk.recent || []).filter(r => r.status !== "waiting").slice(0, 8);
     if (rec.length) h += `<div class="card" style="margin-top:8px">${rec.map(r => { const v = r.status === "closed" ? r.ret_final : r.ret_now; const lab = {target: "הגיעה ליעד", stop: "נעצרה בסטופ", time: "הסתיים הזמן"}[r.outcome] || "במעקב"; return `<button class="row" style="padding:6px 0" onclick="openStock('${r.symbol}','${autoMode}')">${logo(r.symbol)}<div class="nm"><b>${esc(name(r.symbol))}</b><small>${esc(r.strategy_he || r.strategy)} · ${lab}</small></div><div class="px"><b class="${cls(v)}">${v == null ? "—" : pctTxt(v)}</b><small>${new Date(r.signal_time).toLocaleDateString("he-IL")}</small></div></button>`; }).join("")}</div>`;
     if ((tk.disabled || []).length) h += `<div class="note neg" style="text-align:right">⛔ כובו אוטומטית כי נכשלו בפועל: ${tk.disabled.map(k => esc(D["evidence_" + autoMode]?.strategies?.[k]?.title_he || k)).join(", ")}</div>`;
-    h += `<div class="note">כל אות נמדד מרגע שנשלח: כניסה במחיר הפתיחה של הנר הבא, יציאה ביעד, בסטופ או בתום ${autoMode === "swing" ? "20 ימי מסחר" : "יום המסחר"}. בלי עמלות.</div>`;
+    h += `<div class="note">כל אות נמדד מרגע שנשלח: כניסה במחיר הפתיחה של הנר הבא, יציאה ביעד, בסטופ או בתום ${autoMode === "swing" ? "20 ימי מסחר" : "יום המסחר"}. אחרי עלויות מסחר משוערות (עמלה, מרווח, החלקה).</div>`;
   } else h += '<div class="empty">המעקב התחיל — התוצאות יופיעו אחרי האותות הראשונים</div>';
   const ev = autoMode === "swing" ? D.evidence_swing : D.evidence_day;
   if (ev) {

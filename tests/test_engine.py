@@ -251,6 +251,14 @@ class TestRiskGates(unittest.TestCase):
         qty = {ev["symbol"]: ev["qty"] for ev in r["events"] if ev["kind"] == "entry"}
         self.assertEqual(qty, {"AAA": 10, "BBB": 5})        # 2% + 1% = the 3% total-risk cap; BBB trimmed
 
+    def test_one_index_etf_at_a_time(self):
+        from tradinglab.engine.risk import RiskManager
+        rm = RiskManager(RiskConfig(min_avg_dollar_volume=0), 10000)
+        d = date(2026, 1, 6)
+        ok, why = rm.check("QQQ", d, 10000, {"SPY": object()}, 400, None, False)
+        self.assertEqual((ok, why), (False, "sector"))
+        self.assertTrue(rm.check("AAPL", d, 10000, {"SPY": object()}, 200, None, False)[0])
+
     def test_market_shock_breaker(self):
         spy = daily("SPY", [(100, 101, 99, 100), (100, 101, 99, 100), (100, 100, 95, 96), (96, 97, 95, 96), (96, 97, 95, 96)])
         r, _ = run_swing([spy, flat_days("AAA", 5)], {("AAA", 2): Buy(stop_pct=0.1), ("AAA", 3): Buy(stop_pct=0.1)})

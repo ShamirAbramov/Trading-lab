@@ -97,7 +97,7 @@ class TrackingFixTest(unittest.TestCase):
         r = tracking.load(self.home, "swing")[0]
         self.assertEqual(r["outcome"], "stop")
         self.assertEqual(r["exit"], 80)                                 # not the 90 stop: the open gapped below it
-        self.assertEqual(r["ret_final"], -20.0)
+        self.assertEqual(r["ret_final"], -20.15)                          # -20% gross, net of 0.15% costs
 
     def test_gap_above_target_fills_at_open(self):
         bars = daily([(100, 101, 99, 100), (100, 101, 99, 100), (130, 131, 128, 130)])

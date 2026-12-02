@@ -87,13 +87,26 @@ def follow(rec: dict, bars, mode: str) -> dict:
     done_by_time = (mode != "day" and len(after) >= horizon) or \
                    (mode == "day" and path and cal.to_et(path[-1].time) >= cal.session(cal.to_et(st).date())[1] - timedelta(minutes=5)
                     if cal.session(cal.to_et(st).date()) else False)
+    c = cost_pct(mode, entry)                    # results are NET of estimated commission + spread + slippage
+    r["cost_pct"] = c
     if r["outcome"]:
-        r["status"], r["ret_final"] = "closed", _pct(entry, r["exit"])
+        r["status"], r["ret_final"] = "closed", round(_pct(entry, r["exit"]) - c, 2)
     elif done_by_time:
-        r.update(status="closed", outcome="time", exit=path[-1].close, ret_final=_pct(entry, path[-1].close))
+        r.update(status="closed", outcome="time", exit=path[-1].close, ret_final=round(_pct(entry, path[-1].close) - c, 2))
     else:
-        r["ret_now"] = _pct(entry, path[-1].close)
+        r["ret_now"] = round(_pct(entry, path[-1].close) - c, 2)
     return r
+
+
+def cost_pct(mode: str, price: float) -> float:
+    """Round-trip trading cost estimate in % of the price (commission $1/order on a ~₪5,000 position,
+    spread and slippage). Cheap and thin stocks cost much more to trade."""
+    base = {"swing": 0.15, "day": 0.20, "surge": 1.0}.get(mode, 0.2)
+    if price and price < 1:
+        base += 1.0
+    elif price and price < 5:
+        base += 0.4
+    return round(base, 2)
 
 
 def _expire(rec: dict, mode: str, now: datetime) -> dict:

@@ -155,8 +155,8 @@ class RiskManager:
             ("cooldown", self.cooldown_until is not None and d < self.cooldown_until),
             ("max_positions", len(open_positions) >= c.max_positions),
             ("max_trades", self.trades_today >= c.max_trades_per_day),
-            ("sector", sector(symbol) not in ("other", "index") and
-             sum(1 for s in open_positions if sector(s) == sector(symbol)) >= c.max_per_sector),
+            ("sector", sector(symbol) != "other" and      # index ETFs move together: at most one at a time
+             sum(1 for s in open_positions if sector(s) == sector(symbol)) >= (1 if sector(symbol) == "index" else c.max_per_sector)),
             ("min_price", price < c.min_price),
             ("liquidity", avg_dollar_volume is not None and avg_dollar_volume < c.min_avg_dollar_volume),
             ("data_check", self.suspect.get(symbol) == d),
