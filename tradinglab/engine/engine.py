@@ -293,6 +293,10 @@ class Engine:
                     st.pend_exit = st.pend_exit or "signal_exit"
                 elif isinstance(act, Buy) and not pos:
                     self.signals += 1
+                    log = getattr(self, "signal_log", None)
+                    if log is None:
+                        log = self.signal_log = {}
+                    log.setdefault(sym, deque(maxlen=60)).append((t, name))   # every strategy that fired (confluence)
                     pri = act.score + (self.priority_fn(sym, name) if self.priority_fn else 0.0)
                     if best is None or pri > best[0]:
                         best = (pri, name, act)

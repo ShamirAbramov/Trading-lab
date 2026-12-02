@@ -52,6 +52,30 @@ def metrics_for(series: Series) -> Optional[dict]:
                 source=series.source, synthetic=series.synthetic)
 
 
+TREND_STRATEGIES = {"donchian", "high52", "sma_cross", "golden_cross", "momentum", "macd_trend", "pocket_pivot"}
+
+
+def _agree(engine, sym, since) -> set:
+    """Distinct strategies that fired a buy on `sym` at or after `since` (confluence)."""
+    return {n for t, n in (getattr(engine, "signal_log", {}) or {}).get(sym, ()) if t >= since}
+
+
+def _confluence(sc: dict, name: str, agree, mode: str) -> dict:
+    """Score bonus for agreement between strategies — measured on 8y walk-forward OOS trades (experiments/confluence.py):
+    day: mean R rises steadily with agreement (alone -0.42R, 2 -0.30R, 3+ -0.23R, both halves);
+    swing: only agreement between TREND strategies helped (-0.02R vs -0.13R, both halves); general agreement did not.
+    It improves ranking; it does not make the strategies profitable."""
+    n = len(agree)
+    bonus = 0.0
+    if mode == "day" and n >= 2:
+        bonus = 6.0 * min(2, n - 1)
+    elif mode == "swing" and name in TREND_STRATEGIES and len(set(agree) & TREND_STRATEGIES) >= 2:
+        bonus = 8.0
+    if bonus:
+        sc = dict(sc, score=round(min(100.0, sc["score"] + bonus), 1), confluence_bonus=bonus)
+    return sc
+
+
 def tags_for(m: dict) -> List[str]:
     """Plain-Hebrew screening criteria the stock currently meets (shown on each opportunity)."""
     t = []
@@ -115,7 +139,8 @@ class Scanner:
             e.feed([s])
             sig = e.last_signals.get(sym)
             if sig and sig[0] == s.bars[-1].time:
-                opps.append(self._opportunity(sym, sig, m))
+                since = s.bars[-3].time if len(s.bars) >= 3 else s.bars[0].time     # this bar + the 2 before
+                opps.append(self._opportunity(sym, sig, m, agree=_agree(e, sym, since), mode="swing"))
         return self._finish(rows, opps, "swing", data)
 
     def scan_day(self, intraday: Dict[str, Series], daily: Optional[Dict[str, Series]] = None,
@@ -143,7 +168,8 @@ class Scanner:
             e.feed([s])
             sig = e.last_signals.get(sym)
             if sig and sig[0] >= last.time - timedelta(minutes=fresh_minutes):
-                opps.append(self._opportunity(sym, sig, m))
+                opps.append(self._opportunity(sym, sig, m, agree=_agree(e, sym, today[0].time if today else last.time),
+                                              mode="day"))
         return self._finish(rows, opps, "day", intraday)
 
     def _passes(self, m) -> bool:
@@ -156,8 +182,9 @@ class Scanner:
             return False
         return True
 
-    def _opportunity(self, sym, sig, m) -> dict:
+    def _opportunity(self, sym, sig, m, agree=None, mode="swing") -> dict:
         t, name, act, close = sig
+        agree = sorted(agree or {name})
         entry = close
         if act.stop_price is not None:
             stop = act.stop_price
@@ -180,7 +207,8 @@ class Scanner:
                     trailing=act.trail_dist is not None, time_stop=act.time_stop,
                     news_level=level, news_summary=news.get("summary_he") if news else None,
                     earnings_date=news.get("earnings_date") if news else None,
-                    synthetic=m.get("synthetic", False), source=m.get("source"), tags=tags_for(m), **sc)
+                    synthetic=m.get("synthetic", False), source=m.get("source"), tags=tags_for(m),
+                    agree=agree, agree_n=len(agree), **_confluence(sc, name, agree, mode))
 
     def _finish(self, rows, opps, mode, data):
         opps.sort(key=lambda o: -o["score"])
