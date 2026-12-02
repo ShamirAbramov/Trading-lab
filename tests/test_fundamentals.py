@@ -96,6 +96,24 @@ class TestCompanyFacts(unittest.TestCase):
         self.assertIsNone(fd.fundamentals_at(bad, date(2023, 1, 1))["rev_growth"])
 
 
+class TestYahooProxy(unittest.TestCase):
+    def test_annual_with_lag(self):
+        def ser(t, pts):
+            return {"meta": {"type": [t]}, t: [{"asOfDate": d, "reportedValue": {"raw": v}} for d, v in pts]}
+        js = {"timeseries": {"result": [
+            ser("annualTotalRevenue", [("2023-12-31", 100.0), ("2024-12-31", 120.0)]),
+            ser("annualNetIncome", [("2024-12-31", 5.0)]),
+            ser("annualDilutedAverageShares", [("2023-12-31", 1000.0), ("2024-12-31", 1060.0)]),
+            {"meta": {"type": ["annualDilutedEPS"]}, "annualDilutedEPS": [None]}]}}
+        cf = fd.compact_from_yahoo(js)
+        self.assertIsNone(fd.fundamentals_at(cf, date(2025, 3, 15), 460)["rev_growth"])   # before assumed filing
+        f = fd.fundamentals_at(cf, date(2025, 3, 20), 460)
+        self.assertAlmostEqual(f["rev_growth"], 0.20)
+        self.assertIs(f["profitable"], True)
+        self.assertAlmostEqual(f["share_growth"], 0.06)
+        self.assertEqual(fd.compact_from_yahoo({})["revenue"], {})
+
+
 class TestInsider(unittest.TestCase):
     def test_form345_purchases_only(self):
         idx = fd.parse_form345_zip(form345_zip(), {1234}).finalize()

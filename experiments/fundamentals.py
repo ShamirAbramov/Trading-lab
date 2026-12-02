@@ -190,6 +190,9 @@ def main():
     ap.add_argument("--years", type=int, default=8)
     ap.add_argument("--out", default="out")
     ap.add_argument("--offline", action="store_true", help="synthetic prices, no SEC (smoke test)")
+    ap.add_argument("--source", default="sec", choices=["sec", "yahoo"],
+                    help="yahoo = proxy when SEC blocks the runner: annual data only, assumed 75-day filing lag, "
+                         "no insider data")
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
     t0 = time.time()
@@ -213,8 +216,23 @@ def main():
     trades = [t for t in trades if t.get("r_multiple") is not None]
     log(f"OOS trades: {len(trades)} ({time.time() - t0:.0f}s)")
     syms = [s.symbol for s in series]
+    max_age = fd.MAX_AGE_DAYS
     if a.offline:
         ciks, facts, idx, cov = {s: None for s in syms}, {}, fd.InsiderIndex(), {}
+    elif a.source == "yahoo":
+        max_age = 460                                     # annual period + lag
+        ciks, facts, idx, cov = {s: None for s in syms}, {}, fd.InsiderIndex(), dict(source="yahoo annual proxy")
+        yerr = {}
+        for s_ in syms:
+            try:
+                facts[s_] = fd.compact_from_yahoo(http.get_json(fd.YAHOO_TS.format(s=s_),
+                                                                headers={"User-Agent": "Mozilla/5.0"}))
+            except (HttpError, ValueError) as e:
+                yerr[s_] = str(e)[:100]
+        cov["errors"] = yerr
+        cov["first_fy_end"] = min((r[1] for f in facts.values() for r in (f.get("revenue") or {}).get("Revenues", [])),
+                                  default=None)
+        log(f"  yahoo fundamentals: {len(facts)} ok, {len(yerr)} errors, earliest FY end {cov['first_fy_end']}")
     else:
         ciks, facts, idx, cov = sec_data(syms, start, end, os.path.join(home, "sec"))
     log(f"SEC done ({time.time() - t0:.0f}s)")
@@ -222,7 +240,7 @@ def main():
     for t in trades:
         et = datetime.fromisoformat(t["entry_time"])
         d = et.date()
-        f = fd.fundamentals_at(facts.get(t["symbol"]), d)
+        f = fd.fundamentals_at(facts.get(t["symbol"]), d, max_age)
         w = idx.window(ciks.get(t["symbol"]), d) if ciks.get(t["symbol"]) else None
         f["insider_buys"], f["insider_buy_usd"] = (w if w else (None, None))
         rows.append(dict(symbol=t["symbol"], strategy=t["strategy"], t=et, r=t["r_multiple"], f=f))
@@ -233,7 +251,13 @@ def main():
     mid = t_lo + (t_hi - t_lo) / 2
     feat_cov = {k: sum(1 for r in rows if r["f"].get(k) is not None) for k in
                 ("rev_growth", "eps_growth", "profitable", "share_growth", "insider_buys")}
-    res = dict(created=datetime.now(timezone.utc).isoformat(timespec="seconds"), rule=RULE,
+    if a.source == "yahoo":                               # only judge the period where the proxy has data
+        first = min((r for r in rows if r["f"].get("profitable") is not None), key=lambda r: r["t"], default=None)
+        if first:
+            rows = [r for r in rows if r["t"] >= first["t"]]
+            t_lo = rows[0]["t"]
+            mid = t_lo + (t_hi - t_lo) / 2
+    res = dict(source=a.source, created=datetime.now(timezone.utc).isoformat(timespec="seconds"), rule=RULE,
                symbols=len(syms), price_errors=len(errors), period=[str(start), str(end)],
                oos=[t_lo.isoformat(), t_hi.isoformat()], split=mid.isoformat(), trades=len(rows),
                feature_coverage=feat_cov, sec=cov,
@@ -262,6 +286,10 @@ def main():
             fh.write(f"{r['symbol']},{r['strategy']},{r['t'].date()},{r['r']}," +
                      ",".join("" if r["f"].get(k) is None else str(round(float(r["f"][k]), 4)) for k in keys) + "\n")
     write_md(res, os.path.join(a.out, "fundamentals.md"))
+    print("=====RESULTS-MD=====")
+    print(open(os.path.join(a.out, "fundamentals.md"), encoding="utf-8").read())
+    print("=====RESULTS-JSON=====")
+    print(json.dumps(dict(res, by_strategy=None)))
     log(f"done in {res['runtime_s']}s")
 
 

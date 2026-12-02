@@ -97,7 +97,7 @@ def _dur_class(f: Fact) -> Optional[str]:
     return None
 
 
-def latest_and_prior(facts: List[Fact], at: date) -> Optional[Tuple[Fact, Optional[Fact]]]:
+def latest_and_prior(facts: List[Fact], at: date, max_age: int = MAX_AGE_DAYS) -> Optional[Tuple[Fact, Optional[Fact]]]:
     """Latest quarterly/annual period known before `at` and the same-length period one year earlier.
     The year-ago value is taken from the SAME filing when present (restated/split-adjusted comparatives)."""
     known = [f for f in facts if f[3] < at and _dur_class(f)]
@@ -105,7 +105,7 @@ def latest_and_prior(facts: List[Fact], at: date) -> Optional[Tuple[Fact, Option
         return None
     # latest period end; ties -> quarter first, then earliest filing (first time the number was public)
     cur = min(known, key=lambda f: (-f[1].toordinal(), 0 if _dur_class(f) == "q" else 1, f[3]))
-    if (at - cur[1]).days > MAX_AGE_DAYS:
+    if (at - cur[1]).days > max_age:
         return None
     cls = _dur_class(cur)
     cands = [f for f in known if _dur_class(f) == cls and 350 <= (cur[1] - f[1]).days <= 380]
@@ -116,13 +116,13 @@ def latest_and_prior(facts: List[Fact], at: date) -> Optional[Tuple[Fact, Option
     return cur, prior
 
 
-def _best_concept(groups: Dict[str, List[list]], order: List[str], at: date):
+def _best_concept(groups: Dict[str, List[list]], order: List[str], at: date, max_age: int = MAX_AGE_DAYS):
     """Per date, the concept with the most recent period wins (companies switch tags over the years)."""
     best = None
     for c in order:
         if c not in groups:
             continue
-        lp = latest_and_prior(_facts(groups[c]), at)
+        lp = latest_and_prior(_facts(groups[c]), at, max_age)
         if lp and (best is None or lp[0][1] > best[0][1] or (lp[0][1] == best[0][1] and best[1] is None and lp[1])):
             best = lp
     return best
@@ -134,7 +134,7 @@ def _growth(cur: float, prev: Optional[float]) -> Optional[float]:
     return cur / prev - 1
 
 
-def shares_growth(rows: List[list], at: date) -> Optional[float]:
+def shares_growth(rows: List[list], at: date, max_age: int = MAX_AGE_DAYS) -> Optional[float]:
     """Cover-page shares outstanding (summed over share classes of one filing), latest vs ~1y earlier."""
     by_filing: Dict[Tuple[str, date], list] = {}
     for f in _facts(rows):
@@ -146,7 +146,7 @@ def shares_growth(rows: List[list], at: date) -> Optional[float]:
     if not pts:
         return None
     end, val, _ = pts[-1]
-    if (at - end).days > MAX_AGE_DAYS or val <= 0:
+    if (at - end).days > max_age or val <= 0:
         return None
     prior = [p for p in pts if 300 <= (end - p[0]).days <= 430]
     if not prior:
@@ -158,27 +158,27 @@ def shares_growth(rows: List[list], at: date) -> Optional[float]:
     return None if abs(g) >= SPLIT_LIMIT else g
 
 
-def fundamentals_at(cf: Dict[str, Dict[str, List[list]]], at: date) -> dict:
+def fundamentals_at(cf: Dict[str, Dict[str, List[list]]], at: date, max_age: int = MAX_AGE_DAYS) -> dict:
     """Point-in-time features from a compact company-facts doc, using only filings made before `at`."""
     out = dict(rev_growth=None, eps_growth=None, profitable=None, share_growth=None, period_end=None)
     if not cf:
         return out
-    rv = _best_concept(cf.get("revenue") or {}, REVENUE, at)
+    rv = _best_concept(cf.get("revenue") or {}, REVENUE, at, max_age)
     if rv:
         out["period_end"] = rv[0][1].isoformat()
         if rv[1]:
             out["rev_growth"] = _growth(rv[0][2], rv[1][2])
-    ni = _best_concept(cf.get("net_income") or {}, NET_INCOME, at)
+    ni = _best_concept(cf.get("net_income") or {}, NET_INCOME, at, max_age)
     if ni:
         out["profitable"] = ni[0][2] > 0
-    ep = _best_concept(cf.get("eps") or {}, EPS, at)
+    ep = _best_concept(cf.get("eps") or {}, EPS, at, max_age)
     if ep and ep[1]:
         out["eps_growth"] = _growth(ep[0][2], ep[1][2])
     elif ni and ni[1]:
         out["eps_growth"] = _growth(ni[0][2], ni[1][2])
     sh = (cf.get("shares") or {}).get("EntityCommonStockSharesOutstanding")
     if sh:
-        out["share_growth"] = shares_growth(sh, at)
+        out["share_growth"] = shares_growth(sh, at, max_age)
     return out
 
 
@@ -283,6 +283,37 @@ def form345_quarters(start: date, end: date) -> List[str]:
         out.append(f"{y}q{q}")
         y, q = (y + 1, 1) if q == 4 else (y, q + 1)
     return out
+
+
+def compact_from_yahoo(js: dict, lag_days: int = 75) -> Dict[str, Dict[str, List[list]]]:
+    """Yahoo fundamentals-timeseries (annual*) -> the compact company-facts shape. Yahoo has no filing date, so a
+    value is assumed public `lag_days` after the fiscal year end (10-K deadline is 60-90 days)."""
+    m = {"annualTotalRevenue": ("revenue", "Revenues"), "annualNetIncome": ("net_income", "NetIncomeLoss"),
+         "annualDilutedEPS": ("eps", "EarningsPerShareDiluted"),
+         "annualDilutedAverageShares": ("shares", "EntityCommonStockSharesOutstanding")}
+    out: Dict[str, Dict[str, List[list]]] = {g: {} for g, _ in m.values()}
+    for r in ((js or {}).get("timeseries") or {}).get("result") or []:
+        t = ((r.get("meta") or {}).get("type") or [None])[0]
+        if t not in m:
+            continue
+        g, c = m[t]
+        for p in r.get(t) or []:
+            try:
+                end = _d(p["asOfDate"])
+                val = float(p["reportedValue"]["raw"])
+            except (TypeError, KeyError, ValueError):
+                continue
+            if end is None:
+                continue
+            start = None if g == "shares" else (end - timedelta(days=364)).isoformat()
+            out[g].setdefault(c, []).append([start, end.isoformat(), val,
+                                             (end + timedelta(days=lag_days)).isoformat(), f"Y{end}"])
+    return out
+
+
+YAHOO_TS = ("https://query1.finance.yahoo.com/ws/fundamentals-timeseries/v1/finance/timeseries/{s}?symbol={s}"
+            "&type=annualTotalRevenue,annualNetIncome,annualDilutedEPS,annualDilutedAverageShares"
+            "&period1=1420070400&period2=1900000000")
 
 
 FORM345_URLS = ["https://www.sec.gov/files/structureddata/data/insider-transactions-data-sets/{q}_form345.zip",
