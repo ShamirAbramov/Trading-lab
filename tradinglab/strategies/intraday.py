@@ -239,5 +239,107 @@ class BollingerSqueeze(_DayStrategy):
         return None
 
 
+class OpeningDrive(_DayStrategy):
+    """Strong first half hour: +1% from the open on heavy volume, closing near the high of day."""
+    name, title_he = "opening_drive", "דחיפת פתיחה חזקה"
+    params = dict(from_min=25, to_min=60, min_move=0.01, near_high=0.003, rvol_min=2.0, reward=2.0)
+
+    def new_day(self, ctx):
+        self.done = False
+
+    def step(self, ctx, atr, avg_vol):
+        s, b = ctx.session, ctx.bar
+        if self.done or ctx.in_position or not self.p["from_min"] <= s.minutes_from_open <= self.p["to_min"]:
+            return None
+        if (b.close >= s.open * (1 + self.p["min_move"]) and b.close >= s.high * (1 - self.p["near_high"])
+                and s.rvol is not None and s.rvol >= self.p["rvol_min"] and s.low < b.close):
+            self.done = True
+            return Buy(stop_price=max(s.open, s.low), target_r=self.p["reward"], score=min(1.0, s.rvol / 4),
+                       tag="opening_drive")
+        return None
+
+
+class VwapBounce(_DayStrategy):
+    """Uptrend day held above VWAP; first dip that touches VWAP and closes green above it."""
+    name, title_he = "vwap_bounce", "קפיצה מ-VWAP במגמה"
+    params = dict(min_above=6, start_min=45, min_to_close=60, reward=2.0, cooldown=12)
+
+    def new_day(self, ctx):
+        self.above = 0
+        self.cool = 0
+
+    def step(self, ctx, atr, avg_vol):
+        s, b = ctx.session, ctx.bar
+        self.cool = max(0, self.cool - 1)
+        sig = None
+        touched = b.low <= s.vwap * 1.001
+        if (self.above >= self.p["min_above"] and touched and b.close > s.vwap and b.close > b.open and atr
+                and not ctx.in_position and not self.cool and s.minutes_from_open >= self.p["start_min"]
+                and s.minutes_to_close >= self.p["min_to_close"]):
+            self.cool = self.p["cooldown"]
+            sig = Buy(stop_price=min(b.low, s.vwap) - 0.5 * atr, target_r=self.p["reward"], score=0.5, tag="vwap_bounce")
+        self.above = self.above + 1 if b.low > s.vwap else (self.above if touched and b.close > s.vwap else 0)
+        return sig
+
+
+class FirstPullbackGap(_DayStrategy):
+    """Gap up >= 3%: after the first push, the first pullback that holds above the open, then a break of the prior bar high."""
+    name, title_he = "gap_pullback", "תיקון ראשון אחרי גאפ"
+    params = dict(min_gap=0.03, max_gap=0.20, window_min=120, reward=2.0)
+
+    def new_day(self, ctx):
+        self.state, self.pb_low, self.prev = "wait_push", None, None
+        self.done = False
+
+    def step(self, ctx, atr, avg_vol):
+        s, b = ctx.session, ctx.bar
+        prev, self.prev = self.prev, b
+        if self.done or ctx.in_position or not s.prev_close or s.minutes_from_open > self.p["window_min"]:
+            return None
+        gap = s.open / s.prev_close - 1
+        if not self.p["min_gap"] <= gap <= self.p["max_gap"]:
+            self.done = True
+            return None
+        if self.state == "wait_push" and b.close > s.open and b.high >= s.high:
+            self.state = "pushing"
+        elif self.state == "pushing" and b.close < b.open:
+            self.state, self.pb_low = "pullback", b.low
+        elif self.state == "pullback":
+            self.pb_low = min(self.pb_low, b.low)
+            if self.pb_low <= s.open:
+                self.done = True        # pullback lost the open: setup failed
+                return None
+            if prev is not None and b.close > prev.high:
+                self.done = True
+                return Buy(stop_price=self.pb_low, target_r=self.p["reward"], score=min(1.0, gap / 0.08),
+                           tag="gap_pullback")
+        return None
+
+
+class RedToGreen(_DayStrategy):
+    """Opens below yesterday's close, then crosses back above it on volume (red-to-green move)."""
+    name, title_he = "red_to_green", "מאדום לירוק"
+    params = dict(min_gap=-0.08, max_gap=-0.005, last_min=120, rvol_min=1.5, reward=2.0)
+
+    def new_day(self, ctx):
+        self.done = False
+        self.was_below = True
+
+    def step(self, ctx, atr, avg_vol):
+        s, b = ctx.session, ctx.bar
+        if self.done or ctx.in_position or not s.prev_close or s.minutes_from_open > self.p["last_min"]:
+            return None
+        gap = s.open / s.prev_close - 1
+        if not self.p["min_gap"] <= gap <= self.p["max_gap"]:
+            self.done = True
+            return None
+        if b.close > s.prev_close and self.was_below and (s.rvol is None or s.rvol >= self.p["rvol_min"]) \
+                and s.low < b.close:
+            self.done = True
+            return Buy(stop_price=s.low, target_r=self.p["reward"], score=min(1.0, (s.rvol or 1) / 3), tag="red_to_green")
+        self.was_below = b.close <= s.prev_close
+        return None
+
+
 INTRADAY = [OpeningRangeBreakout, VwapReclaim, VwapMeanReversion, GapAndGo, GapDownReversal, EmaPullback,
-            HighOfDayBreakout, BollingerSqueeze]
+            HighOfDayBreakout, BollingerSqueeze, OpeningDrive, VwapBounce, FirstPullbackGap, RedToGreen]

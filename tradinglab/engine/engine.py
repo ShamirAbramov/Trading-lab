@@ -250,6 +250,17 @@ class Engine:
             b, st = bars[sym], self.state[sym]
             st.last_close = b.close
             st.bars += 1
+            if sym == "SPY" and cfg.mode == "swing":           # market regime: SPY vs its 200-day average
+                if getattr(self, "_regime_sma", None) is None:
+                    from ..core.indicators import SMA
+                    self._regime_sma = SMA(200)
+                m200 = self._regime_sma.update(b.close)
+                if m200 is not None:
+                    ok_now = b.close > m200
+                    if ok_now != getattr(risk, "regime_ok", True):
+                        self._event(t, "regime", "השוק חזר מעל ממוצע 200 — כניסות סווינג מותרות" if ok_now
+                                    else "S&P 500 ירד מתחת לממוצע 200 יום — כניסות סווינג חדשות נחסמות", "SPY")
+                    risk.regime_ok = ok_now
             pos = pf.positions.get(sym)
             if pos:
                 pos.last = b.close

@@ -192,5 +192,104 @@ class Nr7Breakout(_Swing):
         return None
 
 
+class Momentum6M(_Swing):
+    """Strong 6-month momentum, pressing a new 20-day high, above the 50-day trend."""
+    name, title_he = "momentum", "מומנטום חזק (6 חודשים)"
+    params = dict(lookback=126, min_roc=0.20, near_high=0.02, atr_mult=2.5, trail_atr=3.0, time_stop=40)
+
+    def init(self):
+        self.closes = Lag(self.p["lookback"])
+        self.hi20 = RollingMax(20)
+        self.t = SMA(50)
+
+    def step(self, ctx, b, atr):
+        past = self.closes.update(b.close)
+        hi = self.hi20.update(b.high)
+        t = self.t.update(b.close)
+        if None in (past, hi, t, atr) or ctx.in_position or past <= 0:
+            return None
+        roc = b.close / past - 1
+        if roc >= self.p["min_roc"] and b.close >= hi * (1 - self.p["near_high"]) and b.close > t and b.close > b.open:
+            return Buy(stop_dist=self.p["atr_mult"] * atr, target_r=None, trail_dist=self.p["trail_atr"] * atr,
+                       time_stop=self.p["time_stop"], score=min(1.0, roc / 0.6), tag="momentum")
+        return None
+
+
+class PocketPivot(_Swing):
+    """Up day whose volume beats every down-day volume of the last 10 sessions, in an uptrend (O'Neil/Morales)."""
+    name, title_he = "pocket_pivot", "פוקט פיבוט (נפח מוסדי)"
+    params = dict(window=10, atr_mult=2.0, trail_atr=3.0, time_stop=30)
+
+    def init(self):
+        self.hist = []          # (close, volume) of prior sessions
+        self.s10, self.s50 = SMA(10), SMA(50)
+
+    def step(self, ctx, b, atr):
+        s10, s50 = self.s10.update(b.close), self.s50.update(b.close)
+        hist, w = self.hist, self.p["window"]
+        sig = None
+        if len(hist) > w and None not in (s10, s50, atr) and not ctx.in_position:
+            prev_close = hist[-1][0]
+            downs = [v for (c, v), (pc, _) in zip(hist[-w:], hist[-w - 1:-1]) if c < pc]
+            if (b.close > prev_close and downs and b.volume > max(downs) and b.close > s10 > s50
+                    and b.close <= s10 * 1.05):
+                sig = Buy(stop_dist=self.p["atr_mult"] * atr, target_r=None, trail_dist=self.p["trail_atr"] * atr,
+                          time_stop=self.p["time_stop"], score=min(1.0, b.volume / max(downs) / 3), tag="pocket_pivot")
+        self.hist = (hist + [(b.close, b.volume)])[-(w + 2):]
+        return sig
+
+
+class GoldenCross(_Swing):
+    """50-day average crosses above the 200-day; exit on the death cross."""
+    name, title_he = "golden_cross", "צלב הזהב (50/200)"
+    params = dict(atr_mult=3.0)
+
+    def init(self):
+        self.f, self.s = SMA(50), SMA(200)
+        self.prev = None
+
+    def step(self, ctx, b, atr):
+        f, s = self.f.update(b.close), self.s.update(b.close)
+        if None in (f, s, atr):
+            return None
+        d, prev = f - s, self.prev
+        self.prev = d
+        if prev is None:
+            return None
+        if not ctx.in_position and prev <= 0 < d:
+            return Buy(stop_dist=self.p["atr_mult"] * atr, target_r=None, score=0.5, tag="golden_cross")
+        if ctx.in_position and prev >= 0 > d:
+            return Sell("death_cross")
+        return None
+
+
+class IbsReversion(_Swing):
+    """Three lower closes ending near the day's low (low IBS) inside a long-term uptrend; exit on strength."""
+    name, title_he = "ibs_reversion", "קניית חולשה (3 ימי ירידה)"
+    params = dict(down_days=3, ibs_max=0.25, trend=200, atr_mult=3.0, time_stop=7)
+
+    def init(self):
+        self.t = SMA(self.p["trend"])
+        self.closes = []
+        self.prev_high = None
+
+    def step(self, ctx, b, atr):
+        t = self.t.update(b.close)
+        prev_high, self.prev_high = self.prev_high, b.high
+        self.closes = (self.closes + [b.close])[-(self.p["down_days"] + 1):]
+        if None in (t, atr):
+            return None
+        if ctx.in_position:
+            return Sell("ibs_strength") if prev_high is not None and b.close > prev_high else None
+        rng = b.high - b.low
+        ibs = (b.close - b.low) / rng if rng > 0 else 0.5
+        c = self.closes
+        falling = len(c) == self.p["down_days"] + 1 and all(c[i + 1] < c[i] for i in range(len(c) - 1))
+        if falling and ibs <= self.p["ibs_max"] and b.close > t:
+            return Buy(stop_dist=self.p["atr_mult"] * atr, target_r=None, time_stop=self.p["time_stop"],
+                       score=min(1.0, (self.p["ibs_max"] - ibs) / self.p["ibs_max"] + 0.3), tag="ibs")
+        return None
+
+
 SWING = [SmaCross, DonchianBreakout, Rsi2Reversion, BollingerReversion, MacdTrend, MaPullback, High52Momentum,
-         Nr7Breakout]
+         Nr7Breakout, Momentum6M, PocketPivot, GoldenCross, IbsReversion]

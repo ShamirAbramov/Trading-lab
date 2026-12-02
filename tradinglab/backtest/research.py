@@ -27,7 +27,7 @@ def research_risk(base: RiskConfig) -> RiskConfig:
     """Isolate the strategy: keep per-trade sizing & tradability filters, drop portfolio-level brakes."""
     return replace(base, max_positions=50, max_trades_per_day=1000, daily_loss_limit_pct=1.0,
                    weekly_loss_limit_pct=1.0, max_drawdown_halt_pct=0.99, max_consecutive_losses=10 ** 6,
-                   max_per_sector=1000, pdt_rule=False, max_position_pct=min(base.max_position_pct, 0.25))
+                   max_per_sector=1000, pdt_rule=False, regime_filter=False, max_position_pct=min(base.max_position_pct, 0.25))
 
 
 def combos(grid: Dict[str, list]) -> List[dict]:

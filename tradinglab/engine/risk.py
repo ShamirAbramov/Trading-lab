@@ -31,6 +31,7 @@ REASONS_HE = {
     "bad_stop": "הסטופ מעל מחיר הכניסה (גאפ)",
     "after_cutoff": "אחרי שעת הכניסה האחרונה",
     "already_open": "כבר קיימת פוזיציה במניה",
+    "regime": "שוק יורד (S&P 500 מתחת לממוצע 200 יום) — כניסות סווינג חסומות",
 }
 
 
@@ -52,6 +53,7 @@ class RiskConfig:
     earnings_blackout: bool = True
     block_high_news_risk: bool = True
     max_gap_pct: float = 0.25
+    regime_filter: bool = False              # block new swing longs while SPY < its 200-day average
 
     def validate(self):
         for k, v in asdict(self).items():
@@ -67,7 +69,7 @@ class RiskConfig:
         if mode == "day":
             return RiskConfig(max_positions=3, min_avg_dollar_volume=50e6, max_trades_per_day=6)
         return RiskConfig(max_positions=5, min_avg_dollar_volume=10e6, max_trades_per_day=5,
-                          max_position_pct=0.25, cooldown_days=3)
+                          max_position_pct=0.25, cooldown_days=3, regime_filter=True)
 
 
 class RiskManager:
@@ -91,6 +93,7 @@ class RiskManager:
         self.day_trades = deque()          # dates of day trades (PDT)
         self.suspect: Dict[str, date] = {}
         self.rejections: Counter = Counter()
+        self.regime_ok = True
 
     # ---------------------------------------------------------------- state updates
     def new_day(self, d: date, equity: float):
@@ -157,6 +160,7 @@ class RiskManager:
             ("earnings", c.earnings_blackout and self.blackout_fn is not None and self.blackout_fn(symbol, d)),
             ("news_risk", c.block_high_news_risk and self.news_risk_fn is not None
              and self.news_risk_fn(symbol, d) == "high"),
+            ("regime", getattr(c, "regime_filter", False) and not intraday and not getattr(self, "regime_ok", True)),
         ]
         for reason, bad in checks:
             if bad:
@@ -177,4 +181,5 @@ class RiskManager:
                     week_pnl_usd=round(self.week_pnl, 2), consecutive_losses=self.consec_losses,
                     cooldown_until=self.cooldown_until.isoformat() if self.cooldown_until else None,
                     trades_today=self.trades_today, peak_equity_usd=round(self.peak, 2),
+                    regime_ok=getattr(self, "regime_ok", True),
                     rejections=dict(self.rejections))

@@ -52,6 +52,26 @@ def metrics_for(series: Series) -> Optional[dict]:
                 source=series.source, synthetic=series.synthetic)
 
 
+def tags_for(m: dict) -> List[str]:
+    """Plain-Hebrew screening criteria the stock currently meets (shown on each opportunity)."""
+    t = []
+    if (m.get("rvol") or 0) >= 2:
+        t.append("נפח חריג")
+    if m.get("from_52w_high_pct") is not None and m["from_52w_high_pct"] >= -1:
+        t.append("ליד שיא שנתי")
+    if (m.get("rs63_pct") or 0) >= 5:
+        t.append("חזקה מהשוק")
+    elif m.get("rs63_pct") is not None and m["rs63_pct"] <= -10:
+        t.append("חלשה מהשוק")
+    if abs(m.get("gap_pct") or 0) >= 2:
+        t.append(f"גאפ {m['gap_pct']:+.1f}%")
+    if m.get("above_sma200") is False:
+        t.append("מתחת לממוצע 200")
+    if (m.get("atr_pct") or 0) >= 5:
+        t.append("תנודתית מאוד")
+    return t
+
+
 class Scanner:
     def __init__(self, provider: Provider, universe: List[str], filters: Optional[ScanFilters] = None,
                  evidence_db: Optional[dict] = None, news_fn: Optional[Callable[[str], Optional[dict]]] = None,
@@ -62,12 +82,15 @@ class Scanner:
 
     def fetch_daily(self, end: Optional[date] = None, days: int = 420) -> Dict[str, Series]:
         end = end or datetime.now(cal.ET).date()
+        from .core.parallel import pmap
         out, errors = {}, {}
-        for sym in self.universe:
-            try:
-                out[sym] = self.p.daily(sym, end - timedelta(days=days), end)
-            except ProviderError as e:
-                errors[sym] = str(e)
+        for sym, (ok, r) in pmap(lambda s: self.p.daily(s, end - timedelta(days=days), end), self.universe).items():
+            if ok:
+                out[sym] = r
+            elif isinstance(r, ProviderError):
+                errors[sym] = str(r)
+            else:
+                raise r
         self.errors = errors
         return out
 
@@ -75,10 +98,14 @@ class Scanner:
         strategies = strategies or SWING_STRATEGIES
         rows, opps = [], []
         cfg = EngineConfig(mode="swing")
+        spy = data.get("SPY")
+        spy_r63 = (spy.bars[-1].close / spy.bars[-64].close - 1) if spy and len(spy.bars) > 64 else None
         for sym, s in data.items():
             m = metrics_for(s)
             if not m:
                 continue
+            if spy_r63 is not None and len(s.bars) > 64:      # relative strength vs the S&P 500 (3 months)
+                m["rs63_pct"] = round(100 * ((s.bars[-1].close / s.bars[-64].close - 1) - spy_r63), 2)
             m["passed"] = self._passes(m)
             rows.append(m)
             if not m["passed"]:
@@ -153,7 +180,7 @@ class Scanner:
                     trailing=act.trail_dist is not None, time_stop=act.time_stop,
                     news_level=level, news_summary=news.get("summary_he") if news else None,
                     earnings_date=news.get("earnings_date") if news else None,
-                    synthetic=m.get("synthetic", False), source=m.get("source"), **sc)
+                    synthetic=m.get("synthetic", False), source=m.get("source"), tags=tags_for(m), **sc)
 
     def _finish(self, rows, opps, mode, data):
         opps.sort(key=lambda o: -o["score"])

@@ -122,6 +122,9 @@ class PaperBook:
             self.engine = pickle.load(f)   # local file written by this program only
         self.meta = read_json(os.path.join(self.dir, "meta.json"), None) or \
             dict(mode=self.mode, last_seq=getattr(self.engine, "event_seq", 0), recovered_meta=True)
+        rm = getattr(self.engine, "risk", None)            # books saved before the regime filter existed
+        if rm is not None and self.mode == "swing" and not hasattr(rm.cfg, "regime_filter"):
+            rm.cfg.regime_filter = True
         self._attach()
         self.apply_config()
         return self
@@ -150,20 +153,28 @@ class PaperBook:
         end = cal.to_et(now).date()
         last = self.engine.last_time if (self.engine and not warmup) else None
         last_d = cal.to_et(last).date() if last else None
-        for sym in symbols:
-            try:
-                if self.mode == "swing":
-                    # catch up after gaps: always reach back past the last processed bar
-                    start = end - timedelta(days=420) if warmup else min(end - timedelta(days=20),
-                                                                         (last_d or end) - timedelta(days=7))
-                    s = provider.daily(sym, start, end)
-                else:
-                    n = 10 if warmup else min(59, 2 + sum(1 for _ in cal.trading_days(last_d, end)) if last_d else 2)
-                    s = (provider.intraday(sym, "5m", n, end=end) if getattr(provider, "synthetic", False)
-                         else provider.intraday(sym, "5m", n))
-                out.append(completed(s, now))
-            except ProviderError as e:
-                errors[sym] = str(e)
+        from .core.parallel import pmap
+
+        def one(sym):
+            if self.mode == "swing":
+                # catch up after gaps: always reach back past the last processed bar
+                start = end - timedelta(days=420) if warmup else min(end - timedelta(days=20),
+                                                                     (last_d or end) - timedelta(days=7))
+                s = provider.daily(sym, start, end)
+            else:
+                n = 10 if warmup else min(59, 2 + sum(1 for _ in cal.trading_days(last_d, end)) if last_d else 2)
+                s = (provider.intraday(sym, "5m", n, end=end) if getattr(provider, "synthetic", False)
+                     else provider.intraday(sym, "5m", n))
+            return completed(s, now)
+        res = pmap(one, symbols)
+        for sym in symbols:                       # keep the caller's order
+            ok, r = res[sym]
+            if ok:
+                out.append(r)
+            elif isinstance(r, ProviderError):
+                errors[sym] = str(r)
+            else:
+                raise r
         self.meta["last_fetch_errors"] = errors
         return out
 

@@ -167,3 +167,63 @@ class TestAddSymbols(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestPremarketAndRegime(unittest.TestCase):
+    def test_parse_premarket(self):
+        js = {"chart": {"result": [{"meta": {"chartPreviousClose": 100.0, "currentTradingPeriod": {"regular": {"start": 1000}}},
+                                    "timestamp": [900, 950, 1000, 1050],
+                                    "indicators": {"quote": [{"close": [103.0, 104.0, 99.0, 98.0], "volume": [500, 700, 9, 9]}]}}]}}
+        r = YahooProvider.parse_premarket(js)
+        self.assertEqual((r["price"], r["gap_pct"], r["volume"]), (104.0, 4.0, 1200))   # regular-session bars ignored
+        self.assertIsNone(YahooProvider.parse_premarket({"chart": {"result": []}}))
+
+    def test_cloud_premarket_brief(self):
+        class PM(FakeYahoo):
+            def premarket(self, s):
+                return {"AAA": dict(price=110.0, prev_close=100.0, gap_pct=10.0, volume=5000, time=None),
+                        "BBB": dict(price=100.5, prev_close=100.0, gap_pct=0.5, volume=100, time=None)}.get(s)
+        with tempfile.TemporaryDirectory() as d:
+            day = date(2026, 1, 6)
+            now = cal.session(day)[0].astimezone(UTC) - timedelta(minutes=30)
+            c = Cloud(os.path.join(d, "lab"), now=now, provider=PM({}), http=offline_http())
+            c.ws.config["universe_day"] = ["AAA", "BBB"]
+            c.ws.config["alerts"]["quiet_hours"] = None
+            r = c.premarket()
+            self.assertEqual(r["gappers"], 1)
+            self.assertTrue(r["brief_sent"])
+            log = open(os.path.join(c.ws.home, "alerts.log"), encoding="utf-8").read()
+            self.assertIn("תדריך בוקר", log)
+            self.assertIn("AAA +10.0%", log)
+            early = Cloud(os.path.join(d, "lab"), now=now - timedelta(hours=3), provider=PM({}), http=offline_http())
+            self.assertIn("skipped", early.premarket())
+
+    def test_regime_blocks_swing_entries_below_200dma(self):
+        from tradinglab.engine.engine import Engine, EngineConfig
+        from tradinglab.engine.risk import RiskConfig
+        from tradinglab.strategies import STRATEGIES, Buy, Strategy
+
+        class Always(Strategy):
+            name, kind, title_he, params = "always_buy_test", "swing", "בדיקה", {}
+
+            def on_bar(self, ctx):
+                return None if ctx.in_position else Buy(stop_pct=0.05, target_r=1)
+        STRATEGIES[Always.name] = Always
+        try:
+            def series(sym, prices):
+                out, d = [], date(2024, 1, 2)
+                for p in prices:
+                    while not cal.is_trading_day(d):
+                        d += timedelta(days=1)
+                    out.append(Bar(datetime.combine(d, datetime.min.time().replace(hour=9, minute=30), cal.ET), p, p * 1.01, p * 0.99, p, 1e7))
+                    d += timedelta(days=1)
+                return Series(sym, "1d", out, source="test")
+            bear = [300 - i * 0.5 for i in range(260)]           # SPY falling below its 200-day average
+            cfg = lambda flt: EngineConfig(mode="swing", risk=RiskConfig(regime_filter=flt, min_avg_dollar_volume=0,  # noqa: E731
+                                                                         max_per_sector=99, max_positions=9))
+            off = Engine(cfg(False), ["always_buy_test"], ["SPY", "AAA"]).run([series("SPY", bear), series("AAA", [50] * 260)])
+            on = Engine(cfg(True), ["always_buy_test"], ["SPY", "AAA"]).run([series("SPY", bear), series("AAA", [50] * 260)])
+            self.assertGreater(len(off["trades"]), len(on["trades"]))
+            self.assertIn("regime", on["risk"]["rejections"])
+        finally:
+            STRATEGIES.pop(Always.name, None)

@@ -56,9 +56,37 @@ class Cloud:
                                FinnhubClient(http=self.http), cache_dir=os.path.join(self.ws.home, "news"))
 
     def universe(self, mode):
+        """swing: ETFs + S&P 500 + liquid extras (~550). day: the most traded names by recent dollar volume,
+        recomputed by every swing scan (lab/day_universe.json); falls back to a fixed liquid list."""
         if mode == "day":
-            return load_universe(self.ws.config.get("universe_day") or DAY_UNIVERSE)
-        return load_universe(self.ws.config.get("universe"))
+            if self.ws.config.get("universe_day"):
+                return load_universe(self.ws.config["universe_day"])
+            from .core.io import read_json
+            dyn = (read_json(os.path.join(self.ws.home, "day_universe.json")) or {}).get("symbols")
+            return dyn or list(DAY_UNIVERSE)
+        if self.ws.config.get("universe"):
+            return load_universe(self.ws.config["universe"])
+        from .data.universe import full_universe
+        return full_universe()
+
+    def _pick_day_universe(self, daily, n: int = 120):
+        """Top-n by 20-day average dollar volume (+ index ETFs), from the swing scan's daily data."""
+        from .core.io import write_json
+        adv = {}
+        for sym, s in (daily or {}).items():
+            b = s.bars[-20:]
+            if len(b) >= 10:
+                adv[sym] = sum(x.close * x.volume for x in b) / len(b)
+        if len(adv) < 60:
+            return None
+        top = [k for k, _ in sorted(adv.items(), key=lambda kv: -kv[1])][:n]
+        for etf in ("SPY", "QQQ", "IWM", "SMH"):
+            if etf in adv and etf not in top:
+                top.append(etf)
+        write_json(os.path.join(self.ws.home, "day_universe.json"),
+                   dict(updated=self.now.isoformat(), rule=f"top {n} by 20-day dollar volume", symbols=top,
+                        adv={k: round(adv[k]) for k in top}))
+        return top
 
     def alerts(self):
         return hub_from_config(self.ws.config, os.path.join(self.ws.home, "alerts.log"),
@@ -157,12 +185,16 @@ class Cloud:
         intra = {}
         if mode == "swing":
             res = sc.scan_swing(daily)
+            self._pick_day_universe(daily)
         else:
-            for s in syms:
-                try:
-                    intra[s] = completed(self.provider.intraday(s, "5m", 3), self.now)
-                except ProviderError as e:
-                    sc.errors[s] = str(e)
+            from .core.parallel import pmap
+            for s, (ok, r) in pmap(lambda x: completed(self.provider.intraday(x, "5m", 3), self.now), syms).items():
+                if ok:
+                    intra[s] = r
+                elif isinstance(r, ProviderError):
+                    sc.errors[s] = str(r)
+                else:
+                    raise r
             res = sc.scan_day(intra, daily)
         self._snapshot(daily, intra if mode == "day" else None)
         if mode == "day":
@@ -278,6 +310,39 @@ class Cloud:
                         breakouts=breakouts))
         return dict(watched=len(syms), priced=len(prices), alerts=sent, breakouts=breakouts)
 
+    # ------------------------------------------------------------------ pre-market (2.5h before the open)
+    def premarket(self, window_min: int = 150, brief_at_min: int = 45) -> dict:
+        from .core.io import read_json, write_json
+        from .core.parallel import pmap
+        from .data.providers import YahooProvider
+        et = self.now.astimezone(cal.ET)
+        sess = cal.session(et.date())
+        if not sess or et >= sess[0]:
+            return dict(skipped="not pre-market")
+        to_open = (sess[0] - et).total_seconds() / 60
+        if to_open > window_min:
+            return dict(skipped=f"{to_open:.0f} min to open")
+        yp = next((p for p in getattr(self.provider, "providers", [self.provider]) if isinstance(p, YahooProvider)), None)
+        if not yp:
+            return dict(skipped="no yahoo provider")
+        syms = self.universe("day")
+        snap = {k: r for k, (ok, r) in pmap(yp.premarket, syms).items() if ok and r}
+        gappers = sorted(({"symbol": k, **v} for k, v in snap.items() if abs(v["gap_pct"]) >= 2.5 and v["volume"] > 0),
+                         key=lambda x: -abs(x["gap_pct"]))
+        write_json(os.path.join(self.ws.home, "market", "premarket.json"),
+                   dict(updated=self.now.isoformat(), minutes_to_open=round(to_open), checked=len(snap), gappers=gappers[:25]))
+        sent = 0
+        if to_open <= brief_at_min:
+            hub = self.alerts()
+            lines = [f"{g['symbol']} {g['gap_pct']:+.1f}% (${g['price']:.2f})" for g in gappers[:6]]
+            sc = read_json(os.path.join(self.ws.home, "scans", "latest_swing.json")) or {}
+            proven = [o for o in sc.get("opportunities", []) if o.get("proven")][:3]
+            body = ("גאפים לפני הפתיחה: " + (", ".join(lines) if lines else "אין חריגים")
+                    + ("\nסווינג (שיטה שעברה בדיקה): " + ", ".join(o["symbol"] for o in proven) if proven else ""))
+            sent = hub.notify("summary", f"☀️ תדריך בוקר — הבורסה נפתחת בעוד {to_open:.0f} דק'", body,
+                              key=f"brief-{et.date().isoformat()}")
+        return dict(checked=len(snap), gappers=len(gappers), brief_sent=bool(sent))
+
     def daily_summary(self, hub):
         lines = []
         for mode in ("swing", "day"):
@@ -364,16 +429,30 @@ def build_site(home: str, out: str, repo: Optional[str] = None) -> str:
     lv = _read(os.path.join(md, "live.json"))
     if lv:
         dump("market_live.json", lv)
-    for name in ("daily", "intraday"):
-        cur = _read(os.path.join(md, f"{name}.json"))
-        prev = _read(os.path.join(md, f"prev_{name}.json"))
-        if name == "daily":
-            bars = {**((prev or {}).get("bars") or {}), **((cur or {}).get("bars") or {})}
-            obj = dict(updated=(cur or prev or {}).get("updated"), bars=bars) if bars else None
-        else:
-            obj = cur or prev
-        if obj:
-            dump(f"market_{name}.json", obj)
+    pm = _read(os.path.join(md, "premarket.json"))
+    if pm:
+        dump("market_premarket.json", pm)
+    # daily bars: compact file (last 30 bars, every symbol — list, % change, sparklines) +
+    # one full file per symbol (charts, loaded only when a stock is opened). Merged with the previous site.
+    cur_d = ((_read(os.path.join(md, "daily.json")) or {}).get("bars")) or {}
+    prev_d = ((_read(os.path.join(md, "prev_daily.json")) or {}).get("bars")) or {}
+    bars_dir = os.path.join(data, "bars")
+    os.makedirs(bars_dir, exist_ok=True)
+    prev_bars = os.path.join(md, "prev_bars")
+    if os.path.isdir(prev_bars):
+        for fn in os.listdir(prev_bars):
+            if fn.endswith(".json"):
+                shutil.copy(os.path.join(prev_bars, fn), os.path.join(bars_dir, fn))
+    for sym, b in cur_d.items():
+        with open(os.path.join(bars_dir, f"{sym}.json"), "w", encoding="utf-8") as f:
+            json.dump(b, f, separators=(",", ":"))
+    compact = {**prev_d, **{k: v[-30:] for k, v in cur_d.items()}}
+    if compact:
+        upd = (_read(os.path.join(md, "daily.json")) or _read(os.path.join(md, "prev_daily.json")) or {}).get("updated")
+        dump("market_daily.json", dict(updated=upd, bars=compact, full="bars/"))
+    cur_i, prev_i = _read(os.path.join(md, "intraday.json")), _read(os.path.join(md, "prev_intraday.json"))
+    if cur_i or prev_i:
+        dump("market_intraday.json", cur_i or prev_i)
     sv = settings_view(ws)
     for k in ("telegram_token", "telegram_chat_id", "ntfy_topic"):   # public site: never publish channel secrets
         sv["alerts"].pop(k, None)

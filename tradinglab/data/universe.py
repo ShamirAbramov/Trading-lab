@@ -38,8 +38,36 @@ SECTORS = {
 }
 
 
+from .sp500 import SP500
+
+ETFS = ["SPY", "QQQ", "IWM", "DIA", "XLK", "XLF", "XLE", "XLV", "XLI", "XLY", "XLP", "XLU", "SMH", "ARKK", "GLD", "TLT"]
+# popular, liquid US listings outside the S&P 500 (growth, crypto-related, ADRs, Israeli)
+EXTRAS = ["SHOP", "SNOW", "MSTR", "SOFI", "RIVN", "ARM", "TSM", "BABA", "MARA", "RBLX", "AFRM", "ROKU", "NET", "MDB",
+          "TEAM", "DKNG", "U", "PATH", "CVNA", "SMCI", "NU", "SE", "MELI", "TEVA", "CHKP", "NICE", "WIX", "MNDY", "CYBR",
+          "ESLT", "GLBE", "INMD", "ZIM"]
+
+
+def full_universe() -> List[str]:
+    """ETFs + S&P 500 + liquid extras (~550 symbols) for the swing scan."""
+    seen, out = set(), []
+    for s in ETFS + sorted(SP500) + EXTRAS + DEFAULT_UNIVERSE:
+        if s not in seen:
+            seen.add(s)
+            out.append(s)
+    return out
+
+
+def company_name(symbol: str) -> str:
+    return SP500.get(symbol.upper(), (None, symbol.upper()))[1]
+
+
 def sector(symbol: str) -> str:
-    return SECTORS.get(symbol.upper(), "other" if symbol.upper() not in ("SPY", "QQQ", "IWM", "DIA") else "index")
+    s = symbol.upper()
+    if s in SECTORS:
+        return SECTORS[s]
+    if s in ETFS:
+        return "index"
+    return SP500.get(s, ("other",))[0]
 
 
 def load_universe(path_or_list=None) -> List[str]:

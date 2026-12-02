@@ -101,7 +101,11 @@ const WHY = {
   donchian:"פרצה לשיא של כמעט 3 חודשים. השיטה נכנסת לפריצות ונשארת כל עוד המגמה נמשכת.",
   high52:"בשיא של שנה, במחזור גבוה מהרגיל.",sma_cross:"המגמה התהפכה כלפי מעלה (ממוצע 20 עבר את ממוצע 50) בתוך מגמה עולה.",
   rsi2:"ירדה חזק ביומיים האחרונים בתוך מגמה עולה — קנייה של ירידה זמנית.",bb_revert:"ירדה חריג מתחת לממוצע — הימור על חזרה.",
-  macd_trend:"התנופה התחילה לעלות מחדש בתוך מגמה עולה.",ma_pullback:"במגמה עולה, ירדה מעט ונגעה בממוצע 20 יום.",nr7:"אחרי יום שקט במיוחד פרצה למעלה."};
+  macd_trend:"התנופה התחילה לעלות מחדש בתוך מגמה עולה.",ma_pullback:"במגמה עולה, ירדה מעט ונגעה בממוצע 20 יום.",nr7:"אחרי יום שקט במיוחד פרצה למעלה.",
+  momentum:"עלתה יותר מ-20% בחצי שנה ונמצאת ליד שיא של חודש — מומנטום חזק.",pocket_pivot:"יום עלייה בנפח גבוה מכל ימי הירידה האחרונים — סימן לקנייה מוסדית.",
+  golden_cross:"ממוצע 50 יום חצה מעל ממוצע 200 — 'צלב הזהב', תחילת מגמה עולה ארוכה.",ibs_reversion:"3 ימי ירידה ברצף וסגירה ליד השפל, בתוך מגמה עולה ארוכה — קנייה של חולשה זמנית.",
+  opening_drive:"עלתה יותר מ-1% בחצי השעה הראשונה במחזור כבד, וסוגרת ליד השיא היומי.",vwap_bounce:"ביום של מגמה עולה ירדה ונגעה במחיר הממוצע של היום וקפצה ממנו.",
+  gap_pullback:"נפתחה בגאפ של 3%+, עשתה תיקון ראשון בלי לרדת מתחת לפתיחה, וחזרה לעלות.",red_to_green:"נפתחה בירידה וחזרה מעל מחיר הסגירה של אתמול במחזור גבוה."};
 const EXIT = {stop:"ירדה לסטופ",gap_stop:"נפתחה מתחת לסטופ",signal_exit:"השיטה נותנת אות יציאה",time_stop:"עבר זמן ההחזקה המקסימלי",earnings_exit:"דוחות כספיים מתקרבים",session_flat:"סוף יום המסחר",session_flat_late:"סגירת עסקה יומית",kill_switch:"מתג חירום",target:"הגיעה ליעד",gap_target:"נפתחה מעל היעד",end_of_data:"סוף נתונים"};
 const HEB = {TSLA:"טסלה",AAPL:"אפל",MSFT:"מיקרוסופט",NVDA:"אנבידיה אנווידיה",AMZN:"אמזון",GOOGL:"גוגל אלפבית",META:"מטא פייסבוק",NFLX:"נטפליקס",TEVA:"טבע",CHKP:"צ'קפוינט צק פוינט",NICE:"נייס",WIX:"וויקס ויקס",MNDY:"מאנדיי מנדיי",INTC:"אינטל",AMD:"איי אם די",KO:"קוקה קולה",PEP:"פפסי",MCD:"מקדונלדס",DIS:"דיסני",NKE:"נייקי",SBUX:"סטארבקס",WMT:"וולמארט",COST:"קוסטקו",JPM:"ג'יי פי מורגן",V:"ויזה",MA:"מאסטרקארד",PYPL:"פייפאל",UBER:"אובר",ABNB:"איירביאנבי",PLTR:"פלנטיר",BA:"בואינג",PFE:"פייזר",MRNA:"מודרנה",COIN:"קוינבייס",SPY:"מדד אס אנד פי 500",QQQ:"נאסדק"};
 const COLORS = ["#2563eb","#7c3aed","#db2777","#0891b2","#059669","#d97706","#dc2626","#4f46e5","#0d9488","#9333ea"];
@@ -144,7 +148,7 @@ function market() {
 // ------------------------------------------------------------------ data
 const D = {};
 async function load() {
-  const files = ["overview", "paper_swing", "paper_day", "scan_swing", "scan_day", "evidence_swing", "evidence_day", "market_daily", "market_intraday", "calendar", "market_live"];
+  const files = ["overview", "paper_swing", "paper_day", "scan_swing", "scan_day", "evidence_swing", "evidence_day", "market_daily", "market_intraday", "calendar", "market_live", "market_premarket"];
   const res = await Promise.all(files.map(f => get(`data/${f}.json`)));
   let failed = 0;
   files.forEach((f, i) => { if (res[i] != null) D[f] = res[i]; else failed++; });   // a failed refresh keeps the previous data
@@ -302,7 +306,7 @@ function bindCrosshair(id, bars) {
 function sigRow(o) {
   const q = quote(o.symbol), watch = o.grade === "negative";
   return `<button class="row" onclick="openStock('${o.symbol}','${o.mode}')">${logo(o.symbol)}
-    <div class="nm"><b>${esc(name(o.symbol))}</b><small>${o.mode === "day" ? "יומי · " + ago(o.signal_time) : "סווינג · מהסגירה האחרונה"}</small><div>${watch ? '<span class="chip">למעקב בלבד</span>' : '<span class="chip buy">קנה</span>'}${gradeChip(o.grade)}</div></div>
+    <div class="nm"><b>${esc(name(o.symbol))}</b><small>${o.mode === "day" ? "יומי · " + ago(o.signal_time) : "סווינג · מהסגירה האחרונה"}</small><div>${watch ? '<span class="chip">למעקב בלבד</span>' : '<span class="chip buy">קנה</span>'}${gradeChip(o.grade)}${(o.tags || []).slice(0, 2).map(t => `<span class="chip">${esc(t)}</span>`).join("")}</div></div>
     <div class="px"><b>${usd(q?.last ?? o.ref_price)}</b><small class="neg">סטופ ${usd(o.stop)}</small></div></button>`;
 }
 function healthBanner() {
@@ -329,6 +333,14 @@ function renderSignals() {
   if (!D.ok) return `<div class="empty">לא הצלחתי לטעון נתונים. בדוק חיבור לאינטרנט ולחץ רענון למעלה.</div>`;
   const all = signals();
   let h = healthBanner() + `<div class="mut" style="font-size:12.5px;margin:2px 2px 0">${m.label}${m.hours ? " · " + m.hours + " (שעון ישראל)" : ""}</div>`;
+  if (D.paper_swing?.risk && D.paper_swing.risk.regime_ok === false)
+    h += `<div class="empty" style="text-align:right;border:1px solid #a16207;margin-top:8px">📉 השוק במגמת ירידה (S&P 500 מתחת לממוצע 200 יום). המערכת האוטומטית לא פותחת עסקאות סווינג חדשות עד שהמגמה תשתנה.</div>`;
+  const pm = D.market_premarket;
+  if (!m.open && pm && pm.gappers && (Date.now() - new Date(pm.updated)) / 60000 < 40) {
+    h += `<div class="sec"><h2>🌅 לפני הפתיחה</h2><span>${ago(pm.updated)} · ${pm.checked} מניות נבדקו</span></div>`;
+    h += pm.gappers.length ? pm.gappers.slice(0, 8).map(g => `<button class="row" onclick="openStock('${g.symbol}','day')">${logo(g.symbol)}<div class="nm"><b>${esc(name(g.symbol))}</b><small>גאפ לפני הפתיחה · מחזור ${Number(g.volume).toLocaleString("en-US")}</small></div><div class="px"><b>${usd(g.price)}</b><small class="${cls(g.gap_pct)}">${pctTxt(g.gap_pct)}</small></div></button>`).join("")
+      : '<div class="empty">אין גאפים חריגים לפני הפתיחה</div>';
+  }
   const alerts = userAlerts();
   if (alerts.length) h += `<div class="sec"><h2>🔴 למכור מהתיק שלך</h2></div>` + alerts.map(a => `<button class="row" onclick="openStock('${a.s}')">${logo(a.s)}<div class="nm"><b>${esc(name(a.s))}</b><small>${a.why}</small><div><span class="chip sell">${a.chip}</span></div></div><div class="px"><b>${usd(a.q.last)}</b></div></button>`).join("");
   const sw = all.filter(o => o.mode === "swing"), day = all.filter(o => o.mode === "day" && o.fresh && m.open);
@@ -423,7 +435,15 @@ function openStock(sym, mode, push = true) {
     sh.classList.add("on"); document.body.classList.add("lock"); if (push) history.pushState({s: sym}, "", "#" + sym); return;
   }
   const auto = [D.paper_swing, D.paper_day].map(b => b?.portfolio?.positions?.find(x => x.symbol === sym)).find(Boolean);
-  const intra = intraday(sym), d = daily(sym);
+  const intra = intraday(sym);
+  D.full = D.full || {};
+  if (!D.full[sym] && D.market_daily?.full && !D.fullTried?.[sym]) {       // full chart: load this stock on demand
+    (D.fullTried = D.fullTried || {})[sym] = 1;
+    get(`data/${D.market_daily.full}${encodeURIComponent(sym)}.json`).then(b => {
+      if (b && b.length) { D.full[sym] = b; if ($("#sheet").classList.contains("on") && $("#sheet").dataset.sym === sym) openStock(sym, mode, false); }
+    });
+  }
+  const d = D.full[sym] || daily(sym);
   if (sheetRange === "i" && !(intra && intra.length)) sheetRange = "d";
   const bars = sheetRange === "i" ? intra.map(b => [b[0], b[1], b[2], b[3], b[4]]) : (d || []).slice(sheetRange === "y" ? -160 : -66);
   const lv = [];
@@ -447,7 +467,7 @@ function openStock(sym, mode, push = true) {
       <div><div class="k">סטופ</div><div class="v num neg">${usd(stop)}</div><div class="k num">${stop ? pctTxt((stop / ref - 1) * 100) : ""}</div></div>
       <div><div class="k">יעד</div><div class="v num pos">${tgt ? usd(tgt) : "נגרר"}</div><div class="k num">${tgt ? pctTxt((tgt / ref - 1) * 100) : "עולה עם המחיר"}</div></div></div>`;
   }
-  if (sig) h += `<div class="why"><b>${sig.mode === "day" ? "איתות יומי" : "איתות סווינג"}${sig.grade === "negative" ? " (למעקב בלבד)" : ""}:</b> ${esc(WHY[sig.strategy] || sig.strategy_he)}${sig.suggested_qty === 0 ? '<div class="mut" style="margin-top:4px">⚠️ המרחק לסטופ גדול ביחס לתיק של ₪20,000 — גם מניה אחת מסכנת יותר מ-₪100.</div>' : ""}<div style="margin-top:6px">${gradeChip(sig.grade)}${sig.news_level === "high" ? '<span class="chip r">חדשות שליליות</span>' : ""}${sig.earnings_date ? `<span class="chip y">דוחות ${esc(sig.earnings_date)}</span>` : ""}</div></div>`;
+  if (sig) h += `<div class="why"><b>${sig.mode === "day" ? "איתות יומי" : "איתות סווינג"}${sig.grade === "negative" ? " (למעקב בלבד)" : ""}:</b> ${esc(WHY[sig.strategy] || sig.strategy_he)}${sig.suggested_qty === 0 ? '<div class="mut" style="margin-top:4px">⚠️ המרחק לסטופ גדול ביחס לתיק של ₪20,000 — גם מניה אחת מסכנת יותר מ-₪100.</div>' : ""}<div style="margin-top:6px">${gradeChip(sig.grade)}${(sig.tags || []).map(t => `<span class="chip">${esc(t)}</span>`).join("")}${sig.news_level === "high" ? '<span class="chip r">חדשות שליליות</span>' : ""}${sig.earnings_date ? `<span class="chip y">דוחות ${esc(sig.earnings_date)}</span>` : ""}</div></div>`;
   if (auto) h += `<div class="why">🤖 המערכת האוטומטית מחזיקה ${shares(auto.qty)} (כניסה ${usd(auto.entry)}).</div>`;
   if (price) {
     h += `<div class="stepper"><button onclick="step(-1)">−</button><div class="q"><b id="qty">${suggested}</b><small id="qcost">${ils(suggested * price * D.fx)}</small></div><button onclick="step(1)">+</button></div>

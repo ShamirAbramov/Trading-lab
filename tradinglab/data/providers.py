@@ -116,6 +116,36 @@ class YahooProvider(Provider):
     UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) "
                         "Chrome/124.0 Safari/537.36"}
 
+    def premarket(self, symbol: str) -> Optional[dict]:
+        """Pre-market snapshot: last extended-hours price vs the previous close."""
+        js = self._get(f"{self.BASE}{symbol.upper()}?range=1d&interval=5m&includePrePost=true", ttl=120)
+        return self.parse_premarket(js)
+
+    @staticmethod
+    def parse_premarket(js) -> Optional[dict]:
+        res = ((js or {}).get("chart") or {}).get("result") or []
+        if not res:
+            return None
+        r = res[0]
+        meta = r.get("meta") or {}
+        prev = meta.get("chartPreviousClose") or meta.get("previousClose")
+        reg_start = ((meta.get("currentTradingPeriod") or {}).get("regular") or {}).get("start")
+        ts = r.get("timestamp") or []
+        q = ((r.get("indicators") or {}).get("quote") or [{}])[0]
+        closes, vols = q.get("close") or [], q.get("volume") or []
+        price, vol, t_last = None, 0, None
+        for i, t in enumerate(ts):
+            if reg_start and t >= reg_start:
+                break
+            c = closes[i] if i < len(closes) else None
+            if c is not None:
+                price, t_last = c, t
+                vol += (vols[i] or 0) if i < len(vols) else 0
+        if price is None or not prev:
+            return None
+        return dict(price=float(price), prev_close=float(prev), gap_pct=round(100 * (price / prev - 1), 2),
+                    volume=int(vol), time=datetime.fromtimestamp(t_last, UTC).isoformat() if t_last else None)
+
     def spark(self, symbols, interval: str = "1m") -> Dict[str, dict]:
         """Last price for many symbols at once (batches of 20, one request each).
         Returns {SYMBOL: {"price": float, "time": datetime, "day_high": float|None}}; missing symbols are omitted."""

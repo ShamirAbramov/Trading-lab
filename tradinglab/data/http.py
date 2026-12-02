@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import threading
 import time
 import urllib.error
 import urllib.parse
@@ -39,19 +40,25 @@ class HttpClient:
                  sleep: Callable[[float], None] = time.sleep):
         self.ua, self.transport, self.timeout, self.retries = user_agent, transport, timeout, retries
         self.min_interval = {"data.sec.gov": 0.15, "www.sec.gov": 0.15, "www.alphavantage.co": 1.0,
-                             "query1.finance.yahoo.com": 0.35, "stooq.com": 0.5,
+                             "query1.finance.yahoo.com": 0.25, "stooq.com": 0.5,
                              **(min_interval or {})}
         self.cache_dir, self.sleep = cache_dir, sleep
         self._last: Dict[str, float] = {}
+        self._lock = threading.Lock()
         self.calls = 0
 
     def _pace(self, host: str):
+        """Thread-safe per-host rate limit: each request reserves the next free slot, then waits for it,
+        so parallel workers overlap network latency without exceeding the host's request rate."""
         gap = self.min_interval.get(host, 0)
-        if gap:
-            wait = self._last.get(host, 0) + gap - time.monotonic()
-            if wait > 0:
-                self.sleep(wait)
-        self._last[host] = time.monotonic()
+        if not gap:
+            return
+        with self._lock:
+            now = time.monotonic()
+            slot = max(now, self._last.get(host, 0) + gap)
+            self._last[host] = slot
+        if slot > now:
+            self.sleep(slot - now)
 
     def _cache_path(self, url: str) -> Optional[str]:
         if not self.cache_dir:
