@@ -215,6 +215,11 @@ class Cloud:
                 from .data.universe import sector
                 br = tracking.breadth(daily, sector)
                 if br:
+                    from . import ai_market
+                    br["anomalies"] = ai_market.anomalies(daily, sector)
+                    rg = _read(os.path.join(self.ws.home, "ai_regimes.json"))
+                    if rg and daily.get("SPY"):
+                        br["regime"] = ai_market.classify(rg, daily["SPY"].bars)
                     from .core.io import write_json
                     write_json(os.path.join(self.ws.home, "breadth.json"), dict(updated=self.now.isoformat(), **br))
         except Exception as e:
@@ -240,12 +245,13 @@ class Cloud:
         for o in res["opportunities"]:
             s = series.get(o["symbol"])
             try:
-                p = ml.score(doc, s.bars if s else None, o["strategy"], spy)
+                r = ml.evaluate(doc, s.bars if s else None, o["strategy"], spy)
             except Exception:
-                p = None
-            if p is None:
+                r = None
+            if r is None:
                 continue
-            o["ai_prob"], o["ai_active"] = round(p, 3), bool(doc.get("active"))
+            p = r["prob"]
+            o["ai_prob"], o["ai_active"], o["ai_analogs"] = round(p, 3), bool(doc.get("active")), r["analogs"]
             if doc.get("active"):
                 o["score"] = round(max(0.0, min(100.0, o["score"] + 60 * (p - base))), 1)
         if doc.get("active"):
@@ -410,6 +416,12 @@ class Cloud:
             by_sym = {s.symbol: s for s in series}
             doc = ml.train(oos_trades, by_sym, mode, spy=by_sym.get("SPY"), log=_log)
             ml.save(doc, self.ws.home)
+            if mode == "swing" and by_sym.get("SPY"):
+                from . import ai_market
+                from .core.io import write_json
+                rg = ai_market.train_regimes(by_sym["SPY"].bars, oos_trades, log=_log)
+                if rg:
+                    write_json(os.path.join(self.ws.home, "ai_regimes.json"), rg, indent=1)
         except Exception as e:
             _log(f"AI training failed: {type(e).__name__}: {e}")
         bench = None
@@ -475,7 +487,8 @@ def build_site(home: str, out: str, repo: Optional[str] = None) -> str:
     for mode in ("swing", "day"):
         ai = _read(os.path.join(ws.home, f"ai_{mode}.json"))
         if ai:
-            ai.pop("model", None)                       # weights stay private-ish; the page needs the test only
+            ai.pop("model", None)                       # the page needs the test results only
+            ai.pop("examples", None)
             dump(f"ai_{mode}.json", ai)
     br = _read(os.path.join(ws.home, "breadth.json"))
     if br:

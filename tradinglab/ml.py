@@ -167,6 +167,19 @@ def train(trades: List[dict], series: Dict[str, object], mode: str, spy=None, ma
     order = sorted(range(len(te)), key=lambda k: -p[k])
     top = [rs[k] for k in order[:len(order) // 2]]
     bot = [rs[k] for k in order[len(order) // 2:]]
+    pk = knn_probs(tr, te)                                   # second model: similar past situations
+    pe = [(x + z) / 2 for x, z in zip(p, pk)]                  # ensemble of both
+    sub = {}
+    for name, pp in (("logistic", p), ("knn", pk), ("ensemble", pe)):
+        o = sorted(range(len(te)), key=lambda k: -pp[k])
+        aa = auc(pp, y)
+        sub[name] = dict(auc=None if aa is None else round(aa, 3),
+                         top_half_mean_r=round(_mean([rs[k] for k in o[:len(o) // 2]]), 3))
+    res["models"] = sub
+    p = pe
+    order = sorted(range(len(te)), key=lambda k: -p[k])
+    top = [rs[k] for k in order[:len(order) // 2]]
+    bot = [rs[k] for k in order[len(order) // 2:]]
     a = auc(p, y)
     test = dict(n=len(te), from_=te[0][0].isoformat(), auc=None if a is None else round(a, 3),
                 base_win_pct=round(100 * _mean(y), 1), base_mean_r=round(_mean(rs), 3),
@@ -179,12 +192,54 @@ def train(trades: List[dict], series: Dict[str, object], mode: str, spy=None, ma
                      else "לא הוכיח שיפור על נתונים שלא ראה — מוצג בלבד, לא משפיע")
     full = fit([_vector(e[2], e[1], strategies) for e in ex], [e[3] for e in ex])
     res["model"] = full
+    res["examples"] = [[e[1], round(e[4], 3)] + [round(e[2][k], 3) for k in FEATURES] for e in ex[-12000:]]
     res["base_rate"] = round(_mean([e[3] for e in ex]), 4)
     imp = sorted(zip(FEATURES, full["w"][:len(FEATURES)]), key=lambda kv: -abs(kv[1]))
     res["top_features"] = [(k, round(w, 3)) for k, w in imp[:6]]
     log(f"AI {mode}: n={len(ex)} test AUC={test['auc']} meanR all={test['base_mean_r']} "
         f"top-half={test['top_half_mean_r']} → {'ACTIVE' if res['active'] else 'shadow'}")
     return res
+
+
+K = 40
+
+
+def _z(f, mu, sd):
+    return [(f[k] - mu[i]) / sd[i] for i, k in enumerate(FEATURES)]
+
+
+def knn_probs(train, test, k: int = K, cap: int = 1200):
+    """Win rate of the k most similar past signals of the same strategy (features standardised on train)."""
+    d = len(FEATURES)
+    mu = [_mean([e[2][f] for e in train]) for f in FEATURES]
+    sd = [math.sqrt(_mean([(e[2][f] - mu[i]) ** 2 for e in train])) or 1.0 for i, f in enumerate(FEATURES)]
+    by: Dict[str, list] = {}
+    for e in train:
+        by.setdefault(e[1], []).append((_z(e[2], mu, sd), e[3]))
+    base = _mean([e[3] for e in train])
+    out = []
+    for e in test:
+        pool = by.get(e[1], [])[-cap:]
+        if len(pool) < k:
+            out.append(base)
+            continue
+        q = _z(e[2], mu, sd)
+        dist = sorted(((sum((a - b) ** 2 for a, b in zip(q, z)), y) for z, y in pool), key=lambda t: t[0])[:k]
+        out.append((sum(y for _, y in dist) + base * 2) / (k + 2))      # light shrink toward the base rate
+    return out
+
+
+def analogs(doc: dict, f: Dict[str, float], strategy: str, k: int = K) -> Optional[dict]:
+    """The k most similar past signals of this strategy and how they ended."""
+    ex = [e for e in (doc.get("examples") or []) if e[0] == strategy]
+    m = doc.get("model")
+    if len(ex) < k or not m:
+        return None
+    mu, sd = m["mu"][:len(FEATURES)], m["sd"][:len(FEATURES)]
+    q = _z(f, mu, sd)
+    near = sorted(ex, key=lambda e: sum((a - (b - mu[i]) / sd[i]) ** 2 for i, (a, b) in enumerate(zip(q, e[2:]))))[:k]
+    rs = [e[1] for e in near]
+    return dict(n=k, win_pct=round(100 * sum(1 for r in rs if r > 0) / k, 1), mean_r=round(_mean(rs), 3))
 
 
 def path(home: str, mode: str) -> str:
@@ -199,15 +254,23 @@ def load(home: str, mode: str) -> Optional[dict]:
     return read_json(path(home, mode), None)
 
 
-def score(model_doc: Optional[dict], bars: Sequence, strategy: str, spy=None) -> Optional[float]:
-    """Probability (0..1) that this signal ends in profit, from the signal bar = the last completed bar."""
+def evaluate(model_doc: Optional[dict], bars: Sequence, strategy: str, spy=None) -> Optional[dict]:
+    """AI view of a signal on its last completed bar: probability of profit (ensemble) + similar past cases."""
     if not model_doc or not model_doc.get("model") or not bars:
         return None
     spy_idx = _SpyIndex(spy) if spy else None
     f = features(bars, len(bars) - 1, spy_idx)
     if not f:
         return None
-    return predict(model_doc["model"], _vector(f, strategy, model_doc["strategies"]))
+    pl = predict(model_doc["model"], _vector(f, strategy, model_doc["strategies"]))
+    an = analogs(model_doc, f, strategy)
+    p = (pl + an["win_pct"] / 100) / 2 if an else pl
+    return dict(prob=p, analogs=an)
+
+
+def score(model_doc: Optional[dict], bars: Sequence, strategy: str, spy=None) -> Optional[float]:
+    r = evaluate(model_doc, bars, strategy, spy)
+    return r["prob"] if r else None
 
 
 FEATURE_HE = {"ret1": "תשואה יומית", "ret5": "תשואה שבועית", "ret20": "תשואה חודשית", "ret63": "תשואה 3 חודשים",
