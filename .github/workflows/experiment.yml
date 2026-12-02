@@ -1,0 +1,37 @@
+# Sandbox for research experiments on real data: runs a script from a branch, uploads its output.
+# Never commits, never publishes, never touches paper books or alerts.
+name: experiment
+on:
+  workflow_dispatch:
+    inputs:
+      script:
+        description: "Python script path in the repo (e.g. experiments/exits.py)"
+        required: true
+      args:
+        description: "Extra arguments"
+        required: false
+        default: ""
+permissions:
+  contents: read
+concurrency:
+  group: experiment-${{ github.ref }}-${{ inputs.script }}
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run experiment
+        run: |
+          mkdir -p out
+          python "${{ inputs.script }}" ${{ inputs.args }} 2>&1 | tee out/log.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: experiment-output
+          path: out/
+          retention-days: 14
