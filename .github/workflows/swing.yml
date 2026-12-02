@@ -1,13 +1,11 @@
+# Swing (manual one-shot; the always-on live.yml runs swing scans hourly and after the close).
 # Swing: every weekday after the US close and after the last day-trading run (22:10 UTC)
 name: swing
 on:
-  schedule:
-    - cron: "10 22 * * 1-5"          # main run after the close
-    - cron: "17 0-12,23 * * 1-5"     # outside the session: hourly scan + news (live.yml covers the session)
-    - cron: "17 * * * 0,6"           # weekends: hourly news/filings + signals
   workflow_dispatch:
 permissions:
   contents: write
+  actions: write
 concurrency:
   group: state
   cancel-in-progress: false
@@ -39,3 +37,8 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: bash .github/scripts/publish_site.sh
+      - name: Keep the live chain alive
+        if: always()
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash .github/scripts/ensure_chain.sh

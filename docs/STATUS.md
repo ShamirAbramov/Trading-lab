@@ -186,3 +186,9 @@ The tests pass, but they only cover the happy path. Probe runs (in `/tmp/audit/p
 - Outside the session: an hourly scan for swing signals plus news and filings, including weekends.
 - The app refreshes itself every minute during trading hours, and whenever you return to it.
 - Simulated loop test (open→open→close, plus the time limit): passed.
+
+### Always-on scanning, independent of GitHub's scheduler (2026-12-02)
+- Finding: GitHub's scheduler did not fire even once in the first hours after the schedules were set up (a known issue with new repos and peak hours). Relying on it is not enough.
+- Fix: `live.yml` runs **all the time**. During the session it scans every ~3 minutes, and outside it every hour (including nights and weekends), plus a main swing pass ~25 minutes after the close. Each run lasts ~5h40m and starts the next one itself (`ensure_chain.sh`, via workflow_dispatch). Every other workflow also checks at its end that the chain is alive. The cron (every two hours) is only a backup.
+- Research runs in a separate queue so the chain does not displace it.
+- Simulation with a fake clock: session→close→off hours→handoff, passed.

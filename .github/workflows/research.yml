@@ -7,7 +7,7 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: state
+  group: research   # separate queue: must not be displaced by the always-on live chain
   cancel-in-progress: false
 jobs:
   run:

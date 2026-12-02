@@ -1,15 +1,14 @@
-# LIVE: continuous scanning through the whole US session (every ~3 min, alerts immediately).
-# Hosted jobs are capped at 6h; the session is 6.5h, so two scheduled starts chain back to back
-# (the 'state' concurrency group runs them one after another). Times cover both EST and EDT.
+# LIVE, always on: every ~3 min during the US session, hourly outside it (nights + weekends).
+# Each run lasts ~5h40m, then dispatches the next one itself (see .github/scripts/live.sh).
+# The cron below is only a backup that restarts the chain if it ever breaks.
 name: live
 on:
   schedule:
-    - cron: "20 13 * * 1-5"
-    - cron: "50 18 * * 1-5"
-    - cron: "45 19 * * 1-5"
+    - cron: "7 */2 * * *"
   workflow_dispatch:
 permissions:
   contents: write
+  actions: write
 concurrency:
   group: state
   cancel-in-progress: false
@@ -24,7 +23,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Live session loop (scan ~3 min, publish ~7 min, save ~60 min)
+      - name: Always-on loop (session ~3 min, off-hours ~60 min)
         env:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
@@ -42,3 +41,8 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: bash .github/scripts/publish_site.sh
+      - name: Keep the chain alive
+        if: always()
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash .github/scripts/ensure_chain.sh

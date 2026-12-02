@@ -1,39 +1,44 @@
 #!/usr/bin/env bash
-# Live session loop: scan every ~3 minutes while the NYSE session is open.
-# - phone alerts go out immediately from each scan (inside `cloud run`)
-# - the app is republished at most every ~7 minutes (GitHub Pages allows ~10 builds/hour)
-# - state is committed every ~60 minutes and at the end (keeps the repo small; bars are re-fetched
-#   from the last saved point if a job dies, so nothing is lost)
-# A hosted job may run at most 6h, the session is 6.5h: we stop after MAX_MIN and the next
-# scheduled `live` run continues where this one left off.
+# ALWAYS-ON scanner (one GitHub job at a time, chained back to back):
+# - US session open : day-trading scan every ~3 min (alerts go out immediately from each scan)
+# - outside session : swing scan + news/filings every ~60 min (incl. nights and weekends)
+# - right after the close: final day pass + the main swing pass of the day
+# - app republished at most every ~7 min (GitHub Pages ~10 builds/hour), state saved ~hourly
+# A hosted job may run 6h at most: after MAX_MIN this run starts the next one and exits.
 set -u
 SCAN_SEC=${SCAN_SEC:-180}
+OFF_SEC=${OFF_SEC:-3600}
 PUBLISH_SEC=${PUBLISH_SEC:-420}
 COMMIT_SEC=${COMMIT_SEC:-3600}
-MAX_MIN=${MAX_MIN:-335}
-start=$(date +%s); last_pub=0; last_commit=$start; scans=0
+MAX_MIN=${MAX_MIN:-340}
+start=$(date +%s); last_pub=0; last_commit=$start; last_off=0; scans=0; prev=""
 log() { echo "$(date -u +%H:%M:%S) $*"; }
 publish() { bash .github/scripts/publish_site.sh >/dev/null 2>&1 && log "published" || log "publish failed"; last_pub=$(date +%s); }
-commit() { bash .github/scripts/commit_state.sh "$1" && log "state saved" || log "state save failed"; last_commit=$(date +%s); }
+commit() { bash .github/scripts/commit_state.sh "$1" >/dev/null 2>&1 && log "state saved" || log "state save failed"; last_commit=$(date +%s); }
+run() { python -m tradinglab cloud run --mode "$1" > /tmp/run.log 2>&1 || log "$1 scan failed: $(tail -1 /tmp/run.log | cut -c1-160)"; scans=$((scans + 1)); log "$1 scan #$scans: $(tail -1 /tmp/run.log | cut -c1-140)"; }
 while :; do
   now=$(date +%s)
-  if [ $(( (now - start) / 60 )) -ge "$MAX_MIN" ]; then log "time budget reached — next live run continues"; break; fi
+  [ $(( (now - start) / 60 )) -ge "$MAX_MIN" ] && { log "time budget reached"; break; }
   state=$(python -m tradinglab cloud session 2>/dev/null || echo error)
-  case "$state" in
-    pre)  sleep 60; continue ;;
-    open) ;;
-    *)    log "session: $state — leaving loop"; break ;;
-  esac
-  t0=$(date +%s)
-  python -m tradinglab cloud run --mode day > /tmp/run.log 2>&1 || log "scan failed: $(tail -1 /tmp/run.log)"
-  scans=$((scans + 1)); log "scan #$scans $(grep -o 'opportunities' /tmp/run.log >/dev/null; tail -1 /tmp/run.log | cut -c1-120)"
-  now=$(date +%s)
-  [ $((now - last_pub)) -ge "$PUBLISH_SEC" ] && publish
-  [ $((now - last_commit)) -ge "$COMMIT_SEC" ] && commit "live day"
-  spent=$(( $(date +%s) - t0 )); [ "$spent" -lt "$SCAN_SEC" ] && sleep $((SCAN_SEC - spent))
+  if [ "$state" = "open" ]; then
+    t0=$(date +%s)
+    run day
+    [ $(( $(date +%s) - last_pub )) -ge "$PUBLISH_SEC" ] && publish
+    [ $(( $(date +%s) - last_commit )) -ge "$COMMIT_SEC" ] && commit "live day"
+    spent=$(( $(date +%s) - t0 )); [ "$spent" -lt "$SCAN_SEC" ] && sleep $((SCAN_SEC - spent))
+  else
+    if [ "$prev" = "open" ] && [ "$state" = "post" ]; then      # the bell just rang
+      run day; commit "after close"; publish
+      last_off=$(( $(date +%s) - OFF_SEC + 1500 ))            # main swing pass in ~25 min (daily bar is final by then)
+    elif [ $(( $(date +%s) - last_off )) -ge "$OFF_SEC" ]; then
+      run swing; publish; last_off=$(date +%s)
+      [ $(( $(date +%s) - last_commit )) -ge "$COMMIT_SEC" ] && commit "live off-hours"
+    fi
+    sleep 60
+  fi
+  prev=$state
 done
-# final pass after the bell (only if the session has ended), then save + publish
-[ "$(python -m tradinglab cloud session 2>/dev/null)" = "post" ] && { python -m tradinglab cloud run --mode day > /tmp/run.log 2>&1 || true; }
-commit "live day end"
+commit "live handoff"
 publish
-log "done: $scans scans"
+bash .github/scripts/ensure_chain.sh force
+log "done: $scans scans; next run dispatched"
