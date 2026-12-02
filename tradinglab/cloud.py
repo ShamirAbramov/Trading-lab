@@ -34,6 +34,9 @@ DAY_UNIVERSE = ["SPY", "QQQ", "IWM", "SMH", "AAPL", "MSFT", "NVDA", "AMZN", "GOO
                 "SHOP", "ABNB", "PYPL", "COIN", "BA", "GE", "CAT", "DIS", "NKE"]
 
 
+DEFAULT_WATCHLIST = ["DOGZ"]          # the owner's own picks (config key "watchlist" overrides)
+
+
 def _log(*a):
     print(datetime.now(UTC).strftime("%H:%M:%S"), *a, flush=True)
 
@@ -67,7 +70,43 @@ class Cloud:
         if self.ws.config.get("universe"):
             return load_universe(self.ws.config["universe"])
         from .data.universe import full_universe
-        return full_universe()
+        return list(dict.fromkeys(full_universe() + self.whole_market() + self.watchlist()))
+
+    def paper_universe(self, mode):
+        """The automatic paper books trade the liquid core only (S&P 500 + ETFs + extras / top day names)."""
+        if mode == "swing" and not self.ws.config.get("universe"):
+            from .data.universe import full_universe
+            return full_universe()
+        return self.universe(mode)
+
+    # ---------------------------------------------------------------- beyond the S&P 500
+    WHOLE_MARKET_CAP = 1500
+
+    def watchlist(self):
+        """Stocks the owner asked to follow no matter what (config 'watchlist'); shown with risk warnings."""
+        wl = self.ws.config.get("watchlist")
+        return [s.upper() for s in (wl if wl is not None else DEFAULT_WATCHLIST)]
+
+    def whole_market(self):
+        """Most liquid US common stocks outside the S&P 500 list (weekly screen, lab/universe_all.json)."""
+        from .core.io import read_json
+        doc = read_json(os.path.join(self.ws.home, "universe_all.json")) or {}
+        rows = sorted((doc.get("symbols") or {}).items(), key=lambda kv: -kv[1].get("dv", 0))
+        return [k for k, _ in rows[:self.WHOLE_MARKET_CAP]]
+
+    def build_universe(self) -> dict:
+        """Weekly: every NASDAQ/NYSE common stock -> liquidity screen -> lab/universe_all.json (+ names)."""
+        from .core.io import write_json
+        from .data.market_universe import fetch_directory, liquidity_screen
+        names = fetch_directory(self.http)
+        end = self.now.astimezone(cal.ET).date()
+        keep = liquidity_screen(self.provider, sorted(names), end, log=_log)
+        for k in keep:
+            keep[k]["name"] = names.get(k)
+        write_json(os.path.join(self.ws.home, "universe_all.json"),
+                   dict(updated=self.now.isoformat(), listed=len(names), rule="price >= $1 and median 20-day $volume >= $2M",
+                        symbols=keep), indent=None)
+        return dict(listed=len(names), tradable=len(keep))
 
     def _pick_day_universe(self, daily, n: int = 120):
         """Top-n by 20-day average dollar volume (+ index ETFs), from the swing scan's daily data."""
@@ -140,13 +179,13 @@ class Cloud:
         hub = self.alerts()
         if not book.exists:
             _log(f"creating {mode} paper book (warm-up on real data)…")
-            book.create(self.provider, self.universe(mode), now=self.now, log=_log)
+            book.create(self.provider, self.paper_universe(mode), now=self.now, log=_log)
             hub.notify("start", "Trading Lab", f"תיק נייר {'סווינג' if mode == 'swing' else 'יומי'} נפתח: ₪{self.ws.config['start_ils']:,} וירטואליים",
                        key=f"created-{mode}")
         else:
             book.load()
             book.http = self.http
-            r = book.step(self.provider, now=self.now, alerts=hub, log=_log, universe=self.universe(mode))
+            r = book.step(self.provider, now=self.now, alerts=hub, log=_log, universe=self.paper_universe(mode))
             out["bars"] = r["bars"]
             out["fetch_errors"] = len(book.meta.get("last_fetch_errors", {}))
             out["stale"] = book.meta.get("stale_symbols", [])
@@ -179,15 +218,26 @@ class Cloud:
                 eq_usd = pf.equity_usd() if pf else eq_usd
             except Exception:
                 pass
-        sc = Scanner(self.provider, syms, ScanFilters(min_avg_dollar_volume=rk.min_avg_dollar_volume), ev, news_fn,
+        # signals: the whole liquid market from $1 and $2M/day (small caps get a risk warning);
+        # the automatic paper books keep their own stricter risk rules (min price, liquidity).
+        flt = ScanFilters(min_price=1.0, min_avg_dollar_volume=2e6 if mode == "swing" else 5e6)
+        sc = Scanner(self.provider, syms, flt, ev, news_fn,
                      equity_usd=eq_usd, risk_pct=rk.risk_per_trade_pct, log=_log)
         daily = {k: completed(v, self.now) for k, v in sc.fetch_daily(self.now.astimezone(cal.ET).date()).items()}
         intra = {}
         if mode == "swing":
-            res = sc.scan_swing(daily)
+            res = sc.scan_swing(daily, always=set(self.watchlist()))
             self._pick_day_universe(daily)
         else:
             from .core.parallel import pmap
+            try:                                       # what is moving today across the WHOLE market
+                from .data.market_universe import movers
+                mv = movers(self.http)
+                from .core.io import write_json
+                write_json(os.path.join(self.ws.home, "market", "movers.json"), dict(updated=self.now.isoformat(), movers=mv))
+                syms = list(dict.fromkeys(list(syms) + [m["symbol"] for m in mv] + self.watchlist()))
+            except Exception as e:
+                _log(f"movers failed: {type(e).__name__}: {e}")
             for s, (ok, r) in pmap(lambda x: completed(self.provider.intraday(x, "5m", 3), self.now), syms).items():
                 if ok:
                     intra[s] = r
@@ -195,7 +245,7 @@ class Cloud:
                     sc.errors[s] = str(r)
                 else:
                     raise r
-            res = sc.scan_day(intra, daily)
+            res = sc.scan_day(intra, daily, always=set(self.watchlist()))
         self._snapshot(daily, intra if mode == "day" else None)
         if mode == "day":
             self._arm(intra)
@@ -490,6 +540,25 @@ def build_site(home: str, out: str, repo: Optional[str] = None) -> str:
             ai.pop("model", None)                       # the page needs the test results only
             ai.pop("examples", None)
             dump(f"ai_{mode}.json", ai)
+    ua = _read(os.path.join(ws.home, "universe_all.json")) or {}
+    mv = _read(os.path.join(md, "movers.json"))
+    names = {k: v.get("name") for k, v in (ua.get("symbols") or {}).items() if v.get("name")}
+    for m in (mv or {}).get("movers", []):
+        if m.get("name"):
+            names.setdefault(m["symbol"], m["name"])
+    try:
+        from .data.universe import company_name, full_universe
+        for k in full_universe():
+            n = company_name(k)
+            if n:
+                names.setdefault(k, n)
+    except Exception:
+        pass
+    wl = (ws.config.get("watchlist") if ws.config.get("watchlist") is not None else DEFAULT_WATCHLIST)
+    dump("names.json", dict(names=names, watchlist=[s.upper() for s in wl], listed=ua.get("listed"),
+                            tradable=len(ua.get("symbols") or {})))
+    if mv:
+        dump("market_movers.json", mv)
     br = _read(os.path.join(ws.home, "breadth.json"))
     if br:
         dump("market_breadth.json", br)

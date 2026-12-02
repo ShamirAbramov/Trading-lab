@@ -55,6 +55,11 @@ def metrics_for(series: Series) -> Optional[dict]:
 TREND_STRATEGIES = {"donchian", "high52", "sma_cross", "golden_cross", "momentum", "macd_trend", "pocket_pivot"}
 
 
+def _small(m) -> Optional[str]:
+    from .data.market_universe import small_cap_note
+    return small_cap_note(m.get("close"), m.get("avg_dollar_volume"))
+
+
 def _agree(engine, sym, since) -> set:
     """Distinct strategies that fired a buy on `sym` at or after `since` (confluence)."""
     return {n for t, n in (getattr(engine, "signal_log", {}) or {}).get(sym, ()) if t >= since}
@@ -118,7 +123,7 @@ class Scanner:
         self.errors = errors
         return out
 
-    def scan_swing(self, data: Dict[str, Series], strategies: Optional[List[str]] = None) -> dict:
+    def scan_swing(self, data: Dict[str, Series], strategies: Optional[List[str]] = None, always=frozenset()) -> dict:
         strategies = strategies or SWING_STRATEGIES
         rows, opps = [], []
         cfg = EngineConfig(mode="swing")
@@ -130,7 +135,7 @@ class Scanner:
                 continue
             if spy_r63 is not None and len(s.bars) > 64:      # relative strength vs the S&P 500 (3 months)
                 m["rs63_pct"] = round(100 * ((s.bars[-1].close / s.bars[-64].close - 1) - spy_r63), 2)
-            m["passed"] = self._passes(m)
+            m["passed"] = self._passes(m) or sym in always
             rows.append(m)
             if not m["passed"]:
                 continue
@@ -144,7 +149,7 @@ class Scanner:
         return self._finish(rows, opps, "swing", data)
 
     def scan_day(self, intraday: Dict[str, Series], daily: Optional[Dict[str, Series]] = None,
-                 strategies: Optional[List[str]] = None, fresh_minutes: int = 20) -> dict:
+                 strategies: Optional[List[str]] = None, fresh_minutes: int = 20, always=frozenset()) -> dict:
         """Signals fired on any of the bars of the last `fresh_minutes` (the cloud polls every ~15 min)."""
         strategies = strategies or DAY_STRATEGIES
         rows, opps = [], []
@@ -159,7 +164,7 @@ class Scanner:
                           synthetic=s.synthetic)
             m.update(intraday_last=last.close, intraday_time=last.time.isoformat(),
                      day_change_pct=round(100 * (last.close / today[0].open - 1), 2) if today else None)
-            m["passed"] = self._passes(m)
+            m["passed"] = self._passes(m) or sym in always
             rows.append(m)
             if not m["passed"]:
                 continue
@@ -208,7 +213,7 @@ class Scanner:
                     news_level=level, news_summary=news.get("summary_he") if news else None,
                     earnings_date=news.get("earnings_date") if news else None,
                     synthetic=m.get("synthetic", False), source=m.get("source"), tags=tags_for(m),
-                    agree=agree, agree_n=len(agree), **_confluence(sc, name, agree, mode))
+                    agree=agree, agree_n=len(agree), small_cap=_small(m), **_confluence(sc, name, agree, mode))
 
     def _finish(self, rows, opps, mode, data):
         opps.sort(key=lambda o: -o["score"])
