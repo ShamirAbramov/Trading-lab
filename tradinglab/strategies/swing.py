@@ -2,11 +2,12 @@
 from __future__ import annotations
 
 from ..core.indicators import ATR, EMA, MACD, RSI, SMA, Bollinger, Lag, RollingMax, RollingMin
-from .base import Buy, Context, Sell, Strategy
+from .base import SWING_EXIT_PARAMS, Buy, Context, Sell, Strategy, apply_exit_overrides
 
 
 class _Swing(Strategy):
     kind = "swing"
+    exit_params = SWING_EXIT_PARAMS
 
     def setup(self):
         self.atr = ATR(14)
@@ -17,7 +18,8 @@ class _Swing(Strategy):
 
     def on_bar(self, ctx: Context):
         a = self.atr.update(ctx.bar)
-        return self.step(ctx, ctx.bar, a)
+        act = self.step(ctx, ctx.bar, a)
+        return apply_exit_overrides(act, self.p, a) if isinstance(act, Buy) else act
 
 
 class SmaCross(_Swing):

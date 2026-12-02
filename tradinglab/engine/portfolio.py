@@ -29,6 +29,8 @@ class Position:
     mfe: float = 0.0
     mae: float = 0.0
     adv: Optional[float] = None
+    be_trigger: Optional[float] = None   # close at/above this price -> stop moves up to the entry
+    trail_ref: str = "close"             # "close" | "high" (chandelier: highest high since entry)
 
     def value(self) -> float:
         return self.qty * self.last

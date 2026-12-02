@@ -6,11 +6,12 @@ from collections import deque
 from math import sqrt
 
 from ..core.indicators import ATR, EMA, RSI, SMA, Bollinger
-from .base import Buy, Context, Strategy
+from .base import DAY_EXIT_PARAMS, Buy, Context, Sell, Strategy, apply_exit_overrides
 
 
 class _DayStrategy(Strategy):
     kind = "day"
+    exit_params = DAY_EXIT_PARAMS
 
     def setup(self):
         self.day = None
@@ -30,7 +31,18 @@ class _DayStrategy(Strategy):
         if ctx.session.day != self.day:
             self.day = ctx.session.day
             self.new_day(ctx)
-        return self.step(ctx, a, avg_v)
+        act = self.step(ctx, a, avg_v)
+        p, s = self.p, ctx.session
+        if isinstance(act, Buy):
+            # the fill happens at the next bar's open (~5 min later)
+            if p["x_skip_open_min"] and s.minutes_from_open + 5 < p["x_skip_open_min"]:
+                return None
+            if p["x_last_entry_min"] is not None and s.minutes_from_open + 5 > p["x_last_entry_min"]:
+                return None
+            return apply_exit_overrides(act, p, a)
+        if act is None and p["x_vwap_exit"] and ctx.in_position and ctx.bars_held >= 1 and ctx.bar.close < s.vwap:
+            return Sell("vwap_lost")
+        return act
 
     def step(self, ctx, atr, avg_vol):
         raise NotImplementedError

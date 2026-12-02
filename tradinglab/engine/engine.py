@@ -207,6 +207,8 @@ class Engine:
                     pos0.qty, pos0.entry, pos0.stop = pos0.qty * k, pos0.entry / k, pos0.stop / k
                     pos0.target = None if pos0.target is None else pos0.target / k
                     pos0.trail_dist = None if pos0.trail_dist is None else pos0.trail_dist / k
+                    if getattr(pos0, "be_trigger", None) is not None:
+                        pos0.be_trigger /= k
                     pos0.mfe, pos0.mae, pos0.last = pos0.mfe / k, pos0.mae / k, pos0.last / k
                     self._event(t, "data_warning", f"{sym}: זוהה פיצול מניה ({k:g}:1) — הפוזיציה הותאמה", sym)
                 risk.flag_data(sym, d)
@@ -275,7 +277,11 @@ class Engine:
                 pos.last = b.close
                 pos.bars_held += 1
                 if pos.trail_dist:
-                    pos.stop = max(pos.stop, b.close - pos.trail_dist)
+                    ref = max(pos.mfe, b.high) if getattr(pos, "trail_ref", "close") == "high" else b.close
+                    pos.stop = max(pos.stop, ref - pos.trail_dist)
+                be = getattr(pos, "be_trigger", None)
+                if be is not None and b.close >= be:
+                    pos.stop = max(pos.stop, pos.entry)
                 if pos.time_stop and pos.bars_held >= pos.time_stop:
                     st.pend_exit = "time_stop"
             best = None
@@ -430,8 +436,9 @@ class Engine:
         else:
             target = None
         risk_usd = qty * per_share + efee + costs.sell_fees(qty, stop_fill)
+        be_trigger = fill + act.breakeven_r * (fill - stop) if act.breakeven_r else None
         pos = Position(sym, qty, fill, efee, stop, target, act.trail_dist, act.time_stop, t, name, act.tag,
-                       risk_usd, adv=adv)
+                       risk_usd, adv=adv, be_trigger=be_trigger, trail_ref=act.trail_ref or "close")
         pf.open(pos)
         risk.on_open()
         self._event(t, "entry", f"נכנסנו ל-{sym}: {qty:g} מניות ב-${fill:,.2f}, סטופ ${stop:,.2f}"
