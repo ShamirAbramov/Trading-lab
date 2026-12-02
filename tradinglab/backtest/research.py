@@ -54,7 +54,9 @@ def _fold_bounds(series: List[Series], folds: int):
 
 def research(series: List[Series], cfg: EngineConfig, strategies: Optional[List[str]] = None,
              grids: Optional[Dict[str, Dict[str, list]]] = None, folds: int = 4, min_train_trades: int = 10,
-             log=print, collect: Optional[list] = None) -> dict:
+             log=print, collect: Optional[list] = None, exclude=None) -> dict:
+    """exclude(trade) -> True drops a trade from the evidence (e.g. entered before the stock joined the
+    S&P 500: the universe was picked with hindsight, those trades look better than they could have been)."""
     cfg = deepcopy(cfg)
     cfg.risk = research_risk(cfg.risk)
     names = strategies or [n for n, c in STRATEGIES.items() if c.kind == cfg.mode and not n.startswith("script")]
@@ -90,6 +92,12 @@ def research(series: List[Series], cfg: EngineConfig, strategies: Optional[List[
                 oos += [t for t in tr if datetime.fromisoformat(t["entry_time"]) >= start
                         and (end is None or datetime.fromisoformat(t["entry_time"]) < end)
                         and t["reason"] != "end_of_data"]
+        if exclude is not None:
+            n0 = len(oos)
+            oos = [t for t in oos if not exclude(t)]
+            dropped = n0 - len(oos)
+        else:
+            dropped = 0
         if collect is not None:
             collect.extend(oos)
         scored = [t for t in oos if t["r_multiple"] is not None]
@@ -100,6 +108,7 @@ def research(series: List[Series], cfg: EngineConfig, strategies: Optional[List[
         # week-block bootstrap + Bonferroni over every strategy tested in this family (and every grid point)
         n_tests = sum(len(combos((grids or {}).get(n, {}))) for n in names)
         ev = evidence(rs, [t["entry_time"] for t in scored], n_tests=n_tests)
+        out.setdefault("excluded_trades", {})[name] = dropped
         out["strategies"][name] = dict(
             title_he=STRATEGIES[name].title_he, kind=STRATEGIES[name].kind, params_by_fold=chosen,
             evidence=ev, net_pnl_ils=round(sum(t["pnl_ils"] for t in oos), 2),

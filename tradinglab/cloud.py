@@ -519,7 +519,18 @@ class Cloud:
                                f"evidence: {list(errors.items())[:3]}")
         cfg = self.ws.engine_config(mode, self.ws.fx(end - timedelta(days=365 * years), end, self.http))
         oos_trades: list = []
-        ev = research(series, cfg, None, None, 4, log=_log, collect=oos_trades)
+        excl = None
+        if mode == "swing":
+            try:                                       # remove index-inclusion (hindsight) bias
+                from .data.sp500_history import date_added, pre_inclusion_filter
+                added = date_added(self.http)
+                if len(added) > 300:
+                    excl = pre_inclusion_filter(added)
+                    _log(f"index-inclusion filter: {len(added)} join dates")
+            except Exception as e:
+                _log(f"index-inclusion filter unavailable: {type(e).__name__}: {e}")
+        ev = research(series, cfg, None, None, 4, log=_log, collect=oos_trades, exclude=excl)
+        ev["inclusion_filter"] = excl is not None
         save_evidence(ev, os.path.join(self.ws.home, f"evidence_{mode}.json"))
         try:                                            # AI layer: learn which signals tend to work
             from . import ml
