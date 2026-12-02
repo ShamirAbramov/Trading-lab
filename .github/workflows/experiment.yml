@@ -26,9 +26,12 @@ jobs:
         with:
           python-version: "3.12"
       - name: Run experiment
+        env:
+          SCRIPT: ${{ inputs.script }}
+          ARGS: ${{ inputs.args }}
         run: |
           mkdir -p out
-          python "${{ inputs.script }}" ${{ inputs.args }} 2>&1 | tee out/log.txt
+          python "$SCRIPT" $ARGS 2>&1 | tee out/log.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
