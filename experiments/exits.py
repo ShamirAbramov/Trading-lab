@@ -40,6 +40,7 @@ SWING_VARIANTS = {
     "stop2atr": dict(x_stop_atr=2.0),
     "stop3atr": dict(x_stop_atr=3.0),
     "stop4atr": dict(x_stop_atr=4.0),
+    "stop5atr": dict(x_stop_atr=5.0),
     "chand3": dict(x_trail_atr=3.0, x_trail_ref="high"),
     "chand4": dict(x_trail_atr=4.0, x_trail_ref="high"),
     "be1r": dict(x_be_r=1.0),
