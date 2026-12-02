@@ -355,8 +355,10 @@ function renderSignals() {
   const good = [...day, ...sw].filter(o => o.grade !== "negative").sort((a, b) => (a.mode === "day" ? -1 : 1) - (b.mode === "day" ? -1 : 1) || (b.grade === "positive") - (a.grade === "positive") || b.score - a.score);
   const watch = [...day, ...sw].filter(o => o.grade === "negative");
   const freshest = [D.scan_day && day.length ? D.scan_day.created : null, D.scan_swing?.created].filter(Boolean).sort().pop();
-  h += `<div class="sec"><h2>🟢 לקנות</h2><span>${freshest ? "סריקה " + ago(freshest) : ""}</span></div>`;
-  h += good.length ? good.map(sigRow).join("") : `<div class="empty">אין כרגע איתות קנייה משיטה שעברה בדיקה.</div>`;
+  const proven = good.some(o => o.grade === "positive");
+  h += `<div class="sec"><h2>${proven ? "🟢 לקנות" : "🟡 הזדמנויות"}</h2><span>${freshest ? "סריקה " + ago(freshest) : ""}${good.length > 12 ? ` · 12 מתוך ${good.length}` : ""}</span></div>`;
+  if (good.length && !proven) h += `<div class="note" style="text-align:right;margin:0 2px 4px">אף שיטה עדיין לא הוכיחה רווח בבדיקה — אלה ההזדמנויות הכי טובות לפי הציון, לא המלצת קנייה.</div>`;
+  h += good.length ? good.slice(0, 12).map(sigRow).join("") : `<div class="empty">אין כרגע איתות משיטה שעברה בדיקה.</div>`;
   h += `<div class="sec"><h2>⚡ מסחר יומי</h2><span>${m.open ? "נסרק בכל סגירת נר (5 דק') · מחיר כל דקה" : "בזמן המסחר בלבד"}</span></div>`;
   if (!m.open) h += `<div class="empty">השוק סגור. איתותים יומיים יופיעו כאן בזמן המסחר${m.hours ? " — " + m.hours : ""}.</div>`;
   else if (!day.length) h += `<div class="empty">אין כרגע איתות יומי. הסריקה הבאה בעוד כמה דקות.</div>`;
@@ -365,7 +367,7 @@ function renderSignals() {
     h += `<div class="note" style="text-align:right;margin:0 2px 4px">${dg ? (dg === 1 ? 'איתות יומי אחד מופיע למעלה תחת "לקנות"' : `${dg} איתותים יומיים מופיעים למעלה תחת "לקנות"`) : "אין איתות יומי משיטה שעברה בדיקה"}${dw ? (dw === 1 ? ' · אחד נוסף תחת "למעקב בלבד"' : ` · ${dw} נוספים תחת "למעקב בלבד"`) : ""}.</div>`;
   }
   if (watch.length) h += `<details class="watch"><summary class="sec" style="list-style:none;cursor:pointer"><h2>👁️ למעקב בלבד (${watch.length})</h2><span>שיטות שנכשלו בבדיקה ▾</span></summary>
-      <div class="note" style="text-align:right;margin:0 2px 6px">השיטות האלה הפסידו בבדיקה על נתוני עבר. מוצגות כדי שתוכל לעקוב — לא מומלץ לקנות לפיהן.</div>${watch.map(sigRow).join("")}</details>`;
+      <div class="note" style="text-align:right;margin:0 2px 6px">השיטות האלה הפסידו בבדיקה על נתוני עבר. מוצגות כדי שתוכל לעקוב — לא מומלץ לקנות לפיהן.${watch.length > 30 ? ` מוצגות 30 הראשונות לפי ציון.` : ""}</div>${watch.sort((a, b) => b.score - a.score).slice(0, 30).map(sigRow).join("")}</details>`;
   h += `<div class="note">לחץ על מניה לגרף, נקודות כניסה ויציאה וקנייה בתיק הווירטואלי שלך. סימולציה בלבד — לא ייעוץ השקעות.</div>`;
   return h;
 }
