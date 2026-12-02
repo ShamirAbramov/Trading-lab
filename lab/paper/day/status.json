@@ -8,23 +8,63 @@
   "yahoo"
  ],
  "created": "2026-12-01T22:34:53.870359+00:00",
- "last_step": "2026-12-02T14:30:40.870402+00:00",
- "last_bar": "2026-12-01T20:55:00+00:00",
+ "last_step": "2026-12-02T16:50:20.872472+00:00",
+ "last_bar": "2026-12-02T16:45:00+00:00",
  "fetch_errors": {},
  "portfolio": {
-  "cash_settled_usd": 6125.27,
+  "cash_settled_usd": 2799.06,
   "cash_unsettled_usd": 0,
   "unsettled": [],
-  "positions_value_usd": 0,
-  "equity_usd": 6125.27,
+  "positions_value_usd": 3313.66,
+  "equity_usd": 6112.72,
   "fx_rate": 3.257,
   "fx_source": "bank-of-israel",
-  "equity_ils": 19950.0,
-  "liquidation_ils": 19900.12,
-  "exposure_pct": 0.0,
-  "fees_usd": 0.0,
+  "equity_ils": 19909.14,
+  "liquidation_ils": 19846.08,
+  "exposure_pct": 54.2,
+  "fees_usd": 3.0,
   "fx_costs_usd": 15.35,
-  "positions": []
+  "positions": [
+   {
+    "symbol": "ABBV",
+    "qty": 5.0,
+    "entry": 288.2364,
+    "last": 287.62,
+    "stop": 284.7235,
+    "target": 295.2623,
+    "strategy": "bb_squeeze",
+    "opened": "2026-12-02T14:35:00+00:00",
+    "bars_held": 27,
+    "unrealized_usd": -4.08,
+    "risk_usd": 20.74
+   },
+   {
+    "symbol": "AMGN",
+    "qty": 1.0,
+    "entry": 482.4047,
+    "last": 484.44,
+    "stop": 467.2077,
+    "target": 512.7987,
+    "strategy": "bb_squeeze",
+    "opened": "2026-12-02T14:35:00+00:00",
+    "bars_held": 27,
+    "unrealized_usd": 1.04,
+    "risk_usd": 17.58
+   },
+   {
+    "symbol": "BA",
+    "qty": 8.0,
+    "entry": 174.9525,
+    "last": 173.89,
+    "stop": 173.1815,
+    "target": 178.4943,
+    "strategy": "bb_squeeze",
+    "opened": "2026-12-02T14:35:00+00:00",
+    "bars_held": 27,
+    "unrealized_usd": -9.5,
+    "risk_usd": 17.32
+   }
+  ]
  },
  "risk": {
   "halted": false,
@@ -33,8 +73,8 @@
   "week_pnl_usd": 0.0,
   "consecutive_losses": 0,
   "cooldown_until": null,
-  "trades_today": 0,
-  "peak_equity_usd": 6125.27,
+  "trades_today": 3,
+  "peak_equity_usd": 6153.0,
   "regime_ok": true,
   "shock_until": null,
   "max_heat_pct": 0.03,
@@ -49,7 +89,9 @@
    "shock_pct": 0.02,
    "start_equity_usd": 6125.27
   },
-  "rejections": {}
+  "rejections": {
+   "max_positions": 169
+  }
  },
  "pending": [],
  "trades": [],
@@ -59,10 +101,133 @@
    "kind": "start",
    "symbol": null,
    "message": "תיק נפתח: ₪20,000 → $6,125.27 (שער 3.257, עלות המרה $15.35)"
+  },
+  {
+   "seq": 2,
+   "time": "2026-12-02T14:30:00+00:00",
+   "kind": "signal",
+   "symbol": "ABBV",
+   "message": "איתות קנייה ABBV — פריצה מכיווץ בולינגר (bb_squeeze)",
+   "strategy": "bb_squeeze",
+   "price": 288.3550109863281,
+   "score": 0.5
+  },
+  {
+   "seq": 3,
+   "time": "2026-12-02T14:30:00+00:00",
+   "kind": "signal",
+   "symbol": "AMGN",
+   "message": "איתות קנייה AMGN — פריצה מכיווץ בולינגר (bb_squeeze)",
+   "strategy": "bb_squeeze",
+   "price": 482.4800109863281,
+   "score": 0.5
+  },
+  {
+   "seq": 4,
+   "time": "2026-12-02T14:30:00+00:00",
+   "kind": "signal",
+   "symbol": "BA",
+   "message": "איתות קנייה BA — פריצה מכיווץ בולינגר (bb_squeeze)",
+   "strategy": "bb_squeeze",
+   "price": 174.92999267578125,
+   "score": 0.5
+  },
+  {
+   "seq": 5,
+   "time": "2026-12-02T14:35:00+00:00",
+   "kind": "entry",
+   "symbol": "ABBV",
+   "message": "נכנסנו ל-ABBV: 5 מניות ב-$288.24, סטופ $284.72, יעד $295.26",
+   "strategy": "bb_squeeze",
+   "qty": 5.0,
+   "price": 288.2364,
+   "stop": 284.7235,
+   "target": 295.2623,
+   "risk_usd": 20.74
+  },
+  {
+   "seq": 6,
+   "time": "2026-12-02T14:35:00+00:00",
+   "kind": "entry",
+   "symbol": "AMGN",
+   "message": "נכנסנו ל-AMGN: 1 מניות ב-$482.40, סטופ $467.21, יעד $512.80",
+   "strategy": "bb_squeeze",
+   "qty": 1.0,
+   "price": 482.4047,
+   "stop": 467.2077,
+   "target": 512.7987,
+   "risk_usd": 17.58
+  },
+  {
+   "seq": 7,
+   "time": "2026-12-02T14:35:00+00:00",
+   "kind": "entry",
+   "symbol": "BA",
+   "message": "נכנסנו ל-BA: 8 מניות ב-$174.95, סטופ $173.18, יעד $178.49",
+   "strategy": "bb_squeeze",
+   "qty": 8.0,
+   "price": 174.9525,
+   "stop": 173.1815,
+   "target": 178.4943,
+   "risk_usd": 17.32
   }
  ],
- "daily_equity": {},
- "stats": null,
+ "daily_equity": {
+  "2026-12-02": 19909.14
+ },
+ "stats": {
+  "synthetic": false,
+  "sources": [
+   "yahoo"
+  ],
+  "mode": "day",
+  "start": "2026-12-02T14:30:00+00:00",
+  "end": "2026-12-02T16:45:00+00:00",
+  "trading_days": 1,
+  "trades": 0,
+  "start_ils": 20000,
+  "end_ils": 19909.14,
+  "net_pnl_ils": -90.86,
+  "return_pct": -0.45,
+  "cagr_pct": null,
+  "realized_pnl_ils": 0,
+  "win_rate_pct": null,
+  "profit_factor": null,
+  "avg_win_ils": null,
+  "avg_loss_ils": null,
+  "max_drawdown_ils": 90.86,
+  "max_drawdown_pct": 0.45,
+  "sharpe": null,
+  "sortino": null,
+  "fees_usd": 3.0,
+  "fx_costs_usd": 15.35,
+  "avg_bars_held": null,
+  "max_consec_losses": 0,
+  "payoff_ratio": null,
+  "avg_mfe_pct": null,
+  "avg_mae_pct": null,
+  "exit_reasons": {},
+  "rejections": {
+   "max_positions": 169
+  },
+  "halted": false,
+  "evidence": {
+   "n": 0,
+   "grade": "no_data",
+   "grade_he": "אין עסקאות",
+   "mean_r": null,
+   "ci_low": null,
+   "ci_high": null,
+   "t_stat": null,
+   "ci_low_adj": null,
+   "n_tests": 1,
+   "n_clusters": 0,
+   "p_boot": null,
+   "method": "none"
+  },
+  "by_strategy": {},
+  "benchmark": null
+ },
  "start_ils": 20000,
  "kill_switch": false
 }
