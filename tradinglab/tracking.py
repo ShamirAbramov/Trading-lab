@@ -16,8 +16,8 @@ from typing import Dict, List, Optional
 from .core import calendar as cal
 from .core.io import read_json, write_json
 
-HORIZON = {"swing": 20, "day": None}          # day: until the end of the signal's session
-CHECKPOINTS = {"swing": (1, 5, 20), "day": (6, 12)}   # bars after entry (day: 5-minute bars = 30/60 min)
+HORIZON = {"swing": 20, "day": None, "surge": 10}          # day: until the end of the signal's session
+CHECKPOINTS = {"swing": (1, 5, 20), "day": (6, 12), "surge": (1, 3, 10)}   # bars after entry (day: 5-minute bars = 30/60 min)
 KEEP = 1500
 
 
@@ -84,7 +84,7 @@ def follow(rec: dict, bars, mode: str) -> dict:
         if len(after) >= n:
             r[f"ret_{n}"] = _pct(entry, after[n - 1].close)
     r.update(mfe_pct=mfe, mae_pct=mae, last=round(path[-1].close, 4) if path else None)
-    done_by_time = (mode == "swing" and len(after) >= horizon) or \
+    done_by_time = (mode != "day" and len(after) >= horizon) or \
                    (mode == "day" and path and cal.to_et(path[-1].time) >= cal.session(cal.to_et(st).date())[1] - timedelta(minutes=5)
                     if cal.session(cal.to_et(st).date()) else False)
     if r["outcome"]:

@@ -246,6 +246,10 @@ class Cloud:
                 else:
                     raise r
             res = sc.scan_day(intra, daily, always=set(self.watchlist()))
+            try:
+                self._surges(intra, hub)
+            except Exception as e:
+                _log(f"surge detector failed: {type(e).__name__}: {e}")
         self._snapshot(daily, intra if mode == "day" else None)
         if mode == "day":
             self._arm(intra)
@@ -283,6 +287,62 @@ class Cloud:
             hub.notify("scan", f"הזדמנויות {'סווינג' if mode == 'swing' else 'יומי'} ({len(res['opportunities'])})", body,
                        key=f"scan-{mode}-{res['opportunities'][0]['signal_time']}-{len(res['opportunities'])}")
         return len(res["opportunities"])
+
+    def _surges(self, intra, hub):
+        """Volume surges among today's whole-market movers + watchlist: alert, publish, track outcomes."""
+        from datetime import timedelta as _td
+
+        from . import surge, tracking
+        from .core.io import read_json, write_json
+        md = os.path.join(self.ws.home, "market")
+        mv = {m["symbol"]: m for m in (read_json(os.path.join(md, "movers.json")) or {}).get("movers", [])}
+        cands = [s for s in dict.fromkeys(list(mv) + self.watchlist()) if s in intra and intra[s].bars]
+        today = self.now.astimezone(cal.ET).date()
+        found, daily_cache = [], {}
+        for sym in cands:
+            bars = [b for b in intra[sym].bars if cal.to_et(b.time).date() == cal.to_et(intra[sym].bars[-1].time).date()]
+            if not bars:
+                continue
+            try:
+                d = self.provider.daily(sym, today - _td(days=120), today)
+            except Exception:
+                continue
+            day0 = cal.to_et(bars[0].time).date()
+            hist = [b for b in d.bars if cal.to_et(b.time).date() < day0]
+            daily_cache[sym] = d
+            price = bars[-1].close
+            dv = sum(b.close * b.volume for b in bars)
+            chg = 100 * (price / hist[-1].close - 1) if hist else None
+            s = surge.evaluate(sym, hist, price, dv, chg, today_low=min(b.low for b in bars))
+            if not s:
+                continue
+            try:
+                rep = self.news.report(sym, self.now)
+                s["has_news"] = bool([h for h in rep.headlines if h.get("time", "") >= (self.now - _td(days=3)).isoformat()])
+                s["headline"] = rep.headlines[0].get("title") if rep.headlines else None
+            except Exception:
+                s["has_news"] = None
+            s["risks"] = surge.risk_notes(s)
+            s["time"] = bars[-1].time.isoformat()
+            found.append(s)
+            if hub:
+                hub.notify("signal", "🚀 זינוק מחזור חריג", surge.alert_text(s), key=f"surge-{sym}-{day0}")
+        prev = read_json(os.path.join(md, "surges.json")) or {}
+        keep = [x for x in prev.get("surges", []) if x.get("day") and x["symbol"] not in {f["symbol"] for f in found}]
+        allx = sorted(found + keep, key=lambda x: x.get("time", ""), reverse=True)[:30]
+        write_json(os.path.join(md, "surges.json"), dict(updated=self.now.isoformat(), surges=allx))
+        if found:
+            tracking.record(self.ws.home, "surge", [surge.as_opportunity(s, s["time"]) for s in found], self.now)
+        open_syms = {r["symbol"] for r in tracking.load(self.ws.home, "surge") if r.get("status") != "closed"}
+        for sym in open_syms - set(daily_cache):
+            try:
+                daily_cache[sym] = self.provider.daily(sym, today - _td(days=60), today)
+            except Exception:
+                pass
+        if open_syms:
+            from .paper import completed
+            tracking.update(self.ws.home, "surge", {k: completed(v, self.now) for k, v in daily_cache.items()}, self.now)
+        return found
 
     def _ai(self, mode, res, series):
         """AI probability for every opportunity; re-ranks only when the model proved itself out-of-sample."""
@@ -563,7 +623,10 @@ def build_site(home: str, out: str, repo: Optional[str] = None) -> str:
     if br:
         dump("market_breadth.json", br)
     from . import tracking
-    for mode in ("swing", "day"):
+    sg = _read(os.path.join(md, "surges.json"))
+    if sg:
+        dump("market_surges.json", sg)
+    for mode in ("swing", "day", "surge"):
         recs = tracking.load(ws.home, mode)
         if recs:
             dump(f"track_{mode}.json", dict(summary=tracking.summary(recs), recent=recs[-60:][::-1],

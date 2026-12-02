@@ -148,7 +148,7 @@ function market() {
 // ------------------------------------------------------------------ data
 const D = {};
 async function load() {
-  const files = ["overview", "paper_swing", "paper_day", "scan_swing", "scan_day", "evidence_swing", "evidence_day", "market_daily", "market_intraday", "calendar", "market_live", "market_premarket", "market_breadth", "track_swing", "track_day", "ai_swing", "ai_day", "names", "market_movers"];
+  const files = ["overview", "paper_swing", "paper_day", "scan_swing", "scan_day", "evidence_swing", "evidence_day", "market_daily", "market_intraday", "calendar", "market_live", "market_premarket", "market_breadth", "track_swing", "track_day", "ai_swing", "ai_day", "names", "market_movers", "market_surges", "track_surge"];
   const res = await Promise.all(files.map(f => get(`data/${f}.json`)));
   let failed = 0;
   files.forEach((f, i) => { if (res[i] != null) D[f] = res[i]; else failed++; });   // a failed refresh keeps the previous data
@@ -340,6 +340,14 @@ function renderSignals() {
     h += `<div class="sec"><h2>🌅 לפני הפתיחה</h2><span>${ago(pm.updated)} · ${pm.checked} מניות נבדקו</span></div>`;
     h += pm.gappers.length ? pm.gappers.slice(0, 8).map(g => `<button class="row" onclick="openStock('${g.symbol}','day')">${logo(g.symbol)}<div class="nm"><b>${esc(name(g.symbol))}</b><small>גאפ לפני הפתיחה · מחזור ${Number(g.volume).toLocaleString("en-US")}</small></div><div class="px"><b>${usd(g.price)}</b><small class="${cls(g.gap_pct)}">${pctTxt(g.gap_pct)}</small></div></button>`).join("")
       : '<div class="empty">אין גאפים חריגים לפני הפתיחה</div>';
+  }
+  const sg = (D.market_surges?.surges || []).filter(x => (Date.now() - new Date(x.time)) / 864e5 < 4);
+  if (sg.length) {
+    h += `<div class="sec"><h2>🚀 זינוקי מחזור חריגים</h2><span>מכל השוק</span></div>`;
+    h += sg.slice(0, 6).map(x => `<button class="row" onclick="openStock('${x.symbol}','day')">${logo(x.symbol)}<div class="nm"><b>${esc(name(x.symbol))}</b><small>מחזור פי ${Math.round(x.ratio).toLocaleString("en-US")} מהרגיל · ${x.stage === "early" ? '<span class="pos">שלב מוקדם</span>' : '<span class="neg">שלב מאוחר</span>'} · ${x.has_news ? "יש חדשות" : '<span class="neg">בלי חדשות</span>'}</small></div><div class="px"><b>${usd(x.price)}</b><small class="${cls(x.change_pct)}">${pctTxt(x.change_pct)}</small></div></button>`).join("");
+    const ts = D.track_surge?.summary;
+    const done = ts ? ts.strategies.reduce((a, g) => a + g.closed, 0) : 0;
+    h += `<div class="note" style="text-align:right">⚠️ סיכון קיצוני: מניות כאלה יכולות לקרוס 50–90% תוך שעות. ${done ? `תוצאות בפועל של ${done} זינוקים קודמים: ${ts.strategies.filter(g => g.closed).map(g => `${esc(g.strategy_he || g.strategy)} ממוצע ${pctTxt(g.avg_ret_pct)}, הצלחה ${g.win_rate_pct}%`).join(" · ")}.` : "המערכת עוקבת אחרי כל זינוק ומודדת מה קרה אחריו — התוצאות יופיעו כאן."} מעקב בלבד, לא המלצה.</div>`;
   }
   const alerts = userAlerts();
   if (alerts.length) h += `<div class="sec"><h2>🔴 למכור מהתיק שלך</h2></div>` + alerts.map(a => `<button class="row" onclick="openStock('${a.s}')">${logo(a.s)}<div class="nm"><b>${esc(name(a.s))}</b><small>${a.why}</small><div><span class="chip sell">${a.chip}</span></div></div><div class="px"><b>${usd(a.q.last)}</b></div></button>`).join("");
