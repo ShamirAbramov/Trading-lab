@@ -206,6 +206,18 @@ class Cloud:
             except Exception as e:  # news is optional
                 o["news_summary"] = f"שגיאת חדשות: {e}"
         save_scan(res, os.path.join(self.ws.home, "scans", f"latest_{mode}.json"))
+        try:                                          # live track record of every published signal
+            from . import tracking
+            tracking.record(self.ws.home, mode, res["opportunities"], self.now)
+            tracking.update(self.ws.home, mode, daily if mode == "swing" else intra, self.now)
+            if mode == "swing":
+                from .data.universe import sector
+                br = tracking.breadth(daily, sector)
+                if br:
+                    from .core.io import write_json
+                    write_json(os.path.join(self.ws.home, "breadth.json"), dict(updated=self.now.isoformat(), **br))
+        except Exception as e:
+            _log(f"tracking failed: {type(e).__name__}: {e}")
         _log(f"scan {mode}: {res['passed']}/{res['fetched']} passed, {len(res['opportunities'])} opportunities, "
              f"{len(res['errors'])} data errors")
         if hub and res["opportunities"]:
@@ -429,6 +441,14 @@ def build_site(home: str, out: str, repo: Optional[str] = None) -> str:
     lv = _read(os.path.join(md, "live.json"))
     if lv:
         dump("market_live.json", lv)
+    br = _read(os.path.join(ws.home, "breadth.json"))
+    if br:
+        dump("market_breadth.json", br)
+    from . import tracking
+    for mode in ("swing", "day"):
+        recs = tracking.load(ws.home, mode)
+        if recs:
+            dump(f"track_{mode}.json", dict(summary=tracking.summary(recs), recent=recs[-60:][::-1]))
     pm = _read(os.path.join(md, "premarket.json"))
     if pm:
         dump("market_premarket.json", pm)

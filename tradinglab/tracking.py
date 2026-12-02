@@ -1,0 +1,171 @@
+"""Live signal track record + market breadth.
+
+Every opportunity the scanner publishes is recorded once and then followed on real bars:
+  entry  = open of the first bar after the signal bar (what a person acting on the alert could get)
+  outcome = stop or target touched first (stop wins a tie inside one bar), or the horizon ends
+  swing horizon: 20 trading days, returns at +1/+5/+20 days;  day horizon: the signal's session.
+Nothing here is simulated: a record only moves when real bars arrive.
+"""
+from __future__ import annotations
+
+import os
+import statistics
+from datetime import datetime, timedelta
+from typing import Dict, List, Optional
+
+from .core import calendar as cal
+from .core.io import read_json, write_json
+
+HORIZON = {"swing": 20, "day": None}          # day: until the end of the signal's session
+CHECKPOINTS = {"swing": (1, 5, 20), "day": (6, 12)}   # bars after entry (day: 5-minute bars = 30/60 min)
+KEEP = 1500
+
+
+def _path(home, mode):
+    return os.path.join(home, "signals", f"track_{mode}.json")
+
+
+def load(home: str, mode: str) -> List[dict]:
+    return (read_json(_path(home, mode), {}) or {}).get("signals", [])
+
+
+def record(home: str, mode: str, opportunities: List[dict], now: datetime) -> int:
+    """Add opportunities not seen before (same symbol + strategy + signal bar). Returns how many were new."""
+    recs = load(home, mode)
+    seen = {(r["symbol"], r["strategy"], r["signal_time"]) for r in recs}
+    new = 0
+    for o in opportunities:
+        k = (o["symbol"], o["strategy"], o["signal_time"])
+        if k in seen or o.get("synthetic"):
+            continue
+        recs.append(dict(symbol=o["symbol"], strategy=o["strategy"], strategy_he=o.get("strategy_he"),
+                         signal_time=o["signal_time"], seen=now.isoformat(), ref_price=o.get("ref_price"),
+                         stop=o.get("stop"), target=o.get("target"), proven=bool(o.get("proven")),
+                         grade=o.get("evidence_grade"), score=o.get("score"), status="waiting"))
+        seen.add(k)
+        new += 1
+    _save(home, mode, recs, now)
+    return new
+
+
+def _save(home, mode, recs, now):
+    write_json(_path(home, mode), dict(mode=mode, updated=now.isoformat(), signals=recs[-KEEP:]), indent=None)
+
+
+def _pct(a, b):
+    return round(100 * (b / a - 1), 2)
+
+
+def follow(rec: dict, bars, mode: str) -> dict:
+    """Recompute one record from the bars of its symbol (bars: objects with time/open/high/low/close)."""
+    st = datetime.fromisoformat(rec["signal_time"])
+    after = [b for b in bars if b.time > st]
+    if mode == "day":
+        day = cal.to_et(st).date()
+        after = [b for b in after if cal.to_et(b.time).date() == day]
+    if not after:
+        return rec
+    entry = after[0].open
+    r = dict(rec, entry=round(entry, 4), entry_time=after[0].time.isoformat(), status="open", outcome=None)
+    stop, target = rec.get("stop"), rec.get("target")
+    horizon = HORIZON[mode] or len(after)
+    path = after[:horizon]
+    mfe = mae = 0.0
+    for i, b in enumerate(path):
+        mfe, mae = max(mfe, _pct(entry, b.high)), min(mae, _pct(entry, b.low))
+        if stop and b.low <= stop:
+            r.update(outcome="stop", exit=stop, exit_bar=i + 1)
+            break
+        if target and b.high >= target:
+            r.update(outcome="target", exit=target, exit_bar=i + 1)
+            break
+    for n in CHECKPOINTS[mode]:
+        if len(after) >= n:
+            r[f"ret_{n}"] = _pct(entry, after[n - 1].close)
+    r.update(mfe_pct=mfe, mae_pct=mae, last=round(path[-1].close, 4) if path else None)
+    done_by_time = (mode == "swing" and len(after) >= horizon) or \
+                   (mode == "day" and path and cal.to_et(path[-1].time) >= cal.session(cal.to_et(st).date())[1] - timedelta(minutes=5)
+                    if cal.session(cal.to_et(st).date()) else False)
+    if r["outcome"]:
+        r["status"], r["ret_final"] = "closed", _pct(entry, r["exit"])
+    elif done_by_time:
+        r.update(status="closed", outcome="time", exit=path[-1].close, ret_final=_pct(entry, path[-1].close))
+    else:
+        r["ret_now"] = _pct(entry, path[-1].close)
+    return r
+
+
+def update(home: str, mode: str, series: Dict[str, object], now: datetime) -> dict:
+    """Move every unfinished record forward with the bars just fetched."""
+    recs = load(home, mode)
+    for i, r in enumerate(recs):
+        if r.get("status") == "closed":
+            continue
+        s = series.get(r["symbol"])
+        if s is not None and getattr(s, "bars", None):
+            try:
+                recs[i] = follow(r, s.bars, mode)
+            except Exception:
+                pass
+    _save(home, mode, recs, now)
+    return summary(recs)
+
+
+def summary(recs: List[dict]) -> dict:
+    """Per-strategy live results (closed signals only count toward win rate)."""
+    by: Dict[str, dict] = {}
+    for r in recs:
+        g = by.setdefault(r["strategy"], dict(strategy=r["strategy"], strategy_he=r.get("strategy_he"),
+                                              signals=0, open=0, closed=0, wins=0, targets=0, stops=0, rets=[]))
+        g["signals"] += 1
+        if r.get("status") == "open":
+            g["open"] += 1
+        if r.get("status") == "closed":
+            g["closed"] += 1
+            g["rets"].append(r["ret_final"])
+            g["wins"] += r["ret_final"] > 0
+            g["targets"] += r.get("outcome") == "target"
+            g["stops"] += r.get("outcome") == "stop"
+    out = []
+    for g in by.values():
+        rets = g.pop("rets")
+        g["win_rate_pct"] = round(100 * g["wins"] / g["closed"], 1) if g["closed"] else None
+        g["avg_ret_pct"] = round(statistics.mean(rets), 2) if rets else None
+        out.append(g)
+    out.sort(key=lambda g: (-(g["closed"]), g["strategy"]))
+    return dict(strategies=out, total=len(recs), closed=sum(g["closed"] for g in out))
+
+
+# ---------------------------------------------------------------- market breadth
+def breadth(daily: Dict[str, object], sector_of, min_symbols: int = 200) -> Optional[dict]:
+    """How broad the market move is: % above 50/200-day averages, advancers, 52-week highs/lows, sectors."""
+    rows = []
+    for sym, s in daily.items():
+        b = getattr(s, "bars", None) or []
+        if len(b) < 60:
+            continue
+        c = [x.close for x in b]
+        rows.append(dict(sym=sym, sec=sector_of(sym), d1=_pct(c[-2], c[-1]), m1=_pct(c[-22], c[-1]),
+                         a50=c[-1] > statistics.fmean(c[-50:]),
+                         a200=c[-1] > statistics.fmean(c[-200:]) if len(c) >= 200 else None,
+                         hi=c[-1] >= max(x.high for x in b[-252:]) * 0.999,
+                         lo=c[-1] <= min(x.low for x in b[-252:]) * 1.001))
+    if len(rows) < min_symbols:
+        return None
+    n = len(rows)
+    a200 = [r for r in rows if r["a200"] is not None]
+    secs: Dict[str, List[dict]] = {}
+    for r in rows:
+        if r["sec"] not in ("other", "index"):
+            secs.setdefault(r["sec"], []).append(r)
+    sectors = sorted(({"sector": k, "n": len(v), "d1": round(statistics.median(x["d1"] for x in v), 2),
+                       "m1": round(statistics.median(x["m1"] for x in v), 2),
+                       "above50_pct": round(100 * sum(x["a50"] for x in v) / len(v))} for k, v in secs.items() if len(v) >= 5),
+                     key=lambda x: -x["m1"])
+    leaders = sorted(rows, key=lambda r: -r["d1"])
+    return dict(n=n, above50_pct=round(100 * sum(r["a50"] for r in rows) / n),
+                above200_pct=round(100 * sum(r["a200"] for r in a200) / len(a200)) if a200 else None,
+                advancers=sum(r["d1"] > 0 for r in rows), decliners=sum(r["d1"] < 0 for r in rows),
+                new_highs=sum(r["hi"] for r in rows), new_lows=sum(r["lo"] for r in rows),
+                sectors=sectors, top=[(r["sym"], r["d1"]) for r in leaders[:5]],
+                bottom=[(r["sym"], r["d1"]) for r in leaders[-5:][::-1]])
