@@ -1,6 +1,6 @@
 {
  "mode": "swing",
- "created": "2026-12-02T09:51:14+00:00",
+ "created": "2026-12-02T10:56:25+00:00",
  "universe": 550,
  "fetched": 549,
  "passed": 542,
@@ -10,17 +10,65 @@
  },
  "opportunities": [
   {
-   "symbol": "D",
-   "strategy": "golden_cross",
-   "strategy_he": "צלב הזהב (50/200)",
-   "tag": "golden_cross",
+   "symbol": "ZIM",
+   "strategy": "sma_cross",
+   "strategy_he": "חציית ממוצעים במגמה",
+   "tag": "sma_cross",
    "signal_time": "2026-12-01T09:30:00-05:00",
-   "ref_price": 68.67,
-   "stop": 65.24,
+   "ref_price": 30.51,
+   "stop": 28.61,
    "target": null,
-   "risk_per_share": 3.43,
+   "risk_per_share": 1.9,
    "reward_r": null,
-   "suggested_qty": 8,
+   "suggested_qty": 16,
+   "trailing": true,
+   "time_stop": null,
+   "news_level": "low",
+   "news_summary": "לא זוהו אירועי סיכון בדיווחים/כותרות",
+   "earnings_date": null,
+   "synthetic": false,
+   "source": "yahoo",
+   "tags": [
+    "ליד שיא שנתי",
+    "חזקה מהשוק"
+   ],
+   "score": 46.1,
+   "evidence_grade": "inconclusive",
+   "evidence_label": "לא הוכח — תוצאה לא מובהקת",
+   "proven": false,
+   "evidence_n": 886,
+   "evidence_mean_r": 0.0279,
+   "evidence_ci_low": -0.0406,
+   "symbol_history": {
+    "n": 7,
+    "mean_r": 0.037
+   },
+   "components": {
+    "evidence": 0.182,
+    "setup": 1.0,
+    "liquidity": 0.556,
+    "news": 1.0
+   },
+   "ai_prob": 0.344,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 35.0,
+    "mean_r": -0.268
+   }
+  },
+  {
+   "symbol": "APP",
+   "strategy": "donchian",
+   "strategy_he": "פריצת ערוץ דונצ'יאן (צבים)",
+   "tag": "donchian",
+   "signal_time": "2026-12-01T09:30:00-05:00",
+   "ref_price": 427.82,
+   "stop": 379.69,
+   "target": null,
+   "risk_per_share": 48.13,
+   "reward_r": null,
+   "suggested_qty": 0,
    "trailing": false,
    "time_stop": null,
    "news_level": "low",
@@ -29,21 +77,32 @@
    "synthetic": false,
    "source": "yahoo",
    "tags": [
-    "חזקה מהשוק"
+    "חזקה מהשוק",
+    "תנודתית מאוד"
    ],
-   "score": 76.0,
-   "evidence_grade": "positive",
-   "evidence_label": "חיובי מובהק בבדיקה היסטורית — לא מבטיח עתיד",
-   "proven": true,
-   "evidence_n": 312,
-   "evidence_mean_r": 0.3572,
-   "evidence_ci_low": 0.0047,
-   "symbol_history": null,
+   "score": 45.2,
+   "evidence_grade": "inconclusive",
+   "evidence_label": "לא הוכח — תוצאה לא מובהקת",
+   "proven": false,
+   "evidence_n": 270,
+   "evidence_mean_r": 0.0896,
+   "evidence_ci_low": -0.1153,
+   "symbol_history": {
+    "n": 1,
+    "mean_r": 0.324
+   },
    "components": {
-    "evidence": 1.0,
+    "evidence": 0.232,
     "setup": 0.5,
-    "liquidity": 0.845,
-    "news": 0.9
+    "liquidity": 1.0,
+    "news": 1.0
+   },
+   "ai_prob": 0.248,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 25.0,
+    "mean_r": 0.122
    }
   },
   {
@@ -68,19 +127,73 @@
    "tags": [
     "חזקה מהשוק"
    ],
-   "score": 46.0,
+   "score": 45.2,
    "evidence_grade": "inconclusive",
    "evidence_label": "לא הוכח — תוצאה לא מובהקת",
    "proven": false,
-   "evidence_n": 1147,
-   "evidence_mean_r": 0.1065,
-   "evidence_ci_low": -0.09,
-   "symbol_history": null,
+   "evidence_n": 270,
+   "evidence_mean_r": 0.0896,
+   "evidence_ci_low": -0.1153,
+   "symbol_history": {
+    "n": 1,
+    "mean_r": -2.008
+   },
    "components": {
-    "evidence": 0.245,
+    "evidence": 0.232,
     "setup": 0.5,
     "liquidity": 1.0,
     "news": 1.0
+   },
+   "ai_prob": 0.274,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 20.0,
+    "mean_r": 0.026
+   }
+  },
+  {
+   "symbol": "TTWO",
+   "strategy": "donchian",
+   "strategy_he": "פריצת ערוץ דונצ'יאן (צבים)",
+   "tag": "donchian",
+   "signal_time": "2026-12-01T09:30:00-05:00",
+   "ref_price": 240.78,
+   "stop": 217.25,
+   "target": null,
+   "risk_per_share": 23.53,
+   "reward_r": null,
+   "suggested_qty": 1,
+   "trailing": false,
+   "time_stop": null,
+   "news_level": "low",
+   "news_summary": "לא זוהו אירועי סיכון בדיווחים/כותרות",
+   "earnings_date": null,
+   "synthetic": false,
+   "source": "yahoo",
+   "tags": [
+    "חזקה מהשוק"
+   ],
+   "score": 45.2,
+   "evidence_grade": "inconclusive",
+   "evidence_label": "לא הוכח — תוצאה לא מובהקת",
+   "proven": false,
+   "evidence_n": 270,
+   "evidence_mean_r": 0.0896,
+   "evidence_ci_low": -0.1153,
+   "symbol_history": null,
+   "components": {
+    "evidence": 0.232,
+    "setup": 0.5,
+    "liquidity": 1.0,
+    "news": 1.0
+   },
+   "ai_prob": 0.259,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 17.5,
+    "mean_r": -0.15
    }
   },
   {
@@ -107,18 +220,25 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 2260,
-   "evidence_mean_r": -0.1645,
-   "evidence_ci_low": -0.2037,
+   "evidence_n": 1902,
+   "evidence_mean_r": -0.1581,
+   "evidence_ci_low": -0.2025,
    "symbol_history": {
-    "n": 10,
-    "mean_r": -0.483
+    "n": 8,
+    "mean_r": -0.194
    },
    "components": {
     "evidence": 0.0,
     "setup": 1.0,
     "liquidity": 0.999,
     "news": 1.0
+   },
+   "ai_prob": 0.327,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 32.5,
+    "mean_r": -0.076
    }
   },
   {
@@ -143,22 +263,26 @@
    "tags": [
     "חזקה מהשוק"
    ],
-   "score": 44.7,
+   "score": 43.9,
    "evidence_grade": "inconclusive",
    "evidence_label": "לא הוכח — תוצאה לא מובהקת",
    "proven": false,
-   "evidence_n": 1147,
-   "evidence_mean_r": 0.1065,
-   "evidence_ci_low": -0.09,
-   "symbol_history": {
-    "n": 1,
-    "mean_r": -1.0
-   },
+   "evidence_n": 270,
+   "evidence_mean_r": 0.0896,
+   "evidence_ci_low": -0.1153,
+   "symbol_history": null,
    "components": {
-    "evidence": 0.245,
+    "evidence": 0.232,
     "setup": 0.5,
     "liquidity": 0.933,
     "news": 1.0
+   },
+   "ai_prob": 0.313,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 35.0,
+    "mean_r": 0.243
    }
   },
   {
@@ -184,138 +308,26 @@
     "ליד שיא שנתי",
     "חזקה מהשוק"
    ],
-   "score": 44.6,
+   "score": 43.9,
    "evidence_grade": "inconclusive",
    "evidence_label": "לא הוכח — תוצאה לא מובהקת",
    "proven": false,
-   "evidence_n": 1147,
-   "evidence_mean_r": 0.1065,
-   "evidence_ci_low": -0.09,
+   "evidence_n": 270,
+   "evidence_mean_r": 0.0896,
+   "evidence_ci_low": -0.1153,
    "symbol_history": null,
    "components": {
-    "evidence": 0.245,
+    "evidence": 0.232,
     "setup": 0.5,
     "liquidity": 0.933,
     "news": 1.0
-   }
-  },
-  {
-   "symbol": "ZIM",
-   "strategy": "sma_cross",
-   "strategy_he": "חציית ממוצעים במגמה",
-   "tag": "sma_cross",
-   "signal_time": "2026-12-01T09:30:00-05:00",
-   "ref_price": 30.51,
-   "stop": 28.61,
-   "target": null,
-   "risk_per_share": 1.9,
-   "reward_r": null,
-   "suggested_qty": 16,
-   "trailing": true,
-   "time_stop": null,
-   "news_level": "low",
-   "news_summary": "לא זוהו אירועי סיכון בדיווחים/כותרות",
-   "earnings_date": null,
-   "synthetic": false,
-   "source": "yahoo",
-   "tags": [
-    "ליד שיא שנתי",
-    "חזקה מהשוק"
-   ],
-   "score": 41.9,
-   "evidence_grade": "inconclusive",
-   "evidence_label": "לא הוכח — תוצאה לא מובהקת",
-   "proven": false,
-   "evidence_n": 1244,
-   "evidence_mean_r": 0.0364,
-   "evidence_ci_low": -0.0264,
-   "symbol_history": {
-    "n": 8,
-    "mean_r": 0.1
    },
-   "components": {
-    "evidence": 0.189,
-    "setup": 1.0,
-    "liquidity": 0.556,
-    "news": 0.9
-   }
-  },
-  {
-   "symbol": "APP",
-   "strategy": "donchian",
-   "strategy_he": "פריצת ערוץ דונצ'יאן (צבים)",
-   "tag": "donchian",
-   "signal_time": "2026-12-01T09:30:00-05:00",
-   "ref_price": 427.82,
-   "stop": 379.69,
-   "target": null,
-   "risk_per_share": 48.13,
-   "reward_r": null,
-   "suggested_qty": 0,
-   "trailing": false,
-   "time_stop": null,
-   "news_level": "low",
-   "news_summary": "לא זוהו אירועי סיכון בדיווחים/כותרות",
-   "earnings_date": null,
-   "synthetic": false,
-   "source": "yahoo",
-   "tags": [
-    "חזקה מהשוק",
-    "תנודתית מאוד"
-   ],
-   "score": 41.4,
-   "evidence_grade": "inconclusive",
-   "evidence_label": "לא הוכח — תוצאה לא מובהקת",
-   "proven": false,
-   "evidence_n": 1147,
-   "evidence_mean_r": 0.1065,
-   "evidence_ci_low": -0.09,
-   "symbol_history": {
-    "n": 3,
-    "mean_r": 1.91
-   },
-   "components": {
-    "evidence": 0.245,
-    "setup": 0.5,
-    "liquidity": 1.0,
-    "news": 0.9
-   }
-  },
-  {
-   "symbol": "TTWO",
-   "strategy": "donchian",
-   "strategy_he": "פריצת ערוץ דונצ'יאן (צבים)",
-   "tag": "donchian",
-   "signal_time": "2026-12-01T09:30:00-05:00",
-   "ref_price": 240.78,
-   "stop": 217.25,
-   "target": null,
-   "risk_per_share": 23.53,
-   "reward_r": null,
-   "suggested_qty": 1,
-   "trailing": false,
-   "time_stop": null,
-   "news_level": "low",
-   "news_summary": "לא זוהו אירועי סיכון בדיווחים/כותרות",
-   "earnings_date": null,
-   "synthetic": false,
-   "source": "yahoo",
-   "tags": [
-    "חזקה מהשוק"
-   ],
-   "score": 41.4,
-   "evidence_grade": "inconclusive",
-   "evidence_label": "לא הוכח — תוצאה לא מובהקת",
-   "proven": false,
-   "evidence_n": 1147,
-   "evidence_mean_r": 0.1065,
-   "evidence_ci_low": -0.09,
-   "symbol_history": null,
-   "components": {
-    "evidence": 0.245,
-    "setup": 0.5,
-    "liquidity": 1.0,
-    "news": 0.9
+   "ai_prob": 0.244,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 25.0,
+    "mean_r": 0.033
    }
   },
   {
@@ -346,53 +358,22 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 2260,
-   "evidence_mean_r": -0.1645,
-   "evidence_ci_low": -0.2037,
+   "evidence_n": 1902,
+   "evidence_mean_r": -0.1581,
+   "evidence_ci_low": -0.2025,
    "symbol_history": null,
    "components": {
     "evidence": 0.0,
     "setup": 0.815,
     "liquidity": 1.0,
     "news": 1.0
-   }
-  },
-  {
-   "symbol": "LYV",
-   "strategy": "donchian",
-   "strategy_he": "פריצת ערוץ דונצ'יאן (צבים)",
-   "tag": "donchian",
-   "signal_time": "2026-12-01T09:30:00-05:00",
-   "ref_price": 189.09,
-   "stop": 179.17,
-   "target": null,
-   "risk_per_share": 9.92,
-   "reward_r": null,
-   "suggested_qty": 3,
-   "trailing": false,
-   "time_stop": null,
-   "news_level": null,
-   "news_summary": null,
-   "earnings_date": null,
-   "synthetic": false,
-   "source": "yahoo",
-   "tags": [
-    "ליד שיא שנתי",
-    "חזקה מהשוק"
-   ],
-   "score": 39.9,
-   "evidence_grade": "inconclusive",
-   "evidence_label": "לא הוכח — תוצאה לא מובהקת",
-   "proven": false,
-   "evidence_n": 1147,
-   "evidence_mean_r": 0.1065,
-   "evidence_ci_low": -0.09,
-   "symbol_history": null,
-   "components": {
-    "evidence": 0.245,
-    "setup": 0.5,
-    "liquidity": 0.919,
-    "news": 0.9
+   },
+   "ai_prob": 0.403,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 35.0,
+    "mean_r": -0.115
    }
   },
   {
@@ -422,18 +403,67 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 1945,
-   "evidence_mean_r": -0.0736,
-   "evidence_ci_low": -0.1185,
-   "symbol_history": {
-    "n": 5,
-    "mean_r": -0.589
-   },
+   "evidence_n": 1247,
+   "evidence_mean_r": -0.1048,
+   "evidence_ci_low": -0.1548,
+   "symbol_history": null,
    "components": {
     "evidence": 0.0,
     "setup": 1.0,
     "liquidity": 0.945,
     "news": 0.9
+   },
+   "ai_prob": 0.341,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 27.5,
+    "mean_r": -0.089
+   }
+  },
+  {
+   "symbol": "LYV",
+   "strategy": "donchian",
+   "strategy_he": "פריצת ערוץ דונצ'יאן (צבים)",
+   "tag": "donchian",
+   "signal_time": "2026-12-01T09:30:00-05:00",
+   "ref_price": 189.09,
+   "stop": 179.17,
+   "target": null,
+   "risk_per_share": 9.92,
+   "reward_r": null,
+   "suggested_qty": 3,
+   "trailing": false,
+   "time_stop": null,
+   "news_level": null,
+   "news_summary": null,
+   "earnings_date": null,
+   "synthetic": false,
+   "source": "yahoo",
+   "tags": [
+    "ליד שיא שנתי",
+    "חזקה מהשוק"
+   ],
+   "score": 39.3,
+   "evidence_grade": "inconclusive",
+   "evidence_label": "לא הוכח — תוצאה לא מובהקת",
+   "proven": false,
+   "evidence_n": 270,
+   "evidence_mean_r": 0.0896,
+   "evidence_ci_low": -0.1153,
+   "symbol_history": null,
+   "components": {
+    "evidence": 0.232,
+    "setup": 0.5,
+    "liquidity": 0.919,
+    "news": 0.9
+   },
+   "ai_prob": 0.323,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 37.5,
+    "mean_r": 0.398
    }
   },
   {
@@ -462,18 +492,25 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 3468,
-   "evidence_mean_r": -0.1523,
-   "evidence_ci_low": -0.163,
+   "evidence_n": 3079,
+   "evidence_mean_r": -0.1737,
+   "evidence_ci_low": -0.1846,
    "symbol_history": {
-    "n": 12,
-    "mean_r": -0.131
+    "n": 8,
+    "mean_r": -0.058
    },
    "components": {
     "evidence": 0.0,
     "setup": 0.983,
     "liquidity": 0.93,
     "news": 0.9
+   },
+   "ai_prob": 0.25,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 20.0,
+    "mean_r": -0.204
    }
   },
   {
@@ -502,59 +539,25 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 3468,
-   "evidence_mean_r": -0.1523,
-   "evidence_ci_low": -0.163,
+   "evidence_n": 3079,
+   "evidence_mean_r": -0.1737,
+   "evidence_ci_low": -0.1846,
    "symbol_history": {
-    "n": 9,
-    "mean_r": 0.006
+    "n": 6,
+    "mean_r": -0.063
    },
    "components": {
     "evidence": 0.0,
     "setup": 1.0,
     "liquidity": 0.904,
     "news": 0.9
-   }
-  },
-  {
-   "symbol": "VRSN",
-   "strategy": "donchian",
-   "strategy_he": "פריצת ערוץ דונצ'יאן (צבים)",
-   "tag": "donchian",
-   "signal_time": "2026-12-01T09:30:00-05:00",
-   "ref_price": 327.87,
-   "stop": 311.07,
-   "target": null,
-   "risk_per_share": 16.8,
-   "reward_r": null,
-   "suggested_qty": 1,
-   "trailing": false,
-   "time_stop": null,
-   "news_level": null,
-   "news_summary": null,
-   "earnings_date": null,
-   "synthetic": false,
-   "source": "yahoo",
-   "tags": [
-    "ליד שיא שנתי",
-    "חזקה מהשוק"
-   ],
-   "score": 38.7,
-   "evidence_grade": "inconclusive",
-   "evidence_label": "לא הוכח — תוצאה לא מובהקת",
-   "proven": false,
-   "evidence_n": 1147,
-   "evidence_mean_r": 0.1065,
-   "evidence_ci_low": -0.09,
-   "symbol_history": {
-    "n": 1,
-    "mean_r": 7.166
    },
-   "components": {
-    "evidence": 0.245,
-    "setup": 0.5,
-    "liquidity": 0.849,
-    "news": 0.9
+   "ai_prob": 0.265,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 22.5,
+    "mean_r": -0.193
    }
   },
   {
@@ -583,18 +586,25 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 3468,
-   "evidence_mean_r": -0.1523,
-   "evidence_ci_low": -0.163,
+   "evidence_n": 3079,
+   "evidence_mean_r": -0.1737,
+   "evidence_ci_low": -0.1846,
    "symbol_history": {
-    "n": 4,
-    "mean_r": -0.309
+    "n": 6,
+    "mean_r": -0.165
    },
    "components": {
     "evidence": 0.0,
     "setup": 1.0,
     "liquidity": 0.886,
     "news": 0.9
+   },
+   "ai_prob": 0.262,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 22.5,
+    "mean_r": -0.193
    }
   },
   {
@@ -623,18 +633,25 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 3468,
-   "evidence_mean_r": -0.1523,
-   "evidence_ci_low": -0.163,
+   "evidence_n": 3079,
+   "evidence_mean_r": -0.1737,
+   "evidence_ci_low": -0.1846,
    "symbol_history": {
-    "n": 8,
-    "mean_r": 0.079
+    "n": 6,
+    "mean_r": 0.123
    },
    "components": {
     "evidence": 0.0,
     "setup": 1.0,
     "liquidity": 0.884,
     "news": 0.9
+   },
+   "ai_prob": 0.238,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 15.0,
+    "mean_r": -0.216
    }
   },
   {
@@ -664,15 +681,70 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 2260,
-   "evidence_mean_r": -0.1645,
-   "evidence_ci_low": -0.2037,
+   "evidence_n": 1902,
+   "evidence_mean_r": -0.1581,
+   "evidence_ci_low": -0.2025,
    "symbol_history": null,
    "components": {
     "evidence": 0.0,
     "setup": 1.0,
     "liquidity": 0.881,
     "news": 0.9
+   },
+   "ai_prob": 0.354,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 37.5,
+    "mean_r": 0.04
+   }
+  },
+  {
+   "symbol": "VRSN",
+   "strategy": "donchian",
+   "strategy_he": "פריצת ערוץ דונצ'יאן (צבים)",
+   "tag": "donchian",
+   "signal_time": "2026-12-01T09:30:00-05:00",
+   "ref_price": 327.87,
+   "stop": 311.07,
+   "target": null,
+   "risk_per_share": 16.8,
+   "reward_r": null,
+   "suggested_qty": 1,
+   "trailing": false,
+   "time_stop": null,
+   "news_level": null,
+   "news_summary": null,
+   "earnings_date": null,
+   "synthetic": false,
+   "source": "yahoo",
+   "tags": [
+    "ליד שיא שנתי",
+    "חזקה מהשוק"
+   ],
+   "score": 38.0,
+   "evidence_grade": "inconclusive",
+   "evidence_label": "לא הוכח — תוצאה לא מובהקת",
+   "proven": false,
+   "evidence_n": 270,
+   "evidence_mean_r": 0.0896,
+   "evidence_ci_low": -0.1153,
+   "symbol_history": {
+    "n": 1,
+    "mean_r": 6.481
+   },
+   "components": {
+    "evidence": 0.232,
+    "setup": 0.5,
+    "liquidity": 0.849,
+    "news": 0.9
+   },
+   "ai_prob": 0.282,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 30.0,
+    "mean_r": -0.013
    }
   },
   {
@@ -701,18 +773,25 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 3468,
-   "evidence_mean_r": -0.1523,
-   "evidence_ci_low": -0.163,
+   "evidence_n": 3079,
+   "evidence_mean_r": -0.1737,
+   "evidence_ci_low": -0.1846,
    "symbol_history": {
-    "n": 2,
-    "mean_r": -0.565
+    "n": 5,
+    "mean_r": -0.216
    },
    "components": {
     "evidence": 0.0,
     "setup": 1.0,
     "liquidity": 0.856,
     "news": 0.9
+   },
+   "ai_prob": 0.268,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 25.0,
+    "mean_r": -0.189
    }
   },
   {
@@ -741,9 +820,9 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 3468,
-   "evidence_mean_r": -0.1523,
-   "evidence_ci_low": -0.163,
+   "evidence_n": 3079,
+   "evidence_mean_r": -0.1737,
+   "evidence_ci_low": -0.1846,
    "symbol_history": {
     "n": 2,
     "mean_r": -0.393
@@ -753,6 +832,13 @@
     "setup": 0.965,
     "liquidity": 0.895,
     "news": 0.9
+   },
+   "ai_prob": 0.265,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 25.0,
+    "mean_r": -0.155
    }
   },
   {
@@ -779,18 +865,25 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 3198,
-   "evidence_mean_r": -0.1742,
-   "evidence_ci_low": -0.1851,
+   "evidence_n": 3256,
+   "evidence_mean_r": -0.1866,
+   "evidence_ci_low": -0.1966,
    "symbol_history": {
-    "n": 1,
-    "mean_r": -0.295
+    "n": 7,
+    "mean_r": -0.208
    },
    "components": {
     "evidence": 0.0,
     "setup": 0.897,
     "liquidity": 0.975,
     "news": 0.9
+   },
+   "ai_prob": 0.21,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 12.5,
+    "mean_r": -0.294
    }
   },
   {
@@ -819,58 +912,25 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 2260,
-   "evidence_mean_r": -0.1645,
-   "evidence_ci_low": -0.2037,
+   "evidence_n": 1902,
+   "evidence_mean_r": -0.1581,
+   "evidence_ci_low": -0.2025,
    "symbol_history": {
-    "n": 8,
-    "mean_r": -0.637
+    "n": 6,
+    "mean_r": -0.334
    },
    "components": {
     "evidence": 0.0,
     "setup": 1.0,
     "liquidity": 0.838,
     "news": 0.9
-   }
-  },
-  {
-   "symbol": "TKO",
-   "strategy": "donchian",
-   "strategy_he": "פריצת ערוץ דונצ'יאן (צבים)",
-   "tag": "donchian",
-   "signal_time": "2026-12-01T09:30:00-05:00",
-   "ref_price": 202.73,
-   "stop": 189.81,
-   "target": null,
-   "risk_per_share": 12.92,
-   "reward_r": null,
-   "suggested_qty": 2,
-   "trailing": false,
-   "time_stop": null,
-   "news_level": null,
-   "news_summary": null,
-   "earnings_date": null,
-   "synthetic": false,
-   "source": "yahoo",
-   "tags": [
-    "חזקה מהשוק"
-   ],
-   "score": 37.6,
-   "evidence_grade": "inconclusive",
-   "evidence_label": "לא הוכח — תוצאה לא מובהקת",
-   "proven": false,
-   "evidence_n": 1147,
-   "evidence_mean_r": 0.1065,
-   "evidence_ci_low": -0.09,
-   "symbol_history": {
-    "n": 1,
-    "mean_r": -1.0
    },
-   "components": {
-    "evidence": 0.245,
-    "setup": 0.5,
-    "liquidity": 0.792,
-    "news": 0.9
+   "ai_prob": 0.324,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 32.5,
+    "mean_r": -0.254
    }
   },
   {
@@ -897,18 +957,25 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 2260,
-   "evidence_mean_r": -0.1645,
-   "evidence_ci_low": -0.2037,
+   "evidence_n": 1902,
+   "evidence_mean_r": -0.1581,
+   "evidence_ci_low": -0.2025,
    "symbol_history": {
     "n": 3,
-    "mean_r": -0.548
+    "mean_r": -0.412
    },
    "components": {
     "evidence": 0.0,
     "setup": 1.0,
     "liquidity": 0.836,
     "news": 0.9
+   },
+   "ai_prob": 0.287,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 22.5,
+    "mean_r": -0.34
    }
   },
   {
@@ -938,18 +1005,22 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 2260,
-   "evidence_mean_r": -0.1645,
-   "evidence_ci_low": -0.2037,
-   "symbol_history": {
-    "n": 2,
-    "mean_r": -0.1
-   },
+   "evidence_n": 1902,
+   "evidence_mean_r": -0.1581,
+   "evidence_ci_low": -0.2025,
+   "symbol_history": null,
    "components": {
     "evidence": 0.0,
     "setup": 0.952,
     "liquidity": 0.893,
     "news": 0.9
+   },
+   "ai_prob": 0.334,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 32.5,
+    "mean_r": 0.018
    }
   },
   {
@@ -978,18 +1049,72 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 3468,
-   "evidence_mean_r": -0.1523,
-   "evidence_ci_low": -0.163,
+   "evidence_n": 3079,
+   "evidence_mean_r": -0.1737,
+   "evidence_ci_low": -0.1846,
    "symbol_history": {
     "n": 3,
-    "mean_r": -0.022
+    "mean_r": 0.006
    },
    "components": {
     "evidence": 0.0,
     "setup": 1.0,
     "liquidity": 0.828,
     "news": 0.9
+   },
+   "ai_prob": 0.259,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 17.5,
+    "mean_r": -0.225
+   }
+  },
+  {
+   "symbol": "TKO",
+   "strategy": "donchian",
+   "strategy_he": "פריצת ערוץ דונצ'יאן (צבים)",
+   "tag": "donchian",
+   "signal_time": "2026-12-01T09:30:00-05:00",
+   "ref_price": 202.73,
+   "stop": 189.81,
+   "target": null,
+   "risk_per_share": 12.92,
+   "reward_r": null,
+   "suggested_qty": 2,
+   "trailing": false,
+   "time_stop": null,
+   "news_level": null,
+   "news_summary": null,
+   "earnings_date": null,
+   "synthetic": false,
+   "source": "yahoo",
+   "tags": [
+    "חזקה מהשוק"
+   ],
+   "score": 37.0,
+   "evidence_grade": "inconclusive",
+   "evidence_label": "לא הוכח — תוצאה לא מובהקת",
+   "proven": false,
+   "evidence_n": 270,
+   "evidence_mean_r": 0.0896,
+   "evidence_ci_low": -0.1153,
+   "symbol_history": {
+    "n": 1,
+    "mean_r": -1.0
+   },
+   "components": {
+    "evidence": 0.232,
+    "setup": 0.5,
+    "liquidity": 0.792,
+    "news": 0.9
+   },
+   "ai_prob": 0.252,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 22.5,
+    "mean_r": -0.19
    }
   },
   {
@@ -1018,18 +1143,25 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 3468,
-   "evidence_mean_r": -0.1523,
-   "evidence_ci_low": -0.163,
+   "evidence_n": 3079,
+   "evidence_mean_r": -0.1737,
+   "evidence_ci_low": -0.1846,
    "symbol_history": {
     "n": 5,
-    "mean_r": -0.009
+    "mean_r": -0.018
    },
    "components": {
     "evidence": 0.0,
     "setup": 1.0,
     "liquidity": 0.801,
     "news": 0.9
+   },
+   "ai_prob": 0.238,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 15.0,
+    "mean_r": -0.241
    }
   },
   {
@@ -1056,9 +1188,9 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 3468,
-   "evidence_mean_r": -0.1523,
-   "evidence_ci_low": -0.163,
+   "evidence_n": 3079,
+   "evidence_mean_r": -0.1737,
+   "evidence_ci_low": -0.1846,
    "symbol_history": {
     "n": 1,
     "mean_r": 0.047
@@ -1068,6 +1200,13 @@
     "setup": 1.0,
     "liquidity": 0.797,
     "news": 0.9
+   },
+   "ai_prob": 0.358,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 40.0,
+    "mean_r": -0.178
    }
   },
   {
@@ -1096,18 +1235,25 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 3468,
-   "evidence_mean_r": -0.1523,
-   "evidence_ci_low": -0.163,
+   "evidence_n": 3079,
+   "evidence_mean_r": -0.1737,
+   "evidence_ci_low": -0.1846,
    "symbol_history": {
-    "n": 21,
-    "mean_r": -0.215
+    "n": 22,
+    "mean_r": -0.21
    },
    "components": {
     "evidence": 0.0,
     "setup": 1.0,
     "liquidity": 0.79,
     "news": 0.9
+   },
+   "ai_prob": 0.207,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 12.5,
+    "mean_r": -0.282
    }
   },
   {
@@ -1136,15 +1282,22 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 2260,
-   "evidence_mean_r": -0.1645,
-   "evidence_ci_low": -0.2037,
+   "evidence_n": 1902,
+   "evidence_mean_r": -0.1581,
+   "evidence_ci_low": -0.2025,
    "symbol_history": null,
    "components": {
     "evidence": 0.0,
     "setup": 1.0,
     "liquidity": 0.79,
     "news": 0.9
+   },
+   "ai_prob": 0.271,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 25.0,
+    "mean_r": -0.418
    }
   },
   {
@@ -1173,15 +1326,25 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 2260,
-   "evidence_mean_r": -0.1645,
-   "evidence_ci_low": -0.2037,
-   "symbol_history": null,
+   "evidence_n": 1902,
+   "evidence_mean_r": -0.1581,
+   "evidence_ci_low": -0.2025,
+   "symbol_history": {
+    "n": 1,
+    "mean_r": -2.083
+   },
    "components": {
     "evidence": 0.0,
     "setup": 1.0,
     "liquidity": 0.765,
     "news": 0.9
+   },
+   "ai_prob": 0.297,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 30.0,
+    "mean_r": -0.124
    }
   },
   {
@@ -1210,15 +1373,22 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 2260,
-   "evidence_mean_r": -0.1645,
-   "evidence_ci_low": -0.2037,
+   "evidence_n": 1902,
+   "evidence_mean_r": -0.1581,
+   "evidence_ci_low": -0.2025,
    "symbol_history": null,
    "components": {
     "evidence": 0.0,
     "setup": 0.871,
     "liquidity": 0.929,
     "news": 0.9
+   },
+   "ai_prob": 0.331,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 27.5,
+    "mean_r": -0.205
    }
   },
   {
@@ -1247,18 +1417,25 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 3468,
-   "evidence_mean_r": -0.1523,
-   "evidence_ci_low": -0.163,
+   "evidence_n": 3079,
+   "evidence_mean_r": -0.1737,
+   "evidence_ci_low": -0.1846,
    "symbol_history": {
-    "n": 16,
-    "mean_r": -0.109
+    "n": 13,
+    "mean_r": -0.103
    },
    "components": {
     "evidence": 0.0,
     "setup": 1.0,
     "liquidity": 0.742,
     "news": 0.9
+   },
+   "ai_prob": 0.225,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 12.5,
+    "mean_r": -0.148
    }
   },
   {
@@ -1287,18 +1464,25 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 2260,
-   "evidence_mean_r": -0.1645,
-   "evidence_ci_low": -0.2037,
+   "evidence_n": 1902,
+   "evidence_mean_r": -0.1581,
+   "evidence_ci_low": -0.2025,
    "symbol_history": {
-    "n": 16,
-    "mean_r": -0.322
+    "n": 10,
+    "mean_r": -0.052
    },
    "components": {
     "evidence": 0.0,
     "setup": 0.971,
     "liquidity": 0.776,
     "news": 0.9
+   },
+   "ai_prob": 0.32,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 35.0,
+    "mean_r": 0.04
    }
   },
   {
@@ -1327,18 +1511,25 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 2260,
-   "evidence_mean_r": -0.1645,
-   "evidence_ci_low": -0.2037,
+   "evidence_n": 1902,
+   "evidence_mean_r": -0.1581,
+   "evidence_ci_low": -0.2025,
    "symbol_history": {
-    "n": 12,
-    "mean_r": -0.215
+    "n": 14,
+    "mean_r": -0.423
    },
    "components": {
     "evidence": 0.0,
     "setup": 0.899,
     "liquidity": 0.858,
     "news": 0.9
+   },
+   "ai_prob": 0.309,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 32.5,
+    "mean_r": -0.016
    }
   },
   {
@@ -1367,18 +1558,25 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 3468,
-   "evidence_mean_r": -0.1523,
-   "evidence_ci_low": -0.163,
+   "evidence_n": 3079,
+   "evidence_mean_r": -0.1737,
+   "evidence_ci_low": -0.1846,
    "symbol_history": {
-    "n": 1,
-    "mean_r": -0.237
+    "n": 2,
+    "mean_r": -0.188
    },
    "components": {
     "evidence": 0.0,
     "setup": 0.993,
     "liquidity": 0.729,
     "news": 0.9
+   },
+   "ai_prob": 0.237,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 17.5,
+    "mean_r": -0.207
    }
   },
   {
@@ -1408,18 +1606,25 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 3468,
-   "evidence_mean_r": -0.1523,
-   "evidence_ci_low": -0.163,
+   "evidence_n": 3079,
+   "evidence_mean_r": -0.1737,
+   "evidence_ci_low": -0.1846,
    "symbol_history": {
     "n": 12,
-    "mean_r": -0.172
+    "mean_r": -0.14
    },
    "components": {
     "evidence": 0.0,
     "setup": 0.834,
     "liquidity": 0.893,
     "news": 0.9
+   },
+   "ai_prob": 0.312,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 30.0,
+    "mean_r": -0.173
    }
   },
   {
@@ -1446,18 +1651,25 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 3468,
-   "evidence_mean_r": -0.1523,
-   "evidence_ci_low": -0.163,
+   "evidence_n": 3079,
+   "evidence_mean_r": -0.1737,
+   "evidence_ci_low": -0.1846,
    "symbol_history": {
-    "n": 8,
-    "mean_r": -0.211
+    "n": 7,
+    "mean_r": -0.292
    },
    "components": {
     "evidence": 0.0,
     "setup": 0.84,
     "liquidity": 0.788,
     "news": 0.9
+   },
+   "ai_prob": 0.343,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 37.5,
+    "mean_r": -0.28
    }
   },
   {
@@ -1486,15 +1698,22 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 2260,
-   "evidence_mean_r": -0.1645,
-   "evidence_ci_low": -0.2037,
+   "evidence_n": 1902,
+   "evidence_mean_r": -0.1581,
+   "evidence_ci_low": -0.2025,
    "symbol_history": null,
    "components": {
     "evidence": 0.0,
     "setup": 0.742,
     "liquidity": 0.906,
     "news": 0.9
+   },
+   "ai_prob": 0.263,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 25.0,
+    "mean_r": -0.255
    }
   },
   {
@@ -1523,18 +1742,25 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 3468,
-   "evidence_mean_r": -0.1523,
-   "evidence_ci_low": -0.163,
+   "evidence_n": 3079,
+   "evidence_mean_r": -0.1737,
+   "evidence_ci_low": -0.1846,
    "symbol_history": {
-    "n": 10,
-    "mean_r": -0.234
+    "n": 15,
+    "mean_r": -0.218
    },
    "components": {
     "evidence": 0.0,
     "setup": 0.948,
     "liquidity": 1.0,
     "news": 0.75
+   },
+   "ai_prob": 0.199,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 10.0,
+    "mean_r": -0.253
    }
   },
   {
@@ -1564,18 +1790,22 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 1945,
-   "evidence_mean_r": -0.0736,
-   "evidence_ci_low": -0.1185,
-   "symbol_history": {
-    "n": 2,
-    "mean_r": -1.055
-   },
+   "evidence_n": 1247,
+   "evidence_mean_r": -0.1048,
+   "evidence_ci_low": -0.1548,
+   "symbol_history": null,
    "components": {
     "evidence": 0.0,
     "setup": 0.502,
     "liquidity": 1.0,
     "news": 1.0
+   },
+   "ai_prob": 0.271,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 22.5,
+    "mean_r": -0.422
    }
   },
   {
@@ -1602,18 +1832,25 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 2711,
-   "evidence_mean_r": -0.143,
-   "evidence_ci_low": -0.1705,
+   "evidence_n": 1941,
+   "evidence_mean_r": -0.1446,
+   "evidence_ci_low": -0.1742,
    "symbol_history": {
-    "n": 2,
-    "mean_r": -0.377
+    "n": 3,
+    "mean_r": -0.001
    },
    "components": {
     "evidence": 0.0,
     "setup": 0.5,
     "liquidity": 1.0,
     "news": 1.0
+   },
+   "ai_prob": 0.294,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 30.0,
+    "mean_r": -0.221
    }
   },
   {
@@ -1640,18 +1877,25 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 3468,
-   "evidence_mean_r": -0.1523,
-   "evidence_ci_low": -0.163,
+   "evidence_n": 3079,
+   "evidence_mean_r": -0.1737,
+   "evidence_ci_low": -0.1846,
    "symbol_history": {
-    "n": 5,
-    "mean_r": -0.056
+    "n": 4,
+    "mean_r": -0.003
    },
    "components": {
     "evidence": 0.0,
     "setup": 0.811,
     "liquidity": 0.788,
     "news": 0.9
+   },
+   "ai_prob": 0.222,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 15.0,
+    "mean_r": -0.276
    }
   },
   {
@@ -1680,18 +1924,25 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 3468,
-   "evidence_mean_r": -0.1523,
-   "evidence_ci_low": -0.163,
+   "evidence_n": 3079,
+   "evidence_mean_r": -0.1737,
+   "evidence_ci_low": -0.1846,
    "symbol_history": {
-    "n": 12,
-    "mean_r": -0.079
+    "n": 14,
+    "mean_r": -0.139
    },
    "components": {
     "evidence": 0.0,
     "setup": 0.634,
     "liquidity": 1.0,
     "news": 0.9
+   },
+   "ai_prob": 0.273,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 22.5,
+    "mean_r": -0.165
    }
   },
   {
@@ -1721,15 +1972,22 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 2260,
-   "evidence_mean_r": -0.1645,
-   "evidence_ci_low": -0.2037,
+   "evidence_n": 1902,
+   "evidence_mean_r": -0.1581,
+   "evidence_ci_low": -0.2025,
    "symbol_history": null,
    "components": {
     "evidence": 0.0,
     "setup": 0.891,
     "liquidity": 0.657,
     "news": 0.9
+   },
+   "ai_prob": 0.275,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 22.5,
+    "mean_r": -0.46
    }
   },
   {
@@ -1756,18 +2014,25 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 3468,
-   "evidence_mean_r": -0.1523,
-   "evidence_ci_low": -0.163,
+   "evidence_n": 3079,
+   "evidence_mean_r": -0.1737,
+   "evidence_ci_low": -0.1846,
    "symbol_history": {
-    "n": 1,
-    "mean_r": -0.195
+    "n": 3,
+    "mean_r": -0.419
    },
    "components": {
     "evidence": 0.0,
     "setup": 0.741,
     "liquidity": 0.836,
     "news": 0.9
+   },
+   "ai_prob": 0.274,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 20.0,
+    "mean_r": -0.206
    }
   },
   {
@@ -1796,18 +2061,25 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 3468,
-   "evidence_mean_r": -0.1523,
-   "evidence_ci_low": -0.163,
+   "evidence_n": 3079,
+   "evidence_mean_r": -0.1737,
+   "evidence_ci_low": -0.1846,
    "symbol_history": {
-    "n": 11,
-    "mean_r": -0.151
+    "n": 13,
+    "mean_r": -0.135
    },
    "components": {
     "evidence": 0.0,
     "setup": 0.84,
     "liquidity": 0.697,
     "news": 0.9
+   },
+   "ai_prob": 0.261,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 22.5,
+    "mean_r": -0.212
    }
   },
   {
@@ -1836,15 +2108,22 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 2260,
-   "evidence_mean_r": -0.1645,
-   "evidence_ci_low": -0.2037,
+   "evidence_n": 1902,
+   "evidence_mean_r": -0.1581,
+   "evidence_ci_low": -0.2025,
    "symbol_history": null,
    "components": {
     "evidence": 0.0,
     "setup": 0.639,
     "liquidity": 0.937,
     "news": 0.9
+   },
+   "ai_prob": 0.311,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 35.0,
+    "mean_r": -0.054
    }
   },
   {
@@ -1873,18 +2152,25 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 3468,
-   "evidence_mean_r": -0.1523,
-   "evidence_ci_low": -0.163,
+   "evidence_n": 3079,
+   "evidence_mean_r": -0.1737,
+   "evidence_ci_low": -0.1846,
    "symbol_history": {
-    "n": 5,
-    "mean_r": -0.097
+    "n": 1,
+    "mean_r": 0.187
    },
    "components": {
     "evidence": 0.0,
     "setup": 0.684,
     "liquidity": 0.86,
     "news": 0.9
+   },
+   "ai_prob": 0.286,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 22.5,
+    "mean_r": -0.173
    }
   },
   {
@@ -1913,18 +2199,25 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 1945,
-   "evidence_mean_r": -0.0736,
-   "evidence_ci_low": -0.1185,
+   "evidence_n": 1247,
+   "evidence_mean_r": -0.1048,
+   "evidence_ci_low": -0.1548,
    "symbol_history": {
-    "n": 2,
-    "mean_r": -0.661
+    "n": 1,
+    "mean_r": -0.591
    },
    "components": {
     "evidence": 0.0,
     "setup": 0.676,
     "liquidity": 0.872,
     "news": 0.9
+   },
+   "ai_prob": 0.345,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 32.5,
+    "mean_r": -0.152
    }
   },
   {
@@ -1953,15 +2246,22 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 2260,
-   "evidence_mean_r": -0.1645,
-   "evidence_ci_low": -0.2037,
+   "evidence_n": 1902,
+   "evidence_mean_r": -0.1581,
+   "evidence_ci_low": -0.2025,
    "symbol_history": null,
    "components": {
     "evidence": 0.0,
     "setup": 0.621,
     "liquidity": 0.919,
     "news": 0.9
+   },
+   "ai_prob": 0.297,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 20.0,
+    "mean_r": -0.531
    }
   },
   {
@@ -1990,15 +2290,22 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 2260,
-   "evidence_mean_r": -0.1645,
-   "evidence_ci_low": -0.2037,
+   "evidence_n": 1902,
+   "evidence_mean_r": -0.1581,
+   "evidence_ci_low": -0.2025,
    "symbol_history": null,
    "components": {
     "evidence": 0.0,
     "setup": 0.548,
     "liquidity": 0.989,
     "news": 0.9
+   },
+   "ai_prob": 0.283,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 27.5,
+    "mean_r": -0.263
    }
   },
   {
@@ -2025,18 +2332,25 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 2260,
-   "evidence_mean_r": -0.1645,
-   "evidence_ci_low": -0.2037,
+   "evidence_n": 1902,
+   "evidence_mean_r": -0.1581,
+   "evidence_ci_low": -0.2025,
    "symbol_history": {
-    "n": 10,
-    "mean_r": -0.287
+    "n": 4,
+    "mean_r": -0.97
    },
    "components": {
     "evidence": 0.0,
     "setup": 0.678,
     "liquidity": 0.818,
     "news": 0.9
+   },
+   "ai_prob": 0.275,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 25.0,
+    "mean_r": -0.354
    }
   },
   {
@@ -2065,19 +2379,66 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 2260,
-   "evidence_mean_r": -0.1645,
-   "evidence_ci_low": -0.2037,
+   "evidence_n": 1902,
+   "evidence_mean_r": -0.1581,
+   "evidence_ci_low": -0.2025,
    "symbol_history": {
-    "n": 9,
-    "mean_r": -0.334
+    "n": 12,
+    "mean_r": -0.436
    },
    "components": {
     "evidence": 0.0,
     "setup": 0.591,
     "liquidity": 0.918,
     "news": 0.9
+   },
+   "ai_prob": 0.282,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 27.5,
+    "mean_r": -0.214
    }
+  },
+  {
+   "symbol": "D",
+   "strategy": "golden_cross",
+   "strategy_he": "צלב הזהב (50/200)",
+   "tag": "golden_cross",
+   "signal_time": "2026-12-01T09:30:00-05:00",
+   "ref_price": 68.67,
+   "stop": 65.24,
+   "target": null,
+   "risk_per_share": 3.43,
+   "reward_r": null,
+   "suggested_qty": 8,
+   "trailing": false,
+   "time_stop": null,
+   "news_level": "low",
+   "news_summary": "לא זוהו אירועי סיכון בדיווחים/כותרות",
+   "earnings_date": null,
+   "synthetic": false,
+   "source": "yahoo",
+   "tags": [
+    "חזקה מהשוק"
+   ],
+   "score": 29.4,
+   "evidence_grade": "insufficient",
+   "evidence_label": "לא הוכח — מעט מדי עסקאות",
+   "proven": false,
+   "evidence_n": 28,
+   "evidence_mean_r": 1.2092,
+   "evidence_ci_low": -0.1625,
+   "symbol_history": null,
+   "components": {
+    "evidence": 0.0,
+    "setup": 0.5,
+    "liquidity": 0.845,
+    "news": 1.0
+   },
+   "ai_prob": 0.183,
+   "ai_active": false,
+   "ai_analogs": null
   },
   {
    "symbol": "XLY",
@@ -2105,15 +2466,22 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 2711,
-   "evidence_mean_r": -0.143,
-   "evidence_ci_low": -0.1705,
+   "evidence_n": 1941,
+   "evidence_mean_r": -0.1446,
+   "evidence_ci_low": -0.1742,
    "symbol_history": null,
    "components": {
     "evidence": 0.0,
     "setup": 0.5,
     "liquidity": 1.0,
     "news": 0.9
+   },
+   "ai_prob": 0.337,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 40.0,
+    "mean_r": -0.159
    }
   },
   {
@@ -2143,18 +2511,22 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 2711,
-   "evidence_mean_r": -0.143,
-   "evidence_ci_low": -0.1705,
-   "symbol_history": {
-    "n": 1,
-    "mean_r": 0.263
-   },
+   "evidence_n": 1941,
+   "evidence_mean_r": -0.1446,
+   "evidence_ci_low": -0.1742,
+   "symbol_history": null,
    "components": {
     "evidence": 0.0,
     "setup": 0.5,
     "liquidity": 1.0,
     "news": 0.9
+   },
+   "ai_prob": 0.4,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 32.5,
+    "mean_r": 0.243
    }
   },
   {
@@ -2184,15 +2556,22 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 2711,
-   "evidence_mean_r": -0.143,
-   "evidence_ci_low": -0.1705,
+   "evidence_n": 1941,
+   "evidence_mean_r": -0.1446,
+   "evidence_ci_low": -0.1742,
    "symbol_history": null,
    "components": {
     "evidence": 0.0,
     "setup": 0.5,
     "liquidity": 1.0,
     "news": 0.9
+   },
+   "ai_prob": 0.366,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 35.0,
+    "mean_r": -0.003
    }
   },
   {
@@ -2221,18 +2600,22 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 1945,
-   "evidence_mean_r": -0.0736,
-   "evidence_ci_low": -0.1185,
-   "symbol_history": {
-    "n": 2,
-    "mean_r": 0.618
-   },
+   "evidence_n": 1247,
+   "evidence_mean_r": -0.1048,
+   "evidence_ci_low": -0.1548,
+   "symbol_history": null,
    "components": {
     "evidence": 0.0,
     "setup": 0.537,
     "liquidity": 0.944,
     "news": 0.9
+   },
+   "ai_prob": 0.29,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 27.5,
+    "mean_r": -0.168
    }
   },
   {
@@ -2261,18 +2644,25 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 2260,
-   "evidence_mean_r": -0.1645,
-   "evidence_ci_low": -0.2037,
+   "evidence_n": 1902,
+   "evidence_mean_r": -0.1581,
+   "evidence_ci_low": -0.2025,
    "symbol_history": {
-    "n": 20,
-    "mean_r": -0.423
+    "n": 12,
+    "mean_r": -0.264
    },
    "components": {
     "evidence": 0.0,
     "setup": 0.353,
     "liquidity": 1.0,
     "news": 1.0
+   },
+   "ai_prob": 0.323,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 30.0,
+    "mean_r": -0.153
    }
   },
   {
@@ -2301,15 +2691,25 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 2711,
-   "evidence_mean_r": -0.143,
-   "evidence_ci_low": -0.1705,
-   "symbol_history": null,
+   "evidence_n": 1941,
+   "evidence_mean_r": -0.1446,
+   "evidence_ci_low": -0.1742,
+   "symbol_history": {
+    "n": 1,
+    "mean_r": -0.339
+   },
    "components": {
     "evidence": 0.0,
     "setup": 0.5,
     "liquidity": 0.963,
     "news": 0.9
+   },
+   "ai_prob": 0.299,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 32.5,
+    "mean_r": -0.039
    }
   },
   {
@@ -2338,18 +2738,25 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 2711,
-   "evidence_mean_r": -0.143,
-   "evidence_ci_low": -0.1705,
+   "evidence_n": 1941,
+   "evidence_mean_r": -0.1446,
+   "evidence_ci_low": -0.1742,
    "symbol_history": {
     "n": 7,
-    "mean_r": 0.527
+    "mean_r": 0.197
    },
    "components": {
     "evidence": 0.0,
     "setup": 0.5,
     "liquidity": 0.936,
     "news": 0.9
+   },
+   "ai_prob": 0.282,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 27.5,
+    "mean_r": -0.21
    }
   },
   {
@@ -2378,9 +2785,9 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 2260,
-   "evidence_mean_r": -0.1645,
-   "evidence_ci_low": -0.2037,
+   "evidence_n": 1902,
+   "evidence_mean_r": -0.1581,
+   "evidence_ci_low": -0.2025,
    "symbol_history": {
     "n": 1,
     "mean_r": -1.0
@@ -2390,6 +2797,13 @@
     "setup": 0.648,
     "liquidity": 0.751,
     "news": 0.9
+   },
+   "ai_prob": 0.323,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 32.5,
+    "mean_r": -0.144
    }
   },
   {
@@ -2416,18 +2830,25 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 1945,
-   "evidence_mean_r": -0.0736,
-   "evidence_ci_low": -0.1185,
+   "evidence_n": 1247,
+   "evidence_mean_r": -0.1048,
+   "evidence_ci_low": -0.1548,
    "symbol_history": {
     "n": 8,
-    "mean_r": -0.11
+    "mean_r": -0.014
    },
    "components": {
     "evidence": 0.0,
     "setup": 0.517,
     "liquidity": 0.912,
     "news": 0.9
+   },
+   "ai_prob": 0.274,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 22.5,
+    "mean_r": -0.381
    }
   },
   {
@@ -2456,18 +2877,25 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 3198,
-   "evidence_mean_r": -0.1742,
-   "evidence_ci_low": -0.1851,
+   "evidence_n": 3256,
+   "evidence_mean_r": -0.1866,
+   "evidence_ci_low": -0.1966,
    "symbol_history": {
-    "n": 13,
-    "mean_r": -0.192
+    "n": 17,
+    "mean_r": -0.156
    },
    "components": {
     "evidence": 0.0,
     "setup": 0.619,
     "liquidity": 0.765,
     "news": 0.9
+   },
+   "ai_prob": 0.2,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 15.0,
+    "mean_r": -0.269
    }
   },
   {
@@ -2496,18 +2924,25 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 3468,
-   "evidence_mean_r": -0.1523,
-   "evidence_ci_low": -0.163,
+   "evidence_n": 3079,
+   "evidence_mean_r": -0.1737,
+   "evidence_ci_low": -0.1846,
    "symbol_history": {
-    "n": 3,
-    "mean_r": -0.272
+    "n": 5,
+    "mean_r": -0.314
    },
    "components": {
     "evidence": 0.0,
     "setup": 0.639,
     "liquidity": 0.735,
     "news": 0.9
+   },
+   "ai_prob": 0.281,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 27.5,
+    "mean_r": -0.186
    }
   },
   {
@@ -2536,18 +2971,25 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 2517,
-   "evidence_mean_r": -0.1463,
-   "evidence_ci_low": -0.1668,
+   "evidence_n": 2099,
+   "evidence_mean_r": -0.1425,
+   "evidence_ci_low": -0.1663,
    "symbol_history": {
-    "n": 7,
-    "mean_r": 0.455
+    "n": 4,
+    "mean_r": 0.35
    },
    "components": {
     "evidence": 0.0,
     "setup": 0.5,
     "liquidity": 0.907,
     "news": 0.9
+   },
+   "ai_prob": 0.4,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 27.5,
+    "mean_r": -0.348
    }
   },
   {
@@ -2577,18 +3019,25 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 1945,
-   "evidence_mean_r": -0.0736,
-   "evidence_ci_low": -0.1185,
+   "evidence_n": 1247,
+   "evidence_mean_r": -0.1048,
+   "evidence_ci_low": -0.1548,
    "symbol_history": {
-    "n": 5,
-    "mean_r": -0.489
+    "n": 3,
+    "mean_r": -0.044
    },
    "components": {
     "evidence": 0.0,
     "setup": 0.475,
     "liquidity": 0.928,
     "news": 0.9
+   },
+   "ai_prob": 0.304,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 30.0,
+    "mean_r": -0.316
    }
   },
   {
@@ -2615,18 +3064,25 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 2711,
-   "evidence_mean_r": -0.143,
-   "evidence_ci_low": -0.1705,
+   "evidence_n": 1941,
+   "evidence_mean_r": -0.1446,
+   "evidence_ci_low": -0.1742,
    "symbol_history": {
-    "n": 17,
-    "mean_r": -0.04
+    "n": 9,
+    "mean_r": 0.013
    },
    "components": {
     "evidence": 0.0,
     "setup": 0.5,
     "liquidity": 0.889,
     "news": 0.9
+   },
+   "ai_prob": 0.306,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 32.5,
+    "mean_r": -0.152
    }
   },
   {
@@ -2655,18 +3111,25 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 2711,
-   "evidence_mean_r": -0.143,
-   "evidence_ci_low": -0.1705,
+   "evidence_n": 1941,
+   "evidence_mean_r": -0.1446,
+   "evidence_ci_low": -0.1742,
    "symbol_history": {
     "n": 3,
-    "mean_r": -0.279
+    "mean_r": -0.514
    },
    "components": {
     "evidence": 0.0,
     "setup": 0.5,
     "liquidity": 0.89,
     "news": 0.9
+   },
+   "ai_prob": 0.264,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 20.0,
+    "mean_r": -0.231
    }
   },
   {
@@ -2695,15 +3158,25 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 2711,
-   "evidence_mean_r": -0.143,
-   "evidence_ci_low": -0.1705,
-   "symbol_history": null,
+   "evidence_n": 1941,
+   "evidence_mean_r": -0.1446,
+   "evidence_ci_low": -0.1742,
+   "symbol_history": {
+    "n": 2,
+    "mean_r": -0.379
+   },
    "components": {
     "evidence": 0.0,
     "setup": 0.5,
     "liquidity": 0.888,
     "news": 0.9
+   },
+   "ai_prob": 0.281,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 25.0,
+    "mean_r": -0.082
    }
   },
   {
@@ -2730,9 +3203,9 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 2387,
-   "evidence_mean_r": -0.2042,
-   "evidence_ci_low": -0.2408,
+   "evidence_n": 2228,
+   "evidence_mean_r": -0.2123,
+   "evidence_ci_low": -0.248,
    "symbol_history": {
     "n": 2,
     "mean_r": 0.356
@@ -2742,6 +3215,13 @@
     "setup": 0.5,
     "liquidity": 0.873,
     "news": 0.9
+   },
+   "ai_prob": 0.368,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 40.0,
+    "mean_r": -0.179
    }
   },
   {
@@ -2771,18 +3251,22 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 1945,
-   "evidence_mean_r": -0.0736,
-   "evidence_ci_low": -0.1185,
-   "symbol_history": {
-    "n": 1,
-    "mean_r": 4.421
-   },
+   "evidence_n": 1247,
+   "evidence_mean_r": -0.1048,
+   "evidence_ci_low": -0.1548,
+   "symbol_history": null,
    "components": {
     "evidence": 0.0,
     "setup": 0.483,
     "liquidity": 0.897,
     "news": 0.9
+   },
+   "ai_prob": 0.409,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 37.5,
+    "mean_r": -0.04
    }
   },
   {
@@ -2809,9 +3293,9 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 2387,
-   "evidence_mean_r": -0.2042,
-   "evidence_ci_low": -0.2408,
+   "evidence_n": 2228,
+   "evidence_mean_r": -0.2123,
+   "evidence_ci_low": -0.248,
    "symbol_history": {
     "n": 2,
     "mean_r": -1.0
@@ -2821,6 +3305,13 @@
     "setup": 0.5,
     "liquidity": 0.869,
     "news": 0.9
+   },
+   "ai_prob": 0.406,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 45.0,
+    "mean_r": -0.044
    }
   },
   {
@@ -2849,18 +3340,25 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 2711,
-   "evidence_mean_r": -0.143,
-   "evidence_ci_low": -0.1705,
+   "evidence_n": 1941,
+   "evidence_mean_r": -0.1446,
+   "evidence_ci_low": -0.1742,
    "symbol_history": {
-    "n": 2,
-    "mean_r": -0.218
+    "n": 3,
+    "mean_r": -0.432
    },
    "components": {
     "evidence": 0.0,
     "setup": 0.5,
     "liquidity": 0.86,
     "news": 0.9
+   },
+   "ai_prob": 0.23,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 17.5,
+    "mean_r": -0.336
    }
   },
   {
@@ -2889,18 +3387,25 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 2711,
-   "evidence_mean_r": -0.143,
-   "evidence_ci_low": -0.1705,
+   "evidence_n": 1941,
+   "evidence_mean_r": -0.1446,
+   "evidence_ci_low": -0.1742,
    "symbol_history": {
-    "n": 4,
-    "mean_r": -0.565
+    "n": 3,
+    "mean_r": -0.764
    },
    "components": {
     "evidence": 0.0,
     "setup": 0.5,
     "liquidity": 0.846,
     "news": 0.9
+   },
+   "ai_prob": 0.25,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 20.0,
+    "mean_r": -0.386
    }
   },
   {
@@ -2929,15 +3434,22 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 1945,
-   "evidence_mean_r": -0.0736,
-   "evidence_ci_low": -0.1185,
+   "evidence_n": 1247,
+   "evidence_mean_r": -0.1048,
+   "evidence_ci_low": -0.1548,
    "symbol_history": null,
    "components": {
     "evidence": 0.0,
     "setup": 0.441,
     "liquidity": 0.912,
     "news": 0.9
+   },
+   "ai_prob": 0.315,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 32.5,
+    "mean_r": -0.054
    }
   },
   {
@@ -2966,9 +3478,9 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 2387,
-   "evidence_mean_r": -0.2042,
-   "evidence_ci_low": -0.2408,
+   "evidence_n": 2228,
+   "evidence_mean_r": -0.2123,
+   "evidence_ci_low": -0.248,
    "symbol_history": {
     "n": 2,
     "mean_r": -0.386
@@ -2978,6 +3490,13 @@
     "setup": 0.5,
     "liquidity": 0.832,
     "news": 0.9
+   },
+   "ai_prob": 0.327,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 32.5,
+    "mean_r": -0.241
    }
   },
   {
@@ -3008,18 +3527,22 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 1945,
-   "evidence_mean_r": -0.0736,
-   "evidence_ci_low": -0.1185,
-   "symbol_history": {
-    "n": 2,
-    "mean_r": 1.036
-   },
+   "evidence_n": 1247,
+   "evidence_mean_r": -0.1048,
+   "evidence_ci_low": -0.1548,
+   "symbol_history": null,
    "components": {
     "evidence": 0.0,
     "setup": 0.366,
     "liquidity": 1.0,
     "news": 0.9
+   },
+   "ai_prob": 0.462,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 42.5,
+    "mean_r": 0.157
    }
   },
   {
@@ -3048,18 +3571,25 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 1945,
-   "evidence_mean_r": -0.0736,
-   "evidence_ci_low": -0.1185,
+   "evidence_n": 1247,
+   "evidence_mean_r": -0.1048,
+   "evidence_ci_low": -0.1548,
    "symbol_history": {
-    "n": 5,
-    "mean_r": -0.248
+    "n": 1,
+    "mean_r": -0.606
    },
    "components": {
     "evidence": 0.0,
     "setup": 0.49,
     "liquidity": 0.833,
     "news": 0.9
+   },
+   "ai_prob": 0.326,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 30.0,
+    "mean_r": -0.318
    }
   },
   {
@@ -3086,18 +3616,25 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 2387,
-   "evidence_mean_r": -0.2042,
-   "evidence_ci_low": -0.2408,
+   "evidence_n": 2228,
+   "evidence_mean_r": -0.2123,
+   "evidence_ci_low": -0.248,
    "symbol_history": {
-    "n": 3,
-    "mean_r": -0.131
+    "n": 2,
+    "mean_r": 0.296
    },
    "components": {
     "evidence": 0.0,
     "setup": 0.5,
     "liquidity": 0.813,
     "news": 0.9
+   },
+   "ai_prob": 0.352,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 32.5,
+    "mean_r": -0.288
    }
   },
   {
@@ -3127,18 +3664,25 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 1945,
-   "evidence_mean_r": -0.0736,
-   "evidence_ci_low": -0.1185,
+   "evidence_n": 1247,
+   "evidence_mean_r": -0.1048,
+   "evidence_ci_low": -0.1548,
    "symbol_history": {
     "n": 1,
-    "mean_r": -0.072
+    "mean_r": 0.947
    },
    "components": {
     "evidence": 0.0,
     "setup": 0.458,
     "liquidity": 0.85,
     "news": 0.9
+   },
+   "ai_prob": 0.388,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 45.0,
+    "mean_r": 0.002
    }
   },
   {
@@ -3168,18 +3712,25 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 2711,
-   "evidence_mean_r": -0.143,
-   "evidence_ci_low": -0.1705,
+   "evidence_n": 1941,
+   "evidence_mean_r": -0.1446,
+   "evidence_ci_low": -0.1742,
    "symbol_history": {
     "n": 4,
-    "mean_r": -0.271
+    "mean_r": -0.365
    },
    "components": {
     "evidence": 0.0,
     "setup": 0.5,
     "liquidity": 0.789,
     "news": 0.9
+   },
+   "ai_prob": 0.242,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 22.5,
+    "mean_r": -0.276
    }
   },
   {
@@ -3208,15 +3759,22 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 3468,
-   "evidence_mean_r": -0.1523,
-   "evidence_ci_low": -0.163,
+   "evidence_n": 3079,
+   "evidence_mean_r": -0.1737,
+   "evidence_ci_low": -0.1846,
    "symbol_history": null,
    "components": {
     "evidence": 0.0,
     "setup": 0.477,
     "liquidity": 0.809,
     "news": 0.9
+   },
+   "ai_prob": 0.287,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 30.0,
+    "mean_r": -0.162
    }
   },
   {
@@ -3245,18 +3803,25 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 2711,
-   "evidence_mean_r": -0.143,
-   "evidence_ci_low": -0.1705,
+   "evidence_n": 1941,
+   "evidence_mean_r": -0.1446,
+   "evidence_ci_low": -0.1742,
    "symbol_history": {
     "n": 4,
-    "mean_r": -0.4
+    "mean_r": -0.083
    },
    "components": {
     "evidence": 0.0,
     "setup": 0.5,
     "liquidity": 0.768,
     "news": 0.9
+   },
+   "ai_prob": 0.306,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 27.5,
+    "mean_r": -0.191
    }
   },
   {
@@ -3285,15 +3850,22 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 2260,
-   "evidence_mean_r": -0.1645,
-   "evidence_ci_low": -0.2037,
+   "evidence_n": 1902,
+   "evidence_mean_r": -0.1581,
+   "evidence_ci_low": -0.2025,
    "symbol_history": null,
    "components": {
     "evidence": 0.0,
     "setup": 0.414,
     "liquidity": 0.857,
     "news": 0.9
+   },
+   "ai_prob": 0.29,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 30.0,
+    "mean_r": -0.106
    }
   },
   {
@@ -3320,18 +3892,25 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 3198,
-   "evidence_mean_r": -0.1742,
-   "evidence_ci_low": -0.1851,
+   "evidence_n": 3256,
+   "evidence_mean_r": -0.1866,
+   "evidence_ci_low": -0.1966,
    "symbol_history": {
-    "n": 2,
-    "mean_r": 0.152
+    "n": 1,
+    "mean_r": 0.372
    },
    "components": {
     "evidence": 0.0,
     "setup": 0.279,
     "liquidity": 1.0,
     "news": 0.9
+   },
+   "ai_prob": 0.292,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 25.0,
+    "mean_r": -0.261
    }
   },
   {
@@ -3358,18 +3937,25 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 3468,
-   "evidence_mean_r": -0.1523,
-   "evidence_ci_low": -0.163,
+   "evidence_n": 3079,
+   "evidence_mean_r": -0.1737,
+   "evidence_ci_low": -0.1846,
    "symbol_history": {
-    "n": 12,
-    "mean_r": -0.285
+    "n": 9,
+    "mean_r": -0.343
    },
    "components": {
     "evidence": 0.0,
     "setup": 0.377,
     "liquidity": 0.868,
     "news": 0.9
+   },
+   "ai_prob": 0.28,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 22.5,
+    "mean_r": -0.111
    }
   },
   {
@@ -3396,18 +3982,25 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 3468,
-   "evidence_mean_r": -0.1523,
-   "evidence_ci_low": -0.163,
+   "evidence_n": 3079,
+   "evidence_mean_r": -0.1737,
+   "evidence_ci_low": -0.1846,
    "symbol_history": {
-    "n": 2,
-    "mean_r": -0.185
+    "n": 3,
+    "mean_r": -0.072
    },
    "components": {
     "evidence": 0.0,
     "setup": 0.435,
     "liquidity": 0.787,
     "news": 0.9
+   },
+   "ai_prob": 0.288,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 22.5,
+    "mean_r": -0.172
    }
   },
   {
@@ -3436,15 +4029,25 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 3198,
-   "evidence_mean_r": -0.1742,
-   "evidence_ci_low": -0.1851,
-   "symbol_history": null,
+   "evidence_n": 3256,
+   "evidence_mean_r": -0.1866,
+   "evidence_ci_low": -0.1966,
+   "symbol_history": {
+    "n": 3,
+    "mean_r": 0.03
+   },
    "components": {
     "evidence": 0.0,
     "setup": 0.291,
     "liquidity": 0.963,
     "news": 0.9
+   },
+   "ai_prob": 0.272,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 27.5,
+    "mean_r": -0.232
    }
   },
   {
@@ -3473,18 +4076,25 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 3198,
-   "evidence_mean_r": -0.1742,
-   "evidence_ci_low": -0.1851,
+   "evidence_n": 3256,
+   "evidence_mean_r": -0.1866,
+   "evidence_ci_low": -0.1966,
    "symbol_history": {
-    "n": 12,
-    "mean_r": -0.13
+    "n": 10,
+    "mean_r": -0.216
    },
    "components": {
     "evidence": 0.0,
     "setup": 0.501,
     "liquidity": 0.69,
     "news": 0.9
+   },
+   "ai_prob": 0.25,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 22.5,
+    "mean_r": -0.203
    }
   },
   {
@@ -3513,15 +4123,22 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 2260,
-   "evidence_mean_r": -0.1645,
-   "evidence_ci_low": -0.2037,
+   "evidence_n": 1902,
+   "evidence_mean_r": -0.1581,
+   "evidence_ci_low": -0.2025,
    "symbol_history": null,
    "components": {
     "evidence": 0.0,
     "setup": 0.308,
     "liquidity": 0.926,
     "news": 0.9
+   },
+   "ai_prob": 0.394,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 47.5,
+    "mean_r": 0.281
    }
   },
   {
@@ -3551,18 +4168,22 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 1945,
-   "evidence_mean_r": -0.0736,
-   "evidence_ci_low": -0.1185,
-   "symbol_history": {
-    "n": 1,
-    "mean_r": -0.976
-   },
+   "evidence_n": 1247,
+   "evidence_mean_r": -0.1048,
+   "evidence_ci_low": -0.1548,
+   "symbol_history": null,
    "components": {
     "evidence": 0.0,
     "setup": 0.405,
     "liquidity": 0.795,
     "news": 0.9
+   },
+   "ai_prob": 0.31,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 30.0,
+    "mean_r": -0.348
    }
   },
   {
@@ -3591,18 +4212,25 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 1945,
-   "evidence_mean_r": -0.0736,
-   "evidence_ci_low": -0.1185,
+   "evidence_n": 1247,
+   "evidence_mean_r": -0.1048,
+   "evidence_ci_low": -0.1548,
    "symbol_history": {
     "n": 1,
-    "mean_r": -0.703
+    "mean_r": -0.705
    },
    "components": {
     "evidence": 0.0,
     "setup": 0.431,
     "liquidity": 0.744,
     "news": 0.9
+   },
+   "ai_prob": 0.294,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 27.5,
+    "mean_r": -0.039
    }
   },
   {
@@ -3631,18 +4259,25 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 2711,
-   "evidence_mean_r": -0.143,
-   "evidence_ci_low": -0.1705,
+   "evidence_n": 1941,
+   "evidence_mean_r": -0.1446,
+   "evidence_ci_low": -0.1742,
    "symbol_history": {
-    "n": 1,
-    "mean_r": -0.835
+    "n": 2,
+    "mean_r": -0.427
    },
    "components": {
     "evidence": 0.0,
     "setup": 0.5,
     "liquidity": 0.918,
     "news": 0.75
+   },
+   "ai_prob": 0.229,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 17.5,
+    "mean_r": -0.393
    }
   },
   {
@@ -3671,18 +4306,25 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 2260,
-   "evidence_mean_r": -0.1645,
-   "evidence_ci_low": -0.2037,
+   "evidence_n": 1902,
+   "evidence_mean_r": -0.1581,
+   "evidence_ci_low": -0.2025,
    "symbol_history": {
-    "n": 17,
-    "mean_r": -0.135
+    "n": 21,
+    "mean_r": 0.23
    },
    "components": {
     "evidence": 0.0,
     "setup": 0.326,
     "liquidity": 0.872,
     "news": 0.9
+   },
+   "ai_prob": 0.295,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 25.0,
+    "mean_r": -0.268
    }
   },
   {
@@ -3709,18 +4351,25 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 2260,
-   "evidence_mean_r": -0.1645,
-   "evidence_ci_low": -0.2037,
+   "evidence_n": 1902,
+   "evidence_mean_r": -0.1581,
+   "evidence_ci_low": -0.2025,
    "symbol_history": {
-    "n": 5,
-    "mean_r": 0.038
+    "n": 2,
+    "mean_r": 0.101
    },
    "components": {
     "evidence": 0.0,
     "setup": 0.285,
     "liquidity": 0.912,
     "news": 0.9
+   },
+   "ai_prob": 0.36,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 40.0,
+    "mean_r": -0.024
    }
   },
   {
@@ -3749,18 +4398,25 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 3198,
-   "evidence_mean_r": -0.1742,
-   "evidence_ci_low": -0.1851,
+   "evidence_n": 3256,
+   "evidence_mean_r": -0.1866,
+   "evidence_ci_low": -0.1966,
    "symbol_history": {
-    "n": 5,
-    "mean_r": -0.167
+    "n": 10,
+    "mean_r": -0.268
    },
    "components": {
     "evidence": 0.0,
     "setup": 0.347,
     "liquidity": 0.816,
     "news": 0.9
+   },
+   "ai_prob": 0.266,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 25.0,
+    "mean_r": -0.162
    }
   },
   {
@@ -3789,18 +4445,25 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 1945,
-   "evidence_mean_r": -0.0736,
-   "evidence_ci_low": -0.1185,
+   "evidence_n": 1247,
+   "evidence_mean_r": -0.1048,
+   "evidence_ci_low": -0.1548,
    "symbol_history": {
-    "n": 4,
-    "mean_r": 0.197
+    "n": 2,
+    "mean_r": 1.06
    },
    "components": {
     "evidence": 0.0,
     "setup": 0.374,
     "liquidity": 0.775,
     "news": 0.9
+   },
+   "ai_prob": 0.337,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 30.0,
+    "mean_r": -0.394
    }
   },
   {
@@ -3829,18 +4492,25 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 2711,
-   "evidence_mean_r": -0.143,
-   "evidence_ci_low": -0.1705,
+   "evidence_n": 1941,
+   "evidence_mean_r": -0.1446,
+   "evidence_ci_low": -0.1742,
    "symbol_history": {
-    "n": 17,
-    "mean_r": 0.246
+    "n": 14,
+    "mean_r": 0.376
    },
    "components": {
     "evidence": 0.0,
     "setup": 0.5,
     "liquidity": 0.606,
     "news": 0.9
+   },
+   "ai_prob": 0.263,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 22.5,
+    "mean_r": -0.277
    }
   },
   {
@@ -3869,18 +4539,22 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 1913,
-   "evidence_mean_r": -0.112,
-   "evidence_ci_low": -0.1573,
-   "symbol_history": {
-    "n": 1,
-    "mean_r": 0.377
-   },
+   "evidence_n": 1412,
+   "evidence_mean_r": -0.1234,
+   "evidence_ci_low": -0.1738,
+   "symbol_history": null,
    "components": {
     "evidence": 0.0,
     "setup": 0.346,
     "liquidity": 0.79,
     "news": 0.9
+   },
+   "ai_prob": 0.287,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 22.5,
+    "mean_r": -0.366
    }
   },
   {
@@ -3909,15 +4583,22 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 2260,
-   "evidence_mean_r": -0.1645,
-   "evidence_ci_low": -0.2037,
+   "evidence_n": 1902,
+   "evidence_mean_r": -0.1581,
+   "evidence_ci_low": -0.2025,
    "symbol_history": null,
    "components": {
     "evidence": 0.0,
     "setup": 0.252,
     "liquidity": 0.842,
     "news": 0.9
+   },
+   "ai_prob": 0.267,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 25.0,
+    "mean_r": -0.309
    }
   },
   {
@@ -3946,18 +4627,25 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 3198,
-   "evidence_mean_r": -0.1742,
-   "evidence_ci_low": -0.1851,
+   "evidence_n": 3256,
+   "evidence_mean_r": -0.1866,
+   "evidence_ci_low": -0.1966,
    "symbol_history": {
-    "n": 15,
-    "mean_r": -0.267
+    "n": 13,
+    "mean_r": -0.323
    },
    "components": {
     "evidence": 0.0,
     "setup": 0.189,
     "liquidity": 0.913,
     "news": 0.9
+   },
+   "ai_prob": 0.214,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 17.5,
+    "mean_r": -0.243
    }
   },
   {
@@ -3986,18 +4674,25 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 2260,
-   "evidence_mean_r": -0.1645,
-   "evidence_ci_low": -0.2037,
+   "evidence_n": 1902,
+   "evidence_mean_r": -0.1581,
+   "evidence_ci_low": -0.2025,
    "symbol_history": {
-    "n": 9,
-    "mean_r": -0.4
+    "n": 6,
+    "mean_r": -0.154
    },
    "components": {
     "evidence": 0.0,
     "setup": 0.166,
     "liquidity": 0.894,
     "news": 0.9
+   },
+   "ai_prob": 0.366,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 40.0,
+    "mean_r": 0.087
    }
   },
   {
@@ -4026,18 +4721,25 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 3198,
-   "evidence_mean_r": -0.1742,
-   "evidence_ci_low": -0.1851,
+   "evidence_n": 3256,
+   "evidence_mean_r": -0.1866,
+   "evidence_ci_low": -0.1966,
    "symbol_history": {
-    "n": 3,
-    "mean_r": -0.089
+    "n": 5,
+    "mean_r": -0.185
    },
    "components": {
     "evidence": 0.0,
     "setup": 0.121,
     "liquidity": 0.922,
     "news": 0.9
+   },
+   "ai_prob": 0.175,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 7.5,
+    "mean_r": -0.345
    }
   },
   {
@@ -4066,18 +4768,25 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 3198,
-   "evidence_mean_r": -0.1742,
-   "evidence_ci_low": -0.1851,
+   "evidence_n": 3256,
+   "evidence_mean_r": -0.1866,
+   "evidence_ci_low": -0.1966,
    "symbol_history": {
-    "n": 13,
-    "mean_r": -0.306
+    "n": 18,
+    "mean_r": -0.195
    },
    "components": {
     "evidence": 0.0,
     "setup": 0.155,
     "liquidity": 0.869,
     "news": 0.9
+   },
+   "ai_prob": 0.226,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 17.5,
+    "mean_r": -0.324
    }
   },
   {
@@ -4106,15 +4815,22 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 2260,
-   "evidence_mean_r": -0.1645,
-   "evidence_ci_low": -0.2037,
+   "evidence_n": 1902,
+   "evidence_mean_r": -0.1581,
+   "evidence_ci_low": -0.2025,
    "symbol_history": null,
    "components": {
     "evidence": 0.0,
     "setup": 0.206,
     "liquidity": 0.805,
     "news": 0.9
+   },
+   "ai_prob": 0.219,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 15.0,
+    "mean_r": -0.504
    }
   },
   {
@@ -4143,18 +4859,25 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 2260,
-   "evidence_mean_r": -0.1645,
-   "evidence_ci_low": -0.2037,
+   "evidence_n": 1902,
+   "evidence_mean_r": -0.1581,
+   "evidence_ci_low": -0.2025,
    "symbol_history": {
-    "n": 10,
-    "mean_r": -0.549
+    "n": 11,
+    "mean_r": -0.479
    },
    "components": {
     "evidence": 0.0,
     "setup": 0.24,
     "liquidity": 0.721,
     "news": 0.9
+   },
+   "ai_prob": 0.277,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 27.5,
+    "mean_r": -0.086
    }
   },
   {
@@ -4183,18 +4906,25 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 3198,
-   "evidence_mean_r": -0.1742,
-   "evidence_ci_low": -0.1851,
+   "evidence_n": 3256,
+   "evidence_mean_r": -0.1866,
+   "evidence_ci_low": -0.1966,
    "symbol_history": {
-    "n": 25,
-    "mean_r": -0.24
+    "n": 23,
+    "mean_r": -0.228
    },
    "components": {
     "evidence": 0.0,
     "setup": 0.163,
     "liquidity": 0.766,
     "news": 0.9
+   },
+   "ai_prob": 0.197,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 15.0,
+    "mean_r": -0.327
    }
   },
   {
@@ -4223,18 +4953,25 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 3198,
-   "evidence_mean_r": -0.1742,
-   "evidence_ci_low": -0.1851,
+   "evidence_n": 3256,
+   "evidence_mean_r": -0.1866,
+   "evidence_ci_low": -0.1966,
    "symbol_history": {
-    "n": 4,
-    "mean_r": -0.484
+    "n": 13,
+    "mean_r": -0.217
    },
    "components": {
     "evidence": 0.0,
     "setup": 0.08,
     "liquidity": 0.862,
     "news": 0.9
+   },
+   "ai_prob": 0.236,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 22.5,
+    "mean_r": -0.241
    }
   },
   {
@@ -4261,18 +4998,25 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 3198,
-   "evidence_mean_r": -0.1742,
-   "evidence_ci_low": -0.1851,
+   "evidence_n": 3256,
+   "evidence_mean_r": -0.1866,
+   "evidence_ci_low": -0.1966,
    "symbol_history": {
-    "n": 5,
-    "mean_r": -0.199
+    "n": 7,
+    "mean_r": -0.295
    },
    "components": {
     "evidence": 0.0,
     "setup": 0.059,
     "liquidity": 0.882,
     "news": 0.9
+   },
+   "ai_prob": 0.232,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 20.0,
+    "mean_r": -0.266
    }
   },
   {
@@ -4301,18 +5045,25 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 3198,
-   "evidence_mean_r": -0.1742,
-   "evidence_ci_low": -0.1851,
+   "evidence_n": 3256,
+   "evidence_mean_r": -0.1866,
+   "evidence_ci_low": -0.1966,
    "symbol_history": {
-    "n": 3,
-    "mean_r": -0.147
+    "n": 1,
+    "mean_r": -0.374
    },
    "components": {
     "evidence": 0.0,
     "setup": 0.094,
     "liquidity": 0.788,
     "news": 0.9
+   },
+   "ai_prob": 0.251,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 25.0,
+    "mean_r": -0.224
    }
   },
   {
@@ -4339,18 +5090,25 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 3198,
-   "evidence_mean_r": -0.1742,
-   "evidence_ci_low": -0.1851,
+   "evidence_n": 3256,
+   "evidence_mean_r": -0.1866,
+   "evidence_ci_low": -0.1966,
    "symbol_history": {
-    "n": 7,
-    "mean_r": -0.077
+    "n": 10,
+    "mean_r": 0.006
    },
    "components": {
     "evidence": 0.0,
     "setup": 0.117,
     "liquidity": 0.732,
     "news": 0.9
+   },
+   "ai_prob": 0.262,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 20.0,
+    "mean_r": -0.268
    }
   },
   {
@@ -4377,18 +5135,25 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 2260,
-   "evidence_mean_r": -0.1645,
-   "evidence_ci_low": -0.2037,
+   "evidence_n": 1902,
+   "evidence_mean_r": -0.1581,
+   "evidence_ci_low": -0.2025,
    "symbol_history": {
-    "n": 8,
-    "mean_r": -0.778
+    "n": 11,
+    "mean_r": -0.523
    },
    "components": {
     "evidence": 0.0,
     "setup": 0.131,
     "liquidity": 0.637,
     "news": 0.9
+   },
+   "ai_prob": 0.268,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 25.0,
+    "mean_r": -0.223
    }
   },
   {
@@ -4417,18 +5182,25 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 2260,
-   "evidence_mean_r": -0.1645,
-   "evidence_ci_low": -0.2037,
+   "evidence_n": 1902,
+   "evidence_mean_r": -0.1581,
+   "evidence_ci_low": -0.2025,
    "symbol_history": {
-    "n": 27,
-    "mean_r": 0.156
+    "n": 18,
+    "mean_r": 0.395
    },
    "components": {
     "evidence": 0.0,
     "setup": 1.0,
     "liquidity": 1.0,
     "news": 0.3
+   },
+   "ai_prob": 0.306,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 32.5,
+    "mean_r": -0.07
    }
   }
  ],
