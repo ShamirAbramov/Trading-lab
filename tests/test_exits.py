@@ -83,6 +83,19 @@ class TestOverrides(unittest.TestCase):
         self.assertIsNone(s.on_bar(_ctx(close=99, vwap=100, in_pos=False)))
 
 
+class TestOldPickles(unittest.TestCase):
+    def test_strategies_pickled_without_exit_params_still_run(self):
+        import pickle
+        sp = SyntheticProvider(seed=3)
+        series = [sp.intraday(s, "5m", 10) for s in ("AAPL", "MSFT")]
+        e = Engine(EngineConfig(mode="day"), ["orb", "vwap_reclaim"], ["AAPL", "MSFT"])
+        for st in e.state.values():                 # simulate a book pickled before x_* params existed
+            for strat in st.strats.values():
+                strat.p = {k: v for k, v in strat.p.items() if not k.startswith("x_")}
+        e2 = pickle.loads(pickle.dumps(e))
+        e2.feed(series)                             # must not raise KeyError
+
+
 class TestDefaultsReproduce(unittest.TestCase):
     """Explicitly passing the default x_* values must reproduce the shipped strategies trade for trade."""
     def test_identical_trades(self):
