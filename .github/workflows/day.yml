@@ -1,9 +1,6 @@
-# Day trading: every 15 minutes during US market hours (the job itself checks the NYSE calendar)
+# Day trading: one manual scan (scheduled scanning is done by live.yml every ~3 minutes)
 name: day
 on:
-  schedule:
-    - cron: "7,22,37,52 13-20 * * 1-5"
-    - cron: "7,22 21 * * 1-5"
   workflow_dispatch:
 permissions:
   contents: write

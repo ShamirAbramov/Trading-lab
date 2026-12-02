@@ -180,3 +180,9 @@ The tests pass, but they only cover the happy path. Probe runs (in `/tmp/audit/p
 **Regression:** 17/17 browser checks on real data (including network failure, full storage, 320px widths). Unit tests: 114/114.
 
 **Open:** phone alerts require the user to add an `NTFY_TOPIC` secret (cannot be done on his behalf). Day-trading methods all failed the test (60 days of data); they are shown only under "for review only".
+
+### Continuous scanning (2026-12-02)
+- `live.yml`: one job that runs through the whole session and scans every ~3 minutes (an alert goes out immediately from each scan). The page updates about every 7 minutes (GitHub Pages limit), and state is saved every hour and at the end. Two scheduled starts chain together to cover 6.5 hours (a job is limited to 6 hours).
+- Outside the session: an hourly scan for swing signals plus news and filings, including weekends.
+- The app refreshes itself every minute during trading hours, and whenever you return to it.
+- Simulated loop test (open→open→close, plus the time limit): passed.

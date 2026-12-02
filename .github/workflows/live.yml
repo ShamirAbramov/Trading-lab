@@ -1,0 +1,44 @@
+# LIVE: continuous scanning through the whole US session (every ~3 min, alerts immediately).
+# Hosted jobs are capped at 6h; the session is 6.5h, so two scheduled starts chain back to back
+# (the 'state' concurrency group runs them one after another). Times cover both EST and EDT.
+name: live
+on:
+  schedule:
+    - cron: "20 13 * * 1-5"
+    - cron: "50 18 * * 1-5"
+    - cron: "45 19 * * 1-5"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: state
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main          # always the newest state (evidence, paper books)
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Live session loop (scan ~3 min, publish ~7 min, save ~60 min)
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          FINNHUB_API_KEY: ${{ secrets.FINNHUB_API_KEY }}
+          ALPHAVANTAGE_API_KEY: ${{ secrets.ALPHAVANTAGE_API_KEY }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash .github/scripts/live.sh
+      - name: Save state (safety net if the loop was cut off)
+        id: save
+        if: always()
+        run: bash .github/scripts/commit_state.sh "live safety"
+      - name: Publish dashboard (safety net)
+        if: always() && steps.save.outcome == 'success'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash .github/scripts/publish_site.sh

@@ -495,7 +495,10 @@ $("#refresh").onclick = async () => { toast("מרענן…"); await load(); rend
 (async () => {
   await load(); render();
   if (location.hash.length > 1) { const h0 = decodeURIComponent(location.hash.slice(1)); history.replaceState(null, "", location.pathname); openStock(h0); }
-  setInterval(async () => { await load(); render(); }, 5 * 60 * 1000);
+  // live during the session: refresh every minute; otherwise every 5 minutes
+  const tick = async () => { await load(); render(); setTimeout(tick, market().open ? 60 * 1000 : 5 * 60 * 1000); };
+  setTimeout(tick, market().open ? 60 * 1000 : 5 * 60 * 1000);
+  document.addEventListener("visibilitychange", async () => { if (!document.hidden) { await load(); render(); } });
 })();
 </script>
 </body>

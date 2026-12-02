@@ -2,7 +2,9 @@
 name: swing
 on:
   schedule:
-    - cron: "10 22 * * 1-5"
+    - cron: "10 22 * * 1-5"          # main run after the close
+    - cron: "17 0-12,23 * * 1-5"     # outside the session: hourly scan + news (live.yml covers the session)
+    - cron: "17 * * * 0,6"           # weekends: hourly news/filings + signals
   workflow_dispatch:
 permissions:
   contents: write
