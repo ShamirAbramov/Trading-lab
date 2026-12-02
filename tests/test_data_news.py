@@ -216,6 +216,12 @@ class TestNews(unittest.TestCase):
         r2 = NewsEngine(EdgarClient(http=dead), RssClient(dead)).report("AAPL")
         self.assertEqual(r2.risk_level, "unknown")
         self.assertTrue(r2.errors)
+        # SEC blocked but headlines arrive (what GitHub runners see today): never "low", it is unknown
+        half, _ = client({"yahoo": fx("rss.xml"), "news.google": fx("rss.xml")})
+        r3 = NewsEngine(EdgarClient(http=dead), RssClient(half)).report("AAPL", as_of=datetime(2026, 1, 27, tzinfo=UTC))
+        self.assertTrue(any(x.startswith("edgar") for x in r3.errors))
+        self.assertIn(r3.risk_level, ("unknown", "medium", "high"))
+        self.assertNotEqual(r3.risk_level, "low")
 
 
 if __name__ == "__main__":

@@ -137,9 +137,14 @@ class NewsEngine:
                 errors.append(str(e))
         rep = analyze(symbol, filings, heads, as_of, conf)
         rep.errors = errors
+        edgar_failed = bool(self.edgar) and any(str(e).startswith("edgar") for e in errors)
         if errors and not filings and not heads:
             rep.risk_level = "unknown"
             rep.summary_he = "מקורות החדשות לא זמינים כרגע"
+        elif edgar_failed and rep.risk_level == "low":
+            # headlines alone cannot clear a stock: without SEC filings (8-K, S-1/S-3, NT 10-K...) the risk is UNKNOWN
+            rep.risk_level = "unknown"
+            rep.summary_he = (rep.summary_he + " · " if rep.summary_he else "") + "דיווחי SEC לא נבדקו (המקור חסם/לא זמין)"
         if self.cache_dir:
             from ..core.io import write_json
             write_json(os.path.join(self.cache_dir, f"{symbol.upper()}.json"), asdict(rep), indent=1)
