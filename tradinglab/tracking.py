@@ -73,11 +73,12 @@ def follow(rec: dict, bars, mode: str) -> dict:
     mfe = mae = 0.0
     for i, b in enumerate(path):
         mfe, mae = max(mfe, _pct(entry, b.high)), min(mae, _pct(entry, b.low))
+        # a bar that OPENS beyond a level fills at the open (gap through the stop = worse than the stop)
         if stop and b.low <= stop:
-            r.update(outcome="stop", exit=stop, exit_bar=i + 1)
+            r.update(outcome="stop", exit=round(min(stop, b.open), 4), exit_bar=i + 1)
             break
         if target and b.high >= target:
-            r.update(outcome="target", exit=target, exit_bar=i + 1)
+            r.update(outcome="target", exit=round(max(target, b.open), 4), exit_bar=i + 1)
             break
     for n in CHECKPOINTS[mode]:
         if len(after) >= n:
@@ -95,6 +96,27 @@ def follow(rec: dict, bars, mode: str) -> dict:
     return r
 
 
+def _expire(rec: dict, mode: str, now: datetime) -> dict:
+    """A record that can no longer be resolved (day signal on the session's last bar, symbol left the
+    scanned universe, data never arrived) is marked 'expired' instead of staying open forever.
+    Expired records never count toward win rates."""
+    if rec.get("status") not in ("waiting", "open"):
+        return rec
+    try:
+        st = datetime.fromisoformat(rec["signal_time"])
+    except (KeyError, ValueError):
+        return rec
+    if mode == "day":
+        sess = cal.session(cal.to_et(st).date())
+        limit = (sess[1] if sess else st) + timedelta(hours=20)
+    else:
+        limit = st + timedelta(days=45)                 # 20 trading days + slack
+    if now > limit:
+        return dict(rec, status="expired", outcome=rec.get("outcome") or ("no_entry" if rec.get("status") == "waiting"
+                                                                         else "no_data"))
+    return rec
+
+
 def update(home: str, mode: str, series: Dict[str, object], now: datetime) -> dict:
     """Move every unfinished record forward with the bars just fetched."""
     recs = load(home, mode)
@@ -107,6 +129,7 @@ def update(home: str, mode: str, series: Dict[str, object], now: datetime) -> di
                 recs[i] = follow(r, s.bars, mode)
             except Exception:
                 pass
+        recs[i] = _expire(recs[i], mode, now)
     _save(home, mode, recs, now)
     return summary(recs)
 

@@ -21,7 +21,8 @@ NEWS_MULT = {"high": 0.3, "medium": 0.75, "low": 1.0, "unknown": 0.9, None: 0.9}
 def evidence_factor(ev: Optional[dict], synthetic: bool = False) -> float:
     if not ev or synthetic or ev.get("n", 0) < MIN_TRADES_FOR_EVIDENCE or ev.get("mean_r") is None:
         return 0.0
-    m, lo = ev["mean_r"], ev.get("ci_low")
+    m = ev["mean_r"]
+    lo = ev["ci_low_adj"] if "ci_low_adj" in ev else ev.get("ci_low")   # family-wise bound when available
     if m <= 0:
         return 0.0
     base = max(0.0, min(1.0, 0.4 + m * 2))

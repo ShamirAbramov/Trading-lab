@@ -18,7 +18,16 @@ start=$(date +%s); last_pub=0; last_commit=$start; last_off=0; scans=0; prev="";
 log() { echo "$(date -u +%H:%M:%S) $*"; }
 publish() { bash .github/scripts/publish_site.sh >/dev/null 2>&1 && log "published" || log "publish failed"; last_pub=$(date +%s); }
 commit() { bash .github/scripts/commit_state.sh "$1" >/dev/null 2>&1 && log "state saved" || log "state save failed"; last_commit=$(date +%s); }
-run() { python -m tradinglab cloud run --mode "$1" > /tmp/run.log 2>&1 || log "$1 scan failed: $(tail -1 /tmp/run.log | cut -c1-160)"; scans=$((scans + 1)); log "$1 scan #$scans: $(tail -1 /tmp/run.log | cut -c1-140)"; }
+sync_kill() {   # kill switch is set from the phone via control.yml (a commit to main): honour it within one scan,
+                # not only at the next hourly state commit. Read-only: a fetch, never a push.
+  git fetch -q origin main 2>/dev/null || return 0
+  if git cat-file -e FETCH_HEAD:lab/KILL_SWITCH 2>/dev/null; then
+    [ -f lab/KILL_SWITCH ] || { git show FETCH_HEAD:lab/KILL_SWITCH > lab/KILL_SWITCH; log "kill switch ON (from main)"; }
+  elif [ -f lab/KILL_SWITCH ]; then
+    rm -f lab/KILL_SWITCH; log "kill switch OFF (from main)"
+  fi
+}
+run() { sync_kill; python -m tradinglab cloud run --mode "$1" > /tmp/run.log 2>&1 || log "$1 scan failed: $(tail -1 /tmp/run.log | cut -c1-160)"; scans=$((scans + 1)); log "$1 scan #$scans: $(tail -1 /tmp/run.log | cut -c1-140)"; }
 while :; do
   now=$(date +%s)
   [ $(( (now - start) / 60 )) -ge "$MAX_MIN" ] && { log "time budget reached"; break; }
