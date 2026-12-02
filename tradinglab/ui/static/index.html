@@ -250,7 +250,7 @@ async function renderNews(sym) {
   let o = `<div class="card"><h2>${esc(r.symbol)} — רמת סיכון: ${lvl}</h2><div>${esc(r.summary_he)}</div>
     <div class="row"><span class="k">דוחות כספיים הבאים</span><span>${r.earnings_date ? esc(r.earnings_date) + (r.earnings_source === "confirmed" ? " (מאושר)" : " (הערכה)") : "—"}</span></div>
     <div class="row"><span class="k">סנטימנט כותרות (7 ימים)</span><span class="v ${cls(r.sentiment)}">${r.sentiment ?? "—"}</span></div>
-    ${(r.errors || []).length ? `<div class="k">מקורות שלא הגיבו: ${esc(r.errors.join(" | ").slice(0, 200))}</div>` : ""}</div>`;
+    ${(r.errors || []).length ? `<div class="k">חלק ממקורות החדשות לא היו זמינים בבדיקה האחרונה (${r.errors.length}).</div>` : ""}</div>`;
   o += `<div class="card"><h2>דגלים</h2>${(r.flags || []).map(f => `<div class="ev">${f.weight < 0 ? "⚠️" : "ℹ️"} ${esc(f.he)} ${f.date ? '<span class="t">' + esc(f.date) + "</span>" : ""} ${f.url ? `<a href="${esc(f.url)}" target="_blank" rel="noopener">מקור</a>` : ""}</div>`).join("") || '<div class="empty">אין</div>'}</div>`;
   o += `<div class="card"><h2>כותרות</h2>${(r.headlines || []).map(x => `<div class="ev"><span class="v ${cls(x.sentiment)}" style="display:inline-block">${x.sentiment}</span> <a href="${esc(x.url)}" target="_blank" rel="noopener" style="direction:ltr">${esc(x.title)}</a> <span class="t">${when(x.time)} · ${esc(x.source)}</span></div>`).join("") || '<div class="empty">אין כותרות</div>'}</div>`;
   $("#nres").innerHTML = o;

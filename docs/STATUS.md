@@ -163,3 +163,20 @@ The tests pass, but they only cover the happy path. Probe runs (in `/tmp/audit/p
 3. 30 trading days of paper trading for strategies graded "positive", and comparison of paper results with the backtest (drift detection).
 4. Partial-exit management, breakeven move, and per-strategy reports in the UI.
 5. Automatic weekly summary to the phone.
+
+---
+
+## Stage 7: running in the cloud without installation + app (2026-12-02)
+
+**Changes:** everything runs in GitHub Actions (free): swing every evening after the close, day trading every 15 minutes during the session, research every Saturday. The app is published to GitHub Pages: https://shamirabramov.github.io/Trading-lab/. It has live signals (buy/sell), a candlestick chart with entry/stop/target lines, a personal virtual portfolio with buy/sell kept on the phone, a stock list with search, and a view of the automatic portfolio.
+
+**Independent QA (separate agent, real browser, real data):** no blockers. Fixed:
+1. A buy/sell could be "approved" and not saved if a data file failed to load. Now a trade is refused when there is no known exchange rate, the last known rate is remembered, and the portfolio is saved explicitly after every trade.
+2. A corrupted saved portfolio emptied every screen. Now its structure is validated, and an error screen with a reset button is shown.
+3. After the close, the price shown came from the last 5-minute bar instead of the closing price. Fixed.
+4. No link to the advanced view. Added.
+5. Also: a failed refresh no longer clears the screen; search no longer closes the keyboard; the chart readout no longer truncates the close; the notification no longer covers the buttons; a day signal opens the intraday chart; no suggested quantity for a method that failed testing; Hebrew grammar; buttons ≥40px.
+
+**Regression:** 17/17 browser checks on real data (including network failure, full storage, 320px widths). Unit tests: 114/114.
+
+**Open:** phone alerts require the user to add an `NTFY_TOPIC` secret (cannot be done on his behalf). Day-trading methods all failed the test (60 days of data); they are shown only under "for review only".
