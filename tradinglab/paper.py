@@ -57,9 +57,15 @@ def news_hooks(ws: Workspace, max_age_days: int = 3):
             return None
         return r if abs((d - as_of).days) <= max_age_days else None
 
+    try:                                      # free earnings calendar (nasdaq.com) — works without any API key
+        from .context import earnings_blackout_fn
+        cal_blackout = earnings_blackout_fn(ws.home)
+    except Exception:
+        cal_blackout = None
+
     def blackout(sym, d):
         r = _rep(sym, d)
-        return bool(r and r.blackout(d))
+        return bool(r and r.blackout(d)) or bool(cal_blackout and cal_blackout(sym, d))
 
     def risk(sym, d):
         r = _rep(sym, d)

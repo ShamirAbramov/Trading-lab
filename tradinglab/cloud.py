@@ -260,6 +260,15 @@ class Cloud:
                 o["news_level"], o["news_summary"], o["earnings_date"] = rep.risk_level, rep.summary_he, rep.earnings_date
             except Exception as e:  # news is optional
                 o["news_summary"] = f"שגיאת חדשות: {e}"
+        try:                                          # live context: earnings / macro calendar, today's news
+            from . import context
+            ctx = context.load(self.ws.home)
+            if not ctx or ctx.get("day") != self.now.astimezone(cal.ET).date().isoformat() or \
+                    (self.now - datetime.fromisoformat(ctx["updated"])).total_seconds() > 3 * 3600:
+                ctx = context.refresh(self.http, self.ws.home, self.now)
+            context.apply(res["opportunities"], mode, ctx, news_fn, self.now)
+        except Exception as e:
+            _log(f"live context failed: {type(e).__name__}: {e}")
         save_scan(res, os.path.join(self.ws.home, "scans", f"latest_{mode}.json"))
         try:                                          # live track record of every published signal
             from . import tracking
@@ -634,6 +643,9 @@ def build_site(home: str, out: str, repo: Optional[str] = None) -> str:
     if br:
         dump("market_breadth.json", br)
     from . import tracking
+    cx = _read(os.path.join(md, "context.json"))
+    if cx:
+        dump("market_context.json", cx)
     sg = _read(os.path.join(md, "surges.json"))
     if sg:
         dump("market_surges.json", sg)

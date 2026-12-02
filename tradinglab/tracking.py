@@ -41,11 +41,31 @@ def record(home: str, mode: str, opportunities: List[dict], now: datetime) -> in
         recs.append(dict(symbol=o["symbol"], strategy=o["strategy"], strategy_he=o.get("strategy_he"),
                          signal_time=o["signal_time"], seen=now.isoformat(), ref_price=o.get("ref_price"),
                          stop=o.get("stop"), target=o.get("target"), proven=bool(o.get("proven")),
-                         grade=o.get("evidence_grade"), score=o.get("score"), status="waiting"))
+                         grade=o.get("evidence_grade"), score=o.get("score"), status="waiting",
+                         ctx=_ctx_tags(o)))
         seen.add(k)
         new += 1
     _save(home, mode, recs, now)
     return new
+
+
+def _ctx_tags(o: dict) -> List[str]:
+    """Compact, stable labels of the live context at signal time — so we can measure what helps."""
+    t = []
+    if (o.get("agree_n") or 1) >= 2:
+        t.append("agree2+")
+    if o.get("ai_prob") is not None:
+        t.append("ai_hi" if o["ai_prob"] >= 0.5 else "ai_lo")
+    if o.get("live_catalyst"):
+        t.append("catalyst")
+    if o.get("earnings_in") is not None and o["earnings_in"] <= 3:
+        t.append("earnings_soon")
+    n = o.get("news_24h") or {}
+    if n.get("n"):
+        t.append("news_pos" if n.get("sentiment", 0) >= 0.3 else "news_neg" if n.get("sentiment", 0) <= -0.3 else "news")
+    if o.get("small_cap"):
+        t.append("small_cap")
+    return t
 
 
 def _save(home, mode, recs, now):
@@ -169,7 +189,14 @@ def summary(recs: List[dict]) -> dict:
         g["avg_ret_pct"] = round(statistics.mean(rets), 2) if rets else None
         out.append(g)
     out.sort(key=lambda g: (-(g["closed"]), g["strategy"]))
-    return dict(strategies=out, total=len(recs), closed=sum(g["closed"] for g in out))
+    tags: Dict[str, list] = {}
+    for r in recs:
+        if r.get("status") == "closed":
+            for t in r.get("ctx") or ["none"]:
+                tags.setdefault(t, []).append(r["ret_final"])
+    by_tag = {t: dict(closed=len(v), avg_ret_pct=round(statistics.mean(v), 2),
+                      win_rate_pct=round(100 * sum(1 for x in v if x > 0) / len(v), 1)) for t, v in tags.items()}
+    return dict(strategies=out, total=len(recs), closed=sum(g["closed"] for g in out), by_tag=by_tag)
 
 
 # ---------------------------------------------------------------- market breadth
