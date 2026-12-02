@@ -8,8 +8,8 @@
   "yahoo"
  ],
  "created": "2026-12-01T21:48:54.446234+00:00",
- "last_step": "2026-12-02T13:35:03.089592+00:00",
- "last_bar": "2026-12-01T09:30:00-05:00",
+ "last_step": "2026-12-02T22:46:56.987991+00:00",
+ "last_bar": "2026-12-02T09:30:00-05:00",
  "fetch_errors": {
   "ROKU": "all providers failed for ROKU: yahoo: no data for ROKU | stooq: no data for ROKU ('<!DOCTYPE html><html><head><meta charset=\"utf-8\"><meta name=')"
  },
@@ -19,10 +19,10 @@
   "unsettled": [],
   "positions_value_usd": 0,
   "equity_usd": 6125.27,
-  "fx_rate": 3.257,
+  "fx_rate": 3.258,
   "fx_source": "bank-of-israel",
-  "equity_ils": 19950.0,
-  "liquidation_ils": 19900.12,
+  "equity_ils": 19956.13,
+  "liquidation_ils": 19906.23,
   "exposure_pct": 0.0,
   "fees_usd": 0.0,
   "fx_costs_usd": 15.35,
@@ -51,9 +51,42 @@
    "shock_pct": 0.02,
    "start_equity_usd": 6125.27
   },
-  "rejections": {}
+  "rejections": {
+   "max_positions": 18
+  }
  },
- "pending": [],
+ "pending": [
+  {
+   "symbol": "XLY",
+   "strategy": "golden_cross",
+   "created": "2026-12-02T09:30:00-05:00",
+   "stop_hint": null
+  },
+  {
+   "symbol": "AMGN",
+   "strategy": "donchian",
+   "created": "2026-12-02T09:30:00-05:00",
+   "stop_hint": null
+  },
+  {
+   "symbol": "CME",
+   "strategy": "donchian",
+   "created": "2026-12-02T09:30:00-05:00",
+   "stop_hint": null
+  },
+  {
+   "symbol": "DGX",
+   "strategy": "donchian",
+   "created": "2026-12-02T09:30:00-05:00",
+   "stop_hint": null
+  },
+  {
+   "symbol": "SYY",
+   "strategy": "golden_cross",
+   "created": "2026-12-02T09:30:00-05:00",
+   "stop_hint": null
+  }
+ ],
  "trades": [],
  "events": [
   {
@@ -61,10 +94,114 @@
    "kind": "start",
    "symbol": null,
    "message": "תיק נפתח: ₪20,000 → $6,125.27 (שער 3.257, עלות המרה $15.35)"
+  },
+  {
+   "seq": 2,
+   "time": "2026-12-02T09:30:00-05:00",
+   "kind": "signal",
+   "symbol": "SYY",
+   "message": "איתות קנייה SYY — צלב הזהב (50/200) (golden_cross)",
+   "strategy": "golden_cross",
+   "price": 81.73999786376953,
+   "score": 0.5
+  },
+  {
+   "seq": 3,
+   "time": "2026-12-02T09:30:00-05:00",
+   "kind": "signal",
+   "symbol": "XLY",
+   "message": "איתות קנייה XLY — צלב הזהב (50/200) (golden_cross)",
+   "strategy": "golden_cross",
+   "price": 121.36000061035156,
+   "score": 0.5
+  },
+  {
+   "seq": 4,
+   "time": "2026-12-02T09:30:00-05:00",
+   "kind": "signal",
+   "symbol": "AMGN",
+   "message": "איתות קנייה AMGN — פריצת ערוץ דונצ'יאן (צבים) (donchian)",
+   "strategy": "donchian",
+   "price": 482.3999938964844,
+   "score": 0.5
+  },
+  {
+   "seq": 5,
+   "time": "2026-12-02T09:30:00-05:00",
+   "kind": "signal",
+   "symbol": "CME",
+   "message": "איתות קנייה CME — פריצת ערוץ דונצ'יאן (צבים) (donchian)",
+   "strategy": "donchian",
+   "price": 323.6300048828125,
+   "score": 0.5
+  },
+  {
+   "seq": 6,
+   "time": "2026-12-02T09:30:00-05:00",
+   "kind": "signal",
+   "symbol": "DGX",
+   "message": "איתות קנייה DGX — פריצת ערוץ דונצ'יאן (צבים) (donchian)",
+   "strategy": "donchian",
+   "price": 269.42999267578125,
+   "score": 0.5
   }
  ],
- "daily_equity": {},
- "stats": null,
+ "daily_equity": {
+  "2026-12-02": 19956.13
+ },
+ "stats": {
+  "synthetic": false,
+  "sources": [
+   "yahoo"
+  ],
+  "mode": "swing",
+  "start": "2026-12-02T09:30:00-05:00",
+  "end": "2026-12-02T09:30:00-05:00",
+  "trading_days": 1,
+  "trades": 0,
+  "start_ils": 20000,
+  "end_ils": 19956.13,
+  "net_pnl_ils": -43.87,
+  "return_pct": -0.22,
+  "cagr_pct": null,
+  "realized_pnl_ils": 0,
+  "win_rate_pct": null,
+  "profit_factor": null,
+  "avg_win_ils": null,
+  "avg_loss_ils": null,
+  "max_drawdown_ils": 43.87,
+  "max_drawdown_pct": 0.22,
+  "sharpe": null,
+  "sortino": null,
+  "fees_usd": 0.0,
+  "fx_costs_usd": 15.35,
+  "avg_bars_held": null,
+  "max_consec_losses": 0,
+  "payoff_ratio": null,
+  "avg_mfe_pct": null,
+  "avg_mae_pct": null,
+  "exit_reasons": {},
+  "rejections": {
+   "max_positions": 18
+  },
+  "halted": false,
+  "evidence": {
+   "n": 0,
+   "grade": "no_data",
+   "grade_he": "אין עסקאות",
+   "mean_r": null,
+   "ci_low": null,
+   "ci_high": null,
+   "t_stat": null,
+   "ci_low_adj": null,
+   "n_tests": 1,
+   "n_clusters": 0,
+   "p_boot": null,
+   "method": "none"
+  },
+  "by_strategy": {},
+  "benchmark": null
+ },
  "start_ils": 20000,
  "kill_switch": false
 }
