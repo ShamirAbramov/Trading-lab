@@ -8,60 +8,52 @@
   "yahoo"
  ],
  "created": "2026-12-01T22:34:53.870359+00:00",
- "last_step": "2026-12-03T14:40:21.332485+00:00",
- "last_bar": "2026-12-03T14:35:00+00:00",
+ "last_step": "2026-12-03T15:45:21.184668+00:00",
+ "last_bar": "2026-12-03T15:40:00+00:00",
  "fetch_errors": {},
  "portfolio": {
   "cash_settled_usd": 2115.58,
-  "cash_unsettled_usd": 0,
-  "unsettled": [],
-  "positions_value_usd": 3987.3,
-  "equity_usd": 6102.88,
+  "cash_unsettled_usd": 1478.2,
+  "unsettled": [
+   [
+    "2026-12-04",
+    1478.2
+   ]
+  ],
+  "positions_value_usd": 2516.62,
+  "equity_usd": 6110.4,
   "fx_rate": 3.258,
   "fx_source": "bank-of-israel",
-  "equity_ils": 19883.2,
-  "liquidation_ils": 19819.48,
-  "exposure_pct": 65.3,
-  "fees_usd": 15.17,
+  "equity_ils": 19907.68,
+  "liquidation_ils": 19848.72,
+  "exposure_pct": 41.2,
+  "fees_usd": 16.22,
   "fx_costs_usd": 15.35,
   "positions": [
    {
     "symbol": "AMD",
     "qty": 3.0,
     "entry": 473.0975,
-    "last": 476.07,
+    "last": 479.06,
     "stop": 464.4733,
     "target": 490.346,
     "strategy": "bb_squeeze",
     "opened": "2026-12-03T14:35:00+00:00",
-    "bars_held": 1,
-    "unrealized_usd": 7.92,
+    "bars_held": 14,
+    "unrealized_usd": 16.89,
     "risk_usd": 29.03
-   },
-   {
-    "symbol": "APH",
-    "qty": 18.0,
-    "entry": 82.9249,
-    "last": 82.865,
-    "stop": 82.2457,
-    "target": 84.2831,
-    "strategy": "bb_squeeze",
-    "opened": "2026-12-03T14:35:00+00:00",
-    "bars_held": 1,
-    "unrealized_usd": -2.08,
-    "risk_usd": 15.45
    },
    {
     "symbol": "ARM",
     "qty": 6.0,
     "entry": 179.3244,
-    "last": 177.92,
+    "last": 179.9065,
     "stop": 175.303,
     "target": 187.3671,
     "strategy": "bb_squeeze",
     "opened": "2026-12-03T14:35:00+00:00",
-    "bars_held": 1,
-    "unrealized_usd": -9.43,
+    "bars_held": 14,
+    "unrealized_usd": 2.49,
     "risk_usd": 27.0
    }
   ]
@@ -69,10 +61,10 @@
  "risk": {
   "halted": false,
   "kill_switch": false,
-  "day_pnl_usd": 0.0,
-  "week_pnl_usd": -18.8,
-  "consecutive_losses": 3,
-  "cooldown_until": null,
+  "day_pnl_usd": -15.45,
+  "week_pnl_usd": -34.25,
+  "consecutive_losses": 0,
+  "cooldown_until": "2026-12-04",
   "trades_today": 3,
   "peak_equity_usd": 6153.0,
   "regime_ok": true,
@@ -90,12 +82,20 @@
    "start_equity_usd": 6125.27
   },
   "rejections": {
-   "max_positions": 597,
+   "max_positions": 677,
    "no_cash": 1,
-   "max_trades": 3
+   "max_trades": 3,
+   "cooldown": 11
   }
  },
- "pending": [],
+ "pending": [
+  {
+   "symbol": "QQQ",
+   "strategy": "vwap_bounce",
+   "created": "2026-12-03T15:40:00+00:00",
+   "stop_hint": 667.4469085207143
+  }
+ ],
  "trades": [
   {
    "symbol": "ABBV",
@@ -227,6 +227,28 @@
    "reason": "session_flat",
    "mfe_pct": 0.504,
    "mae_pct": -0.096,
+   "day_trade": true
+  },
+  {
+   "symbol": "APH",
+   "strategy": "bb_squeeze",
+   "tag": "bb_squeeze",
+   "entry_time": "2026-12-03T14:35:00+00:00",
+   "exit_time": "2026-12-03T14:45:00+00:00",
+   "qty": 18.0,
+   "entry": 82.9249,
+   "exit": 82.18,
+   "stop": 82.2457,
+   "target": 84.2831,
+   "pnl_usd": -15.45,
+   "pnl_ils": -50.34,
+   "fees_usd": 2.04,
+   "r_multiple": -1.0,
+   "ret_pct": -1.035,
+   "bars_held": 2,
+   "reason": "stop",
+   "mfe_pct": 0.308,
+   "mae_pct": -0.898,
    "day_trade": true
   }
  ],
@@ -592,11 +614,241 @@
    "stop": 175.303,
    "target": 187.3671,
    "risk_usd": 27.0
+  },
+  {
+   "seq": 35,
+   "time": "2026-12-03T14:45:00+00:00",
+   "kind": "exit",
+   "symbol": "APH",
+   "message": "❌ יצאנו מ-APH (סטופ): $-15.45 (₪-50, -1.0R)",
+   "strategy": "bb_squeeze",
+   "reason": "stop",
+   "pnl_usd": -15.45,
+   "pnl_ils": -50.34
+  },
+  {
+   "seq": 36,
+   "time": "2026-12-03T14:45:00+00:00",
+   "kind": "signal",
+   "symbol": "CSCO",
+   "message": "איתות קנייה CSCO — פריצת טווח הפתיחה (orb)",
+   "strategy": "orb",
+   "price": 108.30999755859375,
+   "score": 1.0
+  },
+  {
+   "seq": 37,
+   "time": "2026-12-03T14:50:00+00:00",
+   "kind": "rejected",
+   "symbol": "CSCO",
+   "message": "CSCO: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "orb",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 38,
+   "time": "2026-12-03T14:50:00+00:00",
+   "kind": "signal",
+   "symbol": "HOOD",
+   "message": "איתות קנייה HOOD — פריצת טווח הפתיחה (orb)",
+   "strategy": "orb",
+   "price": 71.9000015258789,
+   "score": 1.0
+  },
+  {
+   "seq": 39,
+   "time": "2026-12-03T14:55:00+00:00",
+   "kind": "rejected",
+   "symbol": "HOOD",
+   "message": "HOOD: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "orb",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 40,
+   "time": "2026-12-03T14:55:00+00:00",
+   "kind": "signal",
+   "symbol": "CRWD",
+   "message": "איתות קנייה CRWD — תיקון ראשון אחרי גאפ (gap_pullback)",
+   "strategy": "gap_pullback",
+   "price": 270.7699890136719,
+   "score": 1.0
+  },
+  {
+   "seq": 41,
+   "time": "2026-12-03T15:00:00+00:00",
+   "kind": "rejected",
+   "symbol": "CRWD",
+   "message": "CRWD: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "gap_pullback",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 42,
+   "time": "2026-12-03T15:00:00+00:00",
+   "kind": "signal",
+   "symbol": "MCD",
+   "message": "איתות קנייה MCD — פריצת טווח הפתיחה (orb)",
+   "strategy": "orb",
+   "price": 277.4849853515625,
+   "score": 0.88
+  },
+  {
+   "seq": 43,
+   "time": "2026-12-03T15:05:00+00:00",
+   "kind": "rejected",
+   "symbol": "MCD",
+   "message": "MCD: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "orb",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 44,
+   "time": "2026-12-03T15:05:00+00:00",
+   "kind": "signal",
+   "symbol": "APP",
+   "message": "איתות קנייה APP — חזרה לממוצע VWAP (vwap_revert)",
+   "strategy": "vwap_revert",
+   "price": 404.19000244140625,
+   "score": 1.0
+  },
+  {
+   "seq": 45,
+   "time": "2026-12-03T15:10:00+00:00",
+   "kind": "rejected",
+   "symbol": "APP",
+   "message": "APP: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "vwap_revert",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 46,
+   "time": "2026-12-03T15:10:00+00:00",
+   "kind": "signal",
+   "symbol": "MRNA",
+   "message": "איתות קנייה MRNA — חזרה מעל VWAP (vwap_reclaim)",
+   "strategy": "vwap_reclaim",
+   "price": 240.8800048828125,
+   "score": 0.44
+  },
+  {
+   "seq": 47,
+   "time": "2026-12-03T15:15:00+00:00",
+   "kind": "rejected",
+   "symbol": "MRNA",
+   "message": "MRNA: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "vwap_reclaim",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 48,
+   "time": "2026-12-03T15:15:00+00:00",
+   "kind": "signal",
+   "symbol": "CSCO",
+   "message": "איתות קנייה CSCO — תיקון ראשון אחרי גאפ (gap_pullback)",
+   "strategy": "gap_pullback",
+   "price": 108.11000061035156,
+   "score": 0.61
+  },
+  {
+   "seq": 49,
+   "time": "2026-12-03T15:20:00+00:00",
+   "kind": "rejected",
+   "symbol": "CSCO",
+   "message": "CSCO: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "gap_pullback",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 50,
+   "time": "2026-12-03T15:20:00+00:00",
+   "kind": "signal",
+   "symbol": "BRK-B",
+   "message": "איתות קנייה BRK-B — חזרה לממוצע VWAP (vwap_revert)",
+   "strategy": "vwap_revert",
+   "price": 569.4105224609375,
+   "score": 0.73
+  },
+  {
+   "seq": 51,
+   "time": "2026-12-03T15:25:00+00:00",
+   "kind": "rejected",
+   "symbol": "BRK-B",
+   "message": "BRK-B: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "vwap_revert",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 52,
+   "time": "2026-12-03T15:25:00+00:00",
+   "kind": "signal",
+   "symbol": "SNOW",
+   "message": "איתות קנייה SNOW — חזרה לממוצע VWAP (vwap_revert)",
+   "strategy": "vwap_revert",
+   "price": 283.29998779296875,
+   "score": 1.0
+  },
+  {
+   "seq": 53,
+   "time": "2026-12-03T15:30:00+00:00",
+   "kind": "rejected",
+   "symbol": "SNOW",
+   "message": "SNOW: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "vwap_revert",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 54,
+   "time": "2026-12-03T15:30:00+00:00",
+   "kind": "signal",
+   "symbol": "PANW",
+   "message": "איתות קנייה PANW — פריצת שיא יומי (hod_breakout)",
+   "strategy": "hod_breakout",
+   "price": 470.69000244140625,
+   "score": 0.69
+  },
+  {
+   "seq": 55,
+   "time": "2026-12-03T15:35:00+00:00",
+   "kind": "rejected",
+   "symbol": "PANW",
+   "message": "PANW: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "hod_breakout",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 56,
+   "time": "2026-12-03T15:35:00+00:00",
+   "kind": "signal",
+   "symbol": "CRM",
+   "message": "איתות קנייה CRM — פריצת טווח הפתיחה (orb)",
+   "strategy": "orb",
+   "price": 174.2100067138672,
+   "score": 1.0
+  },
+  {
+   "seq": 57,
+   "time": "2026-12-03T15:40:00+00:00",
+   "kind": "rejected",
+   "symbol": "CRM",
+   "message": "CRM: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "orb",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 58,
+   "time": "2026-12-03T15:40:00+00:00",
+   "kind": "signal",
+   "symbol": "QQQ",
+   "message": "איתות קנייה QQQ — קפיצה מ-VWAP במגמה (vwap_bounce)",
+   "strategy": "vwap_bounce",
+   "price": 669.4199829101562,
+   "score": 0.5
   }
  ],
  "daily_equity": {
   "2026-12-02": 19894.88,
-  "2026-12-03": 19883.2
+  "2026-12-03": 19907.68
  },
  "stats": {
   "synthetic": false,
@@ -605,59 +857,60 @@
   ],
   "mode": "day",
   "start": "2026-12-02T14:30:00+00:00",
-  "end": "2026-12-03T14:35:00+00:00",
+  "end": "2026-12-03T15:40:00+00:00",
   "trading_days": 2,
-  "trades": 6,
+  "trades": 7,
   "start_ils": 20000,
-  "end_ils": 19883.2,
-  "net_pnl_ils": -116.8,
-  "return_pct": -0.58,
+  "end_ils": 19907.68,
+  "net_pnl_ils": -92.32,
+  "return_pct": -0.46,
   "cagr_pct": null,
-  "realized_pnl_ils": -61.22,
-  "win_rate_pct": 16.7,
-  "profit_factor": 0.62,
+  "realized_pnl_ils": -111.56,
+  "win_rate_pct": 14.3,
+  "profit_factor": 0.47,
   "avg_win_ils": 98.18,
-  "avg_loss_ils": -31.88,
-  "max_drawdown_ils": 116.8,
-  "max_drawdown_pct": 0.58,
+  "avg_loss_ils": -34.96,
+  "max_drawdown_ils": 105.12,
+  "max_drawdown_pct": 0.53,
   "sharpe": null,
   "sortino": null,
-  "fees_usd": 15.17,
+  "fees_usd": 16.22,
   "fx_costs_usd": 15.35,
-  "avg_bars_held": 35.2,
-  "max_consec_losses": 3,
-  "payoff_ratio": 3.08,
-  "avg_mfe_pct": 1.08,
-  "avg_mae_pct": -0.69,
+  "avg_bars_held": 30.4,
+  "max_consec_losses": 4,
+  "payoff_ratio": 2.81,
+  "avg_mfe_pct": 0.97,
+  "avg_mae_pct": -0.72,
   "exit_reasons": {
-   "stop": 3,
+   "stop": 4,
    "target": 1,
    "session_flat": 2
   },
   "rejections": {
-   "max_positions": 597,
+   "max_positions": 677,
    "no_cash": 1,
-   "max_trades": 3
+   "max_trades": 3,
+   "cooldown": 11
   },
   "halted": false,
   "evidence": {
-   "n": 6,
+   "n": 7,
    "grade": "insufficient",
-   "grade_he": "מדגם קטן (6 עסקאות) — לא ניתן להסיק",
-   "mean_r": -0.375,
-   "ci_low": -0.902,
-   "ci_high": 0.2895,
-   "t_stat": -0.9,
-   "ci_low_adj": -0.902,
+   "grade_he": "מדגם קטן (7 עסקאות) — לא ניתן להסיק",
+   "mean_r": -0.4643,
+   "ci_low": -0.958,
+   "ci_high": 0.1473,
+   "t_stat": -1.28,
+   "ci_low_adj": -0.958,
    "n_tests": 1,
-   "n_clusters": 6,
-   "p_boot": 0.8168,
+   "n_clusters": 7,
+   "p_boot": 0.918,
    "method": "iid"
   },
   "by_strategy": {
    "bb_squeeze": {
-    "trades": 3,
-    "net_pnl_ils": -131.02,
+    "trades": 4,
+    "net_pnl_ils": -181.36,
     "win_rate_pct": 0.0
    },
    "ema_pullback": {
