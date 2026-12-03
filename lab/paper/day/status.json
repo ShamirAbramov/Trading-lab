@@ -8,57 +8,72 @@
   "yahoo"
  ],
  "created": "2026-12-01T22:34:53.870359+00:00",
- "last_step": "2026-12-02T21:10:18.061002+00:00",
- "last_bar": "2026-12-02T20:55:00+00:00",
+ "last_step": "2026-12-03T14:40:21.332485+00:00",
+ "last_bar": "2026-12-03T14:35:00+00:00",
  "fetch_errors": {},
  "portfolio": {
-  "cash_settled_usd": 12.65,
-  "cash_unsettled_usd": 6093.82,
-  "unsettled": [
-   [
-    "2026-12-03",
-    1421.44
-   ],
-   [
-    "2026-12-03",
-    1422.94
-   ],
-   [
-    "2026-12-03",
-    1249.02
-   ],
-   [
-    "2026-12-03",
-    1383.3
-   ],
-   [
-    "2026-12-03",
-    481.24
-   ],
-   [
-    "2026-12-03",
-    135.88
-   ]
-  ],
-  "positions_value_usd": 0,
-  "equity_usd": 6106.47,
+  "cash_settled_usd": 2115.58,
+  "cash_unsettled_usd": 0,
+  "unsettled": [],
+  "positions_value_usd": 3987.3,
+  "equity_usd": 6102.88,
   "fx_rate": 3.258,
   "fx_source": "bank-of-israel",
-  "equity_ils": 19894.88,
-  "liquidation_ils": 19845.15,
-  "exposure_pct": 0.0,
-  "fees_usd": 12.17,
+  "equity_ils": 19883.2,
+  "liquidation_ils": 19819.48,
+  "exposure_pct": 65.3,
+  "fees_usd": 15.17,
   "fx_costs_usd": 15.35,
-  "positions": []
+  "positions": [
+   {
+    "symbol": "AMD",
+    "qty": 3.0,
+    "entry": 473.0975,
+    "last": 476.07,
+    "stop": 464.4733,
+    "target": 490.346,
+    "strategy": "bb_squeeze",
+    "opened": "2026-12-03T14:35:00+00:00",
+    "bars_held": 1,
+    "unrealized_usd": 7.92,
+    "risk_usd": 29.03
+   },
+   {
+    "symbol": "APH",
+    "qty": 18.0,
+    "entry": 82.9249,
+    "last": 82.865,
+    "stop": 82.2457,
+    "target": 84.2831,
+    "strategy": "bb_squeeze",
+    "opened": "2026-12-03T14:35:00+00:00",
+    "bars_held": 1,
+    "unrealized_usd": -2.08,
+    "risk_usd": 15.45
+   },
+   {
+    "symbol": "ARM",
+    "qty": 6.0,
+    "entry": 179.3244,
+    "last": 177.92,
+    "stop": 175.303,
+    "target": 187.3671,
+    "strategy": "bb_squeeze",
+    "opened": "2026-12-03T14:35:00+00:00",
+    "bars_held": 1,
+    "unrealized_usd": -9.43,
+    "risk_usd": 27.0
+   }
+  ]
  },
  "risk": {
   "halted": false,
   "kill_switch": false,
-  "day_pnl_usd": -18.8,
+  "day_pnl_usd": 0.0,
   "week_pnl_usd": -18.8,
   "consecutive_losses": 3,
   "cooldown_until": null,
-  "trades_today": 6,
+  "trades_today": 3,
   "peak_equity_usd": 6153.0,
   "regime_ok": true,
   "shock_until": null,
@@ -75,7 +90,7 @@
    "start_equity_usd": 6125.27
   },
   "rejections": {
-   "max_positions": 571,
+   "max_positions": 597,
    "no_cash": 1,
    "max_trades": 3
   }
@@ -501,10 +516,87 @@
    "reason": "session_flat",
    "pnl_usd": -1.88,
    "pnl_ils": -6.13
+  },
+  {
+   "seq": 28,
+   "time": "2026-12-03T14:30:00+00:00",
+   "kind": "settlement",
+   "symbol": null,
+   "message": "סליקה: $6,093.82 הפכו לזמינים"
+  },
+  {
+   "seq": 29,
+   "time": "2026-12-03T14:30:00+00:00",
+   "kind": "signal",
+   "symbol": "AMD",
+   "message": "איתות קנייה AMD — פריצה מכיווץ בולינגר (bb_squeeze)",
+   "strategy": "bb_squeeze",
+   "price": 472.7900085449219,
+   "score": 0.5
+  },
+  {
+   "seq": 30,
+   "time": "2026-12-03T14:30:00+00:00",
+   "kind": "signal",
+   "symbol": "APH",
+   "message": "איתות קנייה APH — פריצה מכיווץ בולינגר (bb_squeeze)",
+   "strategy": "bb_squeeze",
+   "price": 82.95999908447266,
+   "score": 0.5
+  },
+  {
+   "seq": 31,
+   "time": "2026-12-03T14:30:00+00:00",
+   "kind": "signal",
+   "symbol": "ARM",
+   "message": "איתות קנייה ARM — פריצה מכיווץ בולינגר (bb_squeeze)",
+   "strategy": "bb_squeeze",
+   "price": 179.13499450683594,
+   "score": 0.5
+  },
+  {
+   "seq": 32,
+   "time": "2026-12-03T14:35:00+00:00",
+   "kind": "entry",
+   "symbol": "AMD",
+   "message": "נכנסנו ל-AMD: 3 מניות ב-$473.10, סטופ $464.47, יעד $490.35",
+   "strategy": "bb_squeeze",
+   "qty": 3.0,
+   "price": 473.0975,
+   "stop": 464.4733,
+   "target": 490.346,
+   "risk_usd": 29.03
+  },
+  {
+   "seq": 33,
+   "time": "2026-12-03T14:35:00+00:00",
+   "kind": "entry",
+   "symbol": "APH",
+   "message": "נכנסנו ל-APH: 18 מניות ב-$82.92, סטופ $82.25, יעד $84.28",
+   "strategy": "bb_squeeze",
+   "qty": 18.0,
+   "price": 82.9249,
+   "stop": 82.2457,
+   "target": 84.2831,
+   "risk_usd": 15.45
+  },
+  {
+   "seq": 34,
+   "time": "2026-12-03T14:35:00+00:00",
+   "kind": "entry",
+   "symbol": "ARM",
+   "message": "נכנסנו ל-ARM: 6 מניות ב-$179.32, סטופ $175.30, יעד $187.37",
+   "strategy": "bb_squeeze",
+   "qty": 6.0,
+   "price": 179.3244,
+   "stop": 175.303,
+   "target": 187.3671,
+   "risk_usd": 27.0
   }
  ],
  "daily_equity": {
-  "2026-12-02": 19894.88
+  "2026-12-02": 19894.88,
+  "2026-12-03": 19883.2
  },
  "stats": {
   "synthetic": false,
@@ -513,24 +605,24 @@
   ],
   "mode": "day",
   "start": "2026-12-02T14:30:00+00:00",
-  "end": "2026-12-02T20:55:00+00:00",
-  "trading_days": 1,
+  "end": "2026-12-03T14:35:00+00:00",
+  "trading_days": 2,
   "trades": 6,
   "start_ils": 20000,
-  "end_ils": 19894.88,
-  "net_pnl_ils": -105.12,
-  "return_pct": -0.53,
+  "end_ils": 19883.2,
+  "net_pnl_ils": -116.8,
+  "return_pct": -0.58,
   "cagr_pct": null,
   "realized_pnl_ils": -61.22,
   "win_rate_pct": 16.7,
   "profit_factor": 0.62,
   "avg_win_ils": 98.18,
   "avg_loss_ils": -31.88,
-  "max_drawdown_ils": 105.12,
-  "max_drawdown_pct": 0.53,
+  "max_drawdown_ils": 116.8,
+  "max_drawdown_pct": 0.58,
   "sharpe": null,
   "sortino": null,
-  "fees_usd": 12.17,
+  "fees_usd": 15.17,
   "fx_costs_usd": 15.35,
   "avg_bars_held": 35.2,
   "max_consec_losses": 3,
@@ -543,7 +635,7 @@
    "session_flat": 2
   },
   "rejections": {
-   "max_positions": 571,
+   "max_positions": 597,
    "no_cash": 1,
    "max_trades": 3
   },
