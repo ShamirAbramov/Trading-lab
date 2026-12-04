@@ -8,8 +8,8 @@
   "yahoo"
  ],
  "created": "2026-12-01T21:48:54.446234+00:00",
- "last_step": "2026-12-04T13:23:13.953191+00:00",
- "last_bar": "2026-12-03T09:30:00-05:00",
+ "last_step": "2026-12-04T22:23:04.446289+00:00",
+ "last_bar": "2026-12-04T09:30:00-05:00",
  "fetch_errors": {
   "ROKU": "all providers failed for ROKU: yahoo: no data for ROKU | stooq: no data for ROKU ('<!DOCTYPE html><html><head><meta charset=\"utf-8\"><meta name=')"
  },
@@ -17,13 +17,13 @@
   "cash_settled_usd": 3699.11,
   "cash_unsettled_usd": 0,
   "unsettled": [],
-  "positions_value_usd": 2413.89,
-  "equity_usd": 6113.0,
-  "fx_rate": 3.27,
+  "positions_value_usd": 2441.7,
+  "equity_usd": 6140.81,
+  "fx_rate": 3.291,
   "fx_source": "bank-of-israel",
-  "equity_ils": 19989.52,
-  "liquidation_ils": 19920.04,
-  "exposure_pct": 39.5,
+  "equity_ils": 20209.42,
+  "liquidation_ils": 20139.22,
+  "exposure_pct": 39.8,
   "fees_usd": 5.0,
   "fx_costs_usd": 15.35,
   "positions": [
@@ -31,65 +31,65 @@
     "symbol": "AMGN",
     "qty": 1.0,
     "entry": 482.3246,
-    "last": 477.52,
+    "last": 485.35,
     "stop": 456.5397,
     "target": null,
     "strategy": "donchian",
     "opened": "2026-12-03T09:30:00-05:00",
-    "bars_held": 1,
-    "unrealized_usd": -5.8,
+    "bars_held": 2,
+    "unrealized_usd": 2.03,
     "risk_usd": 28.16
    },
    {
     "symbol": "CME",
     "qty": 2.0,
     "entry": 318.5155,
-    "last": 317.08,
+    "last": 319.43,
     "stop": 306.1718,
     "target": null,
     "strategy": "donchian",
     "opened": "2026-12-03T09:30:00-05:00",
-    "bars_held": 1,
-    "unrealized_usd": -3.87,
+    "bars_held": 2,
+    "unrealized_usd": 0.83,
     "risk_usd": 27.19
    },
    {
     "symbol": "DGX",
     "qty": 2.0,
     "entry": 267.6037,
-    "last": 264.55,
+    "last": 270.37,
     "stop": 256.3194,
     "target": null,
     "strategy": "donchian",
     "opened": "2026-12-03T09:30:00-05:00",
-    "bars_held": 1,
-    "unrealized_usd": -7.11,
+    "bars_held": 2,
+    "unrealized_usd": 4.53,
     "risk_usd": 25.1
    },
    {
     "symbol": "SYY",
     "qty": 5.0,
     "entry": 81.3206,
-    "last": 82.16,
+    "last": 83.38,
     "stop": 75.7697,
     "target": null,
     "strategy": "golden_cross",
     "opened": "2026-12-03T09:30:00-05:00",
-    "bars_held": 1,
-    "unrealized_usd": 3.2,
+    "bars_held": 2,
+    "unrealized_usd": 9.3,
     "risk_usd": 30.14
    },
    {
     "symbol": "XLY",
     "qty": 3.0,
     "entry": 119.996,
-    "last": 120.77,
+    "last": 119.95,
     "stop": 112.3314,
     "target": null,
     "strategy": "golden_cross",
     "opened": "2026-12-03T09:30:00-05:00",
-    "bars_held": 1,
-    "unrealized_usd": 1.32,
+    "bars_held": 2,
+    "unrealized_usd": -1.14,
     "risk_usd": 25.27
    }
   ]
@@ -101,8 +101,8 @@
   "week_pnl_usd": 0.0,
   "consecutive_losses": 0,
   "cooldown_until": null,
-  "trades_today": 5,
-  "peak_equity_usd": 6125.27,
+  "trades_today": 0,
+  "peak_equity_usd": 6140.81,
   "regime_ok": true,
   "shock_until": null,
   "max_heat_pct": 0.03,
@@ -118,7 +118,7 @@
    "start_equity_usd": 6125.27
   },
   "rejections": {
-   "max_positions": 39
+   "max_positions": 60
   }
  },
  "pending": [],
@@ -248,7 +248,8 @@
  ],
  "daily_equity": {
   "2026-12-02": 19956.13,
-  "2026-12-03": 19989.52
+  "2026-12-03": 19989.52,
+  "2026-12-04": 20209.42
  },
  "stats": {
   "synthetic": false,
@@ -257,13 +258,13 @@
   ],
   "mode": "swing",
   "start": "2026-12-02T09:30:00-05:00",
-  "end": "2026-12-03T09:30:00-05:00",
-  "trading_days": 2,
+  "end": "2026-12-04T09:30:00-05:00",
+  "trading_days": 3,
   "trades": 0,
   "start_ils": 20000,
-  "end_ils": 19989.52,
-  "net_pnl_ils": -10.48,
-  "return_pct": -0.05,
+  "end_ils": 20209.42,
+  "net_pnl_ils": 209.42,
+  "return_pct": 1.05,
   "cagr_pct": null,
   "realized_pnl_ils": 0,
   "win_rate_pct": null,
@@ -283,7 +284,7 @@
   "avg_mae_pct": null,
   "exit_reasons": {},
   "rejections": {
-   "max_positions": 39
+   "max_positions": 60
   },
   "halted": false,
   "evidence": {
