@@ -8,26 +8,13 @@
   "yahoo"
  ],
  "created": "2026-12-01T22:34:53.870359+00:00",
- "last_step": "2026-12-03T21:10:15.558345+00:00",
- "last_bar": "2026-12-03T20:55:00+00:00",
+ "last_step": "2026-12-04T14:35:20.860347+00:00",
+ "last_bar": "2026-12-04T14:30:00+00:00",
  "fetch_errors": {},
  "portfolio": {
-  "cash_settled_usd": 2115.58,
-  "cash_unsettled_usd": 3998.14,
-  "unsettled": [
-   [
-    "2026-12-04",
-    1478.2
-   ],
-   [
-    "2026-12-04",
-    1470.0
-   ],
-   [
-    "2026-12-04",
-    1049.95
-   ]
-  ],
+  "cash_settled_usd": 6113.72,
+  "cash_unsettled_usd": 0,
+  "unsettled": [],
   "positions_value_usd": 0,
   "equity_usd": 6113.72,
   "fx_rate": 3.27,
@@ -42,11 +29,11 @@
  "risk": {
   "halted": false,
   "kill_switch": false,
-  "day_pnl_usd": 7.25,
+  "day_pnl_usd": 0.0,
   "week_pnl_usd": -11.55,
   "consecutive_losses": 1,
   "cooldown_until": "2026-12-04",
-  "trades_today": 3,
+  "trades_today": 0,
   "peak_equity_usd": 6176.18,
   "regime_ok": true,
   "shock_until": null,
@@ -63,13 +50,32 @@
    "start_equity_usd": 6125.27
   },
   "rejections": {
-   "max_positions": 955,
+   "max_positions": 972,
    "no_cash": 1,
    "max_trades": 3,
    "cooldown": 142
   }
  },
- "pending": [],
+ "pending": [
+  {
+   "symbol": "AAPL",
+   "strategy": "bb_squeeze",
+   "created": "2026-12-04T14:30:00+00:00",
+   "stop_hint": 346.30125579833987
+  },
+  {
+   "symbol": "APP",
+   "strategy": "bb_squeeze",
+   "created": "2026-12-04T14:30:00+00:00",
+   "stop_hint": 400.7995346069336
+  },
+  {
+   "symbol": "AMGN",
+   "strategy": "bb_squeeze",
+   "created": "2026-12-04T14:30:00+00:00",
+   "stop_hint": 478.3802551269531
+  }
+ ],
  "trades": [
   {
    "symbol": "ABBV",
@@ -271,43 +277,6 @@
   }
  ],
  "events": [
-  {
-   "seq": 122,
-   "time": "2026-12-03T17:10:00+00:00",
-   "kind": "signal",
-   "symbol": "IBM",
-   "message": "איתות קנייה IBM — תיקון לממוצע נע במגמה (ema_pullback)",
-   "strategy": "ema_pullback",
-   "price": 272.1160888671875,
-   "score": 0.6
-  },
-  {
-   "seq": 123,
-   "time": "2026-12-03T17:15:00+00:00",
-   "kind": "rejected",
-   "symbol": "IBM",
-   "message": "IBM: כניסה נדחתה — צינון אחרי רצף הפסדים",
-   "strategy": "ema_pullback",
-   "reason": "cooldown"
-  },
-  {
-   "seq": 124,
-   "time": "2026-12-03T17:15:00+00:00",
-   "kind": "rejected",
-   "symbol": "IWM",
-   "message": "IWM: כניסה נדחתה — צינון אחרי רצף הפסדים",
-   "strategy": "ema_pullback",
-   "reason": "cooldown"
-  },
-  {
-   "seq": 125,
-   "time": "2026-12-03T17:15:00+00:00",
-   "kind": "rejected",
-   "symbol": "XLI",
-   "message": "XLI: כניסה נדחתה — צינון אחרי רצף הפסדים",
-   "strategy": "ema_pullback",
-   "reason": "cooldown"
-  },
   {
    "seq": 126,
    "time": "2026-12-03T17:15:00+00:00",
@@ -2169,11 +2138,49 @@
    "message": "MRNA: כניסה נדחתה — צינון אחרי רצף הפסדים",
    "strategy": "ema_pullback",
    "reason": "cooldown"
+  },
+  {
+   "seq": 322,
+   "time": "2026-12-04T14:30:00+00:00",
+   "kind": "settlement",
+   "symbol": null,
+   "message": "סליקה: $3,998.14 הפכו לזמינים"
+  },
+  {
+   "seq": 323,
+   "time": "2026-12-04T14:30:00+00:00",
+   "kind": "signal",
+   "symbol": "AAPL",
+   "message": "איתות קנייה AAPL — פריצה מכיווץ בולינגר (bb_squeeze)",
+   "strategy": "bb_squeeze",
+   "price": 349.8900146484375,
+   "score": 0.5
+  },
+  {
+   "seq": 324,
+   "time": "2026-12-04T14:30:00+00:00",
+   "kind": "signal",
+   "symbol": "AMGN",
+   "message": "איתות קנייה AMGN — פריצה מכיווץ בולינגר (bb_squeeze)",
+   "strategy": "bb_squeeze",
+   "price": 486.489990234375,
+   "score": 0.5
+  },
+  {
+   "seq": 325,
+   "time": "2026-12-04T14:30:00+00:00",
+   "kind": "signal",
+   "symbol": "APP",
+   "message": "איתות קנייה APP — פריצה מכיווץ בולינגר (bb_squeeze)",
+   "strategy": "bb_squeeze",
+   "price": 408.3207092285156,
+   "score": 0.5
   }
  ],
  "daily_equity": {
   "2026-12-02": 19894.88,
-  "2026-12-03": 19991.87
+  "2026-12-03": 19991.87,
+  "2026-12-04": 19991.87
  },
  "stats": {
   "synthetic": false,
@@ -2182,8 +2189,8 @@
   ],
   "mode": "day",
   "start": "2026-12-02T14:30:00+00:00",
-  "end": "2026-12-03T20:55:00+00:00",
-  "trading_days": 2,
+  "end": "2026-12-04T14:30:00+00:00",
+  "trading_days": 3,
   "trades": 9,
   "start_ils": 20000,
   "end_ils": 19991.87,
@@ -2212,7 +2219,7 @@
    "session_flat": 2
   },
   "rejections": {
-   "max_positions": 955,
+   "max_positions": 972,
    "no_cash": 1,
    "max_trades": 3,
    "cooldown": 142
