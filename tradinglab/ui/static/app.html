@@ -79,13 +79,13 @@ details.watch summary{min-height:44px;align-items:center}
 </style>
 </head>
 <body>
-<header><h1 id="title">איתותים</h1><span class="mkt" id="mkt"><i></i>…</span><button class="refresh" id="refresh" aria-label="רענן"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></button></header>
+<header><h1 id="title">היום</h1><span class="mkt" id="mkt"><i></i>…</span><button class="refresh" id="refresh" aria-label="רענן"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></button></header>
 <main id="main"></main>
 <nav id="nav">
-  <button data-t="signals" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg>איתותים</button>
-  <button data-t="market"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>מניות</button>
-  <button data-t="mine"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="6" width="18" height="14" rx="3"/><path d="M8 6V4h8v2M3 12h18"/></svg>התיק שלי</button>
-  <button data-t="auto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>אוטומטי</button>
+  <button data-t="today" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>היום</button>
+  <button data-t="breakouts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>פריצות</button>
+  <button data-t="momentum"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg>מומנטום</button>
+  <button data-t="more"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>עוד</button>
 </nav>
 <div class="sheet" id="sheet"></div>
 <div class="toast" id="toast"></div>
@@ -328,13 +328,8 @@ function userAlerts() {
   }
   return out;
 }
-function renderSignals() {
-  const m = market();
-  if (!D.ok) return `<div class="empty">לא הצלחתי לטעון נתונים. בדוק חיבור לאינטרנט ולחץ רענון למעלה.</div>`;
-  const all = signals();
-  let h = healthBanner() + `<div class="mut" style="font-size:12.5px;margin:2px 2px 0">${m.label}${m.hours ? " · " + m.hours + " (שעון ישראל)" : ""}</div>`;
-  if (D.paper_swing?.risk && D.paper_swing.risk.regime_ok === false)
-    h += `<div class="empty" style="text-align:right;border:1px solid #a16207;margin-top:8px">📉 השוק במגמת ירידה (S&P 500 מתחת לממוצע 200 יום). המערכת האוטומטית לא פותחת עסקאות סווינג חדשות עד שהמגמה תשתנה.</div>`;
+function radarBookSection() {
+  let h = "";
   const rb = D.radar_book;
   if (rb) {
     const days = (rb.recent || []).slice(0, 7);
@@ -346,6 +341,10 @@ function renderSignals() {
       ${days.length ? `<div style="margin-top:8px">${days.map(x => `<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--line);font-size:14px"><span>${new Date(x.day + "T12:00:00").toLocaleDateString("he-IL", {weekday: "short", day: "numeric", month: "numeric"})}</span><span class="num">${x.trades ? `<b class="${cls(x.pnl_ils)}">${ils(x.pnl_ils)}</b> <small class="mut">${x.trades} עסקאות</small>` : x.open ? '<small class="mut">עסקה פתוחה</small>' : '<small class="mut">בלי מסחר — אין פריצה איכותית</small>'}</span></div>`).join("")}</div>` : ""}
       <div class="note" style="text-align:right">נכנסים רק לפריצות בדרגה A (ציון 70+, נפח פי 2+, לא בשעה וחצי האחרונה). סיכון קבוע ₪100 לעסקה, יציאה בסטופ / יעד / סגירת היום. יום בלי פריצה = יום בלי מסחר.</div></div>`;
   }
+  return h;
+}
+function radarNowSection() {
+  let h = "";
   const rd = (D.market_radar?.events || []).filter(e => (Date.now() - new Date(e.time)) / 36e5 < 8);
   if (rd.length) {
     h += `<div class="sec"><h2>⚡ פריצות עכשיו</h2><span>${ago(D.market_radar.updated)}</span></div>`;
@@ -353,6 +352,86 @@ function renderSignals() {
     const tr = D.track_radar?.summary?.strategies?.[0];
     h += `<div class="note" style="text-align:right">מזוהה בזמן אמת כל דקה: שיא יומי חדש + עלייה של 2%+ + מעל VWAP + נפח חריג לשעה הזו. ${tr && tr.closed ? `תוצאות בפועל עד כה: ${tr.closed} פריצות הסתיימו, ממוצע ${pctTxt(tr.avg_ret_pct)}, הצלחה ${tr.win_rate_pct}%.` : "כל פריצה נמדדת עד סוף היום — כך נדע מה באמת ממשיך."} מעקב, לא המלצה.</div>`;
   }
+  return h;
+}
+
+// ------------------------------------------------------------------ simple screens
+function nextOpenText() {
+  const m = market();
+  if (m.open) return "המסחר בארה\"ב פתוח עכשיו";
+  return "המסחר סגור · " + (m.label || "") ;
+}
+function liveA() {
+  return (D.market_radar?.events || []).filter(e => e.grade === "A" && (Date.now() - new Date(e.time)) / 60000 < 45);
+}
+function bigCard(inner, border) {
+  return `<div class="card" style="border:2px solid ${border};padding:16px;margin-top:10px">${inner}</div>`;
+}
+function renderToday() {
+  if (!D.ok) return `<div class="empty">לא הצלחתי לטעון נתונים. בדוק חיבור לאינטרנט ולחץ רענון למעלה.</div>`;
+  const m = market();
+  let h = `<div class="mut" style="font-size:14px;margin:4px 2px">${m.open ? "🟢" : "⚪"} ${esc(m.label)}${m.hours ? " · " + m.hours + " (שעון ישראל)" : ""}</div>`;
+  // 1. what to do now
+  const a = liveA();
+  h += `<div class="sec"><h2>מה עושים עכשיו?</h2></div>`;
+  if (a.length) {
+    h += a.slice(0, 3).map(e => bigCard(`<div style="font-size:18px;font-weight:700">⚡ פריצה טובה: ${esc(name(e.symbol))} <span class="mut" style="font-size:14px">${esc(e.symbol)}</span></div>
+      <div style="margin-top:10px;font-size:16px;line-height:1.9">
+        🟢 <b>קנייה</b> בערך ב-<b class="num">${usd(e.price)}</b> <span class="mut">(עכשיו ${usd(e.now ?? e.price)}${e.since_pct != null ? ", " + pctTxt(e.since_pct) + " מאז" : ""})</span><br>
+        🛑 <b>יוצאים בהפסד</b> אם יורדת ל-<b class="num">${usd(e.stop)}</b> <span class="mut">(הפסד מקסימלי ₪100)</span><br>
+        🎯 <b>יוצאים ברווח</b> ב-<b class="num">${usd(e.target)}</b> <span class="mut">(רווח של ₪200)</span><br>
+        ⏰ אם לא הגיע לאף אחד — יוצאים לפני סגירת המסחר</div>
+      <div class="mut" style="margin-top:8px;font-size:13px">למה: שיא חדש של היום, עלתה ${pctTxt(e.change_pct)} היום, עם נפח פי ${e.rvol} מהרגיל — בזמן שהשוק עצמו חלש. זוהתה ב-${new Date(e.time).toLocaleTimeString("he-IL", {hour: "2-digit", minute: "2-digit"})}.</div>
+      <button class="btn" style="margin-top:10px;width:100%" onclick="openStock('${e.symbol}','day')">גרף ופרטים</button>`, "#16a34a")).join("");
+  } else {
+    h += bigCard(`<div style="font-size:18px;font-weight:700">😌 אין עכשיו פריצה טובה</div>
+      <div style="margin-top:8px;font-size:15px;line-height:1.7">${m.open ? "לא נכנסים לשום עסקה. המערכת בודקת את כל השוק כל דקה, ותתריע ברגע שתהיה פריצה איכותית — בדרך כלל בשעתיים הראשונות של המסחר (16:30–18:30)." : "המסחר סגור. כשייפתח, המערכת תבדוק כל דקה ותציג כאן פריצה טובה אם תהיה."}<br><b>יום בלי עסקה = יום טוב.</b> לא מכריחים.</div>`, "var(--line)");
+  }
+  // 2. our books
+  const rb = D.radar_book, mo = D.momentum;
+  h += `<div class="sec"><h2>איך אנחנו עומדים</h2><span>כסף וירטואלי</span></div>`;
+  h += `<button class="row" onclick="go('breakouts')"><div style="font-size:26px;width:40px;text-align:center">🎯</div><div class="nm"><b>תיק פריצות (יומי)</b><small>${rb ? `${rb.trades} עסקאות · ${rb.days_traded} ימים עם עסקה · ${rb.days_no_trade} בלי` : "מתחיל ביום המסחר הבא"}</small></div><div class="px"><b class="${cls(rb?.total_ils)}">${rb ? ils(rb.total_ils) : "—"}</b><small>מאז ${rb ? new Date(rb.start).toLocaleDateString("he-IL") : ""}</small></div></button>`;
+  h += `<button class="row" onclick="go('momentum')"><div style="font-size:26px;width:40px;text-align:center">🚀</div><div class="nm"><b>תיק מומנטום (חודשי)</b><small>${mo ? `S&amp;P 500 באותה תקופה: ${mo.spy_pct == null ? "—" : pctTxt(mo.spy_pct)}` : "מתחיל בסריקה הבאה"}</small></div><div class="px"><b class="${cls(mo?.ret_pct)}">${mo ? pctTxt(mo.ret_pct) : "—"}</b><small>${mo ? ils(mo.equity) : ""}</small></div></button>`;
+  // 3. today in the market, one line each
+  const b = D.market_breadth, cx = D.market_context;
+  const lines = [];
+  if (b) lines.push(b.above50_pct >= 60 ? "📈 השוק חזק — רוב המניות במגמה עולה" : b.above50_pct <= 40 ? "📉 השוק חלש — רוב המניות במגמה יורדת" : "↔️ השוק מעורב — אין כיוון ברור");
+  if (cx && (cx.economic || []).length && cx.day === new Date(Date.now() - 5 * 3600e3).toISOString().slice(0, 10))
+    lines.push("📅 היום: " + [...new Set(cx.economic.map(e => e.he))].join(", ") + " — צפויה תנודתיות");
+  const sg = (D.market_surges?.surges || []).filter(x => (Date.now() - new Date(x.time)) / 864e5 < 1);
+  if (sg.length) lines.push(`🚀 ${sg.length} מניות קפצו היום במחזור חריג (${sg.slice(0, 3).map(x => x.symbol).join(", ")}) — מסוכן, לא נכנסים`);
+  if (lines.length) h += `<div class="sec"><h2>בשוק היום</h2></div><div class="card" style="line-height:2;font-size:15px">${lines.join("<br>")}</div>`;
+  h += `<div class="note" style="text-align:right;margin-top:14px">זה מסחר וירטואלי בלבד — עדיין לא הוכח שהשיטות מרוויחות לאורך זמן. כל עסקה נמדדת כדי לגלות את האמת.</div>`;
+  return h;
+}
+function renderBreakouts() {
+  if (!D.ok) return `<div class="empty">לא הצלחתי לטעון נתונים.</div>`;
+  let h = `<div class="card" style="font-size:14.5px;line-height:1.8;margin-top:6px"><b>איך זה עובד, בקצרה:</b><br>
+    1. כל דקה המערכת בודקת את כל השוק.<br>2. פריצה טובה (A) = מניה שעושה שיא חדש של היום, עלתה 2%+, עם נפח חריג — <b>בזמן שהשוק עצמו חלש</b>, ורק בשעתיים הראשונות.<br>
+    3. נכנסים ברגע הפריצה, עם הפסד מקסימלי קבוע של ₪100, ויעד של ₪200.<br>4. אין פריצה A? לא סוחרים.</div>`;
+  h += radarNowSection() + radarBookSection();
+  if (!(D.market_radar?.events || []).length && !D.radar_book) h += '<div class="empty">עוד אין פריצות — הן יופיעו כאן בזמן המסחר.</div>';
+  return h;
+}
+function renderMomentum() {
+  if (!D.ok) return `<div class="empty">לא הצלחתי לטעון נתונים.</div>`;
+  const mc = momentumCard();
+  return mc || '<div class="empty">התיק ייבנה בסריקה הבאה של המערכת.</div>';
+}
+let moreTab = "signals";
+function renderMore() {
+  const tabs = [["signals", "כל האותות"], ["market", "מניות ושוק"], ["auto", "מסחר אוטומטי"], ["mine", "התיק הידני שלי"]];
+  const bar = `<div style="display:flex;gap:6px;overflow-x:auto;margin:6px 0 4px">${tabs.map(([k, l]) => `<button class="btn ${moreTab === k ? "" : "ghost"}" style="white-space:nowrap;padding:8px 12px" onclick="moreTab='${k}';render()">${l}</button>`).join("")}</div>`;
+  return bar + {signals: renderSignals, market: renderMarket, auto: renderAuto, mine: renderMine}[moreTab]();
+}
+function go(t) { tab = t; document.querySelectorAll("#nav button").forEach(x => x.classList.toggle("on", x.dataset.t === t)); render(); scrollTo(0, 0); }
+function renderSignals() {
+  const m = market();
+  if (!D.ok) return `<div class="empty">לא הצלחתי לטעון נתונים. בדוק חיבור לאינטרנט ולחץ רענון למעלה.</div>`;
+  const all = signals();
+  let h = healthBanner() + `<div class="mut" style="font-size:12.5px;margin:2px 2px 0">${m.label}${m.hours ? " · " + m.hours + " (שעון ישראל)" : ""}</div>`;
+  if (D.paper_swing?.risk && D.paper_swing.risk.regime_ok === false)
+    h += `<div class="empty" style="text-align:right;border:1px solid #a16207;margin-top:8px">📉 השוק במגמת ירידה (S&P 500 מתחת לממוצע 200 יום). המערכת האוטומטית לא פותחת עסקאות סווינג חדשות עד שהמגמה תשתנה.</div>`;
   const cx = D.market_context;
   if (cx && (cx.economic || []).length && cx.day === new Date(Date.now() - 5 * 3600e3).toISOString().slice(0, 10)) {
     const ev = [...new Map(cx.economic.map(e => [e.he, e])).values()];
@@ -655,26 +734,26 @@ function closeStock(fromPop) { $("#sheet").classList.remove("on"); document.body
 addEventListener("popstate", () => { if (location.hash.length > 1) openStock(decodeURIComponent(location.hash.slice(1)), null, false); else closeStock(true); });
 
 // ------------------------------------------------------------------ shell
-let tab = "signals";
-const TITLES = {signals: "איתותים", market: "מניות", mine: "התיק שלי", auto: "מסחר אוטומטי"};
+let tab = "today";
+const TITLES = {today: "היום", breakouts: "פריצות", momentum: "מומנטום", more: "עוד"};
 function render() {
   const m = market();
   $("#mkt").className = "mkt" + (m.open ? " open" : ""); $("#mkt").innerHTML = `<i></i>${m.label}`;
   $("#title").textContent = TITLES[tab];
-  const nA = D.ok ? userAlerts().length : 0, sb = document.querySelector('#nav button[data-t="signals"]');
+  const nA = D.ok ? liveA().length : 0, sb = document.querySelector('#nav button[data-t="today"]');
   let bd = sb.querySelector(".badge"); if (nA) { if (!bd) { bd = document.createElement("span"); bd.className = "badge"; sb.prepend(bd); } bd.textContent = nA; } else if (bd) bd.remove();
   const ae = document.activeElement;
-  if (tab === "market" && ae && ae.id === "search" && $("#mlist")) { $("#mlist").innerHTML = marketRows(); return; }   // don't steal the keyboard
+  if (tab === "more" && moreTab === "market" && ae && ae.id === "search" && $("#mlist")) { $("#mlist").innerHTML = marketRows(); return; }   // don't steal the keyboard
   try {
     $("#main").innerHTML = (D.loadFailed && !D.ok ? '<div class="empty">אין חיבור כרגע — מציג את הנתונים האחרונים שנטענו. לחץ רענון.</div>' : "")
-      + {signals: renderSignals, market: renderMarket, mine: renderMine, auto: renderAuto}[tab]();
+      + {today: renderToday, breakouts: renderBreakouts, momentum: renderMomentum, more: renderMore}[tab]();
   } catch (e) {
     $("#main").innerHTML = `<div class="empty">משהו השתבש בתצוגה (${esc(e.message)}).<br><br><button class="btn ghost" onclick="resetMineSafe()">איפוס התיק שלי ופתיחה מחדש</button></div>`;
   }
   const s = $("#search");
   if (s) s.oninput = e => { mktFilter = e.target.value.trim().toLowerCase(); $("#mlist").innerHTML = marketRows(); };
 }
-$("#nav").onclick = e => { const b = e.target.closest("button"); if (!b) return; tab = b.dataset.t; document.querySelectorAll("#nav button").forEach(x => x.classList.toggle("on", x === b)); render(); scrollTo(0, 0); };
+$("#nav").onclick = e => { const b = e.target.closest("button"); if (!b) return; go(b.dataset.t); };
 $("#refresh").onclick = async () => { toast("מרענן…"); await load(); render(); toast("עודכן"); };
 (async () => {
   await load(); render();
