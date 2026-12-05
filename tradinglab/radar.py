@@ -45,10 +45,10 @@ def arm_levels(today_bars, prev_close: Optional[float], avg_daily_volume: Option
                 prev_close=prev_close, adv=avg_daily_volume, last=today_bars[-1].close, bars=len(today_bars))
 
 
-def check(sym: str, lv: dict, q: dict, minutes_from_open: float) -> Optional[dict]:
+def check(sym: str, lv: dict, q: dict, minutes_from_open: float, min_minutes: float = MIN_MINUTES) -> Optional[dict]:
     """lv: armed levels; q: live quote {price, day_volume, prev_close}. Returns a breakout event or None."""
     price = q.get("price")
-    if not price or minutes_from_open < MIN_MINUTES or minutes_from_open > 375:
+    if not price or minutes_from_open < min_minutes or minutes_from_open > 375:
         return None
     hod = lv.get("hod")
     if not hod or price < hod * (1 + BREAK_MARGIN):

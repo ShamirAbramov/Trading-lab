@@ -29,13 +29,15 @@ SLIP = 0.02
 def run_day(bars, prev_close, adv):
     out, used = [], set()
     o = cal.session(cal.to_et(bars[0].time).date())[0]
-    for i in range(3, len(bars) - 1):
-        lv = radar.arm_levels(bars[:i], prev_close, adv)
+    for i in range(1, len(bars) - 1):
+        lv = radar.arm_levels(bars[:i], prev_close, adv) if i >= 3 else (
+            dict(hod=max(b.high for b in bars[:i]), orb_high=bars[0].high, vwap=None,
+                 atr5=max(b.high - b.low for b in bars[:i]), prev_close=prev_close, adv=adv) if i >= 1 else None)
         if not lv or round(lv["hod"], 2) in used:
             continue
         mins = (bars[i].time - o).total_seconds() / 60 + 5
         q = dict(price=bars[i].close, day_volume=sum(b.volume for b in bars[:i + 1]))
-        e = radar.check("X", lv, q, mins)
+        e = radar.check("X", lv, q, mins, min_minutes=5)
         if not e:
             continue
         used.add(round(lv["hod"], 2))
@@ -127,6 +129,13 @@ def main():
     for t in trades:
         t["spy_up"] = spy_ok.get(t["t"])
     variants = {
+        "open 5-30m": lambda t: t["mins"] <= 30,
+        "open 30-60m": lambda t: 30 < t["mins"] <= 60,
+        "60-120m": lambda t: 60 < t["mins"] <= 120,
+        "open 5-30m relstr": lambda t: t["mins"] <= 30 and t["spy_up"] is False,
+        "first60 relstr": lambda t: t["mins"] <= 60 and t["spy_up"] is False,
+        "first120 relstr": lambda t: t["mins"] <= 120 and t["spy_up"] is False,
+        "first60 rvol3": lambda t: t["mins"] <= 60 and t["rvol"] >= 3,
         "A first2h": lambda t: t["grade"] == "A" and t["mins"] <= 120,
         "A first2h+SPY": lambda t: t["grade"] == "A" and t["mins"] <= 120 and t["spy_up"],
         "A+SPY": lambda t: t["grade"] == "A" and t["spy_up"],
