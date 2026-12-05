@@ -61,7 +61,7 @@ def run_day(bars, prev_close, adv):
     return out
 
 
-def run_day_stop(bars, prev_close, adv, spy_weak_at):
+def run_day_stop(bars, prev_close, adv, spy_weak_at, stop_atr=None, target_r=2.0):
     """Enter WITH the breakout: a buy-stop rests just above the high of day once a stock qualifies (up 2%+, above
     VWAP, relative volume 1.5x+ using data up to the previous bar). Filled the moment price trades through it
     (or at the open if it gaps over). Stop / 2R target from the radar rules; stop first if the fill bar
@@ -85,6 +85,11 @@ def run_day_stop(bars, prev_close, adv, spy_weak_at):
         used.add(round(lv["hod"], 2))
         entry = max(trigger, b.open)
         stop, target = e["stop"], e["target"]
+        if stop_atr is not None:                         # wider, volatility-based stop below the broken level
+            atr = lv.get("atr5") or entry * 0.004
+            stop = min(lv["hod"] - stop_atr * atr, entry * 0.995)
+            stop = max(stop, entry * 0.94)               # never more than 6% away
+            target = entry + target_r * (entry - stop) if target_r else 1e12
         risk = entry - stop
         if risk <= 0:
             continue
@@ -184,6 +189,34 @@ def main():
             for t in run_day_stop(bars, prior[-1].close, sum(b.volume for b in prior[-20:]) / 20, spy_weak_at):
                 t.update(symbol=s, day=d.isoformat())
                 stop_tr.append(t)
+    # ---- stop width: how far below the breakout (in 5-minute ATRs), with a 2R target or hold to the close
+    for k in (1.5, 2.5, 4.0):
+        for tr_ in (2.0, 3.0, None):
+            res = []
+            for s in pick:
+                ok, si = ri.get(s, (False, None))
+                if not ok or not getattr(si, "bars", None) or s in ("SPY", "QQQ", "IWM", "DIA"):
+                    continue
+                daily = rd[s][1].bars
+                by = defaultdict(list)
+                for b in si.bars:
+                    by[cal.to_et(b.time).date()].append(b)
+                for d, bars in sorted(by.items()):
+                    prior = [b for b in daily if cal.to_et(b.time).date() < d]
+                    if len(prior) < 21 or len(bars) < 30:
+                        continue
+                    for t in run_day_stop(bars, prior[-1].close, sum(b.volume for b in prior[-20:]) / 20, spy_weak_at,
+                                          stop_atr=k, target_r=tr_):
+                        t.update(symbol=s, day=d.isoformat())
+                        res.append(t)
+            for lab, f in (("first2h", lambda t: t["mins"] <= 120),
+                           ("first2h relstr", lambda t: t["mins"] <= 120 and t["spy_up"] is False)):
+                x = [t for t in res if f(t)]
+                dd = defaultdict(float)
+                for t in x:
+                    dd[t["day"]] += 100 * t["R"]
+                print(f"RESULT WIDESTOP {k}ATR tgt={tr_} {lab:15s} {st(x)} | 1st {st([t for t in x if t['day'] < mid])} | "
+                      f"2nd {st([t for t in x if t['day'] >= mid])} | book {sum(dd.values()):+.0f} ILS green {sum(v > 0 for v in dd.values())} red {sum(v < 0 for v in dd.values())}", flush=True)
     for lab, f in (("ALL", lambda t: True), ("A", lambda t: t["grade"] == "A"),
                    ("first2h", lambda t: t["mins"] <= 120), ("first2h relstr", lambda t: t["mins"] <= 120 and t["spy_up"] is False),
                    ("open 5-30m", lambda t: t["mins"] <= 30), ("30-120m", lambda t: 30 < t["mins"] <= 120)):
