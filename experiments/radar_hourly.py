@@ -25,6 +25,7 @@ from tradinglab.data.http import HttpClient  # noqa: E402
 from tradinglab.data.providers import YahooProvider  # noqa: E402
 
 SLIP = 0.02
+PESSIMISTIC = "--optimistic" not in sys.argv
 
 
 def hourly(prov, sym):
@@ -42,6 +43,7 @@ def by_day(bars):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--n", type=int, default=400)
+    ap.add_argument("--optimistic", action="store_true")
     a = ap.parse_args()
     from tradinglab.data.universe import full_universe
     http = HttpClient()
@@ -107,7 +109,8 @@ def main():
                 if risk <= 0:
                     continue
                 target = entry + 2 * risk
-                exit_px = stop if b.low <= stop else None
+                # hourly bars: the fill bar's low may have happened BEFORE the break -> two bounds
+                exit_px = stop if (b.low <= stop and PESSIMISTIC) else None
                 if exit_px is None:
                     for x in bars[i + 1:]:
                         if x.low <= stop:
