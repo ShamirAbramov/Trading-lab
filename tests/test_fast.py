@@ -126,13 +126,13 @@ class TestWatch(unittest.TestCase):
                         adv=2e6, last=102.9, bars=12)}))
         r = c.watch()
         self.assertEqual(r["breakouts"], ["AAA"])
-        self.assertIn("פריצה מתחילה: AAA", self.alerts_logged(c))
+        self.assertIn("פריצה A: AAA", self.alerts_logged(c))
         ev = read_json(os.path.join(c.ws.home, "market", "radar.json"))["events"]
         self.assertEqual(ev[0]["symbol"], "AAA")
         self.assertEqual(len(tracking.load(c.ws.home, "radar")), 1)
         c2, _ = self.cloud(now + timedelta(minutes=1), {"AAA": (103.8, 1.3e6)})
         c2.watch()                                                  # same level: no second alert, no second record
-        self.assertEqual(self.alerts_logged(c2).count("פריצה מתחילה: AAA"), 1)
+        self.assertEqual(self.alerts_logged(c2).count("פריצה A: AAA"), 1)
         self.assertEqual(len(tracking.load(c.ws.home, "radar")), 1)
         self.assertEqual(read_json(os.path.join(c.ws.home, "market", "radar.json"))["events"][0]["now"], 103.8)
 

@@ -63,3 +63,29 @@ class RadarTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RadarBookTest(unittest.TestCase):
+    def test_book_counts_a_grade_only_and_no_trade_days(self):
+        recs = [dict(strategy="radar_a", signal_time="2026-12-07T15:10:00+00:00", ref_price=100.0, stop=99.0,
+                     status="closed", ret_final=2.0),                       # +2R -> +200
+                dict(strategy="radar_a", signal_time="2026-12-07T16:10:00+00:00", ref_price=50.0, stop=49.5,
+                     status="closed", ret_final=-1.25),                     # -1.25R -> -125
+                dict(strategy="radar_b", signal_time="2026-12-08T15:10:00+00:00", ref_price=10.0, stop=9.9,
+                     status="closed", ret_final=5.0),                       # B grade: not taken
+                dict(strategy="radar_a", signal_time="2026-12-09T15:10:00+00:00", ref_price=10.0, stop=9.9,
+                     status="open")]
+        b = radar.book(recs, "2026-12-07", "2026-12-09")
+        self.assertEqual(b["days"], 3)
+        self.assertEqual(b["days_traded"], 1)
+        self.assertEqual(b["days_no_trade"], 2)
+        self.assertEqual(b["total_ils"], 75)
+        self.assertEqual(b["win_rate_pct"], 50.0)
+        self.assertEqual(b["recent"][0]["open"], 1)
+
+    def test_grade(self):
+        lv = radar.arm_levels(bars(12), prev_close=95.0, avg_daily_volume=1e6)
+        e = radar.check("AAA", lv, dict(price=lv["hod"] * 1.004, day_volume=2e6), 60)
+        self.assertEqual(e["grade"], "A")
+        late = radar.check("AAA", lv, dict(price=lv["hod"] * 1.004, day_volume=6e6), 320)
+        self.assertEqual(late["grade"], "B")

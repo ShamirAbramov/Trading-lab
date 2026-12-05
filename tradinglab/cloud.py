@@ -34,6 +34,7 @@ DAY_UNIVERSE = ["SPY", "QQQ", "IWM", "SMH", "AAPL", "MSFT", "NVDA", "AMZN", "GOO
                 "SHOP", "ABNB", "PYPL", "COIN", "BA", "GE", "CAT", "DIS", "NKE"]
 
 
+RADAR_BOOK_START = "2026-12-07"      # first session of the breakouts-only book
 DEFAULT_WATCHLIST = ["DOGZ"]          # the owner's own picks (config key "watchlist" overrides)
 
 
@@ -478,9 +479,10 @@ class Cloud:
                 ev["time"] = self.now.isoformat()
                 events.append(ev)
                 breakouts.append(sym)
-                # one alert per symbol per level: a later, higher break re-arms after the next scan
-                sent += hub.notify("signal", f"⚡ פריצה מתחילה: {sym}", radar.alert_text(ev),
-                                   key=f"radar-{sym}-{day}-{round(lv['hod'], 2)}")
+                # alerts only for A-grade breakouts (the ones the breakouts-only book takes); one per level
+                if ev.get("grade") == "A":
+                    sent += hub.notify("signal", f"⚡ פריצה A: {sym}", radar.alert_text(ev),
+                                       key=f"radar-{sym}-{day}-{round(lv['hod'], 2)}")
                 continue
             if 15 <= mins <= 120 and lv.get("orb_high") and q["price"] > lv["orb_high"] * 1.001:
                 breakouts.append(sym)
@@ -688,6 +690,13 @@ def build_site(home: str, out: str, repo: Optional[str] = None) -> str:
     rd = _read(os.path.join(md, "radar.json"))
     if rd:
         dump("market_radar.json", rd)
+    try:
+        from . import radar as _radar
+        recs = tracking.load(ws.home, "radar")
+        start = min([r["signal_time"][:10] for r in recs] + [RADAR_BOOK_START])
+        dump("radar_book.json", _radar.book(recs, start, datetime.now(timezone.utc).astimezone(cal.ET).date().isoformat()))
+    except Exception as e:
+        _log(f"radar book failed: {type(e).__name__}: {e}")
     sg = _read(os.path.join(md, "surges.json"))
     if sg:
         dump("market_surges.json", sg)

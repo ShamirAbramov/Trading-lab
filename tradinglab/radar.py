@@ -16,6 +16,11 @@ from typing import Optional
 
 from .core import calendar as cal
 
+# A-grade = the only breakouts the "breakouts only" book takes (and the only ones that alert):
+A_MIN_SCORE = 70.0
+A_MIN_RVOL = 2.0
+A_LAST_MINUTE = 300            # no new breakout trades in the last 90 minutes
+RISK_ILS = 100.0               # fixed risk per trade = 0.5% of the 20,000 ILS book
 MIN_UP_PCT = 2.0
 MIN_RVOL = 1.5
 MIN_MINUTES = 15
@@ -68,10 +73,11 @@ def check(sym: str, lv: dict, q: dict, minutes_from_open: float) -> Optional[dic
     above_vwap = 100 * (price / vwap - 1) if vwap else 0.0
     score = min(100.0, 30 + 12 * min(rvol, 5) + 2.5 * min(chg, 12) - 4 * max(0.0, above_vwap - 3)
                 + (10 if minutes_from_open <= 120 else 0))
+    grade_a = score >= A_MIN_SCORE and rvol >= A_MIN_RVOL and minutes_from_open <= A_LAST_MINUTE
     return dict(symbol=sym, price=round(price, 4), level=round(hod, 4), change_pct=round(chg, 2),
                 rvol=round(rvol, 1), vwap=vwap, above_vwap_pct=round(above_vwap, 2), stop=round(stop, 4),
                 target=round(price + 2 * risk, 4), risk_pct=round(100 * risk / price, 2), score=round(score, 1),
-                minutes=int(minutes_from_open))
+                minutes=int(minutes_from_open), grade="A" if grade_a else "B")
 
 
 def alert_text(e: dict) -> str:
@@ -81,9 +87,46 @@ def alert_text(e: dict) -> str:
 
 
 def as_opportunity(e: dict, time_iso: str) -> dict:
-    return dict(symbol=e["symbol"], strategy="radar_hod", strategy_he="פריצה לשיא יומי (רדאר)", signal_time=time_iso,
+    a = e.get("grade") == "A"
+    return dict(symbol=e["symbol"], strategy="radar_a" if a else "radar_b",
+                strategy_he="פריצה A (נכנסים)" if a else "פריצה B (רק מעקב)", signal_time=time_iso,
                 ref_price=e["price"], stop=e["stop"], target=e["target"], proven=False, evidence_grade="untested",
                 score=e["score"], agree_n=1)
+
+
+def book(records, start_day: str, today: str) -> dict:
+    """'Breakouts only' book: every A-grade breakout risks a fixed 100 ILS; days without one are no-trade days.
+    P&L per trade = R multiple x 100 ILS, R = net return / initial risk (from the live track record)."""
+    from datetime import date, timedelta
+    days, d = [], date.fromisoformat(start_day)
+    while d <= date.fromisoformat(today):
+        if cal.is_trading_day(d):
+            days.append(d.isoformat())
+        d += timedelta(days=1)
+    per = {k: dict(day=k, trades=0, pnl_ils=0.0, open=0) for k in days}
+    trades = []
+    for r in records:
+        if r.get("strategy") != "radar_a":
+            continue
+        k = r["signal_time"][:10]
+        risk_pct = 100 * (r["ref_price"] - r["stop"]) / r["ref_price"] if r.get("stop") and r.get("ref_price") else None
+        if k not in per or not risk_pct or risk_pct <= 0:
+            continue
+        if r.get("status") == "closed":
+            R = r["ret_final"] / risk_pct
+            per[k]["trades"] += 1
+            per[k]["pnl_ils"] += R * RISK_ILS
+            trades.append(R)
+        elif r.get("status") == "open":
+            per[k]["open"] += 1
+    rows = [dict(v, pnl_ils=round(v["pnl_ils"], 0)) for v in per.values()]
+    traded = [x for x in rows if x["trades"]]
+    return dict(start=start_day, risk_ils=RISK_ILS, days=len(rows), days_traded=len(traded),
+                days_no_trade=len(rows) - len(traded), trades=len(trades), total_ils=round(sum(x["pnl_ils"] for x in rows)),
+                win_rate_pct=round(100 * sum(1 for R in trades if R > 0) / len(trades), 1) if trades else None,
+                avg_R=round(sum(trades) / len(trades), 2) if trades else None,
+                green_days=sum(1 for x in traded if x["pnl_ils"] > 0), red_days=sum(1 for x in traded if x["pnl_ils"] < 0),
+                recent=rows[-15:][::-1])
 
 
 def minutes_from_open(now) -> float:
