@@ -475,6 +475,12 @@ class Cloud:
         breakouts = []
         from . import radar, tracking
         events = []
+        fx_rate = 3.7
+        for _m in ("day", "swing"):
+            _st = read_json(os.path.join(self.ws.home, "paper", _m, "status.json")) or {}
+            if (_st.get("portfolio") or {}).get("fx_rate"):
+                fx_rate = _st["portfolio"]["fx_rate"]
+                break
         spy_lv, spy_q = armed.get("SPY"), prices.get("SPY")
         market_weak = (spy_q["price"] < spy_lv["vwap"]) if (spy_lv and spy_q and spy_lv.get("vwap")
                                                              and spy_lv.get("day") == day) else None
@@ -486,6 +492,7 @@ class Cloud:
                 continue
             ev = radar.check(sym, lv, q, mins, market_weak=market_weak)
             if ev:
+                ev.update(radar.size(ev["price"], ev["stop"], fx_rate))
                 ev["time"] = self.now.isoformat()
                 events.append(ev)
                 breakouts.append(sym)

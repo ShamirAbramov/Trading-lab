@@ -26,6 +26,7 @@ A_LAST_MINUTE = 120            # only the first two hours (later breakouts lost 
 #   A, first 2h, SPY above VWAP: n=312, -0.19R; first 5-30 minutes overall: -0.10R.
 # One of ~15 variants on 59 sessions -> a hypothesis for live tracking, not proof.
 RISK_ILS = 100.0               # fixed risk per trade = 0.5% of the 20,000 ILS book
+MAX_POSITION_ILS = 5000.0      # never more than a quarter of the book in one breakout
 STOP_ATR = 1.5
 MIN_UP_PCT = 2.0
 MIN_RVOL = 1.5
@@ -90,11 +91,21 @@ def check(sym: str, lv: dict, q: dict, minutes_from_open: float, min_minutes: fl
                 minutes=int(minutes_from_open), grade="A" if grade_a else "B", market_weak=market_weak)
 
 
+def size(price: float, stop: float, fx: float, risk_ils: float = RISK_ILS, max_pos_ils: float = MAX_POSITION_ILS) -> dict:
+    """How many shares: lose at most `risk_ils` if the stop is hit, and never put more than `max_pos_ils` in one trade."""
+    per_share_risk = (price - stop) * fx
+    if price <= 0 or per_share_risk <= 0 or fx <= 0:
+        return dict(shares=0, cost_ils=0, risk_ils=0)
+    n = int(min(risk_ils / per_share_risk, max_pos_ils / (price * fx)))
+    return dict(shares=n, cost_ils=round(n * price * fx), risk_ils=round(n * per_share_risk))
+
+
 def alert_text(e: dict) -> str:
     rs = "עולה כשהשוק חלש (עוצמה יחסית) · " if e.get("market_weak") else ""
     return (f"{e['symbol']} {e['price']:.2f} ({e['change_pct']:+.1f}% היום) · {rs}שיא יומי חדש מעל {e['level']:.2f} · "
             f"נפח פי {e['rvol']} מהרגיל לשעה הזו · מעל VWAP · סטופ {e['stop']:.2f} ({e['risk_pct']}%) · "
-            f"יעד {e['target']:.2f}. מעקב חי — עוד לא הוכח.")
+            f"יעד {e['target']:.2f}." + (f" כמות: {e['shares']} מניות (≈₪{e['cost_ils']:,}, סיכון ₪{e['risk_ils']})."
+                                         if e.get("shares") else "") + " מעקב חי — עוד לא הוכח.")
 
 
 def as_opportunity(e: dict, time_iso: str) -> dict:

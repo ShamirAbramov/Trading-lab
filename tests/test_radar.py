@@ -92,3 +92,14 @@ class RadarBookTest(unittest.TestCase):
         self.assertEqual(strong_mkt["grade"], "B")                  # market above VWAP: only tracked
         late = radar.check("AAA", lv, dict(price=lv["hod"] * 1.004, day_volume=6e6), 150, market_weak=True)
         self.assertEqual(late["grade"], "B")                        # after the first two hours
+
+
+class SizeTest(unittest.TestCase):
+    def test_size_by_risk_and_cap(self):
+        z = radar.size(100.0, 98.0, 3.5)                 # 2$ x 3.5 = 7 ILS risk/share -> 14 shares by risk
+        self.assertEqual(z["shares"], 14)
+        self.assertLessEqual(z["risk_ils"], 100)
+        w = radar.size(100.0, 99.9, 3.5)                 # tiny stop -> capped by 5,000 ILS position
+        self.assertEqual(w["shares"], 14)
+        self.assertLessEqual(w["cost_ils"], 5000)
+        self.assertEqual(radar.size(100, 101, 3.5)["shares"], 0)

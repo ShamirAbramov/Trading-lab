@@ -348,7 +348,7 @@ function radarNowSection() {
   const rd = (D.market_radar?.events || []).filter(e => (Date.now() - new Date(e.time)) / 36e5 < 8);
   if (rd.length) {
     h += `<div class="sec"><h2>⚡ פריצות עכשיו</h2><span>${ago(D.market_radar.updated)}</span></div>`;
-    h += rd.slice(0, 8).map(e => `<button class="row" onclick="openStock('${e.symbol}','day')">${logo(e.symbol)}<div class="nm"><b>${esc(name(e.symbol))}</b><small>${e.grade === "A" ? '<span class="pos">A — נכנסים</span>' : '<span class="mut">B — מעקב</span>'} · ${new Date(e.time).toLocaleTimeString("he-IL", {hour: "2-digit", minute: "2-digit"})} · שיא יומי חדש · נפח פי ${e.rvol} · סטופ ${usd(e.stop)} · יעד ${usd(e.target)}</small></div><div class="px"><b>${usd(e.now ?? e.price)}</b><small class="${cls(e.since_pct)}">${e.since_pct != null ? "מאז הזיהוי " + pctTxt(e.since_pct) : "היום " + pctTxt(e.change_pct)}</small></div></button>`).join("");
+    h += rd.slice(0, 8).map(e => `<button class="row" onclick="openStock('${e.symbol}','day')">${logo(e.symbol)}<div class="nm"><b>${esc(name(e.symbol))}</b><small>${e.grade === "A" ? '<span class="pos">A — נכנסים</span>' : '<span class="mut">B — מעקב</span>'} · ${new Date(e.time).toLocaleTimeString("he-IL", {hour: "2-digit", minute: "2-digit"})} · שיא יומי חדש · נפח פי ${e.rvol} · ${sizeFor(e.price, e.stop).shares} מניות (≈${ils(sizeFor(e.price, e.stop).cost)}) · סטופ ${usd(e.stop)} · יעד ${usd(e.target)}</small></div><div class="px"><b>${usd(e.now ?? e.price)}</b><small class="${cls(e.since_pct)}">${e.since_pct != null ? "מאז הזיהוי " + pctTxt(e.since_pct) : "היום " + pctTxt(e.change_pct)}</small></div></button>`).join("");
     const tr = D.track_radar?.summary?.strategies?.[0];
     h += `<div class="note" style="text-align:right">מזוהה בזמן אמת כל דקה: שיא יומי חדש + עלייה של 2%+ + מעל VWAP + נפח חריג לשעה הזו. ${tr && tr.closed ? `תוצאות בפועל עד כה: ${tr.closed} פריצות הסתיימו, ממוצע ${pctTxt(tr.avg_ret_pct)}, הצלחה ${tr.win_rate_pct}%.` : "כל פריצה נמדדת עד סוף היום — כך נדע מה באמת ממשיך."} מעקב, לא המלצה.</div>`;
   }
@@ -364,6 +364,13 @@ function nextOpenText() {
 function liveA() {
   return (D.market_radar?.events || []).filter(e => e.grade === "A" && (Date.now() - new Date(e.time)) / 60000 < 45);
 }
+const RISK_ILS = 100, MAX_POS_ILS = 5000;
+function sizeFor(price, stop) {
+  const fx = D.fx || 3.6, per = (price - stop) * fx;
+  if (!(price > 0) || !(per > 0)) return {shares: 0, cost: 0, risk: 0};
+  const n = Math.floor(Math.min(RISK_ILS / per, MAX_POS_ILS / (price * fx)));
+  return {shares: n, cost: Math.round(n * price * fx), risk: Math.round(n * per)};
+}
 function bigCard(inner, border) {
   return `<div class="card" style="border:2px solid ${border};padding:16px;margin-top:10px">${inner}</div>`;
 }
@@ -377,9 +384,9 @@ function renderToday() {
   if (a.length) {
     h += a.slice(0, 3).map(e => bigCard(`<div style="font-size:18px;font-weight:700">⚡ פריצה טובה: ${esc(name(e.symbol))} <span class="mut" style="font-size:14px">${esc(e.symbol)}</span></div>
       <div style="margin-top:10px;font-size:16px;line-height:1.9">
-        🟢 <b>קנייה</b> בערך ב-<b class="num">${usd(e.price)}</b> <span class="mut">(עכשיו ${usd(e.now ?? e.price)}${e.since_pct != null ? ", " + pctTxt(e.since_pct) + " מאז" : ""})</span><br>
-        🛑 <b>יוצאים בהפסד</b> אם יורדת ל-<b class="num">${usd(e.stop)}</b> <span class="mut">(הפסד מקסימלי ₪100)</span><br>
-        🎯 <b>יוצאים ברווח</b> ב-<b class="num">${usd(e.target)}</b> <span class="mut">(רווח של ₪200)</span><br>
+        🟢 <b>קונים ${sizeFor(e.price, e.stop).shares} מניות</b> בערך ב-<b class="num">${usd(e.price)}</b> <span class="mut">(≈${ils(sizeFor(e.price, e.stop).cost)} · עכשיו ${usd(e.now ?? e.price)}${e.since_pct != null ? ", " + pctTxt(e.since_pct) + " מאז" : ""})</span><br>
+        🛑 <b>יוצאים בהפסד</b> אם יורדת ל-<b class="num">${usd(e.stop)}</b> <span class="mut">(הפסד של ≈${ils(sizeFor(e.price, e.stop).risk)})</span><br>
+        🎯 <b>יוצאים ברווח</b> ב-<b class="num">${usd(e.target)}</b> <span class="mut">(רווח של ≈${ils(2 * sizeFor(e.price, e.stop).risk)})</span><br>
         ⏰ אם לא הגיע לאף אחד — יוצאים לפני סגירת המסחר</div>
       <div class="mut" style="margin-top:8px;font-size:13px">למה: שיא חדש של היום, עלתה ${pctTxt(e.change_pct)} היום, עם נפח פי ${e.rvol} מהרגיל — בזמן שהשוק עצמו חלש. זוהתה ב-${new Date(e.time).toLocaleTimeString("he-IL", {hour: "2-digit", minute: "2-digit"})}.</div>
       <button class="btn" style="margin-top:10px;width:100%" onclick="openStock('${e.symbol}','day')">גרף ופרטים</button>`, "#16a34a")).join("");
@@ -408,7 +415,7 @@ function renderBreakouts() {
   if (!D.ok) return `<div class="empty">לא הצלחתי לטעון נתונים.</div>`;
   let h = `<div class="card" style="font-size:14.5px;line-height:1.8;margin-top:6px"><b>איך זה עובד, בקצרה:</b><br>
     1. כל דקה המערכת בודקת את כל השוק.<br>2. פריצה טובה (A) = מניה שעושה שיא חדש של היום, עלתה 2%+, עם נפח חריג — <b>בזמן שהשוק עצמו חלש</b>, ורק בשעתיים הראשונות.<br>
-    3. נכנסים ברגע הפריצה, עם הפסד מקסימלי קבוע של ₪100, ויעד של ₪200.<br>4. אין פריצה A? לא סוחרים.</div>`;
+    3. נכנסים ברגע הפריצה. <b>הכמות מחושבת לבד</b>: כך שאם הסטופ ייפגע ההפסד יהיה ₪100 בלבד (0.5% מתיק של ₪20,000), ולא יותר מ-₪5,000 בעסקה אחת. היעד: רווח של פי 2 מהסיכון.<br>4. אין פריצה A? לא סוחרים.</div>`;
   h += radarNowSection() + radarBookSection();
   if (!(D.market_radar?.events || []).length && !D.radar_book) h += '<div class="empty">עוד אין פריצות — הן יופיעו כאן בזמן המסחר.</div>';
   return h;
