@@ -85,7 +85,10 @@ class RadarBookTest(unittest.TestCase):
 
     def test_grade(self):
         lv = radar.arm_levels(bars(12), prev_close=95.0, avg_daily_volume=1e6)
-        e = radar.check("AAA", lv, dict(price=lv["hod"] * 1.004, day_volume=2e6), 60)
+        e = radar.check("AAA", lv, dict(price=lv["hod"] * 1.004, day_volume=2e6), 60, market_weak=True)
         self.assertEqual(e["grade"], "A")
-        late = radar.check("AAA", lv, dict(price=lv["hod"] * 1.004, day_volume=6e6), 320)
-        self.assertEqual(late["grade"], "B")
+        self.assertIn("עוצמה יחסית", radar.alert_text(e))
+        strong_mkt = radar.check("AAA", lv, dict(price=lv["hod"] * 1.004, day_volume=2e6), 60, market_weak=False)
+        self.assertEqual(strong_mkt["grade"], "B")                  # market above VWAP: only tracked
+        late = radar.check("AAA", lv, dict(price=lv["hod"] * 1.004, day_volume=6e6), 150, market_weak=True)
+        self.assertEqual(late["grade"], "B")                        # after the first two hours

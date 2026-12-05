@@ -120,17 +120,19 @@ class TestWatch(unittest.TestCase):
         from tradinglab import tracking
         d = date(2026, 1, 6)
         now = cal.session(d)[0].astimezone(UTC) + timedelta(minutes=60)
-        c, _ = self.cloud(now, {"AAA": (103.5, 1.2e6)})
+        c, _ = self.cloud(now, {"AAA": (103.5, 1.2e6), "SPY": (499.0, 3e7)})
         write_json(os.path.join(c.ws.home, "market", "armed.json"), dict(updated=now.isoformat(), levels={
             "AAA": dict(day=d.isoformat(), orb_high=101.0, hod=103.0, vwap=101.8, atr5=0.4, prev_close=100.0,
-                        adv=2e6, last=102.9, bars=12)}))
+                        adv=2e6, last=102.9, bars=12),
+            "SPY": dict(day=d.isoformat(), orb_high=501, hod=502, vwap=500.0, atr5=0.5, prev_close=501, adv=7e7,
+                        last=499.5, bars=12)}))
         r = c.watch()
         self.assertEqual(r["breakouts"], ["AAA"])
         self.assertIn("פריצה A: AAA", self.alerts_logged(c))
         ev = read_json(os.path.join(c.ws.home, "market", "radar.json"))["events"]
         self.assertEqual(ev[0]["symbol"], "AAA")
         self.assertEqual(len(tracking.load(c.ws.home, "radar")), 1)
-        c2, _ = self.cloud(now + timedelta(minutes=1), {"AAA": (103.8, 1.3e6)})
+        c2, _ = self.cloud(now + timedelta(minutes=1), {"AAA": (103.8, 1.3e6), "SPY": (499.0, 3.1e7)})
         c2.watch()                                                  # same level: no second alert, no second record
         self.assertEqual(self.alerts_logged(c2).count("פריצה A: AAA"), 1)
         self.assertEqual(len(tracking.load(c.ws.home, "radar")), 1)

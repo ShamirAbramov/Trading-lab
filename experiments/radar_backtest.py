@@ -61,6 +61,51 @@ def run_day(bars, prev_close, adv):
     return out
 
 
+def run_day_stop(bars, prev_close, adv, spy_weak_at):
+    """Enter WITH the breakout: a buy-stop rests just above the high of day once a stock qualifies (up 2%+, above
+    VWAP, relative volume 1.5x+ using data up to the previous bar). Filled the moment price trades through it
+    (or at the open if it gaps over). Stop / 2R target from the radar rules; stop first if the fill bar
+    also touches the stop; exit at the close."""
+    out, used = [], set()
+    o = cal.session(cal.to_et(bars[0].time).date())[0]
+    for i in range(3, len(bars) - 1):
+        lv = radar.arm_levels(bars[:i], prev_close, adv)
+        if not lv or round(lv["hod"], 2) in used:
+            continue
+        mins = (bars[i].time - o).total_seconds() / 60
+        trigger = lv["hod"] * (1 + radar.BREAK_MARGIN)
+        b = bars[i]
+        if b.high < trigger:
+            continue
+        # qualify on information BEFORE the break (previous bar close and volume so far)
+        q = dict(price=trigger, day_volume=sum(x.volume for x in bars[:i]))
+        e = radar.check("X", lv, q, mins, min_minutes=5, market_weak=spy_weak_at.get(bars[i - 1].time))
+        if not e:
+            continue
+        used.add(round(lv["hod"], 2))
+        entry = max(trigger, b.open)
+        stop, target = e["stop"], e["target"]
+        risk = entry - stop
+        if risk <= 0:
+            continue
+        exit_px = None
+        if b.low <= stop:
+            exit_px = stop
+        else:
+            for x in bars[i + 1:]:
+                if x.low <= stop:
+                    exit_px = min(stop, x.open)
+                    break
+                if x.high >= target:
+                    exit_px = max(target, x.open)
+                    break
+        if exit_px is None:
+            exit_px = bars[-1].close if b.high < target else target
+        out.append(dict(grade=e["grade"], R=(exit_px - entry - SLIP) / risk, score=e["score"], rvol=e["rvol"], mins=mins,
+                        t=b.time, spy_up=None if e.get("market_weak") is None else not e["market_weak"]))
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--n", type=int, default=600)
@@ -106,13 +151,6 @@ def main():
     def st(x):
         r = [t["R"] for t in x]
         return f"n={len(r):4d} meanR={mean(r):+.3f} win={100 * sum(v > 0 for v in r) / len(r):4.1f}%" if r else "n=0"
-    for g in ("A", "B"):
-        x = [t for t in trades if t["grade"] == g]
-        print(f"RESULT grade {g}: all {st(x)} | 1st {st([t for t in x if t['day'] < mid])} | 2nd {st([t for t in x if t['day'] >= mid])}")
-    for lab, f in (("rvol>=3", lambda t: t["rvol"] >= 3), ("score>=80", lambda t: t["score"] >= 80),
-                   ("first 2h", lambda t: t["mins"] <= 120), ("after 2h", lambda t: t["mins"] > 120)):
-        x = [t for t in trades if t["grade"] == "A" and f(t)]
-        print(f"RESULT A {lab:10s} {st(x)}")
     # market filter: SPY above its own VWAP at the moment of the breakout
     spy_ok = {}
     okS, sS = ri.get("SPY", (False, None))
@@ -128,6 +166,40 @@ def main():
                 spy_ok[b.time] = b.close > (pv / v if v else b.close)
     for t in trades:
         t["spy_up"] = spy_ok.get(t["t"])
+    # ---- enter WITH the breakout (buy-stop at the level) instead of the next bar
+    stop_tr = []
+    spy_weak_at = {k: (not v) for k, v in spy_ok.items()}
+    for s in pick:
+        ok, si = ri.get(s, (False, None))
+        if not ok or not getattr(si, "bars", None) or s in ("SPY", "QQQ", "IWM", "DIA"):
+            continue
+        daily = rd[s][1].bars
+        by = defaultdict(list)
+        for b in si.bars:
+            by[cal.to_et(b.time).date()].append(b)
+        for d, bars in sorted(by.items()):
+            prior = [b for b in daily if cal.to_et(b.time).date() < d]
+            if len(prior) < 21 or len(bars) < 30:
+                continue
+            for t in run_day_stop(bars, prior[-1].close, sum(b.volume for b in prior[-20:]) / 20, spy_weak_at):
+                t.update(symbol=s, day=d.isoformat())
+                stop_tr.append(t)
+    for lab, f in (("ALL", lambda t: True), ("A", lambda t: t["grade"] == "A"),
+                   ("first2h", lambda t: t["mins"] <= 120), ("first2h relstr", lambda t: t["mins"] <= 120 and t["spy_up"] is False),
+                   ("open 5-30m", lambda t: t["mins"] <= 30), ("30-120m", lambda t: 30 < t["mins"] <= 120)):
+        x = [t for t in stop_tr if f(t)]
+        dd = defaultdict(float)
+        for t in x:
+            dd[t["day"]] += 100 * t["R"]
+        print(f"RESULT STOPENTRY {lab:15s} {st(x)} | 1st {st([t for t in x if t['day'] < mid])} | 2nd {st([t for t in x if t['day'] >= mid])} "
+              f"| book {sum(dd.values()):+.0f} ILS, days {len(dd)}, green {sum(v > 0 for v in dd.values())} red {sum(v < 0 for v in dd.values())}")
+    for g in ("A", "B"):
+        x = [t for t in trades if t["grade"] == g]
+        print(f"RESULT grade {g}: all {st(x)} | 1st {st([t for t in x if t['day'] < mid])} | 2nd {st([t for t in x if t['day'] >= mid])}")
+    for lab, f in (("rvol>=3", lambda t: t["rvol"] >= 3), ("score>=80", lambda t: t["score"] >= 80),
+                   ("first 2h", lambda t: t["mins"] <= 120), ("after 2h", lambda t: t["mins"] > 120)):
+        x = [t for t in trades if t["grade"] == "A" and f(t)]
+        print(f"RESULT A {lab:10s} {st(x)}")
     variants = {
         "open 5-30m": lambda t: t["mins"] <= 30,
         "open 30-60m": lambda t: 30 < t["mins"] <= 60,

@@ -475,11 +475,16 @@ class Cloud:
         breakouts = []
         from . import radar, tracking
         events = []
+        spy_lv, spy_q = armed.get("SPY"), prices.get("SPY")
+        market_weak = (spy_q["price"] < spy_lv["vwap"]) if (spy_lv and spy_q and spy_lv.get("vwap")
+                                                             and spy_lv.get("day") == day) else None
         for sym, lv in armed.items():
             q = prices.get(sym)
             if not q or lv.get("day") != day:
                 continue
-            ev = radar.check(sym, lv, q, mins)
+            if sym in ("SPY", "QQQ", "IWM", "DIA"):
+                continue
+            ev = radar.check(sym, lv, q, mins, market_weak=market_weak)
             if ev:
                 ev["time"] = self.now.isoformat()
                 events.append(ev)

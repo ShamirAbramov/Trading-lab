@@ -19,7 +19,12 @@ from .core import calendar as cal
 # A-grade = the only breakouts the "breakouts only" book takes (and the only ones that alert):
 A_MIN_SCORE = 70.0
 A_MIN_RVOL = 2.0
-A_LAST_MINUTE = 300            # no new breakout trades in the last 90 minutes
+A_LAST_MINUTE = 120            # only the first two hours (later breakouts lost heavily in the 60-day replay)
+# Relative strength: A-grade also requires the MARKET (SPY) to be BELOW its VWAP at that moment — a stock that
+# breaks out while the market is weak. 60-day replay (experiments/radar_backtest.py, run 47554701111):
+#   A, first 2h, SPY below VWAP: n=140, +0.18R/trade, 47% win, positive in BOTH halves (+0.22R / +0.14R);
+#   A, first 2h, SPY above VWAP: n=312, -0.19R; first 5-30 minutes overall: -0.10R.
+# One of ~15 variants on 59 sessions -> a hypothesis for live tracking, not proof.
 RISK_ILS = 100.0               # fixed risk per trade = 0.5% of the 20,000 ILS book
 MIN_UP_PCT = 2.0
 MIN_RVOL = 1.5
@@ -45,7 +50,8 @@ def arm_levels(today_bars, prev_close: Optional[float], avg_daily_volume: Option
                 prev_close=prev_close, adv=avg_daily_volume, last=today_bars[-1].close, bars=len(today_bars))
 
 
-def check(sym: str, lv: dict, q: dict, minutes_from_open: float, min_minutes: float = MIN_MINUTES) -> Optional[dict]:
+def check(sym: str, lv: dict, q: dict, minutes_from_open: float, min_minutes: float = MIN_MINUTES,
+          market_weak: Optional[bool] = None) -> Optional[dict]:
     """lv: armed levels; q: live quote {price, day_volume, prev_close}. Returns a breakout event or None."""
     price = q.get("price")
     if not price or minutes_from_open < min_minutes or minutes_from_open > 375:
@@ -73,15 +79,17 @@ def check(sym: str, lv: dict, q: dict, minutes_from_open: float, min_minutes: fl
     above_vwap = 100 * (price / vwap - 1) if vwap else 0.0
     score = min(100.0, 30 + 12 * min(rvol, 5) + 2.5 * min(chg, 12) - 4 * max(0.0, above_vwap - 3)
                 + (10 if minutes_from_open <= 120 else 0))
-    grade_a = score >= A_MIN_SCORE and rvol >= A_MIN_RVOL and minutes_from_open <= A_LAST_MINUTE
+    grade_a = (score >= A_MIN_SCORE and rvol >= A_MIN_RVOL and minutes_from_open <= A_LAST_MINUTE
+               and market_weak is True)
     return dict(symbol=sym, price=round(price, 4), level=round(hod, 4), change_pct=round(chg, 2),
                 rvol=round(rvol, 1), vwap=vwap, above_vwap_pct=round(above_vwap, 2), stop=round(stop, 4),
                 target=round(price + 2 * risk, 4), risk_pct=round(100 * risk / price, 2), score=round(score, 1),
-                minutes=int(minutes_from_open), grade="A" if grade_a else "B")
+                minutes=int(minutes_from_open), grade="A" if grade_a else "B", market_weak=market_weak)
 
 
 def alert_text(e: dict) -> str:
-    return (f"{e['symbol']} {e['price']:.2f} ({e['change_pct']:+.1f}% היום) · שיא יומי חדש מעל {e['level']:.2f} · "
+    rs = "עולה כשהשוק חלש (עוצמה יחסית) · " if e.get("market_weak") else ""
+    return (f"{e['symbol']} {e['price']:.2f} ({e['change_pct']:+.1f}% היום) · {rs}שיא יומי חדש מעל {e['level']:.2f} · "
             f"נפח פי {e['rvol']} מהרגיל לשעה הזו · מעל VWAP · סטופ {e['stop']:.2f} ({e['risk_pct']}%) · "
             f"יעד {e['target']:.2f}. מעקב חי — עוד לא הוכח.")
 
