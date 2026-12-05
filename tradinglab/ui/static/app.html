@@ -148,7 +148,7 @@ function market() {
 // ------------------------------------------------------------------ data
 const D = {};
 async function load() {
-  const files = ["overview", "paper_swing", "paper_day", "scan_swing", "scan_day", "evidence_swing", "evidence_day", "market_daily", "market_intraday", "calendar", "market_live", "market_premarket", "market_breadth", "track_swing", "track_day", "ai_swing", "ai_day", "names", "market_movers", "market_surges", "track_surge", "market_context", "market_radar", "track_radar", "radar_book"];
+  const files = ["overview", "paper_swing", "paper_day", "scan_swing", "scan_day", "evidence_swing", "evidence_day", "market_daily", "market_intraday", "calendar", "market_live", "market_premarket", "market_breadth", "track_swing", "track_day", "ai_swing", "ai_day", "names", "market_movers", "market_surges", "track_surge", "market_context", "market_radar", "track_radar", "radar_book", "momentum"];
   const res = await Promise.all(files.map(f => get(`data/${f}.json`)));
   let failed = 0;
   files.forEach((f, i) => { if (res[i] != null) D[f] = res[i]; else failed++; });   // a failed refresh keeps the previous data
@@ -437,8 +437,21 @@ function breadthCard() {
   if ((b.sectors || []).length) h += `<div class="sec"><h2>סקטורים — חודש אחרון</h2></div><div class="card">${b.sectors.map(x => `<div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--line)"><span>${esc(SEC_HE[x.sector] || x.sector)}</span><span class="num"><span class="${cls(x.m1)}">${pctTxt(x.m1)}</span> <small class="mut">היום ${pctTxt(x.d1)}</small></span></div>`).join("")}</div>`;
   return h;
 }
+function momentumCard() {
+  const m = D.momentum;
+  if (!m || mktFilter) return "";
+  let h = `<div class="sec"><h2>🚀 תיק מומנטום חודשי</h2><span>מ-${new Date(m.start).toLocaleDateString("he-IL")}</span></div><div class="card">
+    <div class="grid2"><div class="stat"><div class="k">התיק</div><div class="v num ${cls(m.ret_pct)}">${pctTxt(m.ret_pct)}</div><div class="mut" style="font-size:11px">${ils(m.equity)}</div></div>
+    <div class="stat"><div class="k">S&amp;P 500 באותה תקופה</div><div class="v num ${cls(m.spy_pct)}">${m.spy_pct == null ? "—" : pctTxt(m.spy_pct)}</div></div>
+    <div class="stat"><div class="k">ירידה מקסימלית</div><div class="v num">${m.max_dd_pct}%</div></div>
+    <div class="stat"><div class="k">החלפה הבאה</div><div class="v num" style="font-size:15px">תחילת החודש</div></div></div>
+    <div class="note" style="text-align:right">20 המניות שעלו הכי חזק ויציב ב-12 החודשים האחרונים (בלי החודש האחרון), מכל השוק. מחליפים פעם בחודש. בבדיקה על 10 שנים: כ-35% בשנה מול 13% למדד, בשני חצאי התקופה — אבל הבדיקה אופטימית (רק מניות שקיימות היום). ירידות של עד ‎-33% קרו.</div></div>`;
+  const hl = m.holdings_list || [];
+  if (hl.length) h += `<div class="sec"><h2>מה התיק מחזיק</h2><span>${hl.length} מניות</span></div>` + hl.map(x => `<button class="row" onclick="openStock('${x.symbol}','swing')">${logo(x.symbol)}<div class="nm"><b>${esc(name(x.symbol))}</b><small>בתיק מ-${new Date(x.since).toLocaleDateString("he-IL")}</small></div><div class="px"><b>${usd(x.last)}</b><small class="${cls(x.pnl_pct)}">${pctTxt(x.pnl_pct)}</small></div></button>`).join("");
+  return h;
+}
 function renderMarket() {
-  return breadthCard() + `<input class="search" id="search" placeholder="חיפוש מניה (שם או סימול)" value="${esc(mktFilter)}">
+  return momentumCard() + breadthCard() + `<input class="search" id="search" placeholder="חיפוש מניה (שם או סימול)" value="${esc(mktFilter)}">
     <div class="note" style="margin:2px 0 6px;text-align:right">${market().open ? "בזמן המסחר: מחירים נבדקים כל דקה (המסך מתעדכן כל כמה דקות; התראה לטלפון יוצאת מיד)" : "מחירי הסגירה האחרונים · השינוי מול יום המסחר הקודם"}</div>
     <div id="mlist">${marketRows()}</div>
     <div class="note">הגרף הקטן: 30 ימי מסחר אחרונים</div>`;

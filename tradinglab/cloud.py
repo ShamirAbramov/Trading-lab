@@ -283,6 +283,11 @@ class Cloud:
             tracking.update(self.ws.home, mode, daily if mode == "swing" else intra, self.now)
             if mode == "swing":
                 from .data.universe import sector
+                try:                                    # monthly momentum book (whole liquid market)
+                    from . import momentum
+                    momentum.update(self.ws.home, daily, self.now)
+                except Exception as e:
+                    _log(f"momentum book failed: {type(e).__name__}: {e}")
                 br = tracking.breadth(daily, sector)
                 if br:
                     from . import ai_market
@@ -687,6 +692,12 @@ def build_site(home: str, out: str, repo: Optional[str] = None) -> str:
     cx = _read(os.path.join(md, "context.json"))
     if cx:
         dump("market_context.json", cx)
+    mo = _read(os.path.join(ws.home, "momentum_book.json"))
+    if mo:
+        mo["holdings_list"] = sorted(({"symbol": k, **v, "pnl_pct": round(100 * (v["last"] / v["entry"] - 1), 2)}
+                                      for k, v in (mo.get("holdings") or {}).items()), key=lambda x: -x["pnl_pct"])
+        mo.pop("holdings", None)
+        dump("momentum.json", mo)
     rd = _read(os.path.join(md, "radar.json"))
     if rd:
         dump("market_radar.json", rd)
