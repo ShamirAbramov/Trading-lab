@@ -34,7 +34,7 @@ class RadarTest(unittest.TestCase):
         self.assertGreater(e["rvol"], 1.5)
         self.assertLess(e["stop"], e["price"])
         self.assertAlmostEqual(e["target"] - e["price"], 2 * (e["price"] - e["stop"]), places=3)
-        self.assertLessEqual(e["risk_pct"], 3.0)
+        self.assertLessEqual(e["risk_pct"], 6.0)
         self.assertIn("שיא יומי חדש", radar.alert_text(e))
 
     def test_no_breakout_cases(self):

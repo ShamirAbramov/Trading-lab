@@ -86,6 +86,8 @@ def follow(rec: dict, bars, mode: str) -> dict:
     if not after:
         return rec
     entry = after[0].open
+    if mode == "radar" and rec.get("ref_price"):
+        entry = rec["ref_price"]          # radar: enter WITH the breakout at the alert price (costs cover slippage)
     r = dict(rec, entry=round(entry, 4), entry_time=after[0].time.isoformat(), status="open", outcome=None)
     stop, target = rec.get("stop"), rec.get("target")
     horizon = HORIZON[mode] or len(after)

@@ -26,6 +26,7 @@ A_LAST_MINUTE = 120            # only the first two hours (later breakouts lost 
 #   A, first 2h, SPY above VWAP: n=312, -0.19R; first 5-30 minutes overall: -0.10R.
 # One of ~15 variants on 59 sessions -> a hypothesis for live tracking, not proof.
 RISK_ILS = 100.0               # fixed risk per trade = 0.5% of the 20,000 ILS book
+STOP_ATR = 1.5
 MIN_UP_PCT = 2.0
 MIN_RVOL = 1.5
 MIN_MINUTES = 15
@@ -72,9 +73,11 @@ def check(sym: str, lv: dict, q: dict, minutes_from_open: float, min_minutes: fl
     if rvol is None or rvol < MIN_RVOL:
         return None
     atr = lv.get("atr5") or price * 0.004
-    stop = max(vwap or 0, hod - atr)                     # back below the level / VWAP = the breakout failed
+    # stop with room to breathe: 1.5 five-minute ATRs below the broken level (60-day replay with entry AT the
+    # break: tighter 1-ATR/VWAP stops got shaken out; 1.5 ATR + 2R was the best of 9 stop/target combos)
+    stop = hod - STOP_ATR * atr
     stop = min(stop, price * 0.995)                      # at least 0.5% room
-    stop = max(stop, price * 0.97)                       # never more than 3% risk
+    stop = max(stop, price * 0.94)                       # never more than 6% away
     risk = price - stop
     above_vwap = 100 * (price / vwap - 1) if vwap else 0.0
     score = min(100.0, 30 + 12 * min(rvol, 5) + 2.5 * min(chg, 12) - 4 * max(0.0, above_vwap - 3)
