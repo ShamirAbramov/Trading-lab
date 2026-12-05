@@ -1,0 +1,309 @@
+{
+ "exists": true,
+ "mode": "swing",
+ "pending_exits": [],
+ "label": "סימולציה — כסף וירטואלי",
+ "synthetic": false,
+ "sources": [
+  "yahoo"
+ ],
+ "created": "2026-12-01T21:48:54.446234+00:00",
+ "last_step": "2026-12-05T21:06:20.675728+00:00",
+ "last_bar": "2026-12-04T09:30:00-05:00",
+ "fetch_errors": {
+  "ROKU": "all providers failed for ROKU: yahoo: no data for ROKU | stooq: no data for ROKU ('<!DOCTYPE html><html><head><meta charset=\"utf-8\"><meta name=')"
+ },
+ "portfolio": {
+  "cash_settled_usd": 3699.11,
+  "cash_unsettled_usd": 0,
+  "unsettled": [],
+  "positions_value_usd": 2441.7,
+  "equity_usd": 6140.81,
+  "fx_rate": 3.291,
+  "fx_source": "bank-of-israel",
+  "equity_ils": 20209.42,
+  "liquidation_ils": 20139.22,
+  "exposure_pct": 39.8,
+  "fees_usd": 5.0,
+  "fx_costs_usd": 15.35,
+  "positions": [
+   {
+    "symbol": "AMGN",
+    "qty": 1.0,
+    "entry": 482.3246,
+    "last": 485.35,
+    "stop": 456.5397,
+    "target": null,
+    "strategy": "donchian",
+    "opened": "2026-12-03T09:30:00-05:00",
+    "bars_held": 2,
+    "unrealized_usd": 2.03,
+    "risk_usd": 28.16
+   },
+   {
+    "symbol": "CME",
+    "qty": 2.0,
+    "entry": 318.5155,
+    "last": 319.43,
+    "stop": 306.1718,
+    "target": null,
+    "strategy": "donchian",
+    "opened": "2026-12-03T09:30:00-05:00",
+    "bars_held": 2,
+    "unrealized_usd": 0.83,
+    "risk_usd": 27.19
+   },
+   {
+    "symbol": "DGX",
+    "qty": 2.0,
+    "entry": 267.6037,
+    "last": 270.37,
+    "stop": 256.3194,
+    "target": null,
+    "strategy": "donchian",
+    "opened": "2026-12-03T09:30:00-05:00",
+    "bars_held": 2,
+    "unrealized_usd": 4.53,
+    "risk_usd": 25.1
+   },
+   {
+    "symbol": "SYY",
+    "qty": 5.0,
+    "entry": 81.3206,
+    "last": 83.38,
+    "stop": 75.7697,
+    "target": null,
+    "strategy": "golden_cross",
+    "opened": "2026-12-03T09:30:00-05:00",
+    "bars_held": 2,
+    "unrealized_usd": 9.3,
+    "risk_usd": 30.14
+   },
+   {
+    "symbol": "XLY",
+    "qty": 3.0,
+    "entry": 119.996,
+    "last": 119.95,
+    "stop": 112.3314,
+    "target": null,
+    "strategy": "golden_cross",
+    "opened": "2026-12-03T09:30:00-05:00",
+    "bars_held": 2,
+    "unrealized_usd": -1.14,
+    "risk_usd": 25.27
+   }
+  ]
+ },
+ "risk": {
+  "halted": false,
+  "kill_switch": false,
+  "day_pnl_usd": 0.0,
+  "week_pnl_usd": 0.0,
+  "consecutive_losses": 0,
+  "cooldown_until": null,
+  "trades_today": 0,
+  "peak_equity_usd": 6140.81,
+  "regime_ok": true,
+  "shock_until": null,
+  "max_heat_pct": 0.03,
+  "limits": {
+   "daily_loss_pct": 0.015,
+   "weekly_loss_pct": 0.03,
+   "max_drawdown_pct": 0.1,
+   "risk_per_trade_pct": 0.005,
+   "max_positions": 5,
+   "max_per_sector": 2,
+   "max_heat_pct": 0.03,
+   "shock_pct": 0.02,
+   "start_equity_usd": 6125.27
+  },
+  "rejections": {
+   "max_positions": 60
+  }
+ },
+ "pending": [],
+ "trades": [],
+ "events": [
+  {
+   "time": "2026-12-01T09:30:00-05:00",
+   "kind": "start",
+   "symbol": null,
+   "message": "תיק נפתח: ₪20,000 → $6,125.27 (שער 3.257, עלות המרה $15.35)"
+  },
+  {
+   "seq": 2,
+   "time": "2026-12-02T09:30:00-05:00",
+   "kind": "signal",
+   "symbol": "SYY",
+   "message": "איתות קנייה SYY — צלב הזהב (50/200) (golden_cross)",
+   "strategy": "golden_cross",
+   "price": 81.73999786376953,
+   "score": 0.5
+  },
+  {
+   "seq": 3,
+   "time": "2026-12-02T09:30:00-05:00",
+   "kind": "signal",
+   "symbol": "XLY",
+   "message": "איתות קנייה XLY — צלב הזהב (50/200) (golden_cross)",
+   "strategy": "golden_cross",
+   "price": 121.36000061035156,
+   "score": 0.5
+  },
+  {
+   "seq": 4,
+   "time": "2026-12-02T09:30:00-05:00",
+   "kind": "signal",
+   "symbol": "AMGN",
+   "message": "איתות קנייה AMGN — פריצת ערוץ דונצ'יאן (צבים) (donchian)",
+   "strategy": "donchian",
+   "price": 482.3999938964844,
+   "score": 0.5
+  },
+  {
+   "seq": 5,
+   "time": "2026-12-02T09:30:00-05:00",
+   "kind": "signal",
+   "symbol": "CME",
+   "message": "איתות קנייה CME — פריצת ערוץ דונצ'יאן (צבים) (donchian)",
+   "strategy": "donchian",
+   "price": 323.6300048828125,
+   "score": 0.5
+  },
+  {
+   "seq": 6,
+   "time": "2026-12-02T09:30:00-05:00",
+   "kind": "signal",
+   "symbol": "DGX",
+   "message": "איתות קנייה DGX — פריצת ערוץ דונצ'יאן (צבים) (donchian)",
+   "strategy": "donchian",
+   "price": 269.42999267578125,
+   "score": 0.5
+  },
+  {
+   "seq": 7,
+   "time": "2026-12-03T09:30:00-05:00",
+   "kind": "entry",
+   "symbol": "AMGN",
+   "message": "נכנסנו ל-AMGN: 1 מניות ב-$482.32, סטופ $456.54",
+   "strategy": "donchian",
+   "qty": 1.0,
+   "price": 482.3246,
+   "stop": 456.5397,
+   "target": null,
+   "risk_usd": 28.16
+  },
+  {
+   "seq": 8,
+   "time": "2026-12-03T09:30:00-05:00",
+   "kind": "entry",
+   "symbol": "CME",
+   "message": "נכנסנו ל-CME: 2 מניות ב-$318.52, סטופ $306.17",
+   "strategy": "donchian",
+   "qty": 2.0,
+   "price": 318.5155,
+   "stop": 306.1718,
+   "target": null,
+   "risk_usd": 27.19
+  },
+  {
+   "seq": 9,
+   "time": "2026-12-03T09:30:00-05:00",
+   "kind": "entry",
+   "symbol": "DGX",
+   "message": "נכנסנו ל-DGX: 2 מניות ב-$267.60, סטופ $256.32",
+   "strategy": "donchian",
+   "qty": 2.0,
+   "price": 267.6037,
+   "stop": 256.3194,
+   "target": null,
+   "risk_usd": 25.1
+  },
+  {
+   "seq": 10,
+   "time": "2026-12-03T09:30:00-05:00",
+   "kind": "entry",
+   "symbol": "SYY",
+   "message": "נכנסנו ל-SYY: 5 מניות ב-$81.32, סטופ $75.77",
+   "strategy": "golden_cross",
+   "qty": 5.0,
+   "price": 81.3206,
+   "stop": 75.7697,
+   "target": null,
+   "risk_usd": 30.14
+  },
+  {
+   "seq": 11,
+   "time": "2026-12-03T09:30:00-05:00",
+   "kind": "entry",
+   "symbol": "XLY",
+   "message": "נכנסנו ל-XLY: 3 מניות ב-$120.00, סטופ $112.33",
+   "strategy": "golden_cross",
+   "qty": 3.0,
+   "price": 119.996,
+   "stop": 112.3314,
+   "target": null,
+   "risk_usd": 25.27
+  }
+ ],
+ "daily_equity": {
+  "2026-12-02": 19956.13,
+  "2026-12-03": 19989.52,
+  "2026-12-04": 20209.42
+ },
+ "stats": {
+  "synthetic": false,
+  "sources": [
+   "yahoo"
+  ],
+  "mode": "swing",
+  "start": "2026-12-02T09:30:00-05:00",
+  "end": "2026-12-04T09:30:00-05:00",
+  "trading_days": 3,
+  "trades": 0,
+  "start_ils": 20000,
+  "end_ils": 20209.42,
+  "net_pnl_ils": 209.42,
+  "return_pct": 1.05,
+  "cagr_pct": null,
+  "realized_pnl_ils": 0,
+  "win_rate_pct": null,
+  "profit_factor": null,
+  "avg_win_ils": null,
+  "avg_loss_ils": null,
+  "max_drawdown_ils": 43.87,
+  "max_drawdown_pct": 0.22,
+  "sharpe": null,
+  "sortino": null,
+  "fees_usd": 5.0,
+  "fx_costs_usd": 15.35,
+  "avg_bars_held": null,
+  "max_consec_losses": 0,
+  "payoff_ratio": null,
+  "avg_mfe_pct": null,
+  "avg_mae_pct": null,
+  "exit_reasons": {},
+  "rejections": {
+   "max_positions": 60
+  },
+  "halted": false,
+  "evidence": {
+   "n": 0,
+   "grade": "no_data",
+   "grade_he": "אין עסקאות",
+   "mean_r": null,
+   "ci_low": null,
+   "ci_high": null,
+   "t_stat": null,
+   "ci_low_adj": null,
+   "n_tests": 1,
+   "n_clusters": 0,
+   "p_boot": null,
+   "method": "none"
+  },
+  "by_strategy": {},
+  "benchmark": null
+ },
+ "start_ils": 20000,
+ "kill_switch": false
+}

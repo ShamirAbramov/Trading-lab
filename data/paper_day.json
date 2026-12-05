@@ -1,0 +1,2371 @@
+{
+ "exists": true,
+ "mode": "day",
+ "pending_exits": [],
+ "label": "סימולציה — כסף וירטואלי",
+ "synthetic": false,
+ "sources": [
+  "yahoo"
+ ],
+ "created": "2026-12-01T22:34:53.870359+00:00",
+ "last_step": "2026-12-04T21:10:09.004340+00:00",
+ "last_bar": "2026-12-04T20:55:00+00:00",
+ "fetch_errors": {},
+ "portfolio": {
+  "cash_settled_usd": 1155.19,
+  "cash_unsettled_usd": 4921.85,
+  "unsettled": [
+   [
+    "2026-12-07",
+    1200.4
+   ],
+   [
+    "2026-12-07",
+    1457.14
+   ],
+   [
+    "2026-12-07",
+    1160.46
+   ],
+   [
+    "2026-12-07",
+    1103.85
+   ]
+  ],
+  "positions_value_usd": 0,
+  "equity_usd": 6077.04,
+  "fx_rate": 3.291,
+  "fx_source": "bank-of-israel",
+  "equity_ils": 19999.53,
+  "liquidation_ils": 19949.54,
+  "exposure_pct": 0.0,
+  "fees_usd": 26.43,
+  "fx_costs_usd": 15.35,
+  "positions": []
+ },
+ "risk": {
+  "halted": false,
+  "kill_switch": false,
+  "day_pnl_usd": -36.68,
+  "week_pnl_usd": -48.23,
+  "consecutive_losses": 1,
+  "cooldown_until": "2026-12-07",
+  "trades_today": 4,
+  "peak_equity_usd": 6176.18,
+  "regime_ok": true,
+  "shock_until": null,
+  "max_heat_pct": 0.03,
+  "limits": {
+   "daily_loss_pct": 0.015,
+   "weekly_loss_pct": 0.03,
+   "max_drawdown_pct": 0.1,
+   "risk_per_trade_pct": 0.005,
+   "max_positions": 3,
+   "max_per_sector": 2,
+   "max_heat_pct": 0.03,
+   "shock_pct": 0.02,
+   "start_equity_usd": 6125.27
+  },
+  "rejections": {
+   "max_positions": 1320,
+   "no_cash": 1,
+   "max_trades": 3,
+   "cooldown": 142,
+   "news_risk": 1
+  }
+ },
+ "pending": [],
+ "trades": [
+  {
+   "symbol": "ABBV",
+   "strategy": "bb_squeeze",
+   "tag": "bb_squeeze",
+   "entry_time": "2026-12-02T14:35:00+00:00",
+   "exit_time": "2026-12-02T17:35:00+00:00",
+   "qty": 5.0,
+   "entry": 288.2364,
+   "exit": 284.4957,
+   "stop": 284.7235,
+   "target": 295.2623,
+   "pnl_usd": -20.74,
+   "pnl_ils": -67.56,
+   "fees_usd": 2.04,
+   "r_multiple": -1.0,
+   "ret_pct": -1.439,
+   "bars_held": 36,
+   "reason": "stop",
+   "mfe_pct": 0.982,
+   "mae_pct": -1.298,
+   "day_trade": true
+  },
+  {
+   "symbol": "HD",
+   "strategy": "vwap_reclaim",
+   "tag": "vwap_reclaim",
+   "entry_time": "2026-12-02T17:40:00+00:00",
+   "exit_time": "2026-12-02T18:10:00+00:00",
+   "qty": 4.0,
+   "entry": 357.1921,
+   "exit": 355.995,
+   "stop": 356.28,
+   "target": 359.0164,
+   "pnl_usd": -6.83,
+   "pnl_ils": -22.25,
+   "fees_usd": 2.04,
+   "r_multiple": -1.0,
+   "ret_pct": -0.478,
+   "bars_held": 6,
+   "reason": "stop",
+   "mfe_pct": 0.0,
+   "mae_pct": -0.335,
+   "day_trade": true
+  },
+  {
+   "symbol": "ALAB",
+   "strategy": "vwap_reclaim",
+   "tag": "vwap_reclaim",
+   "entry_time": "2026-12-02T18:15:00+00:00",
+   "exit_time": "2026-12-02T19:10:00+00:00",
+   "qty": 6.0,
+   "entry": 202.9809,
+   "exit": 208.3426,
+   "stop": 200.3,
+   "target": 208.3426,
+   "pnl_usd": 30.13,
+   "pnl_ils": 98.18,
+   "fees_usd": 2.04,
+   "r_multiple": 1.579,
+   "ret_pct": 2.474,
+   "bars_held": 11,
+   "reason": "target",
+   "mfe_pct": 2.642,
+   "mae_pct": -0.205,
+   "day_trade": true
+  },
+  {
+   "symbol": "BA",
+   "strategy": "bb_squeeze",
+   "tag": "bb_squeeze",
+   "entry_time": "2026-12-02T14:35:00+00:00",
+   "exit_time": "2026-12-02T19:50:00+00:00",
+   "qty": 8.0,
+   "entry": 174.9525,
+   "exit": 173.043,
+   "stop": 173.1815,
+   "target": 178.4943,
+   "pnl_usd": -17.32,
+   "pnl_ils": -56.41,
+   "fees_usd": 2.04,
+   "r_multiple": -1.0,
+   "ret_pct": -1.237,
+   "bars_held": 63,
+   "reason": "stop",
+   "mfe_pct": 1.628,
+   "mae_pct": -1.091,
+   "day_trade": true
+  },
+  {
+   "symbol": "AMGN",
+   "strategy": "bb_squeeze",
+   "tag": "bb_squeeze",
+   "entry_time": "2026-12-02T14:35:00+00:00",
+   "exit_time": "2026-12-02T20:55:00+00:00",
+   "qty": 1.0,
+   "entry": 482.4047,
+   "exit": 482.2553,
+   "stop": 467.2077,
+   "target": 512.7987,
+   "pnl_usd": -2.16,
+   "pnl_ils": -7.05,
+   "fees_usd": 2.01,
+   "r_multiple": -0.123,
+   "ret_pct": -0.448,
+   "bars_held": 76,
+   "reason": "session_flat",
+   "mfe_pct": 0.733,
+   "mae_pct": -1.102,
+   "day_trade": true
+  },
+  {
+   "symbol": "TJX",
+   "strategy": "ema_pullback",
+   "tag": "ema_pullback",
+   "entry_time": "2026-12-02T19:20:00+00:00",
+   "exit_time": "2026-12-02T20:55:00+00:00",
+   "qty": 1.0,
+   "entry": 136.761,
+   "exit": 136.8839,
+   "stop": 136.2077,
+   "target": 137.8677,
+   "pnl_usd": -1.88,
+   "pnl_ils": -6.13,
+   "fees_usd": 2.0,
+   "r_multiple": -0.706,
+   "ret_pct": -1.375,
+   "bars_held": 19,
+   "reason": "session_flat",
+   "mfe_pct": 0.504,
+   "mae_pct": -0.096,
+   "day_trade": true
+  },
+  {
+   "symbol": "APH",
+   "strategy": "bb_squeeze",
+   "tag": "bb_squeeze",
+   "entry_time": "2026-12-03T14:35:00+00:00",
+   "exit_time": "2026-12-03T14:45:00+00:00",
+   "qty": 18.0,
+   "entry": 82.9249,
+   "exit": 82.18,
+   "stop": 82.2457,
+   "target": 84.2831,
+   "pnl_usd": -15.45,
+   "pnl_ils": -50.34,
+   "fees_usd": 2.04,
+   "r_multiple": -1.0,
+   "ret_pct": -1.035,
+   "bars_held": 2,
+   "reason": "stop",
+   "mfe_pct": 0.308,
+   "mae_pct": -0.898,
+   "day_trade": true
+  },
+  {
+   "symbol": "AMD",
+   "strategy": "bb_squeeze",
+   "tag": "bb_squeeze",
+   "entry_time": "2026-12-03T14:35:00+00:00",
+   "exit_time": "2026-12-03T16:00:00+00:00",
+   "qty": 3.0,
+   "entry": 473.0975,
+   "exit": 490.346,
+   "stop": 464.4733,
+   "target": 490.346,
+   "pnl_usd": 49.7,
+   "pnl_ils": 161.94,
+   "fees_usd": 2.04,
+   "r_multiple": 1.712,
+   "ret_pct": 3.502,
+   "bars_held": 17,
+   "reason": "target",
+   "mfe_pct": 3.646,
+   "mae_pct": -0.23,
+   "day_trade": true
+  },
+  {
+   "symbol": "ARM",
+   "strategy": "bb_squeeze",
+   "tag": "bb_squeeze",
+   "entry_time": "2026-12-03T14:35:00+00:00",
+   "exit_time": "2026-12-03T17:05:00+00:00",
+   "qty": 6.0,
+   "entry": 179.3244,
+   "exit": 175.1628,
+   "stop": 175.303,
+   "target": 187.3671,
+   "pnl_usd": -27.0,
+   "pnl_ils": -88.29,
+   "fees_usd": 2.03,
+   "r_multiple": -1.0,
+   "ret_pct": -2.509,
+   "bars_held": 30,
+   "reason": "stop",
+   "mfe_pct": 3.65,
+   "mae_pct": -2.321,
+   "day_trade": true
+  },
+  {
+   "symbol": "APP",
+   "strategy": "bb_squeeze",
+   "tag": "bb_squeeze",
+   "entry_time": "2026-12-04T14:35:00+00:00",
+   "exit_time": "2026-12-04T14:35:00+00:00",
+   "qty": 3.0,
+   "entry": 407.9424,
+   "exit": 400.4789,
+   "stop": 400.7995,
+   "target": 422.228,
+   "pnl_usd": -24.42,
+   "pnl_ils": -79.87,
+   "fees_usd": 2.03,
+   "r_multiple": -1.0,
+   "ret_pct": -1.996,
+   "bars_held": 0,
+   "reason": "stop",
+   "mfe_pct": 0.0,
+   "mae_pct": -1.83,
+   "day_trade": true
+  },
+  {
+   "symbol": "AMGN",
+   "strategy": "bb_squeeze",
+   "tag": "bb_squeeze",
+   "entry_time": "2026-12-04T14:35:00+00:00",
+   "exit_time": "2026-12-04T20:55:00+00:00",
+   "qty": 3.0,
+   "entry": 486.3759,
+   "exit": 486.0591,
+   "stop": 478.3803,
+   "target": 502.3671,
+   "pnl_usd": -2.99,
+   "pnl_ils": -9.84,
+   "fees_usd": 2.04,
+   "r_multiple": -0.11,
+   "ret_pct": -0.205,
+   "bars_held": 76,
+   "reason": "session_flat",
+   "mfe_pct": 0.443,
+   "mae_pct": -0.879,
+   "day_trade": true
+  },
+  {
+   "symbol": "BRK-B",
+   "strategy": "bb_squeeze",
+   "tag": "bb_squeeze",
+   "entry_time": "2026-12-04T14:40:00+00:00",
+   "exit_time": "2026-12-04T20:55:00+00:00",
+   "qty": 2.0,
+   "entry": 581.2761,
+   "exit": 580.7457,
+   "stop": 574.325,
+   "target": 595.1781,
+   "pnl_usd": -3.09,
+   "pnl_ils": -10.18,
+   "fees_usd": 2.03,
+   "r_multiple": -0.184,
+   "ret_pct": -0.266,
+   "bars_held": 75,
+   "reason": "session_flat",
+   "mfe_pct": 0.641,
+   "mae_pct": -0.5,
+   "day_trade": true
+  },
+  {
+   "symbol": "COST",
+   "strategy": "bb_squeeze",
+   "tag": "bb_squeeze",
+   "entry_time": "2026-12-04T14:40:00+00:00",
+   "exit_time": "2026-12-04T20:55:00+00:00",
+   "qty": 1.0,
+   "entry": 1109.0225,
+   "exit": 1104.8784,
+   "stop": 1098.7725,
+   "target": 1129.5226,
+   "pnl_usd": -6.18,
+   "pnl_ils": -20.32,
+   "fees_usd": 2.03,
+   "r_multiple": -0.469,
+   "ret_pct": -0.557,
+   "bars_held": 75,
+   "reason": "session_flat",
+   "mfe_pct": 0.845,
+   "mae_pct": -0.647,
+   "day_trade": true
+  }
+ ],
+ "events": [
+  {
+   "seq": 137,
+   "time": "2026-12-03T17:25:00+00:00",
+   "kind": "rejected",
+   "symbol": "XLY",
+   "message": "XLY: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "ema_pullback",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 138,
+   "time": "2026-12-03T17:25:00+00:00",
+   "kind": "signal",
+   "symbol": "MRVL",
+   "message": "איתות קנייה MRVL — קפיצה מ-VWAP במגמה (vwap_bounce)",
+   "strategy": "vwap_bounce",
+   "price": 162.72000122070312,
+   "score": 0.5
+  },
+  {
+   "seq": 139,
+   "time": "2026-12-03T17:25:00+00:00",
+   "kind": "signal",
+   "symbol": "ETN",
+   "message": "איתות קנייה ETN — תיקון לממוצע נע במגמה (ema_pullback)",
+   "strategy": "ema_pullback",
+   "price": 361.4100036621094,
+   "score": 0.39
+  },
+  {
+   "seq": 140,
+   "time": "2026-12-03T17:25:00+00:00",
+   "kind": "signal",
+   "symbol": "TXN",
+   "message": "איתות קנייה TXN — תיקון לממוצע נע במגמה (ema_pullback)",
+   "strategy": "ema_pullback",
+   "price": 294.3900146484375,
+   "score": 0.36
+  },
+  {
+   "seq": 141,
+   "time": "2026-12-03T17:30:00+00:00",
+   "kind": "rejected",
+   "symbol": "ETN",
+   "message": "ETN: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "ema_pullback",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 142,
+   "time": "2026-12-03T17:30:00+00:00",
+   "kind": "rejected",
+   "symbol": "MRVL",
+   "message": "MRVL: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "vwap_bounce",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 143,
+   "time": "2026-12-03T17:30:00+00:00",
+   "kind": "rejected",
+   "symbol": "TXN",
+   "message": "TXN: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "ema_pullback",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 144,
+   "time": "2026-12-03T17:30:00+00:00",
+   "kind": "signal",
+   "symbol": "SPY",
+   "message": "איתות קנייה SPY — תיקון לממוצע נע במגמה (ema_pullback)",
+   "strategy": "ema_pullback",
+   "price": 739.6799926757812,
+   "score": 0.65
+  },
+  {
+   "seq": 145,
+   "time": "2026-12-03T17:30:00+00:00",
+   "kind": "signal",
+   "symbol": "LRCX",
+   "message": "איתות קנייה LRCX — תיקון לממוצע נע במגמה (ema_pullback)",
+   "strategy": "ema_pullback",
+   "price": 212.3249969482422,
+   "score": 0.5
+  },
+  {
+   "seq": 146,
+   "time": "2026-12-03T17:30:00+00:00",
+   "kind": "signal",
+   "symbol": "SKHY",
+   "message": "איתות קנייה SKHY — תיקון לממוצע נע במגמה (ema_pullback)",
+   "strategy": "ema_pullback",
+   "price": 141.02999877929688,
+   "score": 0.48
+  },
+  {
+   "seq": 147,
+   "time": "2026-12-03T17:35:00+00:00",
+   "kind": "rejected",
+   "symbol": "LRCX",
+   "message": "LRCX: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "ema_pullback",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 148,
+   "time": "2026-12-03T17:35:00+00:00",
+   "kind": "rejected",
+   "symbol": "SKHY",
+   "message": "SKHY: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "ema_pullback",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 149,
+   "time": "2026-12-03T17:35:00+00:00",
+   "kind": "rejected",
+   "symbol": "SPY",
+   "message": "SPY: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "ema_pullback",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 150,
+   "time": "2026-12-03T17:35:00+00:00",
+   "kind": "signal",
+   "symbol": "MCD",
+   "message": "איתות קנייה MCD — תיקון לממוצע נע במגמה (ema_pullback)",
+   "strategy": "ema_pullback",
+   "price": 278.4599914550781,
+   "score": 0.67
+  },
+  {
+   "seq": 151,
+   "time": "2026-12-03T17:35:00+00:00",
+   "kind": "signal",
+   "symbol": "GE",
+   "message": "איתות קנייה GE — פריצה מכיווץ בולינגר (bb_squeeze)",
+   "strategy": "bb_squeeze",
+   "price": 339.93499755859375,
+   "score": 0.5
+  },
+  {
+   "seq": 152,
+   "time": "2026-12-03T17:35:00+00:00",
+   "kind": "signal",
+   "symbol": "GOOGL",
+   "message": "איתות קנייה GOOGL — קפיצה מ-VWAP במגמה (vwap_bounce)",
+   "strategy": "vwap_bounce",
+   "price": 291.3450012207031,
+   "score": 0.5
+  },
+  {
+   "seq": 153,
+   "time": "2026-12-03T17:40:00+00:00",
+   "kind": "rejected",
+   "symbol": "GE",
+   "message": "GE: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "bb_squeeze",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 154,
+   "time": "2026-12-03T17:40:00+00:00",
+   "kind": "rejected",
+   "symbol": "GOOGL",
+   "message": "GOOGL: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "vwap_bounce",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 155,
+   "time": "2026-12-03T17:40:00+00:00",
+   "kind": "rejected",
+   "symbol": "MCD",
+   "message": "MCD: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "ema_pullback",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 156,
+   "time": "2026-12-03T17:40:00+00:00",
+   "kind": "signal",
+   "symbol": "SHOP",
+   "message": "איתות קנייה SHOP — תיקון לממוצע נע במגמה (ema_pullback)",
+   "strategy": "ema_pullback",
+   "price": 142.1199951171875,
+   "score": 0.6
+  },
+  {
+   "seq": 157,
+   "time": "2026-12-03T17:40:00+00:00",
+   "kind": "signal",
+   "symbol": "CBRS",
+   "message": "איתות קנייה CBRS — תיקון לממוצע נע במגמה (ema_pullback)",
+   "strategy": "ema_pullback",
+   "price": 129.8699951171875,
+   "score": 0.56
+  },
+  {
+   "seq": 158,
+   "time": "2026-12-03T17:40:00+00:00",
+   "kind": "signal",
+   "symbol": "BRK-B",
+   "message": "איתות קנייה BRK-B — קפיצה מ-VWAP במגמה (vwap_bounce)",
+   "strategy": "vwap_bounce",
+   "price": 571.5800170898438,
+   "score": 0.5
+  },
+  {
+   "seq": 159,
+   "time": "2026-12-03T17:45:00+00:00",
+   "kind": "rejected",
+   "symbol": "BRK-B",
+   "message": "BRK-B: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "vwap_bounce",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 160,
+   "time": "2026-12-03T17:45:00+00:00",
+   "kind": "rejected",
+   "symbol": "CBRS",
+   "message": "CBRS: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "ema_pullback",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 161,
+   "time": "2026-12-03T17:45:00+00:00",
+   "kind": "rejected",
+   "symbol": "SHOP",
+   "message": "SHOP: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "ema_pullback",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 162,
+   "time": "2026-12-03T17:45:00+00:00",
+   "kind": "signal",
+   "symbol": "QQQ",
+   "message": "איתות קנייה QQQ — פריצת שיא יומי (hod_breakout)",
+   "strategy": "hod_breakout",
+   "price": 675.0178833007812,
+   "score": 0.63
+  },
+  {
+   "seq": 163,
+   "time": "2026-12-03T17:45:00+00:00",
+   "kind": "signal",
+   "symbol": "CSCO",
+   "message": "איתות קנייה CSCO — פריצת שיא יומי (hod_breakout)",
+   "strategy": "hod_breakout",
+   "price": 111.58999633789062,
+   "score": 0.63
+  },
+  {
+   "seq": 164,
+   "time": "2026-12-03T17:45:00+00:00",
+   "kind": "signal",
+   "symbol": "IWM",
+   "message": "איתות קנייה IWM — תיקון לממוצע נע במגמה (ema_pullback)",
+   "strategy": "ema_pullback",
+   "price": 276.82000732421875,
+   "score": 0.55
+  },
+  {
+   "seq": 165,
+   "time": "2026-12-03T17:50:00+00:00",
+   "kind": "rejected",
+   "symbol": "CSCO",
+   "message": "CSCO: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "hod_breakout",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 166,
+   "time": "2026-12-03T17:50:00+00:00",
+   "kind": "rejected",
+   "symbol": "IWM",
+   "message": "IWM: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "ema_pullback",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 167,
+   "time": "2026-12-03T17:50:00+00:00",
+   "kind": "rejected",
+   "symbol": "QQQ",
+   "message": "QQQ: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "hod_breakout",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 168,
+   "time": "2026-12-03T17:50:00+00:00",
+   "kind": "signal",
+   "symbol": "TJX",
+   "message": "איתות קנייה TJX — תיקון לממוצע נע במגמה (ema_pullback)",
+   "strategy": "ema_pullback",
+   "price": 137.64999389648438,
+   "score": 0.85
+  },
+  {
+   "seq": 169,
+   "time": "2026-12-03T17:50:00+00:00",
+   "kind": "signal",
+   "symbol": "XLP",
+   "message": "איתות קנייה XLP — קפיצה מ-VWAP במגמה (vwap_bounce)",
+   "strategy": "vwap_bounce",
+   "price": 91.26499938964844,
+   "score": 0.5
+  },
+  {
+   "seq": 170,
+   "time": "2026-12-03T17:50:00+00:00",
+   "kind": "signal",
+   "symbol": "PM",
+   "message": "איתות קנייה PM — תיקון לממוצע נע במגמה (ema_pullback)",
+   "strategy": "ema_pullback",
+   "price": 185.8000030517578,
+   "score": 0.46
+  },
+  {
+   "seq": 171,
+   "time": "2026-12-03T17:55:00+00:00",
+   "kind": "rejected",
+   "symbol": "PM",
+   "message": "PM: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "ema_pullback",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 172,
+   "time": "2026-12-03T17:55:00+00:00",
+   "kind": "rejected",
+   "symbol": "TJX",
+   "message": "TJX: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "ema_pullback",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 173,
+   "time": "2026-12-03T17:55:00+00:00",
+   "kind": "rejected",
+   "symbol": "XLP",
+   "message": "XLP: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "vwap_bounce",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 174,
+   "time": "2026-12-03T17:55:00+00:00",
+   "kind": "signal",
+   "symbol": "DIS",
+   "message": "איתות קנייה DIS — חזרה מעל VWAP (vwap_reclaim)",
+   "strategy": "vwap_reclaim",
+   "price": 130.2050018310547,
+   "score": 0.55
+  },
+  {
+   "seq": 175,
+   "time": "2026-12-03T17:55:00+00:00",
+   "kind": "signal",
+   "symbol": "GE",
+   "message": "איתות קנייה GE — תיקון לממוצע נע במגמה (ema_pullback)",
+   "strategy": "ema_pullback",
+   "price": 340.375,
+   "score": 0.53
+  },
+  {
+   "seq": 176,
+   "time": "2026-12-03T17:55:00+00:00",
+   "kind": "signal",
+   "symbol": "PG",
+   "message": "איתות קנייה PG — קפיצה מ-VWAP במגמה (vwap_bounce)",
+   "strategy": "vwap_bounce",
+   "price": 174.110107421875,
+   "score": 0.5
+  },
+  {
+   "seq": 177,
+   "time": "2026-12-03T18:00:00+00:00",
+   "kind": "rejected",
+   "symbol": "DIS",
+   "message": "DIS: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "vwap_reclaim",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 178,
+   "time": "2026-12-03T18:00:00+00:00",
+   "kind": "rejected",
+   "symbol": "GE",
+   "message": "GE: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "ema_pullback",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 179,
+   "time": "2026-12-03T18:00:00+00:00",
+   "kind": "rejected",
+   "symbol": "PG",
+   "message": "PG: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "vwap_bounce",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 180,
+   "time": "2026-12-03T18:00:00+00:00",
+   "kind": "signal",
+   "symbol": "XLI",
+   "message": "איתות קנייה XLI — תיקון לממוצע נע במגמה (ema_pullback)",
+   "strategy": "ema_pullback",
+   "price": 172.9600067138672,
+   "score": 0.83
+  },
+  {
+   "seq": 181,
+   "time": "2026-12-03T18:00:00+00:00",
+   "kind": "signal",
+   "symbol": "NOW",
+   "message": "איתות קנייה NOW — תיקון לממוצע נע במגמה (ema_pullback)",
+   "strategy": "ema_pullback",
+   "price": 87.82499694824219,
+   "score": 0.68
+  },
+  {
+   "seq": 182,
+   "time": "2026-12-03T18:00:00+00:00",
+   "kind": "signal",
+   "symbol": "MRNA",
+   "message": "איתות קנייה MRNA — חזרה מעל VWAP (vwap_reclaim)",
+   "strategy": "vwap_reclaim",
+   "price": 238.48500061035156,
+   "score": 0.6
+  },
+  {
+   "seq": 183,
+   "time": "2026-12-03T18:05:00+00:00",
+   "kind": "rejected",
+   "symbol": "MRNA",
+   "message": "MRNA: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "vwap_reclaim",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 184,
+   "time": "2026-12-03T18:05:00+00:00",
+   "kind": "rejected",
+   "symbol": "NOW",
+   "message": "NOW: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "ema_pullback",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 185,
+   "time": "2026-12-03T18:05:00+00:00",
+   "kind": "rejected",
+   "symbol": "XLI",
+   "message": "XLI: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "ema_pullback",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 186,
+   "time": "2026-12-03T18:05:00+00:00",
+   "kind": "signal",
+   "symbol": "BA",
+   "message": "איתות קנייה BA — פריצה מכיווץ בולינגר (bb_squeeze)",
+   "strategy": "bb_squeeze",
+   "price": 172.3249969482422,
+   "score": 0.5
+  },
+  {
+   "seq": 187,
+   "time": "2026-12-03T18:05:00+00:00",
+   "kind": "signal",
+   "symbol": "COST",
+   "message": "איתות קנייה COST — פריצה מכיווץ בולינגר (bb_squeeze)",
+   "strategy": "bb_squeeze",
+   "price": 1098.9000244140625,
+   "score": 0.5
+  },
+  {
+   "seq": 188,
+   "time": "2026-12-03T18:05:00+00:00",
+   "kind": "signal",
+   "symbol": "DIS",
+   "message": "איתות קנייה DIS — פריצה מכיווץ בולינגר (bb_squeeze)",
+   "strategy": "bb_squeeze",
+   "price": 130.57009887695312,
+   "score": 0.5
+  },
+  {
+   "seq": 189,
+   "time": "2026-12-03T18:10:00+00:00",
+   "kind": "rejected",
+   "symbol": "BA",
+   "message": "BA: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "bb_squeeze",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 190,
+   "time": "2026-12-03T18:10:00+00:00",
+   "kind": "rejected",
+   "symbol": "COST",
+   "message": "COST: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "bb_squeeze",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 191,
+   "time": "2026-12-03T18:10:00+00:00",
+   "kind": "rejected",
+   "symbol": "DIS",
+   "message": "DIS: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "bb_squeeze",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 192,
+   "time": "2026-12-03T18:10:00+00:00",
+   "kind": "signal",
+   "symbol": "AMD",
+   "message": "איתות קנייה AMD — קפיצה מ-VWAP במגמה (vwap_bounce)",
+   "strategy": "vwap_bounce",
+   "price": 486.6474914550781,
+   "score": 0.5
+  },
+  {
+   "seq": 193,
+   "time": "2026-12-03T18:10:00+00:00",
+   "kind": "signal",
+   "symbol": "COST",
+   "message": "איתות קנייה COST — פריצה מכיווץ בולינגר (bb_squeeze)",
+   "strategy": "bb_squeeze",
+   "price": 1098.8800048828125,
+   "score": 0.5
+  },
+  {
+   "seq": 194,
+   "time": "2026-12-03T18:10:00+00:00",
+   "kind": "signal",
+   "symbol": "ISRG",
+   "message": "איתות קנייה ISRG — פריצה מכיווץ בולינגר (bb_squeeze)",
+   "strategy": "bb_squeeze",
+   "price": 415.9350891113281,
+   "score": 0.5
+  },
+  {
+   "seq": 195,
+   "time": "2026-12-03T18:15:00+00:00",
+   "kind": "rejected",
+   "symbol": "AMD",
+   "message": "AMD: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "vwap_bounce",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 196,
+   "time": "2026-12-03T18:15:00+00:00",
+   "kind": "rejected",
+   "symbol": "COST",
+   "message": "COST: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "bb_squeeze",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 197,
+   "time": "2026-12-03T18:15:00+00:00",
+   "kind": "rejected",
+   "symbol": "ISRG",
+   "message": "ISRG: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "bb_squeeze",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 198,
+   "time": "2026-12-03T18:15:00+00:00",
+   "kind": "signal",
+   "symbol": "BKNG",
+   "message": "איתות קנייה BKNG — חזרה מעל VWAP (vwap_reclaim)",
+   "strategy": "vwap_reclaim",
+   "price": 148.15499877929688,
+   "score": 0.84
+  },
+  {
+   "seq": 199,
+   "time": "2026-12-03T18:15:00+00:00",
+   "kind": "signal",
+   "symbol": "PM",
+   "message": "איתות קנייה PM — פריצה מכיווץ בולינגר (bb_squeeze)",
+   "strategy": "bb_squeeze",
+   "price": 186.30999755859375,
+   "score": 0.5
+  },
+  {
+   "seq": 200,
+   "time": "2026-12-03T18:20:00+00:00",
+   "kind": "rejected",
+   "symbol": "BKNG",
+   "message": "BKNG: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "vwap_reclaim",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 201,
+   "time": "2026-12-03T18:20:00+00:00",
+   "kind": "rejected",
+   "symbol": "PM",
+   "message": "PM: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "bb_squeeze",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 202,
+   "time": "2026-12-03T18:20:00+00:00",
+   "kind": "signal",
+   "symbol": "UBER",
+   "message": "איתות קנייה UBER — תיקון לממוצע נע במגמה (ema_pullback)",
+   "strategy": "ema_pullback",
+   "price": 65.05999755859375,
+   "score": 1.0
+  },
+  {
+   "seq": 203,
+   "time": "2026-12-03T18:20:00+00:00",
+   "kind": "signal",
+   "symbol": "NXPI",
+   "message": "איתות קנייה NXPI — תיקון לממוצע נע במגמה (ema_pullback)",
+   "strategy": "ema_pullback",
+   "price": 284.1199951171875,
+   "score": 0.74
+  },
+  {
+   "seq": 204,
+   "time": "2026-12-03T18:20:00+00:00",
+   "kind": "signal",
+   "symbol": "TJX",
+   "message": "איתות קנייה TJX — תיקון לממוצע נע במגמה (ema_pullback)",
+   "strategy": "ema_pullback",
+   "price": 137.7050018310547,
+   "score": 0.73
+  },
+  {
+   "seq": 205,
+   "time": "2026-12-03T18:25:00+00:00",
+   "kind": "rejected",
+   "symbol": "NXPI",
+   "message": "NXPI: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "ema_pullback",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 206,
+   "time": "2026-12-03T18:25:00+00:00",
+   "kind": "rejected",
+   "symbol": "TJX",
+   "message": "TJX: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "ema_pullback",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 207,
+   "time": "2026-12-03T18:25:00+00:00",
+   "kind": "rejected",
+   "symbol": "UBER",
+   "message": "UBER: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "ema_pullback",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 208,
+   "time": "2026-12-03T18:25:00+00:00",
+   "kind": "signal",
+   "symbol": "XLU",
+   "message": "איתות קנייה XLU — תיקון לממוצע נע במגמה (ema_pullback)",
+   "strategy": "ema_pullback",
+   "price": 44.584999084472656,
+   "score": 0.58
+  },
+  {
+   "seq": 209,
+   "time": "2026-12-03T18:25:00+00:00",
+   "kind": "signal",
+   "symbol": "SNDK",
+   "message": "איתות קנייה SNDK — תיקון לממוצע נע במגמה (ema_pullback)",
+   "strategy": "ema_pullback",
+   "price": 101.83499908447266,
+   "score": 0.55
+  },
+  {
+   "seq": 210,
+   "time": "2026-12-03T18:25:00+00:00",
+   "kind": "signal",
+   "symbol": "GS",
+   "message": "איתות קנייה GS — קפיצה מ-VWAP במגמה (vwap_bounce)",
+   "strategy": "vwap_bounce",
+   "price": 843.27001953125,
+   "score": 0.5
+  },
+  {
+   "seq": 211,
+   "time": "2026-12-03T18:30:00+00:00",
+   "kind": "rejected",
+   "symbol": "GS",
+   "message": "GS: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "vwap_bounce",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 212,
+   "time": "2026-12-03T18:30:00+00:00",
+   "kind": "rejected",
+   "symbol": "SNDK",
+   "message": "SNDK: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "ema_pullback",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 213,
+   "time": "2026-12-03T18:30:00+00:00",
+   "kind": "rejected",
+   "symbol": "XLU",
+   "message": "XLU: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "ema_pullback",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 214,
+   "time": "2026-12-03T18:30:00+00:00",
+   "kind": "signal",
+   "symbol": "ACN",
+   "message": "איתות קנייה ACN — תיקון לממוצע נע במגמה (ema_pullback)",
+   "strategy": "ema_pullback",
+   "price": 247.94000244140625,
+   "score": 0.85
+  },
+  {
+   "seq": 215,
+   "time": "2026-12-03T18:30:00+00:00",
+   "kind": "signal",
+   "symbol": "LIN",
+   "message": "איתות קנייה LIN — תיקון לממוצע נע במגמה (ema_pullback)",
+   "strategy": "ema_pullback",
+   "price": 529.030029296875,
+   "score": 0.68
+  },
+  {
+   "seq": 216,
+   "time": "2026-12-03T18:30:00+00:00",
+   "kind": "signal",
+   "symbol": "KO",
+   "message": "איתות קנייה KO — תיקון לממוצע נע במגמה (ema_pullback)",
+   "strategy": "ema_pullback",
+   "price": 94.8949966430664,
+   "score": 0.64
+  },
+  {
+   "seq": 217,
+   "time": "2026-12-03T18:35:00+00:00",
+   "kind": "rejected",
+   "symbol": "ACN",
+   "message": "ACN: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "ema_pullback",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 218,
+   "time": "2026-12-03T18:35:00+00:00",
+   "kind": "rejected",
+   "symbol": "KO",
+   "message": "KO: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "ema_pullback",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 219,
+   "time": "2026-12-03T18:35:00+00:00",
+   "kind": "rejected",
+   "symbol": "LIN",
+   "message": "LIN: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "ema_pullback",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 220,
+   "time": "2026-12-03T18:35:00+00:00",
+   "kind": "signal",
+   "symbol": "TLT",
+   "message": "איתות קנייה TLT — חזרה מעל VWAP (vwap_reclaim)",
+   "strategy": "vwap_reclaim",
+   "price": 79.875,
+   "score": 0.94
+  },
+  {
+   "seq": 221,
+   "time": "2026-12-03T18:35:00+00:00",
+   "kind": "signal",
+   "symbol": "COST",
+   "message": "איתות קנייה COST — תיקון לממוצע נע במגמה (ema_pullback)",
+   "strategy": "ema_pullback",
+   "price": 1100.2900390625,
+   "score": 0.67
+  },
+  {
+   "seq": 222,
+   "time": "2026-12-03T18:35:00+00:00",
+   "kind": "signal",
+   "symbol": "MSTR",
+   "message": "איתות קנייה MSTR — חזרה לממוצע VWAP (vwap_revert)",
+   "strategy": "vwap_revert",
+   "price": 69.87000274658203,
+   "score": 0.5
+  },
+  {
+   "seq": 223,
+   "time": "2026-12-03T18:40:00+00:00",
+   "kind": "rejected",
+   "symbol": "COST",
+   "message": "COST: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "ema_pullback",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 224,
+   "time": "2026-12-03T18:40:00+00:00",
+   "kind": "rejected",
+   "symbol": "MSTR",
+   "message": "MSTR: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "vwap_revert",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 225,
+   "time": "2026-12-03T18:40:00+00:00",
+   "kind": "rejected",
+   "symbol": "TLT",
+   "message": "TLT: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "vwap_reclaim",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 226,
+   "time": "2026-12-03T18:40:00+00:00",
+   "kind": "signal",
+   "symbol": "AMAT",
+   "message": "איתות קנייה AMAT — קפיצה מ-VWAP במגמה (vwap_bounce)",
+   "strategy": "vwap_bounce",
+   "price": 343.385009765625,
+   "score": 0.5
+  },
+  {
+   "seq": 227,
+   "time": "2026-12-03T18:40:00+00:00",
+   "kind": "signal",
+   "symbol": "APH",
+   "message": "איתות קנייה APH — קפיצה מ-VWAP במגמה (vwap_bounce)",
+   "strategy": "vwap_bounce",
+   "price": 83.40499877929688,
+   "score": 0.5
+  },
+  {
+   "seq": 228,
+   "time": "2026-12-03T18:40:00+00:00",
+   "kind": "signal",
+   "symbol": "ASML",
+   "message": "איתות קנייה ASML — קפיצה מ-VWAP במגמה (vwap_bounce)",
+   "strategy": "vwap_bounce",
+   "price": 1362.4599609375,
+   "score": 0.5
+  },
+  {
+   "seq": 229,
+   "time": "2026-12-03T18:45:00+00:00",
+   "kind": "rejected",
+   "symbol": "AMAT",
+   "message": "AMAT: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "vwap_bounce",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 230,
+   "time": "2026-12-03T18:45:00+00:00",
+   "kind": "rejected",
+   "symbol": "APH",
+   "message": "APH: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "vwap_bounce",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 231,
+   "time": "2026-12-03T18:45:00+00:00",
+   "kind": "rejected",
+   "symbol": "ASML",
+   "message": "ASML: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "vwap_bounce",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 232,
+   "time": "2026-12-03T18:45:00+00:00",
+   "kind": "signal",
+   "symbol": "CRM",
+   "message": "איתות קנייה CRM — פריצת שיא יומי (hod_breakout)",
+   "strategy": "hod_breakout",
+   "price": 179.94500732421875,
+   "score": 1.0
+  },
+  {
+   "seq": 233,
+   "time": "2026-12-03T18:45:00+00:00",
+   "kind": "signal",
+   "symbol": "XLP",
+   "message": "איתות קנייה XLP — תיקון לממוצע נע במגמה (ema_pullback)",
+   "strategy": "ema_pullback",
+   "price": 91.54000091552734,
+   "score": 0.86
+  },
+  {
+   "seq": 234,
+   "time": "2026-12-03T18:45:00+00:00",
+   "kind": "signal",
+   "symbol": "BA",
+   "message": "איתות קנייה BA — תיקון לממוצע נע במגמה (ema_pullback)",
+   "strategy": "ema_pullback",
+   "price": 172.5850067138672,
+   "score": 0.51
+  },
+  {
+   "seq": 235,
+   "time": "2026-12-03T18:50:00+00:00",
+   "kind": "rejected",
+   "symbol": "BA",
+   "message": "BA: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "ema_pullback",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 236,
+   "time": "2026-12-03T18:50:00+00:00",
+   "kind": "rejected",
+   "symbol": "CRM",
+   "message": "CRM: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "hod_breakout",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 237,
+   "time": "2026-12-03T18:50:00+00:00",
+   "kind": "rejected",
+   "symbol": "XLP",
+   "message": "XLP: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "ema_pullback",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 238,
+   "time": "2026-12-03T18:50:00+00:00",
+   "kind": "signal",
+   "symbol": "WMT",
+   "message": "איתות קנייה WMT — תיקון לממוצע נע במגמה (ema_pullback)",
+   "strategy": "ema_pullback",
+   "price": 126.19000244140625,
+   "score": 0.51
+  },
+  {
+   "seq": 239,
+   "time": "2026-12-03T18:50:00+00:00",
+   "kind": "signal",
+   "symbol": "GE",
+   "message": "איתות קנייה GE — קפיצה מ-VWAP במגמה (vwap_bounce)",
+   "strategy": "vwap_bounce",
+   "price": 339.0899963378906,
+   "score": 0.5
+  },
+  {
+   "seq": 240,
+   "time": "2026-12-03T18:50:00+00:00",
+   "kind": "signal",
+   "symbol": "SNOW",
+   "message": "איתות קנייה SNOW — תיקון לממוצע נע במגמה (ema_pullback)",
+   "strategy": "ema_pullback",
+   "price": 288.6199951171875,
+   "score": 0.29
+  },
+  {
+   "seq": 241,
+   "time": "2026-12-03T18:55:00+00:00",
+   "kind": "rejected",
+   "symbol": "GE",
+   "message": "GE: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "vwap_bounce",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 242,
+   "time": "2026-12-03T18:55:00+00:00",
+   "kind": "rejected",
+   "symbol": "SNOW",
+   "message": "SNOW: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "ema_pullback",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 243,
+   "time": "2026-12-03T18:55:00+00:00",
+   "kind": "rejected",
+   "symbol": "WMT",
+   "message": "WMT: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "ema_pullback",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 244,
+   "time": "2026-12-03T18:55:00+00:00",
+   "kind": "signal",
+   "symbol": "HD",
+   "message": "איתות קנייה HD — תיקון לממוצע נע במגמה (ema_pullback)",
+   "strategy": "ema_pullback",
+   "price": 354.2300109863281,
+   "score": 0.56
+  },
+  {
+   "seq": 245,
+   "time": "2026-12-03T19:00:00+00:00",
+   "kind": "rejected",
+   "symbol": "HD",
+   "message": "HD: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "ema_pullback",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 246,
+   "time": "2026-12-03T19:00:00+00:00",
+   "kind": "signal",
+   "symbol": "GLD",
+   "message": "איתות קנייה GLD — חזרה מעל VWAP (vwap_reclaim)",
+   "strategy": "vwap_reclaim",
+   "price": 344.3500061035156,
+   "score": 1.0
+  },
+  {
+   "seq": 247,
+   "time": "2026-12-03T19:00:00+00:00",
+   "kind": "signal",
+   "symbol": "MRK",
+   "message": "איתות קנייה MRK — תיקון לממוצע נע במגמה (ema_pullback)",
+   "strategy": "ema_pullback",
+   "price": 142.44000244140625,
+   "score": 0.8
+  },
+  {
+   "seq": 248,
+   "time": "2026-12-03T19:00:00+00:00",
+   "kind": "signal",
+   "symbol": "UBER",
+   "message": "איתות קנייה UBER — תיקון לממוצע נע במגמה (ema_pullback)",
+   "strategy": "ema_pullback",
+   "price": 65.19000244140625,
+   "score": 0.75
+  },
+  {
+   "seq": 249,
+   "time": "2026-12-03T19:05:00+00:00",
+   "kind": "rejected",
+   "symbol": "GLD",
+   "message": "GLD: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "vwap_reclaim",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 250,
+   "time": "2026-12-03T19:05:00+00:00",
+   "kind": "rejected",
+   "symbol": "MRK",
+   "message": "MRK: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "ema_pullback",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 251,
+   "time": "2026-12-03T19:05:00+00:00",
+   "kind": "rejected",
+   "symbol": "UBER",
+   "message": "UBER: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "ema_pullback",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 252,
+   "time": "2026-12-03T19:05:00+00:00",
+   "kind": "signal",
+   "symbol": "TTWO",
+   "message": "איתות קנייה TTWO — תיקון לממוצע נע במגמה (ema_pullback)",
+   "strategy": "ema_pullback",
+   "price": 232.22999572753906,
+   "score": 0.55
+  },
+  {
+   "seq": 253,
+   "time": "2026-12-03T19:05:00+00:00",
+   "kind": "signal",
+   "symbol": "C",
+   "message": "איתות קנייה C — קפיצה מ-VWAP במגמה (vwap_bounce)",
+   "strategy": "vwap_bounce",
+   "price": 118.06510162353516,
+   "score": 0.5
+  },
+  {
+   "seq": 254,
+   "time": "2026-12-03T19:05:00+00:00",
+   "kind": "signal",
+   "symbol": "CAT",
+   "message": "איתות קנייה CAT — קפיצה מ-VWAP במגמה (vwap_bounce)",
+   "strategy": "vwap_bounce",
+   "price": 598.5999755859375,
+   "score": 0.5
+  },
+  {
+   "seq": 255,
+   "time": "2026-12-03T19:10:00+00:00",
+   "kind": "rejected",
+   "symbol": "C",
+   "message": "C: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "vwap_bounce",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 256,
+   "time": "2026-12-03T19:10:00+00:00",
+   "kind": "rejected",
+   "symbol": "CAT",
+   "message": "CAT: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "vwap_bounce",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 257,
+   "time": "2026-12-03T19:10:00+00:00",
+   "kind": "rejected",
+   "symbol": "TTWO",
+   "message": "TTWO: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "ema_pullback",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 258,
+   "time": "2026-12-03T19:10:00+00:00",
+   "kind": "signal",
+   "symbol": "NXPI",
+   "message": "איתות קנייה NXPI — תיקון לממוצע נע במגמה (ema_pullback)",
+   "strategy": "ema_pullback",
+   "price": 283.0849914550781,
+   "score": 0.21
+  },
+  {
+   "seq": 259,
+   "time": "2026-12-03T19:10:00+00:00",
+   "kind": "signal",
+   "symbol": "PANW",
+   "message": "איתות קנייה PANW — תיקון לממוצע נע במגמה (ema_pullback)",
+   "strategy": "ema_pullback",
+   "price": 470.260009765625,
+   "score": 0.03
+  },
+  {
+   "seq": 260,
+   "time": "2026-12-03T19:15:00+00:00",
+   "kind": "rejected",
+   "symbol": "NXPI",
+   "message": "NXPI: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "ema_pullback",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 261,
+   "time": "2026-12-03T19:15:00+00:00",
+   "kind": "rejected",
+   "symbol": "PANW",
+   "message": "PANW: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "ema_pullback",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 262,
+   "time": "2026-12-03T19:15:00+00:00",
+   "kind": "signal",
+   "symbol": "SPCX",
+   "message": "איתות קנייה SPCX — פריצה מכיווץ בולינגר (bb_squeeze)",
+   "strategy": "bb_squeeze",
+   "price": 139.5449981689453,
+   "score": 0.5
+  },
+  {
+   "seq": 263,
+   "time": "2026-12-03T19:15:00+00:00",
+   "kind": "signal",
+   "symbol": "ISRG",
+   "message": "איתות קנייה ISRG — תיקון לממוצע נע במגמה (ema_pullback)",
+   "strategy": "ema_pullback",
+   "price": 415.3550109863281,
+   "score": 0.1
+  },
+  {
+   "seq": 264,
+   "time": "2026-12-03T19:15:00+00:00",
+   "kind": "signal",
+   "symbol": "MCHP",
+   "message": "איתות קנייה MCHP — תיקון לממוצע נע במגמה (ema_pullback)",
+   "strategy": "ema_pullback",
+   "price": 66.05000305175781,
+   "score": 0.01
+  },
+  {
+   "seq": 265,
+   "time": "2026-12-03T19:20:00+00:00",
+   "kind": "rejected",
+   "symbol": "ISRG",
+   "message": "ISRG: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "ema_pullback",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 266,
+   "time": "2026-12-03T19:20:00+00:00",
+   "kind": "rejected",
+   "symbol": "MCHP",
+   "message": "MCHP: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "ema_pullback",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 267,
+   "time": "2026-12-03T19:20:00+00:00",
+   "kind": "rejected",
+   "symbol": "SPCX",
+   "message": "SPCX: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "bb_squeeze",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 268,
+   "time": "2026-12-03T19:20:00+00:00",
+   "kind": "signal",
+   "symbol": "TLT",
+   "message": "איתות קנייה TLT — תיקון לממוצע נע במגמה (ema_pullback)",
+   "strategy": "ema_pullback",
+   "price": 79.94499969482422,
+   "score": 1.0
+  },
+  {
+   "seq": 269,
+   "time": "2026-12-03T19:20:00+00:00",
+   "kind": "signal",
+   "symbol": "XLP",
+   "message": "איתות קנייה XLP — תיקון לממוצע נע במגמה (ema_pullback)",
+   "strategy": "ema_pullback",
+   "price": 91.63500213623047,
+   "score": 0.88
+  },
+  {
+   "seq": 270,
+   "time": "2026-12-03T19:20:00+00:00",
+   "kind": "signal",
+   "symbol": "KO",
+   "message": "איתות קנייה KO — תיקון לממוצע נע במגמה (ema_pullback)",
+   "strategy": "ema_pullback",
+   "price": 94.94499969482422,
+   "score": 0.84
+  },
+  {
+   "seq": 271,
+   "time": "2026-12-03T19:25:00+00:00",
+   "kind": "rejected",
+   "symbol": "KO",
+   "message": "KO: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "ema_pullback",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 272,
+   "time": "2026-12-03T19:25:00+00:00",
+   "kind": "rejected",
+   "symbol": "TLT",
+   "message": "TLT: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "ema_pullback",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 273,
+   "time": "2026-12-03T19:25:00+00:00",
+   "kind": "rejected",
+   "symbol": "XLP",
+   "message": "XLP: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "ema_pullback",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 274,
+   "time": "2026-12-03T19:25:00+00:00",
+   "kind": "signal",
+   "symbol": "HD",
+   "message": "איתות קנייה HD — תיקון לממוצע נע במגמה (ema_pullback)",
+   "strategy": "ema_pullback",
+   "price": 354.6000061035156,
+   "score": 0.6
+  },
+  {
+   "seq": 275,
+   "time": "2026-12-03T19:25:00+00:00",
+   "kind": "signal",
+   "symbol": "TJX",
+   "message": "איתות קנייה TJX — קפיצה מ-VWAP במגמה (vwap_bounce)",
+   "strategy": "vwap_bounce",
+   "price": 137.16000366210938,
+   "score": 0.5
+  },
+  {
+   "seq": 276,
+   "time": "2026-12-03T19:25:00+00:00",
+   "kind": "signal",
+   "symbol": "XOM",
+   "message": "איתות קנייה XOM — קפיצה מ-VWAP במגמה (vwap_bounce)",
+   "strategy": "vwap_bounce",
+   "price": 162.27000427246094,
+   "score": 0.5
+  },
+  {
+   "seq": 277,
+   "time": "2026-12-03T19:30:00+00:00",
+   "kind": "rejected",
+   "symbol": "HD",
+   "message": "HD: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "ema_pullback",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 278,
+   "time": "2026-12-03T19:30:00+00:00",
+   "kind": "rejected",
+   "symbol": "TJX",
+   "message": "TJX: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "vwap_bounce",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 279,
+   "time": "2026-12-03T19:30:00+00:00",
+   "kind": "rejected",
+   "symbol": "XOM",
+   "message": "XOM: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "vwap_bounce",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 280,
+   "time": "2026-12-03T19:30:00+00:00",
+   "kind": "signal",
+   "symbol": "PM",
+   "message": "איתות קנייה PM — תיקון לממוצע נע במגמה (ema_pullback)",
+   "strategy": "ema_pullback",
+   "price": 186.7899932861328,
+   "score": 1.0
+  },
+  {
+   "seq": 281,
+   "time": "2026-12-03T19:30:00+00:00",
+   "kind": "signal",
+   "symbol": "AMZN",
+   "message": "איתות קנייה AMZN — קפיצה מ-VWAP במגמה (vwap_bounce)",
+   "strategy": "vwap_bounce",
+   "price": 258.385009765625,
+   "score": 0.5
+  },
+  {
+   "seq": 282,
+   "time": "2026-12-03T19:30:00+00:00",
+   "kind": "signal",
+   "symbol": "SKHY",
+   "message": "איתות קנייה SKHY — קפיצה מ-VWAP במגמה (vwap_bounce)",
+   "strategy": "vwap_bounce",
+   "price": 138.60989379882812,
+   "score": 0.5
+  },
+  {
+   "seq": 283,
+   "time": "2026-12-03T19:35:00+00:00",
+   "kind": "rejected",
+   "symbol": "AMZN",
+   "message": "AMZN: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "vwap_bounce",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 284,
+   "time": "2026-12-03T19:35:00+00:00",
+   "kind": "rejected",
+   "symbol": "PM",
+   "message": "PM: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "ema_pullback",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 285,
+   "time": "2026-12-03T19:35:00+00:00",
+   "kind": "rejected",
+   "symbol": "SKHY",
+   "message": "SKHY: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "vwap_bounce",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 286,
+   "time": "2026-12-03T19:35:00+00:00",
+   "kind": "signal",
+   "symbol": "CVS",
+   "message": "איתות קנייה CVS — תיקון לממוצע נע במגמה (ema_pullback)",
+   "strategy": "ema_pullback",
+   "price": 84.92500305175781,
+   "score": 0.6
+  },
+  {
+   "seq": 287,
+   "time": "2026-12-03T19:35:00+00:00",
+   "kind": "signal",
+   "symbol": "GLD",
+   "message": "איתות קנייה GLD — תיקון לממוצע נע במגמה (ema_pullback)",
+   "strategy": "ema_pullback",
+   "price": 344.3900146484375,
+   "score": 0.55
+  },
+  {
+   "seq": 288,
+   "time": "2026-12-03T19:35:00+00:00",
+   "kind": "signal",
+   "symbol": "XLV",
+   "message": "איתות קנייה XLV — תיקון לממוצע נע במגמה (ema_pullback)",
+   "strategy": "ema_pullback",
+   "price": 182.0850067138672,
+   "score": 0.52
+  },
+  {
+   "seq": 289,
+   "time": "2026-12-03T19:40:00+00:00",
+   "kind": "rejected",
+   "symbol": "CVS",
+   "message": "CVS: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "ema_pullback",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 290,
+   "time": "2026-12-03T19:40:00+00:00",
+   "kind": "rejected",
+   "symbol": "GLD",
+   "message": "GLD: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "ema_pullback",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 291,
+   "time": "2026-12-03T19:40:00+00:00",
+   "kind": "rejected",
+   "symbol": "XLV",
+   "message": "XLV: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "ema_pullback",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 292,
+   "time": "2026-12-03T19:40:00+00:00",
+   "kind": "signal",
+   "symbol": "IBM",
+   "message": "איתות קנייה IBM — פריצת שיא יומי (hod_breakout)",
+   "strategy": "hod_breakout",
+   "price": 275.4849853515625,
+   "score": 0.95
+  },
+  {
+   "seq": 293,
+   "time": "2026-12-03T19:40:00+00:00",
+   "kind": "signal",
+   "symbol": "DIA",
+   "message": "איתות קנייה DIA — תיקון לממוצע נע במגמה (ema_pullback)",
+   "strategy": "ema_pullback",
+   "price": 511.43548583984375,
+   "score": 0.23
+  },
+  {
+   "seq": 294,
+   "time": "2026-12-03T19:40:00+00:00",
+   "kind": "signal",
+   "symbol": "NXPI",
+   "message": "איתות קנייה NXPI — תיקון לממוצע נע במגמה (ema_pullback)",
+   "strategy": "ema_pullback",
+   "price": 283.3699951171875,
+   "score": 0.19
+  },
+  {
+   "seq": 295,
+   "time": "2026-12-03T19:45:00+00:00",
+   "kind": "rejected",
+   "symbol": "DIA",
+   "message": "DIA: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "ema_pullback",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 296,
+   "time": "2026-12-03T19:45:00+00:00",
+   "kind": "rejected",
+   "symbol": "IBM",
+   "message": "IBM: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "hod_breakout",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 297,
+   "time": "2026-12-03T19:45:00+00:00",
+   "kind": "rejected",
+   "symbol": "NXPI",
+   "message": "NXPI: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "ema_pullback",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 298,
+   "time": "2026-12-03T19:45:00+00:00",
+   "kind": "signal",
+   "symbol": "LIN",
+   "message": "איתות קנייה LIN — תיקון לממוצע נע במגמה (ema_pullback)",
+   "strategy": "ema_pullback",
+   "price": 529.7899780273438,
+   "score": 0.78
+  },
+  {
+   "seq": 299,
+   "time": "2026-12-03T19:45:00+00:00",
+   "kind": "signal",
+   "symbol": "PG",
+   "message": "איתות קנייה PG — תיקון לממוצע נע במגמה (ema_pullback)",
+   "strategy": "ema_pullback",
+   "price": 174.88499450683594,
+   "score": 0.75
+  },
+  {
+   "seq": 300,
+   "time": "2026-12-03T19:45:00+00:00",
+   "kind": "signal",
+   "symbol": "BRK-B",
+   "message": "איתות קנייה BRK-B — תיקון לממוצע נע במגמה (ema_pullback)",
+   "strategy": "ema_pullback",
+   "price": 573.77001953125,
+   "score": 0.72
+  },
+  {
+   "seq": 301,
+   "time": "2026-12-03T19:50:00+00:00",
+   "kind": "rejected",
+   "symbol": "BRK-B",
+   "message": "BRK-B: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "ema_pullback",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 302,
+   "time": "2026-12-03T19:50:00+00:00",
+   "kind": "rejected",
+   "symbol": "LIN",
+   "message": "LIN: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "ema_pullback",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 303,
+   "time": "2026-12-03T19:50:00+00:00",
+   "kind": "rejected",
+   "symbol": "PG",
+   "message": "PG: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "ema_pullback",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 304,
+   "time": "2026-12-03T19:50:00+00:00",
+   "kind": "signal",
+   "symbol": "TLT",
+   "message": "איתות קנייה TLT — תיקון לממוצע נע במגמה (ema_pullback)",
+   "strategy": "ema_pullback",
+   "price": 80.02999877929688,
+   "score": 1.0
+  },
+  {
+   "seq": 305,
+   "time": "2026-12-03T19:50:00+00:00",
+   "kind": "signal",
+   "symbol": "ABBV",
+   "message": "איתות קנייה ABBV — תיקון לממוצע נע במגמה (ema_pullback)",
+   "strategy": "ema_pullback",
+   "price": 285.4649963378906,
+   "score": 0.64
+  },
+  {
+   "seq": 306,
+   "time": "2026-12-03T19:50:00+00:00",
+   "kind": "signal",
+   "symbol": "AAPL",
+   "message": "איתות קנייה AAPL — קפיצה מ-VWAP במגמה (vwap_bounce)",
+   "strategy": "vwap_bounce",
+   "price": 346.2200012207031,
+   "score": 0.5
+  },
+  {
+   "seq": 307,
+   "time": "2026-12-03T19:55:00+00:00",
+   "kind": "rejected",
+   "symbol": "AAPL",
+   "message": "AAPL: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "vwap_bounce",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 308,
+   "time": "2026-12-03T19:55:00+00:00",
+   "kind": "rejected",
+   "symbol": "ABBV",
+   "message": "ABBV: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "ema_pullback",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 309,
+   "time": "2026-12-03T19:55:00+00:00",
+   "kind": "rejected",
+   "symbol": "TLT",
+   "message": "TLT: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "ema_pullback",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 310,
+   "time": "2026-12-03T19:55:00+00:00",
+   "kind": "signal",
+   "symbol": "MCD",
+   "message": "איתות קנייה MCD — תיקון לממוצע נע במגמה (ema_pullback)",
+   "strategy": "ema_pullback",
+   "price": 280.0450134277344,
+   "score": 0.8
+  },
+  {
+   "seq": 311,
+   "time": "2026-12-03T19:55:00+00:00",
+   "kind": "signal",
+   "symbol": "PEP",
+   "message": "איתות קנייה PEP — תיקון לממוצע נע במגמה (ema_pullback)",
+   "strategy": "ema_pullback",
+   "price": 139.77999877929688,
+   "score": 0.46
+  },
+  {
+   "seq": 312,
+   "time": "2026-12-03T19:55:00+00:00",
+   "kind": "signal",
+   "symbol": "XLP",
+   "message": "איתות קנייה XLP — תיקון לממוצע נע במגמה (ema_pullback)",
+   "strategy": "ema_pullback",
+   "price": 91.61499786376953,
+   "score": 0.4
+  },
+  {
+   "seq": 313,
+   "time": "2026-12-03T20:00:00+00:00",
+   "kind": "rejected",
+   "symbol": "MCD",
+   "message": "MCD: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "ema_pullback",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 314,
+   "time": "2026-12-03T20:00:00+00:00",
+   "kind": "rejected",
+   "symbol": "PEP",
+   "message": "PEP: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "ema_pullback",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 315,
+   "time": "2026-12-03T20:00:00+00:00",
+   "kind": "rejected",
+   "symbol": "XLP",
+   "message": "XLP: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "ema_pullback",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 316,
+   "time": "2026-12-03T20:00:00+00:00",
+   "kind": "signal",
+   "symbol": "MRNA",
+   "message": "איתות קנייה MRNA — תיקון לממוצע נע במגמה (ema_pullback)",
+   "strategy": "ema_pullback",
+   "price": 242.8300018310547,
+   "score": 0.62
+  },
+  {
+   "seq": 317,
+   "time": "2026-12-03T20:00:00+00:00",
+   "kind": "signal",
+   "symbol": "GE",
+   "message": "איתות קנייה GE — תיקון לממוצע נע במגמה (ema_pullback)",
+   "strategy": "ema_pullback",
+   "price": 340.5,
+   "score": 0.6
+  },
+  {
+   "seq": 318,
+   "time": "2026-12-03T20:00:00+00:00",
+   "kind": "signal",
+   "symbol": "CRWD",
+   "message": "איתות קנייה CRWD — קפיצה מ-VWAP במגמה (vwap_bounce)",
+   "strategy": "vwap_bounce",
+   "price": 273.300048828125,
+   "score": 0.5
+  },
+  {
+   "seq": 319,
+   "time": "2026-12-03T20:05:00+00:00",
+   "kind": "rejected",
+   "symbol": "CRWD",
+   "message": "CRWD: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "vwap_bounce",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 320,
+   "time": "2026-12-03T20:05:00+00:00",
+   "kind": "rejected",
+   "symbol": "GE",
+   "message": "GE: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "ema_pullback",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 321,
+   "time": "2026-12-03T20:05:00+00:00",
+   "kind": "rejected",
+   "symbol": "MRNA",
+   "message": "MRNA: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "ema_pullback",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 322,
+   "time": "2026-12-04T14:30:00+00:00",
+   "kind": "settlement",
+   "symbol": null,
+   "message": "סליקה: $3,998.14 הפכו לזמינים"
+  },
+  {
+   "seq": 323,
+   "time": "2026-12-04T14:30:00+00:00",
+   "kind": "signal",
+   "symbol": "AAPL",
+   "message": "איתות קנייה AAPL — פריצה מכיווץ בולינגר (bb_squeeze)",
+   "strategy": "bb_squeeze",
+   "price": 349.8900146484375,
+   "score": 0.5
+  },
+  {
+   "seq": 324,
+   "time": "2026-12-04T14:30:00+00:00",
+   "kind": "signal",
+   "symbol": "AMGN",
+   "message": "איתות קנייה AMGN — פריצה מכיווץ בולינגר (bb_squeeze)",
+   "strategy": "bb_squeeze",
+   "price": 486.489990234375,
+   "score": 0.5
+  },
+  {
+   "seq": 325,
+   "time": "2026-12-04T14:30:00+00:00",
+   "kind": "signal",
+   "symbol": "APP",
+   "message": "איתות קנייה APP — פריצה מכיווץ בולינגר (bb_squeeze)",
+   "strategy": "bb_squeeze",
+   "price": 408.3207092285156,
+   "score": 0.5
+  },
+  {
+   "seq": 326,
+   "time": "2026-12-04T14:35:00+00:00",
+   "kind": "rejected",
+   "symbol": "AAPL",
+   "message": "AAPL: כניסה נדחתה — סיכון גבוה בחדשות/דיווחים",
+   "strategy": "bb_squeeze",
+   "reason": "news_risk"
+  },
+  {
+   "seq": 327,
+   "time": "2026-12-04T14:35:00+00:00",
+   "kind": "entry",
+   "symbol": "AMGN",
+   "message": "נכנסנו ל-AMGN: 3 מניות ב-$486.38, סטופ $478.38, יעד $502.37",
+   "strategy": "bb_squeeze",
+   "qty": 3.0,
+   "price": 486.3759,
+   "stop": 478.3803,
+   "target": 502.3671,
+   "risk_usd": 27.18
+  },
+  {
+   "seq": 328,
+   "time": "2026-12-04T14:35:00+00:00",
+   "kind": "entry",
+   "symbol": "APP",
+   "message": "נכנסנו ל-APP: 3 מניות ב-$407.94, סטופ $400.80, יעד $422.23",
+   "strategy": "bb_squeeze",
+   "qty": 3.0,
+   "price": 407.9424,
+   "stop": 400.7995,
+   "target": 422.228,
+   "risk_usd": 24.42
+  },
+  {
+   "seq": 329,
+   "time": "2026-12-04T14:35:00+00:00",
+   "kind": "exit",
+   "symbol": "APP",
+   "message": "❌ יצאנו מ-APP (סטופ): $-24.42 (₪-80, -1.0R)",
+   "strategy": "bb_squeeze",
+   "reason": "stop",
+   "pnl_usd": -24.42,
+   "pnl_ils": -79.87
+  },
+  {
+   "seq": 330,
+   "time": "2026-12-04T14:35:00+00:00",
+   "kind": "signal",
+   "symbol": "BRK-B",
+   "message": "איתות קנייה BRK-B — פריצה מכיווץ בולינגר (bb_squeeze)",
+   "strategy": "bb_squeeze",
+   "price": 581.0449829101562,
+   "score": 0.5
+  },
+  {
+   "seq": 331,
+   "time": "2026-12-04T14:35:00+00:00",
+   "kind": "signal",
+   "symbol": "COST",
+   "message": "איתות קנייה COST — פריצה מכיווץ בולינגר (bb_squeeze)",
+   "strategy": "bb_squeeze",
+   "price": 1109.550048828125,
+   "score": 0.5
+  },
+  {
+   "seq": 332,
+   "time": "2026-12-04T14:40:00+00:00",
+   "kind": "entry",
+   "symbol": "BRK-B",
+   "message": "נכנסנו ל-BRK-B: 2 מניות ב-$581.28, סטופ $574.33, יעד $595.18",
+   "strategy": "bb_squeeze",
+   "qty": 2.0,
+   "price": 581.2761,
+   "stop": 574.325,
+   "target": 595.1781,
+   "risk_usd": 16.85
+  },
+  {
+   "seq": 333,
+   "time": "2026-12-04T14:40:00+00:00",
+   "kind": "entry",
+   "symbol": "COST",
+   "message": "נכנסנו ל-COST: 1 מניות ב-$1,109.02, סטופ $1,098.77, יעד $1,129.52",
+   "strategy": "bb_squeeze",
+   "qty": 1.0,
+   "price": 1109.0225,
+   "stop": 1098.7725,
+   "target": 1129.5226,
+   "risk_usd": 13.16
+  },
+  {
+   "seq": 334,
+   "time": "2026-12-04T20:55:00+00:00",
+   "kind": "exit",
+   "symbol": "AMGN",
+   "message": "❌ יצאנו מ-AMGN (סגירה לפני סוף המסחר): $-2.99 (₪-10, -0.11R)",
+   "strategy": "bb_squeeze",
+   "reason": "session_flat",
+   "pnl_usd": -2.99,
+   "pnl_ils": -9.84
+  },
+  {
+   "seq": 335,
+   "time": "2026-12-04T20:55:00+00:00",
+   "kind": "exit",
+   "symbol": "BRK-B",
+   "message": "❌ יצאנו מ-BRK-B (סגירה לפני סוף המסחר): $-3.09 (₪-10, -0.184R)",
+   "strategy": "bb_squeeze",
+   "reason": "session_flat",
+   "pnl_usd": -3.09,
+   "pnl_ils": -10.18
+  },
+  {
+   "seq": 336,
+   "time": "2026-12-04T20:55:00+00:00",
+   "kind": "exit",
+   "symbol": "COST",
+   "message": "❌ יצאנו מ-COST (סגירה לפני סוף המסחר): $-6.18 (₪-20, -0.469R)",
+   "strategy": "bb_squeeze",
+   "reason": "session_flat",
+   "pnl_usd": -6.18,
+   "pnl_ils": -20.32
+  }
+ ],
+ "daily_equity": {
+  "2026-12-02": 19894.88,
+  "2026-12-03": 19991.87,
+  "2026-12-04": 19999.53
+ },
+ "stats": {
+  "synthetic": false,
+  "sources": [
+   "yahoo"
+  ],
+  "mode": "day",
+  "start": "2026-12-02T14:30:00+00:00",
+  "end": "2026-12-04T20:55:00+00:00",
+  "trading_days": 3,
+  "trades": 13,
+  "start_ils": 20000,
+  "end_ils": 19999.53,
+  "net_pnl_ils": -0.47,
+  "return_pct": -0.0,
+  "cagr_pct": null,
+  "realized_pnl_ils": -158.12,
+  "win_rate_pct": 15.4,
+  "profit_factor": 0.62,
+  "avg_win_ils": 130.06,
+  "avg_loss_ils": -38.02,
+  "max_drawdown_ils": 105.12,
+  "max_drawdown_pct": 0.53,
+  "sharpe": null,
+  "sortino": null,
+  "fees_usd": 26.43,
+  "fx_costs_usd": 15.35,
+  "avg_bars_held": 37.4,
+  "max_consec_losses": 5,
+  "payoff_ratio": 3.42,
+  "avg_mfe_pct": 1.23,
+  "avg_mae_pct": -0.88,
+  "exit_reasons": {
+   "stop": 6,
+   "target": 2,
+   "session_flat": 5
+  },
+  "rejections": {
+   "max_positions": 1320,
+   "no_cash": 1,
+   "max_trades": 3,
+   "cooldown": 142,
+   "news_risk": 1
+  },
+  "halted": false,
+  "evidence": {
+   "n": 13,
+   "grade": "insufficient",
+   "grade_he": "מדגם קטן (13 עסקאות) — לא ניתן להסיק",
+   "mean_r": -0.3308,
+   "ci_low": -0.7239,
+   "ci_high": 0.1191,
+   "t_stat": -1.26,
+   "ci_low_adj": -0.7239,
+   "n_tests": 1,
+   "n_clusters": 13,
+   "p_boot": 0.8968,
+   "method": "iid"
+  },
+  "by_strategy": {
+   "bb_squeeze": {
+    "trades": 10,
+    "net_pnl_ils": -227.92,
+    "win_rate_pct": 10.0
+   },
+   "ema_pullback": {
+    "trades": 1,
+    "net_pnl_ils": -6.13,
+    "win_rate_pct": 0.0
+   },
+   "vwap_reclaim": {
+    "trades": 2,
+    "net_pnl_ils": 75.93,
+    "win_rate_pct": 50.0
+   }
+  },
+  "benchmark": null
+ },
+ "start_ils": 20000,
+ "kill_switch": false
+}
