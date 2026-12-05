@@ -1,0 +1,92 @@
+"""Breakout radar — catch intraday breakouts as they START, minute by minute (not a historical study).
+
+Every 5-minute scan "arms" each watched stock with today's levels: high of day, opening-range high,
+VWAP, 5-minute ATR, previous close and normal daily volume. Then every minute (between scans) the live
+price + today's volume are checked. A breakout is flagged the first minute that:
+  * price makes a NEW HIGH OF DAY above the armed high (by >= 0.1%), after the first 15 minutes,
+  * the stock is up >= 2% on the day and trading ABOVE VWAP (buyers in control),
+  * relative volume for this time of day >= 1.5x (real participation, not a thin drift).
+It gets a quality score, a suggested stop (below VWAP / the broken level) and a 2R target, an instant
+alert, and is followed in the live track record (mode "radar": entry = next 5-minute bar, exit at stop,
+target or the close) — so we learn from REAL outcomes, day by day, which breakouts follow through.
+"""
+from __future__ import annotations
+
+from typing import Optional
+
+from .core import calendar as cal
+
+MIN_UP_PCT = 2.0
+MIN_RVOL = 1.5
+MIN_MINUTES = 15
+BREAK_MARGIN = 0.001
+
+
+def expected_volume_fraction(minutes_from_open: float) -> float:
+    """Share of a normal day's volume traded by this minute (front-loaded: ~12% in the first minutes)."""
+    m = max(0.0, min(390.0, minutes_from_open))
+    return min(1.0, 0.12 + 0.88 * m / 390.0)
+
+
+def arm_levels(today_bars, prev_close: Optional[float], avg_daily_volume: Optional[float]) -> Optional[dict]:
+    if len(today_bars) < 3:
+        return None
+    pv = sum(((b.high + b.low + b.close) / 3) * b.volume for b in today_bars)
+    v = sum(b.volume for b in today_bars)
+    trs = [max(today_bars[i].high - today_bars[i].low, abs(today_bars[i].high - today_bars[i - 1].close),
+               abs(today_bars[i].low - today_bars[i - 1].close)) for i in range(1, len(today_bars))][-14:]
+    return dict(hod=max(b.high for b in today_bars), orb_high=max(b.high for b in today_bars[:3]),
+                vwap=round(pv / v, 4) if v else None, atr5=round(sum(trs) / len(trs), 4) if trs else None,
+                prev_close=prev_close, adv=avg_daily_volume, last=today_bars[-1].close, bars=len(today_bars))
+
+
+def check(sym: str, lv: dict, q: dict, minutes_from_open: float) -> Optional[dict]:
+    """lv: armed levels; q: live quote {price, day_volume, prev_close}. Returns a breakout event or None."""
+    price = q.get("price")
+    if not price or minutes_from_open < MIN_MINUTES or minutes_from_open > 375:
+        return None
+    hod = lv.get("hod")
+    if not hod or price < hod * (1 + BREAK_MARGIN):
+        return None
+    prev = lv.get("prev_close") or q.get("prev_close")
+    chg = 100 * (price / prev - 1) if prev else None
+    if chg is None or chg < MIN_UP_PCT:
+        return None
+    vwap = lv.get("vwap")
+    if vwap and price <= vwap:
+        return None
+    rvol = None
+    if q.get("day_volume") and lv.get("adv"):
+        rvol = q["day_volume"] / (lv["adv"] * expected_volume_fraction(minutes_from_open))
+    if rvol is None or rvol < MIN_RVOL:
+        return None
+    atr = lv.get("atr5") or price * 0.004
+    stop = max(vwap or 0, hod - atr)                     # back below the level / VWAP = the breakout failed
+    stop = min(stop, price * 0.995)                      # at least 0.5% room
+    stop = max(stop, price * 0.97)                       # never more than 3% risk
+    risk = price - stop
+    above_vwap = 100 * (price / vwap - 1) if vwap else 0.0
+    score = min(100.0, 30 + 12 * min(rvol, 5) + 2.5 * min(chg, 12) - 4 * max(0.0, above_vwap - 3)
+                + (10 if minutes_from_open <= 120 else 0))
+    return dict(symbol=sym, price=round(price, 4), level=round(hod, 4), change_pct=round(chg, 2),
+                rvol=round(rvol, 1), vwap=vwap, above_vwap_pct=round(above_vwap, 2), stop=round(stop, 4),
+                target=round(price + 2 * risk, 4), risk_pct=round(100 * risk / price, 2), score=round(score, 1),
+                minutes=int(minutes_from_open))
+
+
+def alert_text(e: dict) -> str:
+    return (f"{e['symbol']} {e['price']:.2f} ({e['change_pct']:+.1f}% היום) · שיא יומי חדש מעל {e['level']:.2f} · "
+            f"נפח פי {e['rvol']} מהרגיל לשעה הזו · מעל VWAP · סטופ {e['stop']:.2f} ({e['risk_pct']}%) · "
+            f"יעד {e['target']:.2f}. מעקב חי — עוד לא הוכח.")
+
+
+def as_opportunity(e: dict, time_iso: str) -> dict:
+    return dict(symbol=e["symbol"], strategy="radar_hod", strategy_he="פריצה לשיא יומי (רדאר)", signal_time=time_iso,
+                ref_price=e["price"], stop=e["stop"], target=e["target"], proven=False, evidence_grade="untested",
+                score=e["score"], agree_n=1)
+
+
+def minutes_from_open(now) -> float:
+    et = now.astimezone(cal.ET)
+    s = cal.session(et.date())
+    return (et - s[0]).total_seconds() / 60 if s else -1

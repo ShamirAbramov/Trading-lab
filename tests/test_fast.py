@@ -37,7 +37,13 @@ class FakeYahoo(YahooProvider):
 
     def spark(self, symbols, interval="1m"):
         self.calls += 1
-        return {s: dict(price=self.prices[s], time=None, day_high=None) for s in symbols if s in self.prices}
+        out = {}
+        for s in symbols:
+            if s in self.prices:
+                v = self.prices[s]
+                out[s] = dict(price=v[0], day_volume=v[1], time=None, day_high=None) if isinstance(v, tuple) \
+                    else dict(price=v, time=None, day_high=None)
+        return out
 
 
 def offline_http():
@@ -108,6 +114,27 @@ class TestWatch(unittest.TestCase):
         c2, _ = self.cloud(now + timedelta(minutes=1), {"AAA": 100.6})
         c2.watch()
         self.assertEqual(self.alerts_logged(c2).count("פורצת את טווח הפתיחה"), 1)     # deduplicated
+
+    def test_radar_breakout_alert_record_and_publishable(self):
+        from tradinglab.core.io import read_json, write_json
+        from tradinglab import tracking
+        d = date(2026, 1, 6)
+        now = cal.session(d)[0].astimezone(UTC) + timedelta(minutes=60)
+        c, _ = self.cloud(now, {"AAA": (103.5, 1.2e6)})
+        write_json(os.path.join(c.ws.home, "market", "armed.json"), dict(updated=now.isoformat(), levels={
+            "AAA": dict(day=d.isoformat(), orb_high=101.0, hod=103.0, vwap=101.8, atr5=0.4, prev_close=100.0,
+                        adv=2e6, last=102.9, bars=12)}))
+        r = c.watch()
+        self.assertEqual(r["breakouts"], ["AAA"])
+        self.assertIn("פריצה מתחילה: AAA", self.alerts_logged(c))
+        ev = read_json(os.path.join(c.ws.home, "market", "radar.json"))["events"]
+        self.assertEqual(ev[0]["symbol"], "AAA")
+        self.assertEqual(len(tracking.load(c.ws.home, "radar")), 1)
+        c2, _ = self.cloud(now + timedelta(minutes=1), {"AAA": (103.8, 1.3e6)})
+        c2.watch()                                                  # same level: no second alert, no second record
+        self.assertEqual(self.alerts_logged(c2).count("פריצה מתחילה: AAA"), 1)
+        self.assertEqual(len(tracking.load(c.ws.home, "radar")), 1)
+        self.assertEqual(read_json(os.path.join(c.ws.home, "market", "radar.json"))["events"][0]["now"], 103.8)
 
     def test_no_alert_below_level_or_when_closed(self):
         d = date(2026, 1, 6)

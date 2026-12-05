@@ -16,8 +16,8 @@ from typing import Dict, List, Optional
 from .core import calendar as cal
 from .core.io import read_json, write_json
 
-HORIZON = {"swing": 20, "day": None, "surge": 10}          # day: until the end of the signal's session
-CHECKPOINTS = {"swing": (1, 5, 20), "day": (6, 12), "surge": (1, 3, 10)}   # bars after entry (day: 5-minute bars = 30/60 min)
+HORIZON = {"swing": 20, "day": None, "surge": 10, "radar": None}          # day: until the end of the signal's session
+CHECKPOINTS = {"swing": (1, 5, 20), "day": (6, 12), "surge": (1, 3, 10), "radar": (3, 6, 12)}   # bars after entry (day: 5-minute bars = 30/60 min)
 KEEP = 1500
 
 
@@ -80,7 +80,7 @@ def follow(rec: dict, bars, mode: str) -> dict:
     """Recompute one record from the bars of its symbol (bars: objects with time/open/high/low/close)."""
     st = datetime.fromisoformat(rec["signal_time"])
     after = [b for b in bars if b.time > st]
-    if mode == "day":
+    if mode in ("day", "radar"):
         day = cal.to_et(st).date()
         after = [b for b in after if cal.to_et(b.time).date() == day]
     if not after:
@@ -104,8 +104,8 @@ def follow(rec: dict, bars, mode: str) -> dict:
         if len(after) >= n:
             r[f"ret_{n}"] = _pct(entry, after[n - 1].close)
     r.update(mfe_pct=mfe, mae_pct=mae, last=round(path[-1].close, 4) if path else None)
-    done_by_time = (mode != "day" and len(after) >= horizon) or \
-                   (mode == "day" and path and cal.to_et(path[-1].time) >= cal.session(cal.to_et(st).date())[1] - timedelta(minutes=5)
+    done_by_time = (mode not in ("day", "radar") and len(after) >= horizon) or \
+                   (mode in ("day", "radar") and path and cal.to_et(path[-1].time) >= cal.session(cal.to_et(st).date())[1] - timedelta(minutes=5)
                     if cal.session(cal.to_et(st).date()) else False)
     c = cost_pct(mode, entry)                    # results are NET of estimated commission + spread + slippage
     r["cost_pct"] = c
@@ -121,7 +121,7 @@ def follow(rec: dict, bars, mode: str) -> dict:
 def cost_pct(mode: str, price: float) -> float:
     """Round-trip trading cost estimate in % of the price (commission $1/order on a ~₪5,000 position,
     spread and slippage). Cheap and thin stocks cost much more to trade."""
-    base = {"swing": 0.15, "day": 0.20, "surge": 1.0}.get(mode, 0.2)
+    base = {"swing": 0.15, "day": 0.20, "surge": 1.0, "radar": 0.25}.get(mode, 0.2)
     if price and price < 1:
         base += 1.0
     elif price and price < 5:
@@ -139,7 +139,7 @@ def _expire(rec: dict, mode: str, now: datetime) -> dict:
         st = datetime.fromisoformat(rec["signal_time"])
     except (KeyError, ValueError):
         return rec
-    if mode == "day":
+    if mode in ("day", "radar"):
         sess = cal.session(cal.to_et(st).date())
         limit = (sess[1] if sess else st) + timedelta(hours=20)
     else:

@@ -196,7 +196,9 @@ class YahooProvider(Provider):
             vals = [c for c in closes if c is not None]
             out[sym.upper()] = dict(price=float(price),
                                     time=datetime.fromtimestamp(t, UTC) if t else None,
-                                    day_high=meta.get("regularMarketDayHigh") or (max(vals) if vals else None))
+                                    day_high=meta.get("regularMarketDayHigh") or (max(vals) if vals else None),
+                                    day_volume=meta.get("regularMarketVolume"),
+                                    prev_close=meta.get("chartPreviousClose") or meta.get("previousClose"))
         return out
 
     def _get(self, url, ttl=300):

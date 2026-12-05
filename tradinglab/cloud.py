@@ -246,13 +246,19 @@ class Cloud:
                 else:
                     raise r
             res = sc.scan_day(intra, daily, always=set(self.watchlist()))
+            try:                                      # follow radar breakouts on real 5-minute bars
+                from . import tracking as _tr
+                if any(r.get("status") != "closed" for r in _tr.load(self.ws.home, "radar")):
+                    _tr.update(self.ws.home, "radar", intra, self.now)
+            except Exception as e:
+                _log(f"radar tracking failed: {type(e).__name__}: {e}")
             try:
                 self._surges(intra, hub)
             except Exception as e:
                 _log(f"surge detector failed: {type(e).__name__}: {e}")
         self._snapshot(daily, intra if mode == "day" else None)
         if mode == "day":
-            self._arm(intra)
+            self._arm(intra, daily)
         self._ai(mode, res, daily if mode == "swing" else intra)
         for o in res["opportunities"][:8]:          # news only for the top ideas (rate limits)
             try:
@@ -401,18 +407,28 @@ class Cloud:
                                day=last_day.isoformat() if intra else None, bars=out), f)
 
     # ------------------------------------------------------------------ fast watch (every ~60s)
-    def _arm(self, intra):
-        """Price levels worth watching between bar closes: opening-range high and high of day."""
+    def _arm(self, intra, daily=None):
+        """Levels worth watching between bar closes (breakout radar): high of day, opening range, VWAP, ATR,
+        previous close and normal daily volume."""
+        from .radar import arm_levels
         armed = {}
         for sym, s in (intra or {}).items():
             if not s.bars:
                 continue
             day = cal.to_et(s.bars[-1].time).date()
             today = [b for b in s.bars if cal.to_et(b.time).date() == day]
-            if len(today) < 3:
-                continue
-            armed[sym] = dict(day=day.isoformat(), orb_high=max(b.high for b in today[:3]),
-                              hod=max(b.high for b in today), last=today[-1].close, bars=len(today))
+            d = getattr((daily or {}).get(sym), "bars", None) or []
+            if not d:                                   # today's whole-market movers: fetch (cached) history
+                try:
+                    d = self.provider.daily(sym, day - timedelta(days=45), day).bars
+                except Exception:
+                    d = []
+            prior = [b for b in d if cal.to_et(b.time).date() < day]
+            prev_close = prior[-1].close if prior else None
+            adv = sum(b.volume for b in prior[-20:]) / len(prior[-20:]) if prior else None
+            lv = arm_levels(today, prev_close, adv)
+            if lv:
+                armed[sym] = dict(day=day.isoformat(), **lv)
         from .core.io import write_json
         write_json(os.path.join(self.ws.home, "market", "armed.json"), dict(updated=self.now.isoformat(), levels=armed))
 
@@ -451,20 +467,43 @@ class Cloud:
                 sent += hub.notify("exit", f"🎯 {p['symbol']} הגיעה ליעד", f"מחיר {q['price']:.2f} ≥ יעד {p['target']:.2f}",
                                    key=f"w-tgt-{mode}-{p['symbol']}-{p.get('opened')}")
         breakouts = []
+        from . import radar, tracking
+        events = []
         for sym, lv in armed.items():
             q = prices.get(sym)
             if not q or lv.get("day") != day:
                 continue
-            if 15 <= mins <= 120 and q["price"] > lv["orb_high"] * 1.001:
+            ev = radar.check(sym, lv, q, mins)
+            if ev:
+                ev["time"] = self.now.isoformat()
+                events.append(ev)
+                breakouts.append(sym)
+                # one alert per symbol per level: a later, higher break re-arms after the next scan
+                sent += hub.notify("signal", f"⚡ פריצה מתחילה: {sym}", radar.alert_text(ev),
+                                   key=f"radar-{sym}-{day}-{round(lv['hod'], 2)}")
+                continue
+            if 15 <= mins <= 120 and lv.get("orb_high") and q["price"] > lv["orb_high"] * 1.001:
                 breakouts.append(sym)
                 sent += hub.notify("signal", f"⚡ {sym} פורצת את טווח הפתיחה",
                                    f"מחיר {q['price']:.2f} מעל {lv['orb_high']:.2f} · בזמן אמת, לפני סגירת הנר — "
                                    f"השיטה לא הוכחה בבדיקות, למעקב", key=f"w-orb-{sym}-{day}")
-            elif mins >= 60 and q["price"] > lv["hod"] * 1.003:
+            elif mins >= 60 and lv.get("hod") and q["price"] > lv["hod"] * 1.003:
                 breakouts.append(sym)
                 sent += hub.notify("signal", f"⚡ {sym} בשיא יומי חדש",
                                    f"מחיר {q['price']:.2f} מעל השיא הקודם {lv['hod']:.2f} · בזמן אמת — למעקב",
                                    key=f"w-hod-{sym}-{day}")
+        prev = read_json(os.path.join(self.ws.home, "market", "radar.json")) or {}
+        seen = {(e["symbol"], round(e["level"], 2)) for e in prev.get("events", []) if e.get("time", "")[:10] == self.now.isoformat()[:10]}
+        new = [e for e in events if (e["symbol"], round(e["level"], 2)) not in seen]
+        allev = (new + [e for e in prev.get("events", []) if e.get("time", "")[:10] == self.now.isoformat()[:10]])[:60]
+        for e in allev:                                   # live move since detection
+            q = prices.get(e["symbol"])
+            if q:
+                e["now"] = round(q["price"], 4)
+                e["since_pct"] = round(100 * (q["price"] / e["price"] - 1), 2)
+        write_json(os.path.join(self.ws.home, "market", "radar.json"), dict(updated=self.now.isoformat(), events=allev))
+        if new:
+            tracking.record(self.ws.home, "radar", [radar.as_opportunity(e, e["time"]) for e in new], self.now)
         write_json(os.path.join(self.ws.home, "market", "live.json"),
                    dict(updated=self.now.isoformat(), prices={k: round(v["price"], 4) for k, v in prices.items()},
                         breakouts=breakouts))
@@ -646,10 +685,13 @@ def build_site(home: str, out: str, repo: Optional[str] = None) -> str:
     cx = _read(os.path.join(md, "context.json"))
     if cx:
         dump("market_context.json", cx)
+    rd = _read(os.path.join(md, "radar.json"))
+    if rd:
+        dump("market_radar.json", rd)
     sg = _read(os.path.join(md, "surges.json"))
     if sg:
         dump("market_surges.json", sg)
-    for mode in ("swing", "day", "surge"):
+    for mode in ("swing", "day", "surge", "radar"):
         recs = tracking.load(ws.home, mode)
         if recs:
             dump(f"track_{mode}.json", dict(summary=tracking.summary(recs), recent=recs[-60:][::-1],
