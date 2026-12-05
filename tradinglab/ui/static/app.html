@@ -382,13 +382,14 @@ function renderToday() {
   const a = liveA();
   h += `<div class="sec"><h2>מה עושים עכשיו?</h2></div>`;
   if (a.length) {
-    h += a.slice(0, 3).map(e => bigCard(`<div style="font-size:18px;font-weight:700">⚡ פריצה טובה: ${esc(name(e.symbol))} <span class="mut" style="font-size:14px">${esc(e.symbol)}</span></div>
+    h += a.slice(0, 3).map(e => bigCard(`<div style="font-size:18px;font-weight:700">⚡ פריצה A (בתיק הווירטואלי): ${esc(name(e.symbol))} <span class="mut" style="font-size:14px">${esc(e.symbol)}</span></div>
       <div style="margin-top:10px;font-size:16px;line-height:1.9">
         🟢 <b>קונים ${sizeFor(e.price, e.stop).shares} מניות</b> בערך ב-<b class="num">${usd(e.price)}</b> <span class="mut">(≈${ils(sizeFor(e.price, e.stop).cost)} · עכשיו ${usd(e.now ?? e.price)}${e.since_pct != null ? ", " + pctTxt(e.since_pct) + " מאז" : ""})</span><br>
         🛑 <b>יוצאים בהפסד</b> אם יורדת ל-<b class="num">${usd(e.stop)}</b> <span class="mut">(הפסד של ≈${ils(sizeFor(e.price, e.stop).risk)})</span><br>
         🎯 <b>יוצאים ברווח</b> ב-<b class="num">${usd(e.target)}</b> <span class="mut">(רווח של ≈${ils(2 * sizeFor(e.price, e.stop).risk)})</span><br>
         ⏰ אם לא הגיע לאף אחד — יוצאים לפני סגירת המסחר</div>
       <div class="mut" style="margin-top:8px;font-size:13px">למה: שיא חדש של היום, עלתה ${pctTxt(e.change_pct)} היום, עם נפח פי ${e.rvol} מהרגיל — בזמן שהשוק עצמו חלש. זוהתה ב-${new Date(e.time).toLocaleTimeString("he-IL", {hour: "2-digit", minute: "2-digit"})}.</div>
+      <div class="neg" style="margin-top:8px;font-size:13px">⚠️ בבדיקה על החודש האחרון (נרות דקה) השיטה הפסידה. עוקבים בכסף וירטואלי בלבד עד שהמספרים החיים יוכיחו אחרת.</div>
       <button class="btn" style="margin-top:10px;width:100%" onclick="openStock('${e.symbol}','day')">גרף ופרטים</button>`, "#16a34a")).join("");
   } else {
     h += bigCard(`<div style="font-size:18px;font-weight:700">😌 אין עכשיו פריצה טובה</div>
