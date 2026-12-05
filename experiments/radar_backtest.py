@@ -190,8 +190,8 @@ def main():
                 t.update(symbol=s, day=d.isoformat())
                 stop_tr.append(t)
     # ---- stop width: how far below the breakout (in 5-minute ATRs), with a 2R target or hold to the close
-    for k in (1.5, 2.5, 4.0):
-        for tr_ in (2.0, 3.0, None):
+    for k in (1.5,):
+        for tr_ in (2.0,):
             res = []
             for s in pick:
                 ok, si = ri.get(s, (False, None))
@@ -215,6 +215,28 @@ def main():
                 dd = defaultdict(float)
                 for t in x:
                     dd[t["day"]] += 100 * t["R"]
+                # ---- what came AFTER good / bad breakout days (does it persist?)
+                dd_mean = defaultdict(list)
+                for t in x:
+                    dd_mean[t["day"]].append(t["R"])
+                seq = [(d, mean(v)) for d, v in sorted(dd_mean.items())]
+                for look in (1, 3, 5):
+                    after_good, after_bad = [], []
+                    for j in range(look, len(seq)):
+                        prev = sum(m for _, m in seq[j - look:j]) / look
+                        (after_good if prev > 0 else after_bad).append(seq[j][1])
+                    if after_good and after_bad:
+                        print(f"RESULT AFTER {lab:15s} last {look}d good -> next day meanR {mean(after_good):+.3f} "
+                              f"(days {len(after_good)}, green {sum(v > 0 for v in after_good)}) | last {look}d bad -> "
+                              f"{mean(after_bad):+.3f} (days {len(after_bad)}, green {sum(v > 0 for v in after_bad)})", flush=True)
+                # within a day: after a winning breakout, what did the next breakout that day do?
+                nxt_w, nxt_l = [], []
+                for d, v in dd_mean.items():
+                    for q in range(1, len(v)):
+                        (nxt_w if v[q - 1] > 0 else nxt_l).append(v[q])
+                if nxt_w and nxt_l:
+                    print(f"RESULT AFTER {lab:15s} same day: after a win next meanR {mean(nxt_w):+.3f} (n {len(nxt_w)}) | "
+                          f"after a loss {mean(nxt_l):+.3f} (n {len(nxt_l)})", flush=True)
                 print(f"RESULT WIDESTOP {k}ATR tgt={tr_} {lab:15s} {st(x)} | 1st {st([t for t in x if t['day'] < mid])} | "
                       f"2nd {st([t for t in x if t['day'] >= mid])} | book {sum(dd.values()):+.0f} ILS green {sum(v > 0 for v in dd.values())} red {sum(v < 0 for v in dd.values())}", flush=True)
     for lab, f in (("ALL", lambda t: True), ("A", lambda t: t["grade"] == "A"),
