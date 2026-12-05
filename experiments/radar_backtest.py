@@ -54,7 +54,8 @@ def run_day(bars, prev_close, adv):
                 break
         if exit_px is None:
             exit_px = bars[-1].close
-        out.append(dict(grade=e["grade"], R=(exit_px - entry - SLIP) / risk, score=e["score"], rvol=e["rvol"], mins=mins))
+        out.append(dict(grade=e["grade"], R=(exit_px - entry - SLIP) / risk, score=e["score"], rvol=e["rvol"], mins=mins,
+                        t=bars[i].time))
     return out
 
 
@@ -96,6 +97,7 @@ def main():
                 t.update(symbol=s, day=d.isoformat())
                 trades.append(t)
     days = sorted({t["day"] for t in trades}) or [""]
+    all_days = days
     mid = days[len(days) // 2]
     print(f"symbols {len(pick)}; sessions {len(days)}; events {len(trades)}")
 
@@ -109,6 +111,44 @@ def main():
                    ("first 2h", lambda t: t["mins"] <= 120), ("after 2h", lambda t: t["mins"] > 120)):
         x = [t for t in trades if t["grade"] == "A" and f(t)]
         print(f"RESULT A {lab:10s} {st(x)}")
+    # market filter: SPY above its own VWAP at the moment of the breakout
+    spy_ok = {}
+    okS, sS = ri.get("SPY", (False, None))
+    if okS and getattr(sS, "bars", None):
+        byd = defaultdict(list)
+        for b in sS.bars:
+            byd[cal.to_et(b.time).date()].append(b)
+        for d, bars in byd.items():
+            pv = v = 0.0
+            for b in bars:
+                pv += (b.high + b.low + b.close) / 3 * b.volume
+                v += b.volume
+                spy_ok[b.time] = b.close > (pv / v if v else b.close)
+    for t in trades:
+        t["spy_up"] = spy_ok.get(t["t"])
+    variants = {
+        "A first2h": lambda t: t["grade"] == "A" and t["mins"] <= 120,
+        "A first2h+SPY": lambda t: t["grade"] == "A" and t["mins"] <= 120 and t["spy_up"],
+        "A+SPY": lambda t: t["grade"] == "A" and t["spy_up"],
+        "A first2h no SPY": lambda t: t["grade"] == "A" and t["mins"] <= 120 and t["spy_up"] is False,
+        "any first2h+SPY": lambda t: t["mins"] <= 120 and t["spy_up"],
+    }
+    for lab, f in variants.items():
+        x = [t for t in trades if f(t)]
+        print(f"RESULT V {lab:18s} all {st(x)} | 1st {st([t for t in x if t['day'] < mid])} | 2nd {st([t for t in x if t['day'] >= mid])}")
+        for cap in (2,):
+            per, kept = defaultdict(list), []
+            for t in sorted(x, key=lambda t: t["t"]):
+                if len(per[t["day"]]) < cap:
+                    per[t["day"]].append(t)
+                    kept.append(t)
+            tot = sum(100 * t["R"] for t in kept)
+            dd = defaultdict(float)
+            for t in kept:
+                dd[t["day"]] += 100 * t["R"]
+            print(f"RESULT V {lab:18s} cap{cap}/day: trades {len(kept)} total {tot:+.0f} ILS; days traded {len(dd)}/{len(all_days)}; "
+                  f"green {sum(v > 0 for v in dd.values())} red {sum(v < 0 for v in dd.values())} | "
+                  f"1st {sum(100 * t['R'] for t in kept if t['day'] < mid):+.0f} 2nd {sum(100 * t['R'] for t in kept if t['day'] >= mid):+.0f}")
     a_tr = [t for t in trades if t["grade"] == "A"]
     per = defaultdict(float)
     for t in a_tr:
