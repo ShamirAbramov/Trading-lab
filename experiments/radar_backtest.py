@@ -93,21 +93,22 @@ def run_day_stop(bars, prev_close, adv, spy_weak_at, stop_atr=None, target_r=2.0
         risk = entry - stop
         if risk <= 0:
             continue
-        exit_px = None
+        exit_px, exit_t = None, None
         if b.low <= stop:
-            exit_px = stop
+            exit_px, exit_t = stop, b.time + timedelta(minutes=5)
         else:
             for x in bars[i + 1:]:
                 if x.low <= stop:
-                    exit_px = min(stop, x.open)
+                    exit_px, exit_t = min(stop, x.open), x.time + timedelta(minutes=5)
                     break
                 if x.high >= target:
-                    exit_px = max(target, x.open)
+                    exit_px, exit_t = max(target, x.open), x.time + timedelta(minutes=5)
                     break
         if exit_px is None:
             exit_px = bars[-1].close if b.high < target else target
+            exit_t = bars[-1].time + timedelta(minutes=5) if b.high < target else b.time + timedelta(minutes=5)
         out.append(dict(grade=e["grade"], R=(exit_px - entry - SLIP) / risk, score=e["score"], rvol=e["rvol"], mins=mins,
-                        t=b.time, spy_up=None if e.get("market_weak") is None else not e["market_weak"]))
+                        t=b.time, exit_t=exit_t, spy_up=None if e.get("market_weak") is None else not e["market_weak"]))
     return out
 
 
@@ -229,14 +230,26 @@ def main():
                         print(f"RESULT AFTER {lab:15s} last {look}d good -> next day meanR {mean(after_good):+.3f} "
                               f"(days {len(after_good)}, green {sum(v > 0 for v in after_good)}) | last {look}d bad -> "
                               f"{mean(after_bad):+.3f} (days {len(after_bad)}, green {sum(v > 0 for v in after_bad)})", flush=True)
-                # within a day: after a winning breakout, what did the next breakout that day do?
-                nxt_w, nxt_l = [], []
-                for d, v in dd_mean.items():
-                    for q in range(1, len(v)):
-                        (nxt_w if v[q - 1] > 0 else nxt_l).append(v[q])
-                if nxt_w and nxt_l:
-                    print(f"RESULT AFTER {lab:15s} same day: after a win next meanR {mean(nxt_w):+.3f} (n {len(nxt_w)}) | "
-                          f"after a loss {mean(nxt_l):+.3f} (n {len(nxt_l)})", flush=True)
+                # within a day, CAUSAL: at each entry, look only at breakouts of that day already CLOSED before it
+                byday = defaultdict(list)
+                for t in x:
+                    byday[t["day"]].append(t)
+                cond = defaultdict(list)
+                for d, v in byday.items():
+                    v.sort(key=lambda t: t["t"])
+                    for t in v:
+                        done = [u for u in v if u["exit_t"] <= t["t"]]
+                        if not done:
+                            cond["first of day (nothing closed yet)"].append(t)
+                            continue
+                        last = max(done, key=lambda u: u["exit_t"])
+                        cond["last closed was a WIN" if last["R"] > 0 else "last closed was a LOSS"].append(t)
+                        net = sum(u["R"] for u in done)
+                        cond["day so far NET POSITIVE" if net > 0 else "day so far NET NEGATIVE"].append(t)
+                for kk, vv in cond.items():
+                    halves = f"1st {mean([t['R'] for t in vv if t['day'] < mid] or [0]):+.3f} ({sum(t['day'] < mid for t in vv)}) | 2nd {mean([t['R'] for t in vv if t['day'] >= mid] or [0]):+.3f} ({sum(t['day'] >= mid for t in vv)})"
+                    print(f"RESULT CAUSAL {lab:15s} {kk:34s} n={len(vv):4d} meanR={mean(t['R'] for t in vv):+.3f} "
+                          f"win={100 * sum(t['R'] > 0 for t in vv) / len(vv):4.1f}% | {halves}", flush=True)
                 print(f"RESULT WIDESTOP {k}ATR tgt={tr_} {lab:15s} {st(x)} | 1st {st([t for t in x if t['day'] < mid])} | "
                       f"2nd {st([t for t in x if t['day'] >= mid])} | book {sum(dd.values()):+.0f} ILS green {sum(v > 0 for v in dd.values())} red {sum(v < 0 for v in dd.values())}", flush=True)
     for lab, f in (("ALL", lambda t: True), ("A", lambda t: t["grade"] == "A"),
