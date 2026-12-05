@@ -20,11 +20,14 @@ from .core import calendar as cal
 A_MIN_SCORE = 70.0
 A_MIN_RVOL = 2.0
 A_LAST_MINUTE = 120            # only the first two hours (later breakouts lost heavily in the 60-day replay)
-# Relative strength: A-grade also requires the MARKET (SPY) to be BELOW its VWAP at that moment — a stock that
-# breaks out while the market is weak. 60-day replay (experiments/radar_backtest.py, run 47554701111):
-#   A, first 2h, SPY below VWAP: n=140, +0.18R/trade, 47% win, positive in BOTH halves (+0.22R / +0.14R);
-#   A, first 2h, SPY above VWAP: n=312, -0.19R; first 5-30 minutes overall: -0.10R.
-# One of ~15 variants on 59 sessions -> a hypothesis for live tracking, not proof.
+# "Breakout day" confirmation: A-grade requires that the most recent radar breakout of TODAY that has already
+# CLOSED was a winner — breakouts cluster: on a breakout day they keep working, on a chop day they keep failing.
+# Causal 60-day replay (experiments/radar_backtest.py, run 47568030175; entry at the break, 1.5-ATR stop, 2R):
+#   first 2h, last closed breakout today was a WIN : n=102, +0.46R/trade, 56% win, both halves (+0.66R / +0.29R)
+#   first 2h, last closed was a LOSS               : n=687, -0.06R (second half -0.23R)
+#   first 2h, nothing closed yet (first of the day): n=713, -0.09R
+# Across days there was NO persistence (a good day did not predict the next day).
+# Earlier rule (relative strength vs SPY) did not hold on the last month of 1-minute bars -> recorded, not required.
 RISK_ILS = 100.0               # fixed risk per trade = 0.5% of the 20,000 ILS book
 MAX_POSITION_ILS = 5000.0      # never more than a quarter of the book in one breakout
 STOP_ATR = 1.5
@@ -53,7 +56,7 @@ def arm_levels(today_bars, prev_close: Optional[float], avg_daily_volume: Option
 
 
 def check(sym: str, lv: dict, q: dict, minutes_from_open: float, min_minutes: float = MIN_MINUTES,
-          market_weak: Optional[bool] = None) -> Optional[dict]:
+          market_weak: Optional[bool] = None, day_on: Optional[bool] = None) -> Optional[dict]:
     """lv: armed levels; q: live quote {price, day_volume, prev_close}. Returns a breakout event or None."""
     price = q.get("price")
     if not price or minutes_from_open < min_minutes or minutes_from_open > 375:
@@ -83,12 +86,11 @@ def check(sym: str, lv: dict, q: dict, minutes_from_open: float, min_minutes: fl
     above_vwap = 100 * (price / vwap - 1) if vwap else 0.0
     score = min(100.0, 30 + 12 * min(rvol, 5) + 2.5 * min(chg, 12) - 4 * max(0.0, above_vwap - 3)
                 + (10 if minutes_from_open <= 120 else 0))
-    grade_a = (score >= A_MIN_SCORE and rvol >= A_MIN_RVOL and minutes_from_open <= A_LAST_MINUTE
-               and market_weak is True)
+    grade_a = minutes_from_open <= A_LAST_MINUTE and day_on is True
     return dict(symbol=sym, price=round(price, 4), level=round(hod, 4), change_pct=round(chg, 2),
                 rvol=round(rvol, 1), vwap=vwap, above_vwap_pct=round(above_vwap, 2), stop=round(stop, 4),
                 target=round(price + 2 * risk, 4), risk_pct=round(100 * risk / price, 2), score=round(score, 1),
-                minutes=int(minutes_from_open), grade="A" if grade_a else "B", market_weak=market_weak)
+                minutes=int(minutes_from_open), grade="A" if grade_a else "B", market_weak=market_weak, day_on=day_on)
 
 
 def size(price: float, stop: float, fx: float, risk_ils: float = RISK_ILS, max_pos_ils: float = MAX_POSITION_ILS) -> dict:
@@ -101,7 +103,7 @@ def size(price: float, stop: float, fx: float, risk_ils: float = RISK_ILS, max_p
 
 
 def alert_text(e: dict) -> str:
-    rs = "עולה כשהשוק חלש (עוצמה יחסית) · " if e.get("market_weak") else ""
+    rs = "יום פריצות — הפריצה הקודמת היום הצליחה · " if e.get("day_on") else ""
     return (f"{e['symbol']} {e['price']:.2f} ({e['change_pct']:+.1f}% היום) · {rs}שיא יומי חדש מעל {e['level']:.2f} · "
             f"נפח פי {e['rvol']} מהרגיל לשעה הזו · מעל VWAP · סטופ {e['stop']:.2f} ({e['risk_pct']}%) · "
             f"יעד {e['target']:.2f}." + (f" כמות: {e['shares']} מניות (≈₪{e['cost_ils']:,}, סיכון ₪{e['risk_ils']})."
@@ -149,6 +151,16 @@ def book(records, start_day: str, today: str) -> dict:
                 avg_R=round(sum(trades) / len(trades), 2) if trades else None,
                 green_days=sum(1 for x in traded if x["pnl_ils"] > 0), red_days=sum(1 for x in traded if x["pnl_ils"] < 0),
                 recent=rows[-15:][::-1])
+
+
+def day_on(records, today_iso: str, now_iso: str) -> Optional[bool]:
+    """True if the latest radar breakout of today that already closed (by exit time) was a winner; None if none closed."""
+    done = [r for r in records if r.get("signal_time", "")[:10] == today_iso and r.get("status") == "closed"
+            and r.get("exit_time") and r["exit_time"] <= now_iso and r.get("ret_final") is not None]
+    if not done:
+        return None
+    last = max(done, key=lambda r: r["exit_time"])
+    return last["ret_final"] > 0
 
 
 def minutes_from_open(now) -> float:

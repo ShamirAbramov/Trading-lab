@@ -339,7 +339,7 @@ function radarBookSection() {
       <div class="stat"><div class="k">ימים עם עסקה</div><div class="v num">${rb.days_traded} <small class="mut">(${rb.green_days}🟢 ${rb.red_days}🔴)</small></div></div>
       <div class="stat"><div class="k">ימים בלי מסחר</div><div class="v num">${rb.days_no_trade}</div></div></div>
       ${days.length ? `<div style="margin-top:8px">${days.map(x => `<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--line);font-size:14px"><span>${new Date(x.day + "T12:00:00").toLocaleDateString("he-IL", {weekday: "short", day: "numeric", month: "numeric"})}</span><span class="num">${x.trades ? `<b class="${cls(x.pnl_ils)}">${ils(x.pnl_ils)}</b> <small class="mut">${x.trades} עסקאות</small>` : x.open ? '<small class="mut">עסקה פתוחה</small>' : '<small class="mut">בלי מסחר — אין פריצה איכותית</small>'}</span></div>`).join("")}</div>` : ""}
-      <div class="note" style="text-align:right">נכנסים רק לפריצות בדרגה A (ציון 70+, נפח פי 2+, לא בשעה וחצי האחרונה). סיכון קבוע ₪100 לעסקה, יציאה בסטופ / יעד / סגירת היום. יום בלי פריצה = יום בלי מסחר.</div></div>`;
+      <div class="note" style="text-align:right">נכנסים רק לפריצות A: בשעתיים הראשונות, ורק אחרי שפריצה קודמת היום כבר הצליחה ("יום פריצות"). סיכון ₪100 לעסקה, עד ₪5,000 בעסקה, יציאה בסטופ / יעד / סגירת היום. יום בלי פריצה A = יום בלי מסחר.</div></div>`;
   }
   return h;
 }
@@ -388,12 +388,12 @@ function renderToday() {
         🛑 <b>יוצאים בהפסד</b> אם יורדת ל-<b class="num">${usd(e.stop)}</b> <span class="mut">(הפסד של ≈${ils(sizeFor(e.price, e.stop).risk)})</span><br>
         🎯 <b>יוצאים ברווח</b> ב-<b class="num">${usd(e.target)}</b> <span class="mut">(רווח של ≈${ils(2 * sizeFor(e.price, e.stop).risk)})</span><br>
         ⏰ אם לא הגיע לאף אחד — יוצאים לפני סגירת המסחר</div>
-      <div class="mut" style="margin-top:8px;font-size:13px">למה: שיא חדש של היום, עלתה ${pctTxt(e.change_pct)} היום, עם נפח פי ${e.rvol} מהרגיל — בזמן שהשוק עצמו חלש. זוהתה ב-${new Date(e.time).toLocaleTimeString("he-IL", {hour: "2-digit", minute: "2-digit"})}.</div>
-      <div class="neg" style="margin-top:8px;font-size:13px">⚠️ בבדיקה על החודש האחרון (נרות דקה) השיטה הפסידה. עוקבים בכסף וירטואלי בלבד עד שהמספרים החיים יוכיחו אחרת.</div>
+      <div class="mut" style="margin-top:8px;font-size:13px">למה: שיא חדש של היום, עלתה ${pctTxt(e.change_pct)} היום, עם נפח פי ${e.rvol} מהרגיל — <b>והיום הוא "יום פריצות": הפריצה הקודמת היום הצליחה</b>. זוהתה ב-${new Date(e.time).toLocaleTimeString("he-IL", {hour: "2-digit", minute: "2-digit"})}.</div>
+      <div class="mut" style="margin-top:8px;font-size:13px">⚠️ בבדיקה על 60 ימים: אחרי פריצה מוצלחת באותו יום, הפריצה הבאה הרוויחה בממוצע (56% הצלחה) — אבל זה מבוסס על כ-100 עסקאות בלבד. כסף וירטואלי עד שהמספרים החיים יאשרו.</div>
       <button class="btn" style="margin-top:10px;width:100%" onclick="openStock('${e.symbol}','day')">גרף ופרטים</button>`, "#16a34a")).join("");
   } else {
     h += bigCard(`<div style="font-size:18px;font-weight:700">😌 אין עכשיו פריצה טובה</div>
-      <div style="margin-top:8px;font-size:15px;line-height:1.7">${m.open ? "לא נכנסים לשום עסקה. המערכת בודקת את כל השוק כל דקה, ותתריע ברגע שתהיה פריצה איכותית — בדרך כלל בשעתיים הראשונות של המסחר (16:30–18:30)." : "המסחר סגור. כשייפתח, המערכת תבדוק כל דקה ותציג כאן פריצה טובה אם תהיה."}<br><b>יום בלי עסקה = יום טוב.</b> לא מכריחים.</div>`, "var(--line)");
+      <div style="margin-top:8px;font-size:15px;line-height:1.7">${m.open ? "לא נכנסים לשום עסקה. נכנסים רק ב\"יום פריצות\": כשפריצה קודמת היום כבר הצליחה, ורק בשעתיים הראשונות (16:30–18:30). המערכת בודקת כל דקה ותתריע." : "המסחר סגור. כשייפתח, המערכת תבדוק כל דקה ותציג כאן פריצה טובה אם תהיה."}<br><b>יום בלי עסקה = יום טוב.</b> לא מכריחים.</div>`, "var(--line)");
   }
   // 2. our books
   const rb = D.radar_book, mo = D.momentum;
@@ -415,7 +415,7 @@ function renderToday() {
 function renderBreakouts() {
   if (!D.ok) return `<div class="empty">לא הצלחתי לטעון נתונים.</div>`;
   let h = `<div class="card" style="font-size:14.5px;line-height:1.8;margin-top:6px"><b>איך זה עובד, בקצרה:</b><br>
-    1. כל דקה המערכת בודקת את כל השוק.<br>2. פריצה טובה (A) = מניה שעושה שיא חדש של היום, עלתה 2%+, עם נפח חריג — <b>בזמן שהשוק עצמו חלש</b>, ורק בשעתיים הראשונות.<br>
+    1. כל דקה המערכת בודקת את כל השוק ומזהה פריצות: שיא חדש של היום, עלייה של 2%+, מעל VWAP, נפח חריג.<br>2. <b>לא נכנסים לפריצה הראשונה של היום</b> — רק עוקבים. אם היא <b>הצליחה</b>, זה "יום פריצות", והפריצות הבאות (בשעתיים הראשונות) הן פריצות A — נכנסים. אם היא נכשלה — מחכים לבאה.<br>
     3. נכנסים ברגע הפריצה. <b>הכמות מחושבת לבד</b>: כך שאם הסטופ ייפגע ההפסד יהיה ₪100 בלבד (0.5% מתיק של ₪20,000), ולא יותר מ-₪5,000 בעסקה אחת. היעד: רווח של פי 2 מהסיכון.<br>4. אין פריצה A? לא סוחרים.</div>`;
   h += radarNowSection() + radarBookSection();
   if (!(D.market_radar?.events || []).length && !D.radar_book) h += '<div class="empty">עוד אין פריצות — הן יופיעו כאן בזמן המסחר.</div>';

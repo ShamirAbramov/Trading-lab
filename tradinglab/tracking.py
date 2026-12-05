@@ -97,10 +97,12 @@ def follow(rec: dict, bars, mode: str) -> dict:
         mfe, mae = max(mfe, _pct(entry, b.high)), min(mae, _pct(entry, b.low))
         # a bar that OPENS beyond a level fills at the open (gap through the stop = worse than the stop)
         if stop and b.low <= stop:
-            r.update(outcome="stop", exit=round(min(stop, b.open), 4), exit_bar=i + 1)
+            r.update(outcome="stop", exit=round(min(stop, b.open), 4), exit_bar=i + 1,
+                     exit_time=(b.time + timedelta(minutes=5)).isoformat())
             break
         if target and b.high >= target:
-            r.update(outcome="target", exit=round(max(target, b.open), 4), exit_bar=i + 1)
+            r.update(outcome="target", exit=round(max(target, b.open), 4), exit_bar=i + 1,
+                     exit_time=(b.time + timedelta(minutes=5)).isoformat())
             break
     for n in CHECKPOINTS[mode]:
         if len(after) >= n:

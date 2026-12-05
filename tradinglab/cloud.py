@@ -481,6 +481,7 @@ class Cloud:
             if (_st.get("portfolio") or {}).get("fx_rate"):
                 fx_rate = _st["portfolio"]["fx_rate"]
                 break
+        today_on = radar.day_on(tracking.load(self.ws.home, "radar"), day, self.now.isoformat())
         spy_lv, spy_q = armed.get("SPY"), prices.get("SPY")
         market_weak = (spy_q["price"] < spy_lv["vwap"]) if (spy_lv and spy_q and spy_lv.get("vwap")
                                                              and spy_lv.get("day") == day) else None
@@ -490,7 +491,7 @@ class Cloud:
                 continue
             if sym in ("SPY", "QQQ", "IWM", "DIA"):
                 continue
-            ev = radar.check(sym, lv, q, mins, market_weak=market_weak)
+            ev = radar.check(sym, lv, q, mins, market_weak=market_weak, day_on=today_on)
             if ev:
                 ev.update(radar.size(ev["price"], ev["stop"], fx_rate))
                 ev["time"] = self.now.isoformat()

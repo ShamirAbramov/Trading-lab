@@ -121,6 +121,10 @@ class TestWatch(unittest.TestCase):
         d = date(2026, 1, 6)
         now = cal.session(d)[0].astimezone(UTC) + timedelta(minutes=60)
         c, _ = self.cloud(now, {"AAA": (103.5, 1.2e6), "SPY": (499.0, 3e7)})
+        # an earlier breakout today already closed as a winner -> breakout day -> A grade
+        write_json(os.path.join(c.ws.home, "signals", "track_radar.json"), dict(mode="radar", signals=[dict(
+            symbol="ZZZ", strategy="radar_b", signal_time=(now - timedelta(minutes=30)).isoformat(), status="closed",
+            ret_final=1.5, exit_time=(now - timedelta(minutes=5)).isoformat(), ref_price=10, stop=9.8)]))
         write_json(os.path.join(c.ws.home, "market", "armed.json"), dict(updated=now.isoformat(), levels={
             "AAA": dict(day=d.isoformat(), orb_high=101.0, hod=103.0, vwap=101.8, atr5=0.4, prev_close=100.0,
                         adv=2e6, last=102.9, bars=12),
@@ -131,11 +135,11 @@ class TestWatch(unittest.TestCase):
         self.assertIn("פריצה A: AAA", self.alerts_logged(c))
         ev = read_json(os.path.join(c.ws.home, "market", "radar.json"))["events"]
         self.assertEqual(ev[0]["symbol"], "AAA")
-        self.assertEqual(len(tracking.load(c.ws.home, "radar")), 1)
+        self.assertEqual(len(tracking.load(c.ws.home, "radar")), 2)
         c2, _ = self.cloud(now + timedelta(minutes=1), {"AAA": (103.8, 1.3e6), "SPY": (499.0, 3.1e7)})
         c2.watch()                                                  # same level: no second alert, no second record
         self.assertEqual(self.alerts_logged(c2).count("פריצה A: AAA"), 1)
-        self.assertEqual(len(tracking.load(c.ws.home, "radar")), 1)
+        self.assertEqual(len(tracking.load(c.ws.home, "radar")), 2)
         self.assertEqual(read_json(os.path.join(c.ws.home, "market", "radar.json"))["events"][0]["now"], 103.8)
 
     def test_no_alert_below_level_or_when_closed(self):

@@ -85,13 +85,20 @@ class RadarBookTest(unittest.TestCase):
 
     def test_grade(self):
         lv = radar.arm_levels(bars(12), prev_close=95.0, avg_daily_volume=1e6)
-        e = radar.check("AAA", lv, dict(price=lv["hod"] * 1.004, day_volume=2e6), 60, market_weak=True)
-        self.assertEqual(e["grade"], "A")
-        self.assertIn("עוצמה יחסית", radar.alert_text(e))
-        strong_mkt = radar.check("AAA", lv, dict(price=lv["hod"] * 1.004, day_volume=2e6), 60, market_weak=False)
-        self.assertEqual(strong_mkt["grade"], "B")                  # market above VWAP: only tracked
-        late = radar.check("AAA", lv, dict(price=lv["hod"] * 1.004, day_volume=6e6), 150, market_weak=True)
-        self.assertEqual(late["grade"], "B")                        # after the first two hours
+        q = dict(price=lv["hod"] * 1.004, day_volume=2e6)
+        self.assertEqual(radar.check("AAA", lv, q, 60, day_on=True)["grade"], "A")
+        self.assertIn("הפריצה הקודמת היום הצליחה", radar.alert_text(radar.check("AAA", lv, q, 60, day_on=True)))
+        self.assertEqual(radar.check("AAA", lv, q, 60, day_on=False)["grade"], "B")     # last one failed: watch only
+        self.assertEqual(radar.check("AAA", lv, q, 60, day_on=None)["grade"], "B")      # first of the day
+        self.assertEqual(radar.check("AAA", lv, q, 150, day_on=True)["grade"], "B")     # after the first two hours
+
+    def test_day_on_uses_only_closed_before_now(self):
+        recs = [dict(signal_time="2026-12-07T15:00:00+00:00", status="closed", ret_final=-1.0, exit_time="2026-12-07T15:20:00+00:00"),
+                dict(signal_time="2026-12-07T15:05:00+00:00", status="closed", ret_final=2.0, exit_time="2026-12-07T15:40:00+00:00"),
+                dict(signal_time="2026-12-06T15:05:00+00:00", status="closed", ret_final=2.0, exit_time="2026-12-06T15:40:00+00:00")]
+        self.assertIsNone(radar.day_on(recs, "2026-12-07", "2026-12-07T15:10:00+00:00"))
+        self.assertFalse(radar.day_on(recs, "2026-12-07", "2026-12-07T15:30:00+00:00"))
+        self.assertTrue(radar.day_on(recs, "2026-12-07", "2026-12-07T15:45:00+00:00"))
 
 
 class SizeTest(unittest.TestCase):
