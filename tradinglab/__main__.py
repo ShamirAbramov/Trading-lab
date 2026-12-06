@@ -429,6 +429,13 @@ def cmd_cloud(a):
         print(json.dumps(c.build_universe(), ensure_ascii=False))
     elif a.action == "session":
         print(c.session_state())
+    elif a.action == "demo-signal":
+        from . import radar
+        ev = dict(symbol="XYZ", price=12.40, change_pct=6.8, day_on=True, level=12.38, rvol=3.2, stop=11.93,
+                  risk_pct=3.8, target=13.34, shares=64, cost_ils=2612, risk_ils=100)
+        ok = c.alerts().notify("signal", "⚡ פריצה A: XYZ (דוגמה בלבד)", "דוגמה — לא עסקה אמיתית. כך תיראה התראה: " +
+                               radar.alert_text(ev), key=f"demo{time.time()}")
+        print("alert sent" if ok else "alert NOT sent (set the NTFY_TOPIC secret)")
     elif a.action == "test-alert":
         ok = c.alerts().notify("test", "Trading Lab", "בדיקת התראה מהענן ✅", key=f"t{time.time()}")
         print("alert sent" if ok else "alert NOT sent (set the NTFY_TOPIC secret)")
@@ -476,7 +483,7 @@ def main(argv=None):
     p.add_argument("--port", type=int); p.add_argument("--host", default="0.0.0.0"); p.set_defaults(fn=cmd_ui)
     p = sub.add_parser("alert-test", help="send a test notification"); common(p, False, False); p.set_defaults(fn=cmd_alert_test)
     p = sub.add_parser("cloud", help="GitHub Actions jobs: run | research | site | kill | test-alert"); common(p, True, False)
-    p.add_argument("action", choices=["run", "research", "site", "kill", "test-alert", "session", "watch", "premarket", "universe"])
+    p.add_argument("action", choices=["run", "research", "site", "kill", "test-alert", "demo-signal", "session", "watch", "premarket", "universe"])
     p.add_argument("--out", default="site"); p.add_argument("--on", action="store_true")
     p.set_defaults(fn=cmd_cloud)
     p = sub.add_parser("demo", help="full end-to-end demo on SYNTHETIC data (separate workspace)"); common(p, False, False)

@@ -4,10 +4,10 @@ on:
   workflow_dispatch:
     inputs:
       action:
-        description: "kill-on = stop everything / kill-off = resume / test-alert"
+        description: "kill-on = stop everything / kill-off = resume / test-alert / demo-signal = example breakout alert"
         required: true
         type: choice
-        options: [kill-on, kill-off, test-alert]
+        options: [kill-on, kill-off, test-alert, demo-signal]
 permissions:
   contents: write
 concurrency:
@@ -32,5 +32,6 @@ jobs:
             kill-on)  python -m tradinglab cloud kill --on ;;
             kill-off) python -m tradinglab cloud kill ;;
             test-alert) python -m tradinglab cloud test-alert ;;
+            demo-signal) python -m tradinglab cloud demo-signal ;;
           esac
       - run: bash .github/scripts/commit_state.sh "control ${{ inputs.action }}"

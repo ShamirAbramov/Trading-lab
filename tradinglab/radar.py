@@ -103,11 +103,23 @@ def size(price: float, stop: float, fx: float, risk_ils: float = RISK_ILS, max_p
 
 
 def alert_text(e: dict) -> str:
-    rs = "יום פריצות — הפריצה הקודמת היום הצליחה · " if e.get("day_on") else ""
-    return (f"{e['symbol']} {e['price']:.2f} ({e['change_pct']:+.1f}% היום) · {rs}שיא יומי חדש מעל {e['level']:.2f} · "
-            f"נפח פי {e['rvol']} מהרגיל לשעה הזו · מעל VWAP · סטופ {e['stop']:.2f} ({e['risk_pct']}%) · "
-            f"יעד {e['target']:.2f}." + (f" כמות: {e['shares']} מניות (≈₪{e['cost_ils']:,}, סיכון ₪{e['risk_ils']})."
-                                         if e.get("shares") else "") + " מעקב חי — עוד לא הוכח.")
+    """Phone alert: what to do first (how many, at what price, where out), then why. Paper-trading wording."""
+    fx = (e.get("cost_ils") / (e["shares"] * e["price"])) if e.get("shares") and e.get("cost_ils") else None
+    gain = f" → רווח ≈₪{round(e['shares'] * (e['target'] - e['price']) * fx):,}" if fx else ""
+    lines = []
+    if e.get("shares"):
+        lines.append(f"🟢 קונים {e['shares']} מניות {e['symbol']} בערך ב-${e['price']:.2f} (≈₪{e['cost_ils']:,})")
+    else:
+        lines.append(f"🟢 {e['symbol']} בערך ב-${e['price']:.2f}")
+    lines.append(f"🛑 סטופ: ${e['stop']:.2f} (-{e['risk_pct']}%)" + (f" → הפסד מקסימלי ≈₪{e['risk_ils']}" if e.get("risk_ils") else ""))
+    lines.append(f"🎯 יעד: ${e['target']:.2f}{gain}")
+    lines.append("⏰ לא הגיע ליעד או לסטופ? יוצאים בסגירת המסחר")
+    why = [f"+{e['change_pct']:.1f}% היום", f"שיא יומי חדש מעל ${e['level']:.2f}", f"נפח פי {e['rvol']} מהרגיל", "מעל VWAP"]
+    if e.get("day_on"):
+        why.insert(0, "יום פריצות (הפריצה הקודמת היום הצליחה)")
+    lines.append("למה: " + " · ".join(why))
+    lines.append("מסחר וירטואלי — השיטה עוד לא הוכחה בזמן אמת.")
+    return "\n".join(lines)
 
 
 def as_opportunity(e: dict, time_iso: str) -> dict:
