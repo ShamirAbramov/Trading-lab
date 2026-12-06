@@ -430,19 +430,28 @@ def cmd_cloud(a):
     elif a.action == "session":
         print(c.session_state())
     elif a.action == "demo-signal":
+        # Example alert on a REAL stock at its REAL last price, so the chart button matches; clearly marked as a demo.
+        from datetime import date as _d, timedelta as _td
         from . import radar
-        ev = dict(symbol="XYZ", price=12.40, change_pct=6.8, day_on=True, level=12.38, rvol=3.2, stop=11.93,
-                  risk_pct=3.8, target=13.34, shares=64, cost_ils=2612, risk_ils=100,
-                  forecast_summary="👍 רוב האנליסטים ממליצים לקנות · 👍 תחזיות הרווח עולות")
+        from .data.http import HttpClient
+        from .data.providers import YahooProvider
+        sym = "AAPL"
+        bars = YahooProvider(HttpClient()).daily(sym, _d.today() - _td(days=10), _d.today()).bars
+        price = round(bars[-1].close, 2)
+        stop = round(price * 0.97, 2)
+        fx = 3.3
+        for m in ("swing", "day"):
+            st = (__import__("json").load(open(p_)) if os.path.exists(p_ := os.path.join(c.ws.home, "paper", m, "status.json")) else {})
+            fx = (st.get("portfolio") or {}).get("fx_rate") or fx
+        ev = dict(symbol=sym, price=price, stop=stop, target=round(price + 2 * (price - stop), 2), **radar.size(price, stop, fx))
         hub = c.alerts()
-        from .alerts import SITE
-        demo_ex = dict(click=SITE, actions=[dict(label="פתח במערכת", url=SITE)])   # XYZ is fictional: no chart link
         ok = hub.notify("signal", "[דוגמה] " + radar.alert_title(ev),
-                        "⚠️ דוגמה בלבד — מניה דמיונית, לא עסקה אמיתית.\n" + radar.alert_text(ev),
-                        key=f"demo{time.time()}", priority=5, tags=["zap"], extras=demo_ex)
-        t, b = radar.exit_alert(dict(symbol="XYZ", outcome="target", ref_price=12.40, stop=11.93, exit=13.34, ret_final=7.33))
-        hub.notify("exit", "[דוגמה] " + t, "⚠️ דוגמה בלבד.\n" + b, key=f"demo-exit{time.time()}", priority=4,
-                   extras=demo_ex)
+                        "דוגמה בלבד — לא איתות אמיתי.\n" + radar.alert_text(ev), key=f"demo{time.time()}",
+                        priority=5, tags=["zap"], extras=radar.alert_extras(sym))
+        r = dict(symbol=sym, outcome="target", ref_price=price, stop=stop, ret_final=round(2 * 3.0 - 0.25, 2))
+        t, body = radar.exit_alert(r)
+        hub.notify("exit", "[דוגמה] " + t, "דוגמה בלבד.\n" + body, key=f"demo-exit{time.time()}", priority=4,
+                   extras=radar.alert_extras(sym))
         print("alert sent" if ok else "alert NOT sent (set the NTFY_TOPIC secret)")
     elif a.action == "test-alert":
         ok = c.alerts().notify("test", "Trading Lab", "בדיקת התראה מהענן ✅", key=f"t{time.time()}")

@@ -103,37 +103,26 @@ def size(price: float, stop: float, fx: float, risk_ils: float = RISK_ILS, max_p
 
 
 def alert_text(e: dict) -> str:
-    """Phone alert: what to do first (how many, at what price, where out), then why. Paper-trading wording."""
+    """Phone alert body: 3 short lines a person can act on in seconds. The details live in the app."""
     fx = (e.get("cost_ils") / (e["shares"] * e["price"])) if e.get("shares") and e.get("cost_ils") else None
-    gain = f" → רווח ≈₪{round(e['shares'] * (e['target'] - e['price']) * fx):,}" if fx else ""
-    lines = []
-    if e.get("shares"):
-        lines.append(f"🟢 קונים {e['shares']} מניות {e['symbol']} בערך ב-${e['price']:.2f} (≈₪{e['cost_ils']:,})")
-    else:
-        lines.append(f"🟢 {e['symbol']} בערך ב-${e['price']:.2f}")
-    lines.append(f"🛑 סטופ: ${e['stop']:.2f} (-{e['risk_pct']}%)" + (f" → הפסד מקסימלי ≈₪{e['risk_ils']}" if e.get("risk_ils") else ""))
-    lines.append(f"🎯 יעד: ${e['target']:.2f}{gain}")
-    lines.append("⏰ לא הגיע ליעד או לסטופ? יוצאים בסגירת המסחר")
-    why = [f"+{e['change_pct']:.1f}% היום", f"שיא יומי חדש מעל ${e['level']:.2f}", f"נפח פי {e['rvol']} מהרגיל", "מעל VWAP"]
-    if e.get("day_on"):
-        why.insert(0, "יום פריצות (הפריצה הקודמת היום הצליחה)")
-    lines.append("למה: " + " · ".join(why))
-    if e.get("forecast_summary"):
-        lines.append("אנליסטים ודוחות: " + e["forecast_summary"])
-    lines.append("מסחר וירטואלי — השיטה עוד לא הוכחה בזמן אמת.")
-    return "\n".join(lines)
+    cost = f" (≈₪{e['cost_ils']:,})" if e.get("cost_ils") else ""
+    loss = f" (-₪{e['risk_ils']})" if e.get("risk_ils") else ""
+    gain = f" (+₪{round(e['shares'] * (e['target'] - e['price']) * fx):,})" if fx else ""
+    return (f"מחיר: ${e['price']:.2f}{cost}\n"
+            f"יוצאים בהפסד: ${e['stop']:.2f}{loss}\n"
+            f"יוצאים ברווח: ${e['target']:.2f}{gain}\n"
+            f"לא הגיע לאף אחד? מוכרים בסוף היום.")
 
 
 def alert_title(e: dict) -> str:
     q = f" · {e['shares']} מניות" if e.get("shares") else ""
-    return f"⚡ קנייה: {e['symbol']} ב-${e['price']:.2f}{q}"
+    return f"⚡ קונים {e['symbol']}{q}"
 
 
 def alert_extras(sym: str) -> dict:
+    """Tap (or the button) opens THIS stock's page and chart in our app — never a third-party symbol lookup."""
     from .alerts import SITE
-    return dict(click=f"{SITE}#{sym}",
-                actions=[dict(label="פתח במערכת", url=f"{SITE}#{sym}"),
-                         dict(label="גרף חי", url=f"https://www.tradingview.com/chart/?symbol={sym}")])
+    return dict(click=f"{SITE}#{sym}", actions=[dict(label=f"גרף {sym}", url=f"{SITE}#{sym}")])
 
 
 def r_multiple(r: dict) -> Optional[float]:
@@ -150,12 +139,10 @@ def exit_alert(r: dict) -> Optional[tuple]:
     if R is None:
         return None
     ils = round(R * RISK_ILS)
-    sign = "+" if ils >= 0 else "-"
-    head = {"target": "🎯 הגיעה ליעד", "stop": "🛑 נגעה בסטופ", "time": "⏰ נסגרה בסוף היום"}.get(r.get("outcome"), "נסגרה")
-    title = f"{head}: {r['symbol']} {sign}₪{abs(ils)}"
-    body = (f"כניסה ${r['ref_price']:.2f} → יציאה ${r.get('exit', 0):.2f} ({r['ret_final']:+.2f}% אחרי עלויות, {R:+.2f}R).\n"
-            + ("לפי התוכנית — מוכרים ולא מחכים." if r.get("outcome") != "time" else "סוף יום המסחר — יוצאים מהפוזיציה."))
-    return title, body
+    money = f"{'+' if ils >= 0 else '-'}₪{abs(ils)}"
+    head = {"target": f"🎯 {r['symbol']} הגיעה ליעד", "stop": f"🛑 {r['symbol']} ירדה לסטופ",
+            "time": f"⏰ {r['symbol']} — סוף היום"}.get(r.get("outcome"), f"{r['symbol']} נסגרה")
+    return f"{head}: {money}", f"מוכרים את כל המניות של {r['symbol']}."
 
 
 def as_opportunity(e: dict, time_iso: str) -> dict:

@@ -132,13 +132,13 @@ class TestWatch(unittest.TestCase):
                         last=499.5, bars=12)}))
         r = c.watch()
         self.assertEqual(r["breakouts"], ["AAA"])
-        self.assertIn("קנייה: AAA", self.alerts_logged(c))
+        self.assertIn("קונים AAA", self.alerts_logged(c))
         ev = read_json(os.path.join(c.ws.home, "market", "radar.json"))["events"]
         self.assertEqual(ev[0]["symbol"], "AAA")
         self.assertEqual(len(tracking.load(c.ws.home, "radar")), 2)
         c2, _ = self.cloud(now + timedelta(minutes=1), {"AAA": (103.8, 1.3e6), "SPY": (499.0, 3.1e7)})
         c2.watch()                                                  # same level: no second alert, no second record
-        self.assertEqual(self.alerts_logged(c2).count("קנייה: AAA"), 1)
+        self.assertEqual(self.alerts_logged(c2).count("קונים AAA"), 1)
         self.assertEqual(len(tracking.load(c.ws.home, "radar")), 2)
         self.assertEqual(read_json(os.path.join(c.ws.home, "market", "radar.json"))["events"][0]["now"], 103.8)
 

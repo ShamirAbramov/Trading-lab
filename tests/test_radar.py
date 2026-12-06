@@ -35,7 +35,7 @@ class RadarTest(unittest.TestCase):
         self.assertLess(e["stop"], e["price"])
         self.assertAlmostEqual(e["target"] - e["price"], 2 * (e["price"] - e["stop"]), places=3)
         self.assertLessEqual(e["risk_pct"], 6.0)
-        self.assertIn("שיא יומי חדש", radar.alert_text(e))
+        self.assertIn("יוצאים בהפסד", radar.alert_text(e))
 
     def test_no_breakout_cases(self):
         hod = self.lv["hod"]
@@ -85,7 +85,7 @@ class RadarBookTest(unittest.TestCase):
         lv = radar.arm_levels(bars(12), prev_close=95.0, avg_daily_volume=1e6)
         q = dict(price=lv["hod"] * 1.004, day_volume=2e6)
         self.assertEqual(radar.check("AAA", lv, q, 60, day_on=True)["grade"], "A")
-        self.assertIn("הפריצה הקודמת היום הצליחה", radar.alert_text(radar.check("AAA", lv, q, 60, day_on=True)))
+        self.assertEqual(radar.check("AAA", lv, q, 60, day_on=True)["grade"], "A")
         self.assertEqual(radar.check("AAA", lv, q, 60, day_on=False)["grade"], "B")     # last one failed: watch only
         self.assertEqual(radar.check("AAA", lv, q, 60, day_on=None)["grade"], "B")      # first of the day
         self.assertEqual(radar.check("AAA", lv, q, 150, day_on=True)["grade"], "B")     # after the first two hours
@@ -122,10 +122,10 @@ class AlertQualityTest(unittest.TestCase):
     def test_title_and_buttons(self):
         from tradinglab import radar
         e = dict(symbol="XYZ", price=12.4, shares=64)
-        self.assertEqual(radar.alert_title(e), "⚡ קנייה: XYZ ב-$12.40 · 64 מניות")
+        self.assertEqual(radar.alert_title(e), "⚡ קונים XYZ · 64 מניות")
         ex = radar.alert_extras("XYZ")
         self.assertTrue(ex["click"].endswith("#XYZ"))
-        self.assertEqual(len(ex["actions"]), 2)
+        self.assertEqual(ex["actions"][0]["url"], ex["click"])
 
 
 if __name__ == "__main__":

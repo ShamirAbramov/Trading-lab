@@ -262,7 +262,7 @@ function lineSvg(vals, opts = {}) {
 }
 function chartW() { return Math.max(280, Math.min(window.innerWidth, 620) - 28 - 8); }
 function candleSvg(bars, levels, id) {
-  if (!bars || !bars.length) return '<div class="empty">אין נתוני מחיר למניה זו עדיין</div>';
+  if (!bars || !bars.length) { const sy = $("#sheet")?.dataset?.sym || ""; return `<div class="empty">אין עדיין גרף למניה הזו במערכת${sy ? `<br><a href="https://finance.yahoo.com/quote/${encodeURIComponent(sy)}" target="_blank" rel="noopener" style="color:var(--acc,#60a5fa)">לגרף של ${esc(sy)} ב-Yahoo ←</a>` : ""}</div>`; }
   const w = chartW(), h = 240, padR = 54, n = bars.length;
   let lo = Math.min(...bars.map(b => b[3])), hi = Math.max(...bars.map(b => b[2]));
   for (const l of levels) if (l.v) { lo = Math.min(lo, l.v); hi = Math.max(hi, l.v); }
@@ -685,7 +685,7 @@ function renderAuto() {
 
 // ------------------------------------------------------------------ stock sheet
 let sheetRange = "d";
-function openStock(sym, mode, push = true) {
+function openStock(sym, mode, push = true) { $("#sheet").dataset.sym = sym;
   sym = String(sym || "").toUpperCase();
   if (push) sheetRange = mode === "day" ? "i" : "d";
   const sigs = signals().filter(o => o.symbol === sym && (o.mode === "swing" || (o.fresh && market().open)));
