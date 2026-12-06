@@ -318,3 +318,14 @@ The tests pass, but they only cover the happy path. Probe runs (in `/tmp/audit/p
 - פריצה A = שעתיים ראשונות + הפריצה האחרונה שנסגרה היום הייתה רווחית. עוצמה יחסית מול SPY נרשמת אבל כבר לא נדרשת (לא החזיקה בנרות דקה).
 - מעקב שומר שעת יציאה; האפליקציה מסבירה את הכלל במילים פשוטות.
 - בדיקות: 196 עוברות.
+
+## Stage 24 — forecasts layer, clearer alerts, bigger risk per trade (2026-12-06)
+- Momentum: frozen-price takeover targets (OGN, SLAB…) were topping the vol-adjusted ranking. Now excluded
+  (6-month vol < 15% or 1-month vol < 8% annualized); book restarts under RULE 2. 10y test: 33.6%/yr vs 34.0% before.
+- Analyst forecasts (nasdaq.com, free): consensus, price target, EPS revisions, estimate momentum, last 4 surprises.
+  Shown on stock pages, buy cards, momentum rows, alerts; tags recorded with every live signal (`f:*`).
+  Earnings-drift test (17,236 reports, 3y, excess vs SPY, net): no robust edge -> WEIGHTS stay empty.
+- Alerts: 4 plain lines, urgent priority, one per stock per day, tap/button opens the same stock in the app,
+  exit alerts in ILS, breakouts line in the daily summary, `demo-signal` control action (real stock, labeled).
+- Exit variants on the live A-rule (59 sessions): T2 +0.46R, half at 2R + 2-ATR trail +0.50R, T3/T4/trail no better.
+  More money per trade therefore comes only from size: RISK_ILS 100 -> 500, position cap 5,000 -> 20,000 (owner).

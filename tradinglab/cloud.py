@@ -598,7 +598,7 @@ class Cloud:
             done = [r for r in _tr.load(self.ws.home, "radar") if r.get("strategy") == "radar_a"
                     and r["signal_time"][:10] == d0 and _rd.r_multiple(r) is not None]
             if done:
-                tot = sum(round(_rd.r_multiple(r) * _rd.RISK_ILS) for r in done)
+                tot = sum(round(_rd.r_multiple(r) * _rd.trade_risk(r)) for r in done)
                 lines.append(f"⚡ פריצות היום: {len(done)} עסקאות, {sum(_rd.r_multiple(r) > 0 for r in done)} ברווח · "
                              f"{'+' if tot >= 0 else '-'}₪{abs(tot)}")
             else:

@@ -42,7 +42,8 @@ def record(home: str, mode: str, opportunities: List[dict], now: datetime) -> in
                          signal_time=o["signal_time"], seen=now.isoformat(), ref_price=o.get("ref_price"),
                          stop=o.get("stop"), target=o.get("target"), proven=bool(o.get("proven")),
                          grade=o.get("evidence_grade"), score=o.get("score"), status="waiting",
-                         ctx=_ctx_tags(o)))
+                         ctx=_ctx_tags(o), **({"risk_ils": o["risk_ils"], "shares": o.get("shares")}
+                                              if o.get("risk_ils") else {})))
         seen.add(k)
         new += 1
     _save(home, mode, recs, now)

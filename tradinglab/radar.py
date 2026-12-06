@@ -28,8 +28,8 @@ A_LAST_MINUTE = 120            # only the first two hours (later breakouts lost 
 #   first 2h, nothing closed yet (first of the day): n=713, -0.09R
 # Across days there was NO persistence (a good day did not predict the next day).
 # Earlier rule (relative strength vs SPY) did not hold on the last month of 1-minute bars -> recorded, not required.
-RISK_ILS = 100.0               # fixed risk per trade = 0.5% of the 20,000 ILS book
-MAX_POSITION_ILS = 5000.0      # never more than a quarter of the book in one breakout
+RISK_ILS = 500.0               # risk per trade = 2.5% of the 20,000 ILS book (owner's choice, 2026-12-06)
+MAX_POSITION_ILS = 20000.0     # never more than the whole book in one breakout (wide stop -> smaller risk)
 STOP_ATR = 1.5
 MIN_UP_PCT = 2.0
 MIN_RVOL = 1.5
@@ -125,6 +125,11 @@ def alert_extras(sym: str) -> dict:
     return dict(click=f"{SITE}#{sym}", actions=[dict(label=f"גרף {sym}", url=f"{SITE}#{sym}")])
 
 
+def trade_risk(r: dict) -> float:
+    """ILS actually at risk in this trade (the size cap can make it smaller than RISK_ILS)."""
+    return float(r.get("risk_ils") or RISK_ILS)
+
+
 def r_multiple(r: dict) -> Optional[float]:
     """Net R of a closed radar trade: net return / initial risk (both in %)."""
     if r.get("ret_final") is None or not r.get("ref_price") or not r.get("stop"):
@@ -138,7 +143,7 @@ def exit_alert(r: dict) -> Optional[tuple]:
     R = r_multiple(r)
     if R is None:
         return None
-    ils = round(R * RISK_ILS)
+    ils = round(R * trade_risk(r))
     money = f"{'+' if ils >= 0 else '-'}₪{abs(ils)}"
     head = {"target": f"🎯 {r['symbol']} הגיעה ליעד", "stop": f"🛑 {r['symbol']} ירדה לסטופ",
             "time": f"⏰ {r['symbol']} — סוף היום"}.get(r.get("outcome"), f"{r['symbol']} נסגרה")
@@ -150,12 +155,13 @@ def as_opportunity(e: dict, time_iso: str) -> dict:
     return dict(symbol=e["symbol"], strategy="radar_a" if a else "radar_b",
                 strategy_he="פריצה A (נכנסים)" if a else "פריצה B (רק מעקב)", signal_time=time_iso,
                 ref_price=e["price"], stop=e["stop"], target=e["target"], proven=False, evidence_grade="untested",
+                risk_ils=e.get("risk_ils"), shares=e.get("shares"),
                 score=e["score"], agree_n=1)
 
 
 def book(records, start_day: str, today: str) -> dict:
-    """'Breakouts only' book: every A-grade breakout risks a fixed 100 ILS; days without one are no-trade days.
-    P&L per trade = R multiple x 100 ILS, R = net return / initial risk (from the live track record)."""
+    """'Breakouts only' book: every A-grade breakout risks up to RISK_ILS (its real sized risk); days without one are no-trade days.
+    P&L per trade = R multiple x the ILS at risk, R = net return / initial risk (from the live track record)."""
     from datetime import date, timedelta
     days, d = [], date.fromisoformat(start_day)
     while d <= date.fromisoformat(today):
@@ -174,7 +180,7 @@ def book(records, start_day: str, today: str) -> dict:
         if r.get("status") == "closed":
             R = r["ret_final"] / risk_pct
             per[k]["trades"] += 1
-            per[k]["pnl_ils"] += R * RISK_ILS
+            per[k]["pnl_ils"] += R * trade_risk(r)
             trades.append(R)
         elif r.get("status") == "open":
             per[k]["open"] += 1

@@ -339,7 +339,7 @@ function radarBookSection() {
       <div class="stat"><div class="k">ימים עם עסקה</div><div class="v num">${rb.days_traded} <small class="mut">(${rb.green_days}🟢 ${rb.red_days}🔴)</small></div></div>
       <div class="stat"><div class="k">ימים בלי מסחר</div><div class="v num">${rb.days_no_trade}</div></div></div>
       ${days.length ? `<div style="margin-top:8px">${days.map(x => `<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--line);font-size:14px"><span>${new Date(x.day + "T12:00:00").toLocaleDateString("he-IL", {weekday: "short", day: "numeric", month: "numeric"})}</span><span class="num">${x.trades ? `<b class="${cls(x.pnl_ils)}">${ils(x.pnl_ils)}</b> <small class="mut">${x.trades} עסקאות</small>` : x.open ? '<small class="mut">עסקה פתוחה</small>' : '<small class="mut">בלי מסחר — אין פריצה איכותית</small>'}</span></div>`).join("")}</div>` : ""}
-      <div class="note" style="text-align:right">נכנסים רק לפריצות A: בשעתיים הראשונות, ורק אחרי שפריצה קודמת היום כבר הצליחה ("יום פריצות"). סיכון ₪100 לעסקה, עד ₪5,000 בעסקה, יציאה בסטופ / יעד / סגירת היום. יום בלי פריצה A = יום בלי מסחר.</div></div>`;
+      <div class="note" style="text-align:right">נכנסים רק לפריצות A: בשעתיים הראשונות, ורק אחרי שפריצה קודמת היום כבר הצליחה ("יום פריצות"). סיכון עד ₪500 לעסקה, עד ₪20,000 בעסקה, יציאה בסטופ / יעד / סגירת היום. יום בלי פריצה A = יום בלי מסחר.</div></div>`;
   }
   return h;
 }
@@ -364,7 +364,7 @@ function nextOpenText() {
 function liveA() {
   return (D.market_radar?.events || []).filter(e => e.grade === "A" && (Date.now() - new Date(e.time)) / 60000 < 45);
 }
-const RISK_ILS = 100, MAX_POS_ILS = 5000;
+const RISK_ILS = 500, MAX_POS_ILS = 20000;   // keep in sync with tradinglab/radar.py
 function sizeFor(price, stop) {
   const fx = D.fx || 3.6, per = (price - stop) * fx;
   if (!(price > 0) || !(per > 0)) return {shares: 0, cost: 0, risk: 0};
@@ -427,7 +427,7 @@ function renderBreakouts() {
   if (!D.ok) return `<div class="empty">לא הצלחתי לטעון נתונים.</div>`;
   let h = `<div class="card" style="font-size:14.5px;line-height:1.8;margin-top:6px"><b>איך זה עובד, בקצרה:</b><br>
     1. כל דקה המערכת בודקת את כל השוק ומזהה פריצות: שיא חדש של היום, עלייה של 2%+, מעל VWAP, נפח חריג.<br>2. <b>לא נכנסים לפריצה הראשונה של היום</b> — רק עוקבים. אם היא <b>הצליחה</b>, זה "יום פריצות", והפריצות הבאות (בשעתיים הראשונות) הן פריצות A — נכנסים. אם היא נכשלה — מחכים לבאה.<br>
-    3. נכנסים ברגע הפריצה. <b>הכמות מחושבת לבד</b>: כך שאם הסטופ ייפגע ההפסד יהיה ₪100 בלבד (0.5% מתיק של ₪20,000), ולא יותר מ-₪5,000 בעסקה אחת. היעד: רווח של פי 2 מהסיכון.<br>4. אין פריצה A? לא סוחרים.</div>`;
+    3. נכנסים ברגע הפריצה. <b>הכמות מחושבת לבד</b>: כך שאם הסטופ ייפגע ההפסד יהיה עד ₪500 (2.5% מתיק של ₪20,000), ולא יותר מ-₪20,000 בעסקה אחת — אז בסטופ צמוד ההפסד יוצא קטן יותר. היעד: רווח של פי 2 מהסיכון.<br>4. אין פריצה A? לא סוחרים.</div>`;
   h += radarNowSection() + radarBookSection();
   if (!(D.market_radar?.events || []).length && !D.radar_book) h += '<div class="empty">עוד אין פריצות — הן יופיעו כאן בזמן המסחר.</div>';
   return h;

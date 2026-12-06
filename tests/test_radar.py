@@ -77,7 +77,7 @@ class RadarBookTest(unittest.TestCase):
         self.assertEqual(b["days"], 3)
         self.assertEqual(b["days_traded"], 1)
         self.assertEqual(b["days_no_trade"], 2)
-        self.assertEqual(b["total_ils"], 75)
+        self.assertEqual(b["total_ils"], round(0.75 * radar.RISK_ILS))
         self.assertEqual(b["win_rate_pct"], 50.0)
         self.assertEqual(b["recent"][0]["open"], 1)
 
@@ -101,22 +101,27 @@ class RadarBookTest(unittest.TestCase):
 
 class SizeTest(unittest.TestCase):
     def test_size_by_risk_and_cap(self):
-        z = radar.size(100.0, 98.0, 3.5)                 # 2$ x 3.5 = 7 ILS risk/share -> 14 shares by risk
+        z = radar.size(100.0, 98.0, 3.5, risk_ils=100, max_pos_ils=5000)   # 7 ILS risk/share -> 14 shares
         self.assertEqual(z["shares"], 14)
         self.assertLessEqual(z["risk_ils"], 100)
-        w = radar.size(100.0, 99.9, 3.5)                 # tiny stop -> capped by 5,000 ILS position
+        w = radar.size(100.0, 99.9, 3.5, risk_ils=100, max_pos_ils=5000)   # tiny stop -> capped by position
         self.assertEqual(w["shares"], 14)
         self.assertLessEqual(w["cost_ils"], 5000)
+        live = radar.size(100.0, 97.0, 3.5)                                 # live: 500 ILS risk, 20,000 cap
+        self.assertLessEqual(live["risk_ils"], radar.RISK_ILS)
+        self.assertLessEqual(live["cost_ils"], radar.MAX_POSITION_ILS)
         self.assertEqual(radar.size(100, 101, 3.5)["shares"], 0)
 
 
 class AlertQualityTest(unittest.TestCase):
     def test_exit_alert_in_shekels(self):
         from tradinglab import radar
-        t, b = radar.exit_alert(dict(symbol="XYZ", outcome="target", ref_price=10.0, stop=9.5, exit=11.0, ret_final=9.75))
+        t, b = radar.exit_alert(dict(symbol="XYZ", outcome="target", ref_price=10.0, stop=9.5, exit=11.0, ret_final=9.75,
+                                     risk_ils=100))
         self.assertIn("הגיעה ליעד", t)
         self.assertIn("+₪195", t)
-        t, b = radar.exit_alert(dict(symbol="XYZ", outcome="stop", ref_price=10.0, stop=9.5, exit=9.5, ret_final=-5.25))
+        t, b = radar.exit_alert(dict(symbol="XYZ", outcome="stop", ref_price=10.0, stop=9.5, exit=9.5, ret_final=-5.25,
+                                     risk_ils=100))
         self.assertIn("-₪105", t)
 
     def test_title_and_buttons(self):
