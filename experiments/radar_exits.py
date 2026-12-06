@@ -1,0 +1,173 @@
+"""How to make MORE per breakout trade: exit variants on the live A-rule, real 5-minute bars (~60 sessions).
+
+Entry and stop are exactly the live rule (buy-stop at the break, stop 1.5 x 5-min ATR below the broken level,
+max 6%, first 2 hours, A = the last breakout of the day that already CLOSED was a winner — causal per variant).
+Exit variants (all exit at the close at the latest, stop first if a bar touches both):
+  T2 / T3 / T4      fixed target at 2R / 3R / 4R (live = T2)
+  CLOSE             no target, hold to the close
+  TRAIL1 / TRAIL2   no target; after +1R the stop trails the highest high by 1 / 2 ATR
+  HALF2+TRAIL       sell half at 2R, the rest: stop to breakeven, trail by 2 ATR
+  HALF2+CLOSE       sell half at 2R, the rest: stop to breakeven, hold to the close
+R per trade is net of $0.02/share. 'ILS/trade' = mean R x 100 ILS risk. Halves split by date.
+"""
+from __future__ import annotations
+
+import os
+import sys
+from collections import defaultdict
+from datetime import date, timedelta
+from statistics import mean
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from tradinglab import radar  # noqa: E402
+from tradinglab.core import calendar as cal  # noqa: E402
+from tradinglab.core.parallel import pmap  # noqa: E402
+from tradinglab.data.http import HttpClient  # noqa: E402
+from tradinglab.data.providers import YahooProvider  # noqa: E402
+
+SLIP = 0.02
+FIVE = timedelta(minutes=5)
+VARIANTS = {
+    "T2 (live)": dict(target=2.0),
+    "T3": dict(target=3.0),
+    "T4": dict(target=4.0),
+    "CLOSE": dict(),
+    "TRAIL1": dict(trail=1.0),
+    "TRAIL2": dict(trail=2.0),
+    "HALF2+TRAIL2": dict(target=2.0, partial=0.5, trail=2.0, be=True),
+    "HALF2+CLOSE": dict(target=2.0, partial=0.5, be=True),
+}
+
+
+def simulate(after, entry, stop, atr, target=None, partial=None, trail=None, be=False):
+    risk = entry - stop
+    tgt = entry + target * risk if target else None
+    qty, realized, cur, hh, half_done = 1.0, 0.0, stop, entry, False
+    for x in after:
+        if x.low <= cur:
+            px = min(cur, x.open)
+            return (realized + qty * (px - entry) - SLIP) / risk, x.time + FIVE
+        if tgt and not half_done and x.high >= tgt:
+            px = max(tgt, x.open)
+            if not partial:
+                return (px - entry - SLIP) / risk, x.time + FIVE
+            realized += partial * (px - entry)
+            qty -= partial
+            half_done = True
+            if be:
+                cur = max(cur, entry)
+        hh = max(hh, x.high)
+        if trail and hh - entry >= risk:
+            cur = max(cur, hh - trail * atr)
+    px = after[-1].close if after else entry
+    return (realized + qty * (px - entry) - SLIP) / risk, (after[-1].time if after else None)
+
+
+def day_trades(bars, prev_close, adv, spy_weak_at):
+    out, used = [], set()
+    o = cal.session(cal.to_et(bars[0].time).date())[0]
+    for i in range(3, len(bars) - 1):
+        lv = radar.arm_levels(bars[:i], prev_close, adv)
+        if not lv or round(lv["hod"], 2) in used:
+            continue
+        mins = (bars[i].time - o).total_seconds() / 60
+        if mins > radar.A_LAST_MINUTE:
+            break
+        trigger = lv["hod"] * (1 + radar.BREAK_MARGIN)
+        b = bars[i]
+        if b.high < trigger:
+            continue
+        q = dict(price=trigger, day_volume=sum(x.volume for x in bars[:i]))
+        e = radar.check("X", lv, q, mins, min_minutes=5, market_weak=spy_weak_at.get(bars[i - 1].time))
+        if not e:
+            continue
+        used.add(round(lv["hod"], 2))
+        entry = max(trigger, b.open)
+        atr = lv.get("atr5") or entry * 0.004
+        stop = max(min(lv["hod"] - radar.STOP_ATR * atr, entry * 0.995), entry * 0.94)
+        if entry - stop <= 0:
+            continue
+        res = {}
+        for name, kw in VARIANTS.items():
+            if b.low <= stop:                                   # stopped inside the fill bar
+                res[name] = ((stop - entry - SLIP) / (entry - stop), b.time + FIVE)
+            else:
+                res[name] = simulate(bars[i + 1:], entry, stop, atr, **kw)
+        out.append(dict(t=b.time, mins=mins, res=res))
+    return out
+
+
+def main():
+    from tradinglab.data.universe import full_universe
+    http = HttpClient()
+    prov = YahooProvider(http)
+    syms = list(full_universe())
+    try:
+        from tradinglab.data.market_universe import fetch_directory
+        syms += sorted(fetch_directory(http))[:2500]
+    except Exception as e:
+        print("directory failed", e)
+    syms = list(dict.fromkeys(syms))
+    end = date.today()
+    rd = pmap(lambda s: prov.daily(s, end - timedelta(days=130), end), syms, workers=8)
+    dv = {s: sum(b.close * b.volume for b in r.bars[-20:]) / 20 for s, (ok, r) in rd.items()
+          if ok and getattr(r, "bars", None) and len(r.bars) > 40}
+    pick = [s for s, v in sorted(dv.items(), key=lambda kv: -kv[1]) if v >= 5e6][:600]
+    ri = pmap(lambda s: prov.intraday(s, "5m", 59), pick + ["SPY"], workers=8)
+    spy_weak_at = {}
+    okS, sS = ri.get("SPY", (False, None))
+    if okS and getattr(sS, "bars", None):
+        byd = defaultdict(list)
+        for b in sS.bars:
+            byd[cal.to_et(b.time).date()].append(b)
+        for d, bars in byd.items():
+            pv = v = 0.0
+            for b in bars:
+                pv += (b.high + b.low + b.close) / 3 * b.volume
+                v += b.volume
+                spy_weak_at[b.time] = b.close <= (pv / v if v else b.close)
+    trades = []
+    for s in pick:
+        ok, si = ri.get(s, (False, None))
+        if not ok or not getattr(si, "bars", None) or s in ("SPY", "QQQ", "IWM", "DIA"):
+            continue
+        daily = rd[s][1].bars
+        by = defaultdict(list)
+        for b in si.bars:
+            by[cal.to_et(b.time).date()].append(b)
+        for d, bars in sorted(by.items()):
+            prior = [b for b in daily if cal.to_et(b.time).date() < d]
+            if len(prior) < 21 or len(bars) < 30:
+                continue
+            for t in day_trades(bars, prior[-1].close, sum(b.volume for b in prior[-20:]) / 20, spy_weak_at):
+                t.update(symbol=s, day=d.isoformat())
+                trades.append(t)
+    days = sorted({t["day"] for t in trades})
+    mid = days[len(days) // 2]
+    print(f"symbols {len(pick)}; sessions {len(days)}; first-2h breakouts {len(trades)}", flush=True)
+    for name in VARIANTS:
+        # causal A rule under THIS variant's own exits: last breakout of the day closed before entry was a win
+        byday = defaultdict(list)
+        for t in trades:
+            byday[t["day"]].append(t)
+        a = []
+        for d, v in byday.items():
+            v.sort(key=lambda t: t["t"])
+            for t in v:
+                done = [u for u in v if u["res"][name][1] <= t["t"]]
+                if done and max(done, key=lambda u: u["res"][name][1])["res"][name][0] > 0:
+                    a.append((t["day"], t["res"][name][0]))
+        if not a:
+            print(f"RESULT {name:14s} n=0")
+            continue
+        r = [x for _, x in a]
+        wins = [x for x in r if x > 0]
+        h1 = [x for d, x in a if d < mid]
+        h2 = [x for d, x in a if d >= mid]
+        print(f"RESULT {name:14s} n={len(r):4d} meanR={mean(r):+.3f} ILS/trade={100 * mean(r):+6.1f} win={100 * len(wins) / len(r):4.1f}% "
+              f"avgWin={mean(wins) if wins else 0:+.2f}R best={max(r):+.2f}R total={100 * sum(r):+.0f} ILS | "
+              f"1st {mean(h1) if h1 else 0:+.3f} ({len(h1)}) 2nd {mean(h2) if h2 else 0:+.3f} ({len(h2)})", flush=True)
+
+
+if __name__ == "__main__":
+    main()
