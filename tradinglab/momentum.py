@@ -21,6 +21,9 @@ COST = 0.002
 START_ILS = 20000.0
 MIN_PRICE = 5.0
 MIN_DOLLAR_VOL = 5e6
+MIN_VOL_ANN = 0.15       # below this a stock is not trending, it is frozen (e.g. a pending takeover at a fixed price)
+MIN_VOL_1M_ANN = 0.08    # same check on the last month alone: a deal announced recently freezes the price
+RULE = 2                 # bump when the ranking rule changes: the book restarts cleanly under the new rule
 
 
 def rank(daily: Dict[str, object], n: int = TOP_N) -> List[dict]:
@@ -37,6 +40,10 @@ def rank(daily: Dict[str, object], n: int = TOP_N) -> List[dict]:
         vol = pstdev(rets) if len(rets) > 60 else None
         if r121 is None or not vol:
             continue
+        rets1m = rets[-20:]
+        vol1m = pstdev(rets1m) if len(rets1m) >= 15 else 0.0
+        if vol * math.sqrt(252) < MIN_VOL_ANN or vol1m * math.sqrt(252) < MIN_VOL_1M_ANN:
+            continue   # a frozen price would get a huge return/volatility score without any real momentum
         rows.append(dict(symbol=sym, ret12_1=round(100 * r121, 1), vol_ann=round(100 * vol * math.sqrt(252), 1),
                          score=round(r121 / vol, 2), price=round(c[-1], 2), ret1m=round(100 * (c[-1] / c[-22] - 1), 1)))
     rows.sort(key=lambda r: -r["score"])
@@ -54,8 +61,10 @@ def update(home: str, daily: Dict[str, object], now) -> dict:
     today = now.astimezone(cal.ET).date().isoformat()
     last = {s: getattr(daily.get(s), "bars", [None])[-1].close for s in daily if getattr(daily.get(s), "bars", None)}
     spy = last.get("SPY")
+    if doc and doc.get("rule") != RULE:
+        doc = {}   # ranking rule changed: restart the paper book instead of mixing two rules in one record
     if not doc:
-        doc = dict(start=today, start_ils=START_ILS, cash=START_ILS, holdings={}, month=None, spy_start=spy,
+        doc = dict(rule=RULE, start=today, start_ils=START_ILS, cash=START_ILS, holdings={}, month=None, spy_start=spy,
                    history=[], rebalances=[])
     equity = doc["cash"] + sum(h["shares"] * last.get(s, h["last"]) for s, h in doc["holdings"].items())
     for s, h in doc["holdings"].items():

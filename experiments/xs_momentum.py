@@ -63,6 +63,10 @@ def run(px, spy, dates, n, regime, voladj, members):
                     v = pstdev(rr) if len(rr) > 60 else None
                     if not v:
                         continue
+                    if os.environ.get("FROZEN_FILTER"):          # same guard as tradinglab/momentum.py (RULE 2)
+                        v1 = pstdev(rr[-20:]) if len(rr) >= 20 else 0
+                        if v * 252 ** .5 < 0.15 or v1 * 252 ** .5 < 0.08:
+                            continue
                     r = r / v
                 scores.append((r, s))
         pick = [s for _, s in sorted(scores, reverse=True)[:n]]
@@ -101,7 +105,10 @@ def stats(rets):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--years", type=float, default=10)
+    ap.add_argument("--frozen", action="store_true", help="exclude frozen-price stocks (live RULE 2)")
     a = ap.parse_args()
+    if a.frozen:
+        os.environ["FROZEN_FILTER"] = "1"
     from tradinglab.data.universe import full_universe
     syms = full_universe()
     whole = []
