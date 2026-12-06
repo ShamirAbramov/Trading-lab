@@ -71,6 +71,27 @@ body.lock{overflow:hidden}
 .stepper button{width:44px;height:44px;border-radius:12px;background:var(--card2);font-size:22px}
 .stepper .q{text-align:center}.stepper .q b{font-size:22px;display:block}.stepper .q small{color:var(--mut)}
 .toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#1f2a44;border:1px solid var(--line);padding:10px 16px;border-radius:12px;z-index:60;font-size:14px;display:none;max-width:90%;text-align:center}
+.sigc{background:var(--card);border-radius:18px;padding:14px;margin:10px 0;border:1px solid var(--line)}
+.sigc.live{border:2px solid #16a34a;box-shadow:0 0 0 3px rgba(22,163,74,.12)}
+.sigc .top{display:flex;align-items:center;gap:10px}
+.sigc .top .nm b{font-size:17px}
+.pill{font-size:12px;font-weight:700;padding:3px 10px;border-radius:99px;white-space:nowrap}
+.pill.live{background:rgba(34,197,94,.18);color:#86efac}.pill.tgt{background:rgba(34,197,94,.18);color:#86efac}
+.pill.stp{background:rgba(239,68,68,.18);color:#fca5a5}.pill.tm{background:rgba(148,163,184,.18);color:#cbd5e1}
+.pill.b{background:rgba(148,163,184,.14);color:var(--mut)}
+.act{margin-top:12px;font-size:17px;font-weight:750;line-height:1.5}
+.act small{display:block;font-size:13px;font-weight:500;color:var(--mut)}
+.lad{position:relative;height:96px;margin:14px 4px 0;direction:ltr}
+.lad .trk{position:absolute;top:30px;height:8px;border-radius:4px}
+.lad .tk{position:absolute;top:24px;width:2px;height:20px;background:var(--tx);border-radius:1px}
+.lad .lb{position:absolute;top:48px;transform:translateX(-50%);font-size:11.5px;text-align:center;white-space:nowrap;line-height:1.3}
+.lad .lb.l{transform:none}.lad .lb.r{transform:translateX(-100%)}
+.lad .now{position:absolute;top:26px;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:#fff;border:3px solid var(--acc);box-shadow:0 0 10px rgba(59,130,246,.7)}
+.lad .nowl{position:absolute;top:0;transform:translateX(-50%);font-size:12px;font-weight:700;white-space:nowrap;background:var(--card2);padding:1px 7px;border-radius:8px}
+.pnl{display:flex;justify-content:space-between;align-items:center;background:var(--card2);border-radius:12px;padding:9px 12px;margin-top:10px;font-size:14px}
+.pnl b{font-size:18px}
+.tally{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}
+.tally div{background:var(--card);border-radius:14px;padding:10px;text-align:center}.tally .k{font-size:12px;color:var(--mut)}.tally .v{font-size:19px;font-weight:800}
 .note{font-size:12.5px;color:var(--mut);text-align:center;margin:18px 6px 0}
 .hide{display:none!important}
 details.watch summary::-webkit-details-marker{display:none}
@@ -83,7 +104,7 @@ details.watch summary{min-height:44px;align-items:center}
 <main id="main"></main>
 <nav id="nav">
   <button data-t="today" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>היום</button>
-  <button data-t="breakouts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>פריצות</button>
+  <button data-t="breakouts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>סיגנלים</button>
   <button data-t="momentum"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg>מומנטום</button>
   <button data-t="more"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>עוד</button>
 </nav>
@@ -392,16 +413,7 @@ function renderToday() {
   const a = liveA();
   h += `<div class="sec"><h2>מה עושים עכשיו?</h2></div>`;
   if (a.length) {
-    h += a.slice(0, 3).map(e => bigCard(`<div style="font-size:18px;font-weight:700">⚡ פריצה A (בתיק הווירטואלי): ${esc(name(e.symbol))} <span class="mut" style="font-size:14px">${esc(e.symbol)}</span></div>
-      <div style="margin-top:10px;font-size:16px;line-height:1.9">
-        🟢 <b>קונים ${sizeFor(e.price, e.stop).shares} מניות</b> בערך ב-<b class="num">${usd(e.price)}</b> <span class="mut">(≈${ils(sizeFor(e.price, e.stop).cost)} · עכשיו ${usd(e.now ?? e.price)}${e.since_pct != null ? ", " + pctTxt(e.since_pct) + " מאז" : ""})</span><br>
-        🛑 <b>יוצאים בהפסד</b> אם יורדת ל-<b class="num">${usd(e.stop)}</b> <span class="mut">(הפסד של ≈${ils(sizeFor(e.price, e.stop).risk)})</span><br>
-        🎯 <b>יוצאים ברווח</b> ב-<b class="num">${usd(e.target)}</b> <span class="mut">(רווח של ≈${ils(2 * sizeFor(e.price, e.stop).risk)})</span><br>
-        ⏰ אם לא הגיע לאף אחד — יוצאים לפני סגירת המסחר</div>
-      <div class="mut" style="margin-top:8px;font-size:13px">למה: שיא חדש של היום, עלתה ${pctTxt(e.change_pct)} היום, עם נפח פי ${e.rvol} מהרגיל — <b>והיום הוא "יום פריצות": הפריצה הקודמת היום הצליחה</b>. זוהתה ב-${new Date(e.time).toLocaleTimeString("he-IL", {hour: "2-digit", minute: "2-digit"})}.</div>
-      <div class="mut" style="margin-top:8px;font-size:13px">⚠️ בבדיקה על 60 ימים: אחרי פריצה מוצלחת באותו יום, הפריצה הבאה הרוויחה בממוצע (56% הצלחה) — אבל זה מבוסס על כ-100 עסקאות בלבד. כסף וירטואלי עד שהמספרים החיים יאשרו.</div>
-      ${(e.forecast_summary || fcOf(e.symbol)?.summary) ? `<div style="margin-top:8px;font-size:13.5px">📊 אנליסטים ודוחות: ${esc(e.forecast_summary || fcOf(e.symbol).summary)}</div>` : ""}
-      <button class="btn" style="margin-top:10px;width:100%" onclick="openStock('${e.symbol}','day')">גרף ופרטים</button>`, "#16a34a")).join("");
+    h += a.slice(0, 3).map(e => sigCard(e)).join("");
   } else {
     h += bigCard(`<div style="font-size:18px;font-weight:700">😌 אין עכשיו פריצה טובה</div>
       <div style="margin-top:8px;font-size:15px;line-height:1.7">${m.open ? "לא נכנסים לשום עסקה. נכנסים רק ב\"יום פריצות\": כשפריצה קודמת היום כבר הצליחה, ורק בשעתיים הראשונות (16:30–18:30). המערכת בודקת כל דקה ותתריע." : "המסחר סגור. כשייפתח, המערכת תבדוק כל דקה ותציג כאן פריצה טובה אם תהיה."}<br><b>יום בלי עסקה = יום טוב.</b> לא מכריחים.</div>`, "var(--line)");
@@ -423,13 +435,108 @@ function renderToday() {
   h += `<div class="note" style="text-align:right;margin-top:14px">זה מסחר וירטואלי בלבד — עדיין לא הוכח שהשיטות מרוויחות לאורך זמן. כל עסקה נמדדת כדי לגלות את האמת.</div>`;
   return h;
 }
+// ------------------------------------------------------------------ signals screen
+let sigView = "now";
+const todayET = () => new Date(Date.now() - 5 * 3600e3).toISOString().slice(0, 10);
+function radarRecs() { return D.track_radar?.recent || []; }
+function recFor(e) {
+  const rs = radarRecs().filter(r => r.symbol === e.symbol);
+  return rs.find(r => r.signal_time === e.time) || rs.find(r => (r.signal_time || "").slice(0, 10) === (e.time || "").slice(0, 10)) || null;
+}
+function sizeOf(e) {   // the server's size (sent in the alert) when present, else the same rule here
+  if (e.shares) return {shares: e.shares, cost: e.cost_ils, risk: e.risk_ils};
+  const z = sizeFor(e.price ?? e.ref_price, e.stop);
+  return {shares: z.shares, cost: z.cost, risk: z.risk};
+}
+function rOf(entry, stop, px) { return entry > stop ? (px - entry) / (entry - stop) : null; }
+function statusOf(rec, e) {
+  if (rec && rec.status === "closed") {
+    if (rec.outcome === "target") return {k: "tgt", he: "🎯 הגיעה ליעד"};
+    if (rec.outcome === "stop") return {k: "stp", he: "🛑 נסגרה בסטופ"};
+    return {k: "tm", he: "⏰ נסגרה בסוף היום"};
+  }
+  if (e && e.grade !== "A") return {k: "b", he: "👁️ מעקב בלבד"};
+  return {k: "live", he: "🟢 פעיל"};
+}
+function ladder(stop, entry, target, now, z) {
+  const span = target - stop, lo = stop - span * 0.08, hi = target + span * 0.08;
+  const x = v => Math.max(0, Math.min(100, 100 * (v - lo) / (hi - lo)));
+  const fx = D.fx || 3.6;
+  const gain = z?.shares ? Math.round(z.shares * (target - entry) * fx) : null;
+  let h = `<div class="lad">
+    <div class="trk" style="left:${x(stop)}%;width:${x(entry) - x(stop)}%;background:linear-gradient(90deg,#ef4444,#7f1d1d)"></div>
+    <div class="trk" style="left:${x(entry)}%;width:${x(target) - x(entry)}%;background:linear-gradient(90deg,#14532d,#22c55e)"></div>
+    <div class="tk" style="left:${x(stop)}%"></div><div class="tk" style="left:${x(entry)}%"></div><div class="tk" style="left:${x(target)}%"></div>
+    <div class="lb l" style="left:${x(stop)}%"><b class="neg">סטופ</b><br>${usd(stop)}${z?.risk ? `<br><span class="neg">-${ils(z.risk)}</span>` : ""}</div>
+    <div class="lb" style="left:${x(entry)}%"><b>כניסה</b><br>${usd(entry)}</div>
+    <div class="lb r" style="left:${x(target)}%"><b class="pos">יעד</b><br>${usd(target)}${gain ? `<br><span class="pos">+${ils(gain)}</span>` : ""}</div>`;
+  if (now != null && isFinite(now)) h += `<div class="now" style="left:${x(now)}%"></div><div class="nowl" style="left:${x(now)}%">עכשיו ${usd(now)}</div>`;
+  return h + `</div>`;
+}
+function sigCard(e, opts = {}) {
+  const rec = recFor(e), st = statusOf(rec, e), z = sizeOf(e), fx = D.fx || 3.6;
+  const entry = rec?.entry ?? e.price, closed = rec && rec.status === "closed";
+  const px = closed ? rec.exit : (e.now ?? e.price);
+  const R = rOf(entry, e.stop, px), pnl = z.shares ? Math.round(z.shares * (px - entry) * fx) : null;
+  const isA = e.grade === "A";
+  const why = [isA ? "יום פריצות ✓" : "הפריצה הראשונה היום / אחרי כישלון", `+${(e.change_pct ?? 0).toFixed(1)}% היום`, `נפח ×${e.rvol}`, "שיא יומי חדש", "מעל VWAP"];
+  const fc = e.forecast_summary || fcOf(e.symbol)?.summary;
+  return `<div class="sigc ${st.k === "live" && isA ? "live" : ""}">
+    <div class="top">${logo(e.symbol)}<div class="nm"><b>${esc(name(e.symbol))} <span class="mut" style="font-size:13px;font-weight:500">${esc(e.symbol)}</span></b>
+      <small>${isA ? "פריצה A" : "פריצה B"} · ${ilTime(e.time)} · ${ago(e.time)}</small></div><span class="pill ${st.k}">${st.he}</span></div>
+    ${isA ? `<div class="act">${closed ? "נסגרה" : "⚡ קונים"} ${shares(z.shares)} ב-<span class="num">${usd(entry)}</span><small>≈${ils(z.cost)} מהתיק · אם לא הגיעה לאף יעד — מוכרים בסוף היום</small></div>`
+          : `<div class="act" style="font-size:15px">לא נכנסים — רק מעקב<small>נכנסים רק אחרי שפריצה קודמת היום הצליחה</small></div>`}
+    ${ladder(e.stop, entry, e.target, closed ? rec.exit : (e.now ?? null), isA ? z : null)}
+    ${isA && R != null ? `<div class="pnl"><span>${closed ? "תוצאה" : "רווח/הפסד עכשיו"}</span><span><b class="num ${cls(pnl)}">${pnl != null ? (pnl > 0 ? "+" : "") + ils(pnl) : "—"}</b> <small class="mut">${R >= 0 ? "+" : ""}${R.toFixed(2)}R</small></span></div>` : ""}
+    <div style="margin-top:8px">${why.map(w => `<span class="chip ${w.includes("✓") ? "g" : ""}">${esc(w)}</span>`).join("")}</div>
+    ${fc ? `<div style="margin-top:8px;font-size:13.5px">📊 ${esc(fc)}</div>` : ""}
+    ${opts.noBtn ? "" : `<button class="btn ghost" style="margin-top:10px;font-size:15px;padding:11px" onclick="openStock('${e.symbol}','day')">📈 גרף ${esc(e.symbol)}</button>`}
+  </div>`;
+}
+function recAsEvent(r) {   // a tracked record shown with the same card when the live event list no longer has it
+  return {symbol: r.symbol, time: r.signal_time, grade: r.strategy === "radar_a" ? "A" : "B", price: r.ref_price, stop: r.stop,
+          target: r.target, shares: r.shares, risk_ils: r.risk_ils, cost_ils: r.shares ? Math.round(r.shares * r.ref_price * (D.fx || 3.6)) : null,
+          rvol: "—", change_pct: null};
+}
+function tradeIls(r) {
+  if (r.status !== "closed" || r.ret_final == null || !(r.ref_price > r.stop)) return null;
+  const R = r.ret_final / (100 * (r.ref_price - r.stop) / r.ref_price);
+  return Math.round(R * (r.risk_ils || RISK_ILS));
+}
 function renderBreakouts() {
   if (!D.ok) return `<div class="empty">לא הצלחתי לטעון נתונים.</div>`;
-  let h = `<div class="card" style="font-size:14.5px;line-height:1.8;margin-top:6px"><b>איך זה עובד, בקצרה:</b><br>
-    1. כל דקה המערכת בודקת את כל השוק ומזהה פריצות: שיא חדש של היום, עלייה של 2%+, מעל VWAP, נפח חריג.<br>2. <b>לא נכנסים לפריצה הראשונה של היום</b> — רק עוקבים. אם היא <b>הצליחה</b>, זה "יום פריצות", והפריצות הבאות (בשעתיים הראשונות) הן פריצות A — נכנסים. אם היא נכשלה — מחכים לבאה.<br>
-    3. נכנסים ברגע הפריצה. <b>הכמות מחושבת לבד</b>: כך שאם הסטופ ייפגע ההפסד יהיה עד ₪500 (2.5% מתיק של ₪20,000), ולא יותר מ-₪20,000 בעסקה אחת — אז בסטופ צמוד ההפסד יוצא קטן יותר. היעד: רווח של פי 2 מהסיכון.<br>4. אין פריצה A? לא סוחרים.</div>`;
-  h += radarNowSection() + radarBookSection();
-  if (!(D.market_radar?.events || []).length && !D.radar_book) h += '<div class="empty">עוד אין פריצות — הן יופיעו כאן בזמן המסחר.</div>';
+  const m = market(), td = todayET();
+  const ev = (D.market_radar?.events || []).filter(e => (e.time || "").slice(0, 10) === td || (Date.now() - new Date(e.time)) / 36e5 < 8);
+  const aToday = radarRecs().filter(r => r.strategy === "radar_a" && (r.signal_time || "").slice(0, 10) === td);
+  const done = aToday.filter(r => r.status === "closed"), dayIls = done.reduce((a, r) => a + (tradeIls(r) || 0), 0);
+  let h = `<div class="mut" style="font-size:13.5px;margin:4px 2px">${m.open ? "🟢 סורק את כל השוק כל דקה" : "⚪ " + esc(m.label)}${D.market_radar?.updated ? " · עדכון " + ago(D.market_radar.updated) : ""}</div>`;
+  h += `<div class="tally"><div><div class="k">סיגנלים A היום</div><div class="v num">${aToday.length}</div></div>
+    <div><div class="k">נסגרו</div><div class="v num">${done.length}${done.length ? ` <small class="mut" style="font-size:12px">${done.filter(r => r.ret_final > 0).length}✓</small>` : ""}</div></div>
+    <div><div class="k">היום בשקלים</div><div class="v num ${cls(dayIls)}">${done.length ? (dayIls > 0 ? "+" : "") + ils(dayIls) : "—"}</div></div></div>`;
+  h += `<div class="seg">${[["now", "עכשיו"], ["today", "היום"], ["hist", "היסטוריה"]].map(([k, t]) => `<button class="${sigView === k ? "on" : ""}" onclick="sigView='${k}';render()">${t}</button>`).join("")}</div>`;
+  if (sigView === "now") {
+    const live = ev.filter(e => e.grade === "A" && statusOf(recFor(e), e).k === "live");
+    h += live.length ? live.map(e => sigCard(e)).join("")
+      : `<div class="empty" style="text-align:right;line-height:1.8"><b style="font-size:16px;color:var(--tx)">😌 אין עכשיו סיגנל פעיל</b><br>${m.open ? "המערכת בודקת כל דקה. סיגנל A מגיע רק ב\"יום פריצות\", בשעתיים הראשונות (16:30–18:30), ויישלח גם לטלפון." : "המסחר סגור. כשייפתח, סיגנלים יופיעו כאן ויישלחו לטלפון."}<br>יום בלי סיגנל = יום בלי מסחר. זה בסדר.</div>`;
+    const b = ev.filter(e => e.grade !== "A").slice(0, 6);
+    if (b.length) h += `<div class="sec"><h2>👁️ במעקב — לא נכנסים</h2><span>${b.length}</span></div>` + b.map(e => `<button class="row" onclick="openStock('${e.symbol}','day')">${logo(e.symbol)}<div class="nm"><b>${esc(name(e.symbol))}</b><small>פריצה B · ${ilTime(e.time)} · נפח ×${e.rvol}</small></div><div class="px"><b>${usd(e.now ?? e.price)}</b><small class="${cls(e.since_pct)}">${e.since_pct != null ? "מאז " + pctTxt(e.since_pct) : ""}</small></div></button>`).join("")
+      + `<div class="note" style="text-align:right">פריצה B = פריצה ראשונה של היום או אחרי פריצה שנכשלה. מחכים לראות אם היא מצליחה — אם כן, הפריצות הבאות הן A.</div>`;
+  } else if (sigView === "today") {
+    const list = aToday.slice().sort((x, y) => (y.signal_time > x.signal_time) - (y.signal_time < x.signal_time));
+    h += list.length ? list.map(r => sigCard(ev.find(e => e.symbol === r.symbol && e.time === r.signal_time) || recAsEvent(r))).join("")
+      : `<div class="empty">עוד לא היה סיגנל A היום.</div>`;
+  } else {
+    h += radarBookSection();
+    const closed = radarRecs().filter(r => r.strategy === "radar_a" && r.status === "closed").slice(0, 20);
+    h += `<div class="sec"><h2>עסקאות אחרונות</h2><span>${closed.length || ""}</span></div>`;
+    h += closed.length ? closed.map(r => { const v = tradeIls(r), st = statusOf(r); return `<button class="row" onclick="openStock('${r.symbol}','day')">${logo(r.symbol)}<div class="nm"><b>${esc(name(r.symbol))}</b><small>${new Date(r.signal_time).toLocaleDateString("he-IL", {day: "numeric", month: "numeric"})} · ${ilTime(r.signal_time)} · <span class="pill ${st.k}" style="font-size:11px;padding:1px 7px">${st.he}</span></small></div><div class="px"><b class="num ${cls(v)}">${v != null ? (v > 0 ? "+" : "") + ils(v) : "—"}</b><small>${pctTxt(r.ret_final)}</small></div></button>`; }).join("")
+      : `<div class="empty">עוד אין עסקאות שנסגרו. הן יופיעו כאן אחרי ימי המסחר הראשונים.</div>`;
+  }
+  h += `<details class="card" style="margin-top:16px"><summary style="cursor:pointer;font-weight:700">איך הסיגנלים עובדים?</summary><div style="font-size:14px;line-height:1.8;margin-top:8px">
+    1. כל דקה המערכת בודקת את כל השוק: מניה ששוברת שיא חדש של היום, עלתה 2%+, מעל VWAP, ובנפח חריג לשעה הזו.<br>
+    2. <b>הפריצה הראשונה של היום = B, רק מעקב.</b> אם היא הצליחה — זה "יום פריצות", והפריצות הבאות בשעתיים הראשונות הן <b>A: נכנסים</b>.<br>
+    3. הכמות מחושבת לבד: אם הסטופ ייפגע ההפסד יהיה עד ${ils(RISK_ILS)}. היעד: פי 2 מהסיכון. לא הגיעה לאף אחד — מוכרים בסוף היום.<br>
+    4. כל סיגנל נמדד עד הסוף, כולל עלויות. בבדיקה על 60 ימים זה הרוויח (56% הצלחה, כ-100 עסקאות) — עוד לא הוכח בזמן אמת.</div></details>`;
   return h;
 }
 function renderMomentum() {
@@ -755,7 +862,7 @@ addEventListener("popstate", () => { if (location.hash.length > 1) openStock(dec
 
 // ------------------------------------------------------------------ shell
 let tab = "today";
-const TITLES = {today: "היום", breakouts: "פריצות", momentum: "מומנטום", more: "עוד"};
+const TITLES = {today: "היום", breakouts: "סיגנלים", momentum: "מומנטום", more: "עוד"};
 function render() {
   const m = market();
   $("#mkt").className = "mkt" + (m.open ? " open" : ""); $("#mkt").innerHTML = `<i></i>${m.label}`;
