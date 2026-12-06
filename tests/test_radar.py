@@ -61,8 +61,6 @@ class RadarTest(unittest.TestCase):
         self.assertEqual(radar.expected_volume_fraction(400), 1.0)
 
 
-if __name__ == "__main__":
-    unittest.main()
 
 
 class RadarBookTest(unittest.TestCase):
@@ -110,3 +108,25 @@ class SizeTest(unittest.TestCase):
         self.assertEqual(w["shares"], 14)
         self.assertLessEqual(w["cost_ils"], 5000)
         self.assertEqual(radar.size(100, 101, 3.5)["shares"], 0)
+
+
+class AlertQualityTest(unittest.TestCase):
+    def test_exit_alert_in_shekels(self):
+        from tradinglab import radar
+        t, b = radar.exit_alert(dict(symbol="XYZ", outcome="target", ref_price=10.0, stop=9.5, exit=11.0, ret_final=9.75))
+        self.assertIn("הגיעה ליעד", t)
+        self.assertIn("+₪195", t)
+        t, b = radar.exit_alert(dict(symbol="XYZ", outcome="stop", ref_price=10.0, stop=9.5, exit=9.5, ret_final=-5.25))
+        self.assertIn("-₪105", t)
+
+    def test_title_and_buttons(self):
+        from tradinglab import radar
+        e = dict(symbol="XYZ", price=12.4, shares=64)
+        self.assertEqual(radar.alert_title(e), "⚡ קנייה: XYZ ב-$12.40 · 64 מניות")
+        ex = radar.alert_extras("XYZ")
+        self.assertTrue(ex["click"].endswith("#XYZ"))
+        self.assertEqual(len(ex["actions"]), 2)
+
+
+if __name__ == "__main__":
+    unittest.main()

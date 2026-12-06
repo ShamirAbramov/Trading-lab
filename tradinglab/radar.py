@@ -118,8 +118,44 @@ def alert_text(e: dict) -> str:
     if e.get("day_on"):
         why.insert(0, "יום פריצות (הפריצה הקודמת היום הצליחה)")
     lines.append("למה: " + " · ".join(why))
+    if e.get("forecast_summary"):
+        lines.append("אנליסטים ודוחות: " + e["forecast_summary"])
     lines.append("מסחר וירטואלי — השיטה עוד לא הוכחה בזמן אמת.")
     return "\n".join(lines)
+
+
+def alert_title(e: dict) -> str:
+    q = f" · {e['shares']} מניות" if e.get("shares") else ""
+    return f"⚡ קנייה: {e['symbol']} ב-${e['price']:.2f}{q}"
+
+
+def alert_extras(sym: str) -> dict:
+    from .alerts import SITE
+    return dict(click=f"{SITE}#{sym}",
+                actions=[dict(label="פתח במערכת", url=f"{SITE}#{sym}"),
+                         dict(label="גרף חי", url=f"https://www.tradingview.com/chart/?symbol={sym}")])
+
+
+def r_multiple(r: dict) -> Optional[float]:
+    """Net R of a closed radar trade: net return / initial risk (both in %)."""
+    if r.get("ret_final") is None or not r.get("ref_price") or not r.get("stop"):
+        return None
+    risk = 100 * (r["ref_price"] - r["stop"]) / r["ref_price"]
+    return round(r["ret_final"] / risk, 2) if risk > 0 else None
+
+
+def exit_alert(r: dict) -> Optional[tuple]:
+    """(title, body) for a closed A trade, or None."""
+    R = r_multiple(r)
+    if R is None:
+        return None
+    ils = round(R * RISK_ILS)
+    sign = "+" if ils >= 0 else "-"
+    head = {"target": "🎯 הגיעה ליעד", "stop": "🛑 נגעה בסטופ", "time": "⏰ נסגרה בסוף היום"}.get(r.get("outcome"), "נסגרה")
+    title = f"{head}: {r['symbol']} {sign}₪{abs(ils)}"
+    body = (f"כניסה ${r['ref_price']:.2f} → יציאה ${r.get('exit', 0):.2f} ({r['ret_final']:+.2f}% אחרי עלויות, {R:+.2f}R).\n"
+            + ("לפי התוכנית — מוכרים ולא מחכים." if r.get("outcome") != "time" else "סוף יום המסחר — יוצאים מהפוזיציה."))
+    return title, body
 
 
 def as_opportunity(e: dict, time_iso: str) -> dict:

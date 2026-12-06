@@ -65,6 +65,7 @@ def _ctx_tags(o: dict) -> List[str]:
         t.append("news_pos" if n.get("sentiment", 0) >= 0.3 else "news_neg" if n.get("sentiment", 0) <= -0.3 else "news")
     if o.get("small_cap"):
         t.append("small_cap")
+    t += [f"f:{x}" for x in ((o.get("forecast") or {}).get("tags") or [])]   # analysts / earnings record
     return t
 
 

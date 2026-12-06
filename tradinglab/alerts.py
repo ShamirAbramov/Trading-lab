@@ -27,10 +27,14 @@ TAGS = {"entry": ["chart_with_upwards_trend"], "exit": ["moneybag"], "halt": ["r
         "signal": ["bell"], "data_warning": ["warning"], "scan": ["mag"], "test": ["white_check_mark"]}
 
 
+SITE = "https://shamirabramov.github.io/Trading-lab/"
+
+
 class Notifier:
     name = "base"
 
-    def send(self, title: str, body: str, priority: int = 3, tags: Optional[List[str]] = None) -> None:
+    def send(self, title: str, body: str, priority: int = 3, tags: Optional[List[str]] = None,
+             extras: Optional[dict] = None) -> None:
         raise NotImplementedError
 
 
@@ -42,10 +46,14 @@ class NtfyNotifier(Notifier):
             raise ValueError("ntfy topic must be long and hard to guess (it acts as a password)")
         self.topic, self.server, self.http = topic, server.rstrip("/"), http or HttpClient()
 
-    def send(self, title, body, priority=3, tags=None):
+    def send(self, title, body, priority=3, tags=None, extras=None):
         # JSON publishing supports UTF-8 (Hebrew) titles; header-based publishing does not
-        self.http.post_json(self.server + "/", dict(topic=self.topic, title=title, message=body,
-                                                    priority=max(1, min(5, priority)), tags=tags or []))
+        msg = dict(topic=self.topic, title=title, message=body, priority=max(1, min(5, priority)), tags=tags or [])
+        ex = extras or {}
+        msg["click"] = ex.get("click") or SITE                     # tapping the alert opens the app
+        if ex.get("actions"):                                      # up to 3 buttons under the alert
+            msg["actions"] = [dict(action="view", label=a["label"], url=a["url"], clear=True) for a in ex["actions"][:3]]
+        self.http.post_json(self.server + "/", msg)
 
 
 class TelegramNotifier(Notifier):
@@ -56,7 +64,9 @@ class TelegramNotifier(Notifier):
             raise ValueError("telegram needs token and chat_id")
         self.token, self.chat_id, self.http = token, str(chat_id), http or HttpClient()
 
-    def send(self, title, body, priority=3, tags=None):
+    def send(self, title, body, priority=3, tags=None, extras=None):
+        link = (extras or {}).get("click")
+        body = body + (f"\n{link}" if link else "")
         self.http.post_json(f"https://api.telegram.org/bot{self.token}/sendMessage",
                             dict(chat_id=self.chat_id, text=f"{title}\n{body}",
                                  disable_notification=priority < 4))
@@ -68,7 +78,7 @@ class FileNotifier(Notifier):
     def __init__(self, path: str):
         self.path = path
 
-    def send(self, title, body, priority=3, tags=None):
+    def send(self, title, body, priority=3, tags=None, extras=None):
         os.makedirs(os.path.dirname(os.path.abspath(self.path)), exist_ok=True)
         with open(self.path, "a", encoding="utf-8") as f:
             f.write(json.dumps(dict(time=datetime.now().isoformat(timespec="seconds"), title=title, body=body,
@@ -91,7 +101,8 @@ class AlertHub:
         h = self.now().hour
         return (a <= h or h < b) if a > b else (a <= h < b)
 
-    def notify(self, kind: str, title: str, body: str, key: Optional[str] = None, priority: Optional[int] = None) -> bool:
+    def notify(self, kind: str, title: str, body: str, key: Optional[str] = None, priority: Optional[int] = None,
+               tags: Optional[List[str]] = None, extras: Optional[dict] = None) -> bool:
         pr = priority if priority is not None else PRIORITY.get(kind, 3)
         k = key or hashlib.sha1(f"{kind}|{title}|{body}".encode()).hexdigest()
         if k in self.sent:
@@ -103,7 +114,7 @@ class AlertHub:
             if not phone_ok and not isinstance(n, FileNotifier):
                 continue   # quiet hours / low priority: local log only
             try:
-                n.send(title, body, pr, TAGS.get(kind))
+                n.send(title, body, pr, tags or TAGS.get(kind), extras)
                 ok = True
                 phone_sent |= not isinstance(n, FileNotifier)
             except (HttpError, OSError) as e:

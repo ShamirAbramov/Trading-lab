@@ -251,6 +251,15 @@ class Cloud:
                 from . import tracking as _tr
                 if any(r.get("status") != "closed" for r in _tr.load(self.ws.home, "radar")):
                     _tr.update(self.ws.home, "radar", intra, self.now)
+                    from . import radar as _rd
+                    _hub = self.alerts()
+                    for r in _tr.load(self.ws.home, "radar"):   # exit alerts for A trades (once each)
+                        if r.get("strategy") == "radar_a" and r.get("status") == "closed" and \
+                                r["signal_time"][:10] == self.now.astimezone(cal.ET).date().isoformat():
+                            ea = _rd.exit_alert(r)
+                            if ea:
+                                _hub.notify("exit", ea[0], ea[1], key=f"radar-exit-{r['symbol']}-{r['signal_time']}",
+                                            priority=4, extras=_rd.alert_extras(r["symbol"]))
             except Exception as e:
                 _log(f"radar tracking failed: {type(e).__name__}: {e}")
             try:
@@ -276,6 +285,17 @@ class Cloud:
             context.apply(res["opportunities"], mode, ctx, news_fn, self.now)
         except Exception as e:
             _log(f"live context failed: {type(e).__name__}: {e}")
+        try:                                          # analyst forecasts & earnings record for the top ideas
+            from . import forecasts
+            got = forecasts.apply(res["opportunities"], self.http)
+            if mode == "swing":                        # and for what the momentum book holds
+                mb = _read(os.path.join(self.ws.home, "momentum_book.json")) or {}
+                for sym, h in list((mb.get("holdings") or {}).items())[:20]:
+                    if sym not in got:
+                        got[sym] = forecasts.analyze(forecasts.fetch(self.http, sym), h.get("last"))
+            forecasts.save(self.ws.home, got, self.now)
+        except Exception as e:
+            _log(f"forecasts failed: {type(e).__name__}: {e}")
         save_scan(res, os.path.join(self.ws.home, "scans", f"latest_{mode}.json"))
         try:                                          # live track record of every published signal
             from . import tracking
@@ -499,8 +519,16 @@ class Cloud:
                 breakouts.append(sym)
                 # alerts only for A-grade breakouts (the ones the breakouts-only book takes); one per level
                 if ev.get("grade") == "A":
-                    sent += hub.notify("signal", f"⚡ פריצה A: {sym}", radar.alert_text(ev),
-                                       key=f"radar-{sym}-{day}-{round(lv['hod'], 2)}")
+                    try:                                  # analysts & earnings record: context for the alert
+                        from . import forecasts
+                        fa = forecasts.analyze(forecasts.fetch(self.http, sym), ev["price"])
+                        ev["forecast"], ev["forecast_summary"] = fa, fa["summary"]
+                        forecasts.save(self.ws.home, {sym: fa}, self.now)
+                    except Exception as e:
+                        _log(f"forecast failed for {sym}: {type(e).__name__}: {e}")
+                    # one buy alert per stock per day (a second higher break is not a new trade), urgent
+                    sent += hub.notify("signal", radar.alert_title(ev), radar.alert_text(ev), key=f"radar-{sym}-{day}",
+                                       priority=5, tags=["zap"], extras=radar.alert_extras(sym))
                 continue
             if 15 <= mins <= 120 and lv.get("orb_high") and q["price"] > lv["orb_high"] * 1.001:
                 breakouts.append(sym)
@@ -564,6 +592,19 @@ class Cloud:
 
     def daily_summary(self, hub):
         lines = []
+        try:                                              # today's breakouts-only book first: the main strategy
+            from . import radar as _rd, tracking as _tr
+            d0 = self.now.astimezone(cal.ET).date().isoformat()
+            done = [r for r in _tr.load(self.ws.home, "radar") if r.get("strategy") == "radar_a"
+                    and r["signal_time"][:10] == d0 and _rd.r_multiple(r) is not None]
+            if done:
+                tot = sum(round(_rd.r_multiple(r) * _rd.RISK_ILS) for r in done)
+                lines.append(f"⚡ פריצות היום: {len(done)} עסקאות, {sum(_rd.r_multiple(r) > 0 for r in done)} ברווח · "
+                             f"{'+' if tot >= 0 else '-'}₪{abs(tot)}")
+            else:
+                lines.append("⚡ פריצות היום: לא הייתה פריצה A — יום בלי מסחר (זה בסדר)")
+        except Exception as e:
+            _log(f"radar summary failed: {e}")
         for mode in ("swing", "day"):
             b = PaperBook(self.ws, mode)
             if not b.exists:
@@ -714,6 +755,9 @@ def build_site(home: str, out: str, repo: Optional[str] = None) -> str:
     rd = _read(os.path.join(md, "radar.json"))
     if rd:
         dump("market_radar.json", rd)
+    fc = _read(os.path.join(ws.home, "forecasts.json"))
+    if fc:
+        dump("forecasts.json", fc)
     try:
         from . import radar as _radar
         recs = tracking.load(ws.home, "radar")

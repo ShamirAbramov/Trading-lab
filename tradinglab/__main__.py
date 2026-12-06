@@ -432,9 +432,15 @@ def cmd_cloud(a):
     elif a.action == "demo-signal":
         from . import radar
         ev = dict(symbol="XYZ", price=12.40, change_pct=6.8, day_on=True, level=12.38, rvol=3.2, stop=11.93,
-                  risk_pct=3.8, target=13.34, shares=64, cost_ils=2612, risk_ils=100)
-        ok = c.alerts().notify("signal", "⚡ פריצה A: XYZ (דוגמה בלבד)", "דוגמה — לא עסקה אמיתית. כך תיראה התראה: " +
-                               radar.alert_text(ev), key=f"demo{time.time()}")
+                  risk_pct=3.8, target=13.34, shares=64, cost_ils=2612, risk_ils=100,
+                  forecast_summary="👍 רוב האנליסטים ממליצים לקנות · 👍 תחזיות הרווח עולות")
+        hub = c.alerts()
+        ok = hub.notify("signal", "[דוגמה] " + radar.alert_title(ev),
+                        "⚠️ דוגמה בלבד — מניה דמיונית, לא עסקה אמיתית.\n" + radar.alert_text(ev),
+                        key=f"demo{time.time()}", priority=5, tags=["zap"], extras=radar.alert_extras("AAPL"))
+        t, b = radar.exit_alert(dict(symbol="XYZ", outcome="target", ref_price=12.40, stop=11.93, exit=13.34, ret_final=7.33))
+        hub.notify("exit", "[דוגמה] " + t, "⚠️ דוגמה בלבד.\n" + b, key=f"demo-exit{time.time()}", priority=4,
+                   extras=radar.alert_extras("AAPL"))
         print("alert sent" if ok else "alert NOT sent (set the NTFY_TOPIC secret)")
     elif a.action == "test-alert":
         ok = c.alerts().notify("test", "Trading Lab", "בדיקת התראה מהענן ✅", key=f"t{time.time()}")
