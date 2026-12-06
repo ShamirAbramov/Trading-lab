@@ -90,6 +90,11 @@ body.lock{overflow:hidden}
 .lad .nowl{position:absolute;top:0;transform:translateX(-50%);font-size:12px;font-weight:700;white-space:nowrap;background:var(--card2);padding:1px 7px;border-radius:8px}
 .pnl{display:flex;justify-content:space-between;align-items:center;background:var(--card2);border-radius:12px;padding:9px 12px;margin-top:10px;font-size:14px}
 .pnl b{font-size:18px}
+.acts{display:flex;gap:8px;margin-top:10px}.acts .btn{flex:1;padding:12px 6px;font-size:15px}
+.warnl{margin-top:8px;font-size:13.5px;color:#fcd34d;background:rgba(245,158,11,.1);border-radius:10px;padding:7px 10px}
+.okl{margin-top:8px;font-size:13.5px;color:#86efac;background:rgba(34,197,94,.08);border-radius:10px;padding:7px 10px}
+.whyd{margin-top:10px;font-size:13.5px;color:var(--mut)}.whyd summary{cursor:pointer;list-style:none}.whyd summary::before{content:"▸ "}.whyd[open] summary::before{content:"▾ "}
+.livebar{position:sticky;top:calc(env(safe-area-inset-top) + 62px);z-index:9;display:flex;align-items:center;gap:8px;width:100%;background:#14532d;color:#dcfce7;border-radius:12px;padding:10px 12px;margin:6px 0;font-weight:700;font-size:14.5px;text-align:right}
 .tally{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}
 .tally div{background:var(--card);border-radius:14px;padding:10px;text-align:center}.tally .k{font-size:12px;color:var(--mut)}.tally .v{font-size:19px;font-weight:800}
 .note{font-size:12.5px;color:var(--mut);text-align:center;margin:18px 6px 0}
@@ -473,24 +478,45 @@ function ladder(stop, entry, target, now, z) {
   if (now != null && isFinite(now)) h += `<div class="now" style="left:${x(now)}%"></div><div class="nowl" style="left:${x(now)}%">עכשיו ${usd(now)}</div>`;
   return h + `</div>`;
 }
+function copyOrder(sym, n, entry, stop, target) {
+  const t = `BUY ${n} ${sym} LIMIT ${entry.toFixed(2)} | STOP ${stop.toFixed(2)} | TARGET ${target.toFixed(2)} | EXIT BY CLOSE`;
+  (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast("הפקודה הועתקה — הדבק אצל הברוקר"), () => prompt("העתק את הפקודה:", t));
+}
+function takeSig(sym, n, px, stop, target) {
+  const cash = myPf().cash, fit = Math.floor((cash - COMMISSION) / px);   // a second signal may not fit in the book
+  if (fit < 1) return toast("אין מזומן פנוי בתיק הווירטואלי — כבר יש עסקה פתוחה. מוכרים אותה קודם.");
+  if (fit < n) toast(`יש מזומן ל-${fit} מניות בלבד (מתוך ${n}) — קונה ${fit}`);
+  setTimeout(() => buy(sym, Math.min(n, fit), px, {stop, target, strategy: "radar_a"}), fit < n ? 900 : 0);
+}
 function sigCard(e, opts = {}) {
   const rec = recFor(e), st = statusOf(rec, e), z = sizeOf(e), fx = D.fx || 3.6;
   const entry = rec?.entry ?? e.price, closed = rec && rec.status === "closed";
   const px = closed ? rec.exit : (e.now ?? e.price);
   const R = rOf(entry, e.stop, px), pnl = z.shares ? Math.round(z.shares * (px - entry) * fx) : null;
-  const isA = e.grade === "A";
-  const why = [isA ? "יום פריצות ✓" : "הפריצה הראשונה היום / אחרי כישלון", `+${(e.change_pct ?? 0).toFixed(1)}% היום`, `נפח ×${e.rvol}`, "שיא יומי חדש", "מעל VWAP"];
+  const isA = e.grade === "A", live = st.k === "live" && isA;
+  const ageMin = Math.round((Date.now() - new Date(e.time)) / 60000), left = 45 - ageMin;
+  const chase = live && R != null && R > 0.5;            // price already ran > half the risk above entry
+  const held = myPf().pos?.[e.symbol];
+  const why = [isA ? "יום פריצות ✓" : "פריצה ראשונה / אחרי כישלון", e.change_pct != null ? `+${e.change_pct.toFixed(1)}% היום` : null, e.rvol && e.rvol !== "—" ? `נפח ×${e.rvol}` : null, "שיא יומי חדש", "מעל VWAP"].filter(Boolean);
   const fc = e.forecast_summary || fcOf(e.symbol)?.summary;
-  return `<div class="sigc ${st.k === "live" && isA ? "live" : ""}">
+  let note = "";
+  if (live && chase) note = `<div class="warnl">⚠️ המחיר כבר ${pctTxt(100 * (px / entry - 1))} מעל הכניסה — לא רודפים. נכנסים רק קרוב ל-${usd(entry)}.</div>`;
+  else if (live && left > 0) note = `<div class="okl">⏱ בתוקף עוד ${left} דק' · כניסה עד ${usd(entry * 1.005)}</div>`;
+  else if (live) note = `<div class="warnl">⌛ עברו ${ageMin} דק' מהסיגנל — אם לא נכנסת, מוותרים.</div>`;
+  return `<div class="sigc ${live ? "live" : ""}">
     <div class="top">${logo(e.symbol)}<div class="nm"><b>${esc(name(e.symbol))} <span class="mut" style="font-size:13px;font-weight:500">${esc(e.symbol)}</span></b>
       <small>${isA ? "פריצה A" : "פריצה B"} · ${ilTime(e.time)} · ${ago(e.time)}</small></div><span class="pill ${st.k}">${st.he}</span></div>
-    ${isA ? `<div class="act">${closed ? "נסגרה" : "⚡ קונים"} ${shares(z.shares)} ב-<span class="num">${usd(entry)}</span><small>≈${ils(z.cost)} מהתיק · אם לא הגיעה לאף יעד — מוכרים בסוף היום</small></div>`
+    ${isA ? `<div class="act">${closed ? "נסגרה" : held ? "✅ בתיק שלך" : "⚡ קונים"} ${shares(held ? held.qty : z.shares)} ב-<span class="num">${usd(held ? held.avg : entry)}</span><small>≈${ils(z.cost)} מהתיק${closed ? "" : " · לא הגיעה לסטופ/יעד? מוכרים בסוף היום"}</small></div>`
           : `<div class="act" style="font-size:15px">לא נכנסים — רק מעקב<small>נכנסים רק אחרי שפריצה קודמת היום הצליחה</small></div>`}
+    ${note}
     ${ladder(e.stop, entry, e.target, closed ? rec.exit : (e.now ?? null), isA ? z : null)}
     ${isA && R != null ? `<div class="pnl"><span>${closed ? "תוצאה" : "רווח/הפסד עכשיו"}</span><span><b class="num ${cls(pnl)}">${pnl != null ? (pnl > 0 ? "+" : "") + ils(pnl) : "—"}</b> <small class="mut">${R >= 0 ? "+" : ""}${R.toFixed(2)}R</small></span></div>` : ""}
-    <div style="margin-top:8px">${why.map(w => `<span class="chip ${w.includes("✓") ? "g" : ""}">${esc(w)}</span>`).join("")}</div>
-    ${fc ? `<div style="margin-top:8px;font-size:13.5px">📊 ${esc(fc)}</div>` : ""}
-    ${opts.noBtn ? "" : `<button class="btn ghost" style="margin-top:10px;font-size:15px;padding:11px" onclick="openStock('${e.symbol}','day')">📈 גרף ${esc(e.symbol)}</button>`}
+    ${opts.noBtn ? "" : `<div class="acts">
+      ${live && !held && !chase && z.shares ? `<button class="btn buy" onclick="takeSig('${e.symbol}',${z.shares},${(e.now ?? entry).toFixed(4)},${e.stop},${e.target})">✅ נכנסתי</button>` : ""}
+      ${live && held ? `<button class="btn sell" onclick="sell('${e.symbol}',${held.qty},${px.toFixed(4)});render()">מכרתי</button>` : ""}
+      ${isA && !closed ? `<button class="btn ghost" onclick="copyOrder('${e.symbol}',${z.shares},${entry},${e.stop},${e.target})">📋 פקודה</button>` : ""}
+      <button class="btn ghost" onclick="openStock('${e.symbol}','day')">📈 גרף</button></div>`}
+    <details class="whyd"><summary>למה הסיגנל הזה?</summary><div style="margin-top:6px">${why.map(w => `<span class="chip ${w.includes("✓") ? "g" : ""}">${esc(w)}</span>`).join("")}</div>${fc ? `<div style="margin-top:6px;font-size:13.5px">📊 ${esc(fc)}</div>` : ""}</details>
   </div>`;
 }
 function recAsEvent(r) {   // a tracked record shown with the same card when the live event list no longer has it
@@ -873,6 +899,7 @@ function render() {
   if (tab === "more" && moreTab === "market" && ae && ae.id === "search" && $("#mlist")) { $("#mlist").innerHTML = marketRows(); return; }   // don't steal the keyboard
   try {
     $("#main").innerHTML = (D.loadFailed && !D.ok ? '<div class="empty">אין חיבור כרגע — מציג את הנתונים האחרונים שנטענו. לחץ רענון.</div>' : "")
+      + (nA && tab !== "today" && tab !== "breakouts" ? `<button class="livebar" onclick="sigView='now';go('breakouts')">⚡ ${nA === 1 ? "סיגנל פעיל" : nA + " סיגנלים פעילים"}: ${liveA().map(e => esc(e.symbol)).join(", ")} <span style="margin-inline-start:auto">פתח ←</span></button>` : "")
       + {today: renderToday, breakouts: renderBreakouts, momentum: renderMomentum, more: renderMore}[tab]();
   } catch (e) {
     $("#main").innerHTML = `<div class="empty">משהו השתבש בתצוגה (${esc(e.message)}).<br><br><button class="btn ghost" onclick="resetMineSafe()">איפוס התיק שלי ופתיחה מחדש</button></div>`;
@@ -885,9 +912,9 @@ $("#refresh").onclick = async () => { toast("מרענן…"); await load(); rend
 (async () => {
   await load(); render();
   if (location.hash.length > 1) { const h0 = decodeURIComponent(location.hash.slice(1)); history.replaceState(null, "", location.pathname); openStock(h0); }
-  // live during the session: refresh every minute; otherwise every 5 minutes
-  const tick = async () => { await load(); render(); setTimeout(tick, market().open ? 60 * 1000 : 5 * 60 * 1000); };
-  setTimeout(tick, market().open ? 60 * 1000 : 5 * 60 * 1000);
+  // live during the session: refresh every 30 seconds; otherwise every 5 minutes
+  const tick = async () => { await load(); render(); setTimeout(tick, market().open ? 30 * 1000 : 5 * 60 * 1000); };
+  setTimeout(tick, market().open ? 30 * 1000 : 5 * 60 * 1000);
   document.addEventListener("visibilitychange", async () => { if (!document.hidden) { await load(); render(); } });
 })();
 </script>
