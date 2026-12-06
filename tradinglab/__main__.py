@@ -435,12 +435,14 @@ def cmd_cloud(a):
                   risk_pct=3.8, target=13.34, shares=64, cost_ils=2612, risk_ils=100,
                   forecast_summary="👍 רוב האנליסטים ממליצים לקנות · 👍 תחזיות הרווח עולות")
         hub = c.alerts()
+        from .alerts import SITE
+        demo_ex = dict(click=SITE, actions=[dict(label="פתח במערכת", url=SITE)])   # XYZ is fictional: no chart link
         ok = hub.notify("signal", "[דוגמה] " + radar.alert_title(ev),
                         "⚠️ דוגמה בלבד — מניה דמיונית, לא עסקה אמיתית.\n" + radar.alert_text(ev),
-                        key=f"demo{time.time()}", priority=5, tags=["zap"], extras=radar.alert_extras("AAPL"))
+                        key=f"demo{time.time()}", priority=5, tags=["zap"], extras=demo_ex)
         t, b = radar.exit_alert(dict(symbol="XYZ", outcome="target", ref_price=12.40, stop=11.93, exit=13.34, ret_final=7.33))
         hub.notify("exit", "[דוגמה] " + t, "⚠️ דוגמה בלבד.\n" + b, key=f"demo-exit{time.time()}", priority=4,
-                   extras=radar.alert_extras("AAPL"))
+                   extras=demo_ex)
         print("alert sent" if ok else "alert NOT sent (set the NTFY_TOPIC secret)")
     elif a.action == "test-alert":
         ok = c.alerts().notify("test", "Trading Lab", "בדיקת התראה מהענן ✅", key=f"t{time.time()}")

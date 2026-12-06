@@ -148,7 +148,7 @@ function market() {
 // ------------------------------------------------------------------ data
 const D = {};
 async function load() {
-  const files = ["overview", "paper_swing", "paper_day", "scan_swing", "scan_day", "evidence_swing", "evidence_day", "market_daily", "market_intraday", "calendar", "market_live", "market_premarket", "market_breadth", "track_swing", "track_day", "ai_swing", "ai_day", "names", "market_movers", "market_surges", "track_surge", "market_context", "market_radar", "track_radar", "radar_book", "momentum"];
+  const files = ["overview", "paper_swing", "paper_day", "scan_swing", "scan_day", "evidence_swing", "evidence_day", "market_daily", "market_intraday", "calendar", "market_live", "market_premarket", "market_breadth", "track_swing", "track_day", "ai_swing", "ai_day", "names", "market_movers", "market_surges", "track_surge", "market_context", "market_radar", "track_radar", "radar_book", "momentum", "forecasts"];
   const res = await Promise.all(files.map(f => get(`data/${f}.json`)));
   let failed = 0;
   files.forEach((f, i) => { if (res[i] != null) D[f] = res[i]; else failed++; });   // a failed refresh keeps the previous data
@@ -374,6 +374,16 @@ function sizeFor(price, stop) {
 function bigCard(inner, border) {
   return `<div class="card" style="border:2px solid ${border};padding:16px;margin-top:10px">${inner}</div>`;
 }
+function fcOf(sym) { return D.forecasts?.stocks?.[sym] || null; }
+function fcBlock(sym, f) {
+  f = f || fcOf(sym);
+  if (!f) return "";
+  const ago = f.updated ? Math.round((Date.now() - new Date(f.updated)) / 36e5) : null;
+  return `<div class="why"><b>📊 אנליסטים ותחזיות</b>${ago != null ? `<span class="mut" style="font-size:12px"> · עודכן לפני ${ago < 1 ? "פחות משעה" : ago + " שע'"}</span>` : ""}
+    <div style="margin-top:6px;font-size:14.5px;font-weight:600">${esc(f.summary || "")}</div>
+    <div style="margin-top:6px;font-size:13.5px;line-height:1.8">${(f.lines || []).map(l => "• " + esc(l)).join("<br>")}</div>
+    <div class="mut" style="margin-top:6px;font-size:12px">אנליסטים נוטים להיות אופטימיים ומאחרים לעדכן — זה רקע, לא איתות. המערכת מודדת אם זה עוזר לפני שהיא נותנת לזה משקל.</div></div>`;
+}
 function renderToday() {
   if (!D.ok) return `<div class="empty">לא הצלחתי לטעון נתונים. בדוק חיבור לאינטרנט ולחץ רענון למעלה.</div>`;
   const m = market();
@@ -390,6 +400,7 @@ function renderToday() {
         ⏰ אם לא הגיע לאף אחד — יוצאים לפני סגירת המסחר</div>
       <div class="mut" style="margin-top:8px;font-size:13px">למה: שיא חדש של היום, עלתה ${pctTxt(e.change_pct)} היום, עם נפח פי ${e.rvol} מהרגיל — <b>והיום הוא "יום פריצות": הפריצה הקודמת היום הצליחה</b>. זוהתה ב-${new Date(e.time).toLocaleTimeString("he-IL", {hour: "2-digit", minute: "2-digit"})}.</div>
       <div class="mut" style="margin-top:8px;font-size:13px">⚠️ בבדיקה על 60 ימים: אחרי פריצה מוצלחת באותו יום, הפריצה הבאה הרוויחה בממוצע (56% הצלחה) — אבל זה מבוסס על כ-100 עסקאות בלבד. כסף וירטואלי עד שהמספרים החיים יאשרו.</div>
+      ${(e.forecast_summary || fcOf(e.symbol)?.summary) ? `<div style="margin-top:8px;font-size:13.5px">📊 אנליסטים ודוחות: ${esc(e.forecast_summary || fcOf(e.symbol).summary)}</div>` : ""}
       <button class="btn" style="margin-top:10px;width:100%" onclick="openStock('${e.symbol}','day')">גרף ופרטים</button>`, "#16a34a")).join("");
   } else {
     h += bigCard(`<div style="font-size:18px;font-weight:700">😌 אין עכשיו פריצה טובה</div>
@@ -534,7 +545,7 @@ function momentumCard() {
     <div class="stat"><div class="k">החלפה הבאה</div><div class="v num" style="font-size:15px">תחילת החודש</div></div></div>
     <div class="note" style="text-align:right">20 המניות שעלו הכי חזק ויציב ב-12 החודשים האחרונים (בלי החודש האחרון), מכל השוק. מחליפים פעם בחודש. בבדיקה על 10 שנים: כ-35% בשנה מול 13% למדד, בשני חצאי התקופה — אבל הבדיקה אופטימית (רק מניות שקיימות היום). ירידות של עד ‎-33% קרו.</div></div>`;
   const hl = m.holdings_list || [];
-  if (hl.length) h += `<div class="sec"><h2>מה התיק מחזיק</h2><span>${hl.length} מניות</span></div>` + hl.map(x => `<button class="row" onclick="openStock('${x.symbol}','swing')">${logo(x.symbol)}<div class="nm"><b>${esc(name(x.symbol))}</b><small>בתיק מ-${new Date(x.since).toLocaleDateString("he-IL")}</small></div><div class="px"><b>${usd(x.last)}</b><small class="${cls(x.pnl_pct)}">${pctTxt(x.pnl_pct)}</small></div></button>`).join("");
+  if (hl.length) h += `<div class="sec"><h2>מה התיק מחזיק</h2><span>${hl.length} מניות</span></div>` + hl.map(x => `<button class="row" onclick="openStock('${x.symbol}','swing')">${logo(x.symbol)}<div class="nm"><b>${esc(name(x.symbol))}</b><small>בתיק מ-${new Date(x.since).toLocaleDateString("he-IL")}${fcOf(x.symbol) ? ` · 📊 ${esc(fcOf(x.symbol).summary)}` : ""}</small></div><div class="px"><b>${usd(x.last)}</b><small class="${cls(x.pnl_pct)}">${pctTxt(x.pnl_pct)}</small></div></button>`).join("");
   return h;
 }
 function renderMarket() {
@@ -717,6 +728,7 @@ function openStock(sym, mode, push = true) {
       <div><div class="k">יעד</div><div class="v num pos">${tgt ? usd(tgt) : "נגרר"}</div><div class="k num">${tgt ? pctTxt((tgt / ref - 1) * 100) : "עולה עם המחיר"}</div></div></div>`;
   }
   if (sig) h += `<div class="why"><b>${sig.mode === "day" ? "איתות יומי" : "איתות סווינג"}${sig.grade === "negative" ? " (למעקב בלבד)" : ""}:</b> ${esc(WHY[sig.strategy] || sig.strategy_he)}${sig.suggested_qty === 0 ? '<div class="mut" style="margin-top:4px">⚠️ המרחק לסטופ גדול ביחס לתיק של ₪20,000 — גם מניה אחת מסכנת יותר מ-₪100.</div>' : ""}<div style="margin-top:6px">${gradeChip(sig.grade)}${sig.ai_prob != null ? `<span class="chip">🤖 סיכוי ${Math.round(100 * sig.ai_prob)}%${sig.ai_active ? "" : " (ניסיוני)"}</span>` : ""}${(sig.live_tags || []).length ? `<div style="margin-top:6px;font-size:13px">📡 עכשיו: ${sig.live_tags.map(esc).join(" · ")}${sig.live_adj ? ` (הציון ${sig.live_adj > 0 ? "עלה" : "ירד"} ב-${Math.abs(sig.live_adj)})` : ""}${sig.news_24h?.top ? `<div class="mut">"${esc(sig.news_24h.top)}"</div>` : ""}</div>` : ""}${sig.small_cap ? `<div class="neg" style="margin-top:6px;font-size:13px">⚠️ ${esc(sig.small_cap)}. המערכת האוטומטית לא סוחרת במניות כאלה — רק מציגה.</div>` : ""}${sig.agree_n >= 2 ? `<div style="margin-top:6px;font-size:13px">🤝 ${sig.agree_n} שיטות שונות נדלקו על המניה ביחד: ${sig.agree.map(k => esc(D["evidence_" + sig.mode]?.strategies?.[k]?.title_he || k)).join(", ")}${sig.confluence_bonus ? ` — הציון עלה ב-${sig.confluence_bonus} (הסכמה כזו שיפרה תוצאות בבדיקה)` : ""}</div>` : ""}${sig.ai_analogs ? `<div class="mut" style="margin-top:6px;font-size:13px">🤖 ב-${sig.ai_analogs.n} המקרים הכי דומים בעבר: ${sig.ai_analogs.win_pct}% הצליחו, ממוצע <span class="${cls(sig.ai_analogs.mean_r)}">${sig.ai_analogs.mean_r}R</span></div>` : ""}${(sig.tags || []).map(t => `<span class="chip">${esc(t)}</span>`).join("")}${sig.news_level === "high" ? '<span class="chip r">חדשות שליליות</span>' : ""}${sig.earnings_date ? `<span class="chip y">דוחות ${esc(sig.earnings_date)}</span>` : ""}</div></div>`;
+  h += fcBlock(sym, sig?.forecast);
   if (auto) h += `<div class="why">🤖 המערכת האוטומטית מחזיקה ${shares(auto.qty)} (כניסה ${usd(auto.entry)}).</div>`;
   if (price) {
     h += `<div class="stepper"><button onclick="step(-1)">−</button><div class="q"><b id="qty">${suggested}</b><small id="qcost">${ils(suggested * price * D.fx)}</small></div><button onclick="step(1)">+</button></div>
