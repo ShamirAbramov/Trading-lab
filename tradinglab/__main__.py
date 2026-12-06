@@ -282,6 +282,8 @@ def cmd_paper(a):
         book.step(svc.provider, alerts=svc.alerts())
     elif a.action == "premarket":
         print(json.dumps(c.premarket(), ensure_ascii=False))
+    elif a.action == "afterhours":
+        print(json.dumps(c.afterhours(), ensure_ascii=False))
     elif a.action == "watch":
         print(f"watching ({a.mode}) every {a.interval}s — Ctrl+C to stop")
         while True:
@@ -423,6 +425,8 @@ def cmd_cloud(a):
         print("kill switch", "ON" if a.on else "OFF")
     elif a.action == "premarket":
         print(json.dumps(c.premarket(), ensure_ascii=False))
+    elif a.action == "afterhours":
+        print(json.dumps(c.afterhours(), ensure_ascii=False))
     elif a.action == "watch":
         print(json.dumps(c.watch(), ensure_ascii=False))
     elif a.action == "universe":
@@ -500,7 +504,7 @@ def main(argv=None):
     p.add_argument("--port", type=int); p.add_argument("--host", default="0.0.0.0"); p.set_defaults(fn=cmd_ui)
     p = sub.add_parser("alert-test", help="send a test notification"); common(p, False, False); p.set_defaults(fn=cmd_alert_test)
     p = sub.add_parser("cloud", help="GitHub Actions jobs: run | research | site | kill | test-alert"); common(p, True, False)
-    p.add_argument("action", choices=["run", "research", "site", "kill", "test-alert", "demo-signal", "session", "watch", "premarket", "universe"])
+    p.add_argument("action", choices=["run", "research", "site", "kill", "test-alert", "demo-signal", "session", "watch", "premarket", "afterhours", "universe"])
     p.add_argument("--out", default="site"); p.add_argument("--on", action="store_true")
     p.set_defaults(fn=cmd_cloud)
     p = sub.add_parser("demo", help="full end-to-end demo on SYNTHETIC data (separate workspace)"); common(p, False, False)

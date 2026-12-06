@@ -93,7 +93,7 @@ def day_trades(bars, prev_close, adv, spy_weak_at):
                 res[name] = ((stop - entry - SLIP) / (entry - stop), b.time + FIVE)
             else:
                 res[name] = simulate(bars[i + 1:], entry, stop, atr, **kw)
-        out.append(dict(t=b.time, mins=mins, res=res))
+        out.append(dict(t=b.time, mins=mins, res=res, gap=100 * (bars[0].open / prev_close - 1)))
     return out
 
 
@@ -167,6 +167,15 @@ def main():
         print(f"RESULT {name:14s} n={len(r):4d} meanR={mean(r):+.3f} ILS/trade={100 * mean(r):+6.1f} win={100 * len(wins) / len(r):4.1f}% "
               f"avgWin={mean(wins) if wins else 0:+.2f}R best={max(r):+.2f}R total={100 * sum(r):+.0f} ILS | "
               f"1st {mean(h1) if h1 else 0:+.3f} ({len(h1)}) 2nd {mean(h2) if h2 else 0:+.3f} ({len(h2)})", flush=True)
+        if name.startswith("T2"):   # does the opening gap (pre-market move) matter? all first-2h breakouts and A only
+            alla = [(t["day"], t["gap"], t["res"][name][0]) for t in trades]
+            aset = {(d, x) for d, x in a}
+            for lab, lo, hi in (("gap < 0", -99, 0), ("gap 0..2%", 0, 2), ("gap 2..5%", 2, 5), ("gap >= 5%", 5, 999)):
+                g_all = [r for d, gp, r in alla if lo <= gp < hi]
+                g_a = [x for d, x in a if any(lo <= t["gap"] < hi and t["day"] == d and t["res"][name][0] == x for t in trades)]
+                if g_all:
+                    print(f"RESULT GAP {lab:10s} all first-2h n={len(g_all):4d} meanR={mean(g_all):+.3f} | "
+                          f"A n={len(g_a):3d} meanR={mean(g_a) if g_a else 0:+.3f}", flush=True)
 
 
 if __name__ == "__main__":

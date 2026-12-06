@@ -8,8 +8,8 @@ from __future__ import annotations
 import json
 import os
 import shutil
-from datetime import datetime, timedelta, timezone
-from typing import Optional
+from datetime import date, datetime, timedelta, timezone
+from typing import List, Optional
 
 from .alerts import hub_from_config
 from .backtest.research import load_evidence, research, save_evidence
@@ -237,6 +237,10 @@ class Cloud:
                 from .core.io import write_json
                 write_json(os.path.join(self.ws.home, "market", "movers.json"), dict(updated=self.now.isoformat(), movers=mv))
                 syms = list(dict.fromkeys(list(syms) + [m["symbol"] for m in mv] + self.watchlist()))
+                from .core.io import read_json as _rj
+                ow = _rj(os.path.join(self.ws.home, "market", "open_watch.json")) or {}
+                if ow.get("for") == self.now.astimezone(cal.ET).date().isoformat():   # pre/after-hours movers
+                    syms = list(dict.fromkeys(list(syms) + list(ow.get("symbols") or {})))
             except Exception as e:
                 _log(f"movers failed: {type(e).__name__}: {e}")
             for s, (ok, r) in pmap(lambda x: completed(self.provider.intraday(x, "5m", 3), self.now), syms).items():
@@ -558,7 +562,57 @@ class Cloud:
         return dict(watched=len(syms), priced=len(prices), alerts=sent, breakouts=breakouts)
 
     # ------------------------------------------------------------------ pre-market (2.5h before the open)
-    def premarket(self, window_min: int = 150, brief_at_min: int = 45) -> dict:
+    # ---------------------------------------------------------------- extended hours (pre-market / after-hours)
+    def _ext_symbols(self, when: str) -> List[str]:
+        """Day universe + watchlist + liquid stocks reporting earnings in that window (they move the most)."""
+        from . import context
+        syms = list(self.universe("day")) + self.watchlist()
+        liquid = set(self.whole_market()) | set(self.universe("day"))
+        try:
+            er = (context.load(self.ws.home) or {}).get("earnings") or {}
+            et = self.now.astimezone(cal.ET).date()
+            for sym, e in er.items():
+                d = date.fromisoformat(e["date"])
+                if sym in liquid and ((when == "pre" and d == et and e["when"] != "after") or
+                                      (when == "after" and d == et and e["when"] != "pre")):
+                    syms.append(sym)
+        except Exception as e:
+            _log(f"earnings symbols failed: {e}")
+        return list(dict.fromkeys(syms))
+
+    def _ext_rows(self, snap: dict, chg_key: str, min_move: float) -> List[dict]:
+        from . import context
+        er = (context.load(self.ws.home) or {}).get("earnings") or {}
+        d0 = self.now.astimezone(cal.ET).date().isoformat()
+        rows = []
+        for k, v in snap.items():
+            dv = v["price"] * v["volume"]
+            if abs(v[chg_key]) < min_move or v["volume"] <= 0:
+                continue
+            e = er.get(k)
+            rows.append(dict(symbol=k, price=round(v["price"], 4), chg_pct=v[chg_key], volume=v["volume"],
+                             dollar_vol=round(dv), time=v.get("time"),
+                             earnings=bool(e and e.get("date") == d0),
+                             in_play=abs(v[chg_key]) >= 3 and dv >= 1e6))
+        rows.sort(key=lambda x: (-x["in_play"], -abs(x["chg_pct"]) * min(x["dollar_vol"], 5e7)))
+        return rows
+
+    def _open_watch(self, rows: List[dict], source: str):
+        """In-play names (big move + real volume) are armed by the next session's opening breakout radar."""
+        from .core.io import read_json, write_json
+        p = os.path.join(self.ws.home, "market", "open_watch.json")
+        doc = read_json(p) or {}
+        d0 = self.now.astimezone(cal.ET).date()
+        day = (d0 if source == "pre" and cal.is_trading_day(d0) else cal.next_trading_day(d0)).isoformat()
+        cur = doc.get("symbols") if doc.get("for") == day else {}
+        for r in rows:
+            if r["in_play"]:
+                cur[r["symbol"]] = dict(source=source, chg_pct=r["chg_pct"], earnings=r["earnings"])
+        write_json(p, dict(updated=self.now.isoformat(), **{"for": day}, symbols=dict(list(cur.items())[:40])))
+
+    def premarket(self, window_min: int = 330, brief_at_min: int = 45) -> dict:
+        """Pre-market 04:00-09:30 ET (11:00-16:30 Israel): gaps with volume, earnings reactions -> watchlist
+        for the opening radar; one morning brief ~45 min before the open."""
         from .core.io import read_json, write_json
         from .core.parallel import pmap
         from .data.providers import YahooProvider
@@ -572,23 +626,55 @@ class Cloud:
         yp = next((p for p in getattr(self.provider, "providers", [self.provider]) if isinstance(p, YahooProvider)), None)
         if not yp:
             return dict(skipped="no yahoo provider")
-        syms = self.universe("day")
+        syms = self._ext_symbols("pre")
         snap = {k: r for k, (ok, r) in pmap(yp.premarket, syms).items() if ok and r}
-        gappers = sorted(({"symbol": k, **v} for k, v in snap.items() if abs(v["gap_pct"]) >= 2.5 and v["volume"] > 0),
-                         key=lambda x: -abs(x["gap_pct"]))
+        rows = self._ext_rows(snap, "gap_pct", 2.5)
+        gappers = [dict(r, gap_pct=r["chg_pct"]) for r in rows]
         write_json(os.path.join(self.ws.home, "market", "premarket.json"),
-                   dict(updated=self.now.isoformat(), minutes_to_open=round(to_open), checked=len(snap), gappers=gappers[:25]))
+                   dict(updated=self.now.isoformat(), minutes_to_open=round(to_open), checked=len(snap), gappers=gappers[:30]))
+        self._open_watch(rows, "pre")
         sent = 0
         if to_open <= brief_at_min:
             hub = self.alerts()
-            lines = [f"{g['symbol']} {g['gap_pct']:+.1f}% (${g['price']:.2f})" for g in gappers[:6]]
-            sc = read_json(os.path.join(self.ws.home, "scans", "latest_swing.json")) or {}
-            proven = [o for o in sc.get("opportunities", []) if o.get("proven")][:3]
-            body = ("גאפים לפני הפתיחה: " + (", ".join(lines) if lines else "אין חריגים")
-                    + ("\nסווינג (שיטה שעברה בדיקה): " + ", ".join(o["symbol"] for o in proven) if proven else ""))
-            sent = hub.notify("summary", f"☀️ תדריך בוקר — הבורסה נפתחת בעוד {to_open:.0f} דק'", body,
-                              key=f"brief-{et.date().isoformat()}")
-        return dict(checked=len(snap), gappers=len(gappers), brief_sent=bool(sent))
+            ip = [g for g in gappers if g["in_play"]][:6]
+            lines = [f"{g['symbol']} {g['gap_pct']:+.1f}%{' (דוחות)' if g['earnings'] else ''}" for g in ip]
+            body = ("מועמדים לפריצה בפתיחה: " + (", ".join(lines) if lines else "אין גאפים חריגים עם נפח")
+                    + "\nהמערכת תעקוב אחריהם מהדקה הראשונה. נכנסים רק בפריצה A.")
+            sent = hub.notify("summary", f"☀️ לפני הפתיחה — עוד {to_open:.0f} דק'", body,
+                              key=f"brief-{et.date().isoformat()}", extras=dict(click="https://shamirabramov.github.io/Trading-lab/"))
+        return dict(checked=len(snap), gappers=len(gappers), in_play=sum(g["in_play"] for g in gappers), brief_sent=bool(sent))
+
+    def afterhours(self, window_min: int = 240, brief_after_min: int = 75) -> dict:
+        """After-hours 16:00-20:00 ET (23:00-03:00 Israel): who moves after the close (mostly earnings) ->
+        tomorrow's opening watchlist; one evening summary ~75 min after the close."""
+        from .core.io import write_json
+        from .core.parallel import pmap
+        from .data.providers import YahooProvider
+        et = self.now.astimezone(cal.ET)
+        sess = cal.session(et.date())
+        if not sess or et <= sess[1]:
+            return dict(skipped="not after-hours")
+        since = (et - sess[1]).total_seconds() / 60
+        if since > window_min:
+            return dict(skipped=f"{since:.0f} min after close")
+        yp = next((p for p in getattr(self.provider, "providers", [self.provider]) if isinstance(p, YahooProvider)), None)
+        if not yp:
+            return dict(skipped="no yahoo provider")
+        syms = self._ext_symbols("after")
+        snap = {k: r for k, (ok, r) in pmap(yp.afterhours, syms).items() if ok and r}
+        rows = self._ext_rows(snap, "chg_pct", 2.5)
+        write_json(os.path.join(self.ws.home, "market", "afterhours.json"),
+                   dict(updated=self.now.isoformat(), minutes_since_close=round(since), checked=len(snap), movers=rows[:30]))
+        self._open_watch(rows, "after")
+        sent = 0
+        if since >= brief_after_min:
+            ip = [r for r in rows if r["in_play"]][:6]
+            if ip:
+                body = ("זזות אחרי הסגירה: " + ", ".join(f"{r['symbol']} {r['chg_pct']:+.1f}%{' (דוחות)' if r['earnings'] else ''}" for r in ip)
+                        + "\nנכנסות לרשימת המעקב של הפתיחה מחר. לא סוחרים עכשיו — הנזילות דלילה.")
+                sent = self.alerts().notify("summary", "🌙 אחרי הסגירה — מועמדים למחר", body,
+                                            key=f"after-{et.date().isoformat()}", extras=dict(click="https://shamirabramov.github.io/Trading-lab/"))
+        return dict(checked=len(snap), movers=len(rows), in_play=sum(r["in_play"] for r in rows), brief_sent=bool(sent))
 
     def daily_summary(self, hub):
         lines = []
@@ -776,6 +862,12 @@ def build_site(home: str, out: str, repo: Optional[str] = None) -> str:
     pm = _read(os.path.join(md, "premarket.json"))
     if pm:
         dump("market_premarket.json", pm)
+    ah = _read(os.path.join(md, "afterhours.json"))
+    if ah:
+        dump("market_afterhours.json", ah)
+    ow = _read(os.path.join(md, "open_watch.json"))
+    if ow:
+        dump("market_open_watch.json", ow)
     # daily bars: compact file (last 30 bars, every symbol — list, % change, sparklines) +
     # one full file per symbol (charts, loaded only when a stock is opened). Merged with the previous site.
     cur_d = ((_read(os.path.join(md, "daily.json")) or {}).get("bars")) or {}

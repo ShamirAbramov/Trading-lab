@@ -14,7 +14,7 @@ OFF_SEC=${OFF_SEC:-3600}
 PUBLISH_SEC=${PUBLISH_SEC:-420}
 COMMIT_SEC=${COMMIT_SEC:-3600}
 MAX_MIN=${MAX_MIN:-340}
-start=$(date +%s); last_pub=0; last_commit=$start; last_off=0; scans=0; prev=""; next_scan=0; last_watch=0; last_pre=0
+start=$(date +%s); last_pub=0; last_commit=$start; last_off=0; scans=0; prev=""; next_scan=0; last_watch=0; last_pre=0; last_post=0
 log() { echo "$(date -u +%H:%M:%S) $*"; }
 publish() { bash .github/scripts/publish_site.sh >/dev/null 2>&1 && log "published" || log "publish failed"; last_pub=$(date +%s); }
 commit() { bash .github/scripts/commit_state.sh "$1" >/dev/null 2>&1 && log "state saved" || log "state save failed"; last_commit=$(date +%s); }
@@ -49,6 +49,9 @@ while :; do
     if [ "$prev" = "open" ] && [ "$state" = "post" ]; then      # the bell just rang
       run day; commit "after close"; publish
       last_off=$(( $(date +%s) - OFF_SEC + 1500 ))            # main swing pass in ~25 min (daily bar is final by then)
+    elif [ "$state" = "post" ] && [ $(( $(date +%s) - last_post )) -ge 900 ] && \
+         out=$(python -m tradinglab cloud afterhours 2>&1 | tail -1) && last_post=$(date +%s) && case "$out" in *checked*) true ;; *) false ;; esac; then
+      log "afterhours: $(echo "$out" | cut -c1-120)"; publish                 # after-hours: every 15 min, 4h after close
     elif [ "$state" = "pre" ] && [ $(( $(date +%s) - last_pre )) -ge 900 ]; then   # pre-market: every 15 min
       out=$(python -m tradinglab cloud premarket 2>&1 | tail -1); last_pre=$(date +%s)
       case "$out" in *checked*) log "premarket: $(echo "$out" | cut -c1-120)"; publish ;; esac

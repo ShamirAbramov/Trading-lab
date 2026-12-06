@@ -214,7 +214,7 @@ class TestPremarketAndRegime(unittest.TestCase):
     def test_cloud_premarket_brief(self):
         class PM(FakeYahoo):
             def premarket(self, s):
-                return {"AAA": dict(price=110.0, prev_close=100.0, gap_pct=10.0, volume=5000, time=None),
+                return {"AAA": dict(price=110.0, prev_close=100.0, gap_pct=10.0, volume=50000, time=None),
                         "BBB": dict(price=100.5, prev_close=100.0, gap_pct=0.5, volume=100, time=None)}.get(s)
         with tempfile.TemporaryDirectory() as d:
             day = date(2026, 1, 6)
@@ -226,10 +226,29 @@ class TestPremarketAndRegime(unittest.TestCase):
             self.assertEqual(r["gappers"], 1)
             self.assertTrue(r["brief_sent"])
             log = open(os.path.join(c.ws.home, "alerts.log"), encoding="utf-8").read()
-            self.assertIn("תדריך בוקר", log)
+            self.assertIn("לפני הפתיחה", log)
             self.assertIn("AAA +10.0%", log)
-            early = Cloud(os.path.join(d, "lab"), now=now - timedelta(hours=3), provider=PM({}), http=offline_http())
+            ow = json.load(open(os.path.join(c.ws.home, "market", "open_watch.json")))
+            self.assertEqual((ow["for"], list(ow["symbols"])), ("2026-01-06", ["AAA"]))     # armed at today's open
+            early = Cloud(os.path.join(d, "lab"), now=now - timedelta(hours=6), provider=PM({}), http=offline_http())
             self.assertIn("skipped", early.premarket())
+
+    def test_cloud_afterhours_feeds_tomorrow(self):
+        class AH(FakeYahoo):
+            def afterhours(self, s):
+                return {"AAA": dict(price=92.0, close=100.0, chg_pct=-8.0, volume=40000, time=None)}.get(s)
+        with tempfile.TemporaryDirectory() as d:
+            day = date(2026, 1, 6)
+            now = cal.session(day)[1].astimezone(UTC) + timedelta(minutes=80)
+            c = Cloud(os.path.join(d, "lab"), now=now, provider=AH({}), http=offline_http())
+            c.ws.config["universe_day"] = ["AAA", "BBB"]
+            c.ws.config["alerts"]["quiet_hours"] = None
+            r = c.afterhours()
+            self.assertEqual((r["movers"], r["in_play"], r["brief_sent"]), (1, 1, True))
+            ow = json.load(open(os.path.join(c.ws.home, "market", "open_watch.json")))
+            self.assertEqual(ow["for"], "2026-01-07")                                   # next session
+            late = Cloud(os.path.join(d, "lab"), now=now + timedelta(hours=4), provider=AH({}), http=offline_http())
+            self.assertIn("skipped", late.afterhours())
 
     def test_regime_blocks_swing_entries_below_200dma(self):
         from tradinglab.engine.engine import Engine, EngineConfig

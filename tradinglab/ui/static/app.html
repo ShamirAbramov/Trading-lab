@@ -22,7 +22,7 @@ header{position:sticky;top:0;z-index:10;background:rgba(10,15,29,.94);backdrop-f
 header h1{font-size:20px;margin:0;font-weight:750;flex:1}
 .mkt{font-size:12px;padding:4px 10px;border-radius:99px;background:var(--card);white-space:nowrap}
 .mkt i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-inline-end:6px;background:var(--mut)}
-.mkt.open i{background:var(--pos);box-shadow:0 0 8px var(--pos)}
+.mkt.open i{background:var(--pos);box-shadow:0 0 8px var(--pos)}.mkt.ext i{background:var(--warn)}
 .refresh{width:40px;height:40px;border-radius:50%;background:var(--card);display:grid;place-items:center}
 main{padding:12px 14px calc(90px + env(safe-area-inset-bottom));max-width:620px;margin:auto}
 nav{position:fixed;bottom:0;left:0;right:0;z-index:20;display:flex;background:rgba(18,26,47,.97);backdrop-filter:blur(12px);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
@@ -162,9 +162,13 @@ function market() {
   for (const x of ss) if (now >= Date.parse(x.open) && now < Date.parse(x.close))
     return {open: true, label: "השוק פתוח", hours: `עד ${ilTime(x.close)}`};
   const nx = ss.find(x => Date.parse(x.open) > now);
+  const last = ss.filter(x => Date.parse(x.close) <= now).pop();
   if (nx) {
     const sameDay = new Date(nx.open).toDateString() === new Date().toDateString();
-    return {open: false, label: "השוק סגור", hours: `נפתח ${sameDay ? "היום" : "ב" + ilDay(nx.open)} ב-${ilTime(nx.open)}`};
+    const toOpen = (Date.parse(nx.open) - now) / 6e4, sinceClose = last ? (now - Date.parse(last.close)) / 6e4 : 1e9;
+    const phase = toOpen <= 330 ? "pre" : sinceClose <= 240 ? "post" : null;
+    return {open: false, phase, label: phase === "pre" ? "לפני הפתיחה" : phase === "post" ? "אחרי הסגירה" : "השוק סגור",
+            hours: `נפתח ${sameDay ? "היום" : "ב" + ilDay(nx.open)} ב-${ilTime(nx.open)}`};
   }
   const ny = new Date(new Date().toLocaleString("en-US", {timeZone: "America/New_York"}));
   const d = ny.getDay(), m = ny.getHours() * 60 + ny.getMinutes(), open = d >= 1 && d <= 5 && m >= 570 && m < 960;
@@ -174,7 +178,7 @@ function market() {
 // ------------------------------------------------------------------ data
 const D = {};
 async function load() {
-  const files = ["overview", "paper_swing", "paper_day", "scan_swing", "scan_day", "evidence_swing", "evidence_day", "market_daily", "market_intraday", "calendar", "market_live", "market_premarket", "market_breadth", "track_swing", "track_day", "ai_swing", "ai_day", "names", "market_movers", "market_surges", "track_surge", "market_context", "market_radar", "track_radar", "radar_book", "momentum", "forecasts"];
+  const files = ["overview", "paper_swing", "paper_day", "scan_swing", "scan_day", "evidence_swing", "evidence_day", "market_daily", "market_intraday", "calendar", "market_live", "market_premarket", "market_breadth", "track_swing", "track_day", "ai_swing", "ai_day", "names", "market_movers", "market_surges", "track_surge", "market_context", "market_radar", "track_radar", "radar_book", "momentum", "forecasts", "market_afterhours", "market_open_watch"];
   const res = await Promise.all(files.map(f => get(`data/${f}.json`)));
   let failed = 0;
   files.forEach((f, i) => { if (res[i] != null) D[f] = res[i]; else failed++; });   // a failed refresh keeps the previous data
@@ -410,6 +414,23 @@ function fcBlock(sym, f) {
     <div style="margin-top:6px;font-size:13.5px;line-height:1.8">${(f.lines || []).map(l => "• " + esc(l)).join("<br>")}</div>
     <div class="mut" style="margin-top:6px;font-size:12px">אנליסטים נוטים להיות אופטימיים ומאחרים לעדכן — זה רקע, לא איתות. המערכת מודדת אם זה עוזר לפני שהיא נותנת לזה משקל.</div></div>`;
 }
+function extSection() {
+  const m = market(), pm = D.market_premarket, ah = D.market_afterhours;
+  const fresh = d => d && (Date.now() - new Date(d.updated)) / 6e4 < 40;
+  let doc = null, kind = null;
+  if (m.phase === "pre" && fresh(pm)) { doc = pm; kind = "pre"; }
+  else if (m.phase === "post" && fresh(ah)) { doc = ah; kind = "post"; }
+  else if (!m.open && ah && (Date.now() - new Date(ah.updated)) / 36e5 < 20) { doc = ah; kind = "post"; }   // last night's movers
+  if (!doc) return "";
+  const rows = (kind === "pre" ? doc.gappers : doc.movers) || [];
+  const ip = rows.filter(r => r.in_play), rest = rows.filter(r => !r.in_play);
+  const row = r => { const c = r.chg_pct ?? r.gap_pct; return `<button class="row" onclick="openStock('${r.symbol}','day')">${logo(r.symbol)}<div class="nm"><b>${esc(name(r.symbol))}</b><small>${r.earnings ? '<span class="chip y" style="margin:0">📊 דוחות</span> ' : ""}${r.in_play ? '<span class="chip g" style="margin:0">🎯 מועמד לפתיחה</span> ' : ""}מחזור $${((r.dollar_vol || r.price * r.volume) / 1e6).toFixed(1)}M</small></div><div class="px"><b>${usd(r.price)}</b><small class="${cls(c)}">${pctTxt(c)}</small></div></button>`; };
+  let h = `<div class="sec"><h2>${kind === "pre" ? "🌅 לפני הפתיחה" : "🌙 אחרי הסגירה"}</h2><span>${ago(doc.updated)} · ${doc.checked} מניות נבדקו</span></div>`;
+  h += ip.length ? ip.slice(0, 8).map(row).join("") : `<div class="empty">אין תנועות חריגות עם נפח אמיתי${kind === "pre" ? " לפני הפתיחה" : " אחרי הסגירה"}.</div>`;
+  if (rest.length) h += `<details class="watch"><summary class="sec" style="list-style:none;cursor:pointer"><h2 style="font-size:15px">עוד ${rest.length} תנועות בנפח נמוך</h2><span>▾</span></summary>${rest.slice(0, 15).map(row).join("")}</details>`;
+  h += `<div class="note" style="text-align:right">${kind === "pre" ? "מסחר לפני הפתיחה: 11:00–16:30 שעון ישראל." : "מסחר אחרי הסגירה: 23:00–03:00 שעון ישראל."} הנזילות דלילה והמרווחים רחבים — <b>לא נכנסים עכשיו</b>. "מועמד לפתיחה" = זזה 3%+ עם מחזור של $1M+; המערכת עוקבת אחריה מהדקה הראשונה, ונכנסים רק אם תהיה פריצה A.</div>`;
+  return h;
+}
 function renderToday() {
   if (!D.ok) return `<div class="empty">לא הצלחתי לטעון נתונים. בדוק חיבור לאינטרנט ולחץ רענון למעלה.</div>`;
   const m = market();
@@ -423,6 +444,7 @@ function renderToday() {
     h += bigCard(`<div style="font-size:18px;font-weight:700">😌 אין עכשיו פריצה טובה</div>
       <div style="margin-top:8px;font-size:15px;line-height:1.7">${m.open ? "לא נכנסים לשום עסקה. נכנסים רק ב\"יום פריצות\": כשפריצה קודמת היום כבר הצליחה, ורק בשעתיים הראשונות (16:30–18:30). המערכת בודקת כל דקה ותתריע." : "המסחר סגור. כשייפתח, המערכת תבדוק כל דקה ותציג כאן פריצה טובה אם תהיה."}<br><b>יום בלי עסקה = יום טוב.</b> לא מכריחים.</div>`, "var(--line)");
   }
+  if (!m.open) h += extSection();
   // 2. our books
   const rb = D.radar_book, mo = D.momentum;
   h += `<div class="sec"><h2>איך אנחנו עומדים</h2><span>כסף וירטואלי</span></div>`;
@@ -544,6 +566,7 @@ function renderBreakouts() {
     const live = ev.filter(e => e.grade === "A" && statusOf(recFor(e), e).k === "live");
     h += live.length ? live.map(e => sigCard(e)).join("")
       : `<div class="empty" style="text-align:right;line-height:1.8"><b style="font-size:16px;color:var(--tx)">😌 אין עכשיו סיגנל פעיל</b><br>${m.open ? "המערכת בודקת כל דקה. סיגנל A מגיע רק ב\"יום פריצות\", בשעתיים הראשונות (16:30–18:30), ויישלח גם לטלפון." : "המסחר סגור. כשייפתח, סיגנלים יופיעו כאן ויישלחו לטלפון."}<br>יום בלי סיגנל = יום בלי מסחר. זה בסדר.</div>`;
+    if (!m.open) h += extSection();
     const b = ev.filter(e => e.grade !== "A").slice(0, 6);
     if (b.length) h += `<div class="sec"><h2>👁️ במעקב — לא נכנסים</h2><span>${b.length}</span></div>` + b.map(e => `<button class="row" onclick="openStock('${e.symbol}','day')">${logo(e.symbol)}<div class="nm"><b>${esc(name(e.symbol))}</b><small>פריצה B · ${ilTime(e.time)} · נפח ×${e.rvol}</small></div><div class="px"><b>${usd(e.now ?? e.price)}</b><small class="${cls(e.since_pct)}">${e.since_pct != null ? "מאז " + pctTxt(e.since_pct) : ""}</small></div></button>`).join("")
       + `<div class="note" style="text-align:right">פריצה B = פריצה ראשונה של היום או אחרי פריצה שנכשלה. מחכים לראות אם היא מצליחה — אם כן, הפריצות הבאות הן A.</div>`;
@@ -891,7 +914,7 @@ let tab = "today";
 const TITLES = {today: "היום", breakouts: "סיגנלים", momentum: "מומנטום", more: "עוד"};
 function render() {
   const m = market();
-  $("#mkt").className = "mkt" + (m.open ? " open" : ""); $("#mkt").innerHTML = `<i></i>${m.label}`;
+  $("#mkt").className = "mkt" + (m.open ? " open" : m.phase ? " ext" : ""); $("#mkt").innerHTML = `<i></i>${m.label}`;
   $("#title").textContent = TITLES[tab];
   const nA = D.ok ? liveA().length : 0, sb = document.querySelector('#nav button[data-t="today"]');
   let bd = sb.querySelector(".badge"); if (nA) { if (!bd) { bd = document.createElement("span"); bd.className = "badge"; sb.prepend(bd); } bd.textContent = nA; } else if (bd) bd.remove();

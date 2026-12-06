@@ -121,6 +121,37 @@ class YahooProvider(Provider):
         js = self._get(f"{self.BASE}{symbol.upper()}?range=1d&interval=5m&includePrePost=true", ttl=120)
         return self.parse_premarket(js)
 
+    def afterhours(self, symbol: str) -> Optional[dict]:
+        """After-hours snapshot: last post-close price vs today's regular close."""
+        js = self._get(f"{self.BASE}{symbol.upper()}?range=1d&interval=5m&includePrePost=true", ttl=120)
+        return self.parse_afterhours(js)
+
+    @staticmethod
+    def parse_afterhours(js) -> Optional[dict]:
+        res = ((js or {}).get("chart") or {}).get("result") or []
+        if not res:
+            return None
+        r = res[0]
+        reg = ((r.get("meta") or {}).get("currentTradingPeriod") or {}).get("regular") or {}
+        reg_end = reg.get("end")
+        ts = r.get("timestamp") or []
+        q = ((r.get("indicators") or {}).get("quote") or [{}])[0]
+        closes, vols = q.get("close") or [], q.get("volume") or []
+        close_reg, price, vol, t_last = None, None, 0, None
+        for i, t in enumerate(ts):
+            c = closes[i] if i < len(closes) else None
+            if c is None:
+                continue
+            if reg_end and t < reg_end:
+                close_reg = c
+            elif reg_end:
+                price, t_last = c, t
+                vol += (vols[i] or 0) if i < len(vols) else 0
+        if price is None or not close_reg:
+            return None
+        return dict(price=float(price), close=float(close_reg), chg_pct=round(100 * (price / close_reg - 1), 2),
+                    volume=int(vol), time=datetime.fromtimestamp(t_last, UTC).isoformat() if t_last else None)
+
     @staticmethod
     def parse_premarket(js) -> Optional[dict]:
         res = ((js or {}).get("chart") or {}).get("result") or []
