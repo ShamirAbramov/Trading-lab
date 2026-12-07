@@ -110,7 +110,7 @@ details.watch summary{min-height:44px;align-items:center}
 <nav id="nav">
   <button data-t="today" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>היום</button>
   <button data-t="breakouts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>סיגנלים</button>
-  <button data-t="momentum"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg>מומנטום</button>
+  <button data-t="momentum"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg>תיקים</button>
   <button data-t="more"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>עוד</button>
 </nav>
 <div class="sheet" id="sheet"></div>
@@ -178,7 +178,7 @@ function market() {
 // ------------------------------------------------------------------ data
 const D = {};
 async function load() {
-  const files = ["overview", "paper_swing", "paper_day", "scan_swing", "scan_day", "evidence_swing", "evidence_day", "market_daily", "market_intraday", "calendar", "market_live", "market_premarket", "market_breadth", "track_swing", "track_day", "ai_swing", "ai_day", "names", "market_movers", "market_surges", "track_surge", "market_context", "market_radar", "track_radar", "radar_book", "momentum", "forecasts", "market_afterhours", "market_open_watch"];
+  const files = ["overview", "paper_swing", "paper_day", "scan_swing", "scan_day", "evidence_swing", "evidence_day", "market_daily", "market_intraday", "calendar", "market_live", "market_premarket", "market_breadth", "track_swing", "track_day", "ai_swing", "ai_day", "names", "market_movers", "market_surges", "track_surge", "market_context", "market_radar", "track_radar", "radar_book", "momentum", "forecasts", "market_afterhours", "market_open_watch", "combined"];
   const res = await Promise.all(files.map(f => get(`data/${f}.json`)));
   let failed = 0;
   files.forEach((f, i) => { if (res[i] != null) D[f] = res[i]; else failed++; });   // a failed refresh keeps the previous data
@@ -446,8 +446,9 @@ function renderToday() {
   }
   if (!m.open) h += extSection();
   // 2. our books
-  const rb = D.radar_book, mo = D.momentum;
+  const rb = D.radar_book, mo = D.momentum, cb = D.combined;
   h += `<div class="sec"><h2>איך אנחנו עומדים</h2><span>כסף וירטואלי</span></div>`;
+  h += `<button class="row" onclick="go('momentum')"><div style="font-size:26px;width:40px;text-align:center">🧩</div><div class="nm"><b>התיק המשולב (ארוך טווח)</b><small>${cb ? `חצי מומנטום, חצי מניות רגועות · S&amp;P 500: ${cb.spy_pct == null ? "—" : pctTxt(cb.spy_pct)}` : "מתחיל בסריקה הבאה"}</small></div><div class="px"><b class="${cls(cb?.ret_pct)}">${cb ? pctTxt(cb.ret_pct) : "—"}</b><small>${cb ? ils(cb.equity) : ""}</small></div></button>`;
   h += `<button class="row" onclick="go('breakouts')"><div style="font-size:26px;width:40px;text-align:center">🎯</div><div class="nm"><b>תיק פריצות (יומי)</b><small>${rb ? `${rb.trades} עסקאות · ${rb.days_traded} ימים עם עסקה · ${rb.days_no_trade} בלי` : "מתחיל ביום המסחר הבא"}</small></div><div class="px"><b class="${cls(rb?.total_ils)}">${rb ? ils(rb.total_ils) : "—"}</b><small>מאז ${rb ? new Date(rb.start).toLocaleDateString("he-IL") : ""}</small></div></button>`;
   h += `<button class="row" onclick="go('momentum')"><div style="font-size:26px;width:40px;text-align:center">🚀</div><div class="nm"><b>תיק מומנטום (חודשי)</b><small>${mo ? `S&amp;P 500 באותה תקופה: ${mo.spy_pct == null ? "—" : pctTxt(mo.spy_pct)}` : "מתחיל בסריקה הבאה"}</small></div><div class="px"><b class="${cls(mo?.ret_pct)}">${mo ? pctTxt(mo.ret_pct) : "—"}</b><small>${mo ? ils(mo.equity) : ""}</small></div></button>`;
   // 3. today in the market, one line each
@@ -588,10 +589,29 @@ function renderBreakouts() {
     4. כל סיגנל נמדד עד הסוף, כולל עלויות. בבדיקה על 60 ימים זה הרוויח (56% הצלחה, כ-100 עסקאות) — עוד לא הוכח בזמן אמת.</div></details>`;
   return h;
 }
+function combinedCard() {
+  const c = D.combined;
+  if (!c) return `<div class="card"><b>🧩 התיק המשולב</b><div class="mut" style="margin-top:6px">ייבנה בסריקה הבאה של המערכת (אחרי סגירת המסחר).</div></div>`;
+  const sl = c.sleeves || {}, tot = Object.values(sl).reduce((a, b) => a + b, 0) || 1;
+  const mPct = Math.round(100 * (sl["מומנטום"] || 0) / tot);
+  const hl = c.holdings_list || [];
+  const row = x => `<button class="row" onclick="openStock('${x.symbol}','swing')">${logo(x.symbol)}<div class="nm"><b>${esc(name(x.symbol))}</b><small>${esc(x.sleeve)} · ${ils(x.value)}</small></div><div class="px"><b>${usd(x.last)}</b><small class="${cls(x.pnl_pct)}">${pctTxt(x.pnl_pct)}</small></div></button>`;
+  return `<div class="card" style="border:1px solid var(--line)">
+    <div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:18px">🧩 התיק המשולב</b><span class="mut" style="font-size:12.5px">מאז ${new Date(c.start).toLocaleDateString("he-IL")}</span></div>
+    <div style="display:flex;gap:10px;margin-top:10px">
+      <div style="flex:1"><div class="mut" style="font-size:12px">שווי</div><div class="num" style="font-size:22px;font-weight:800">${ils(c.equity)}</div><div class="${cls(c.ret_pct)}" style="font-weight:700">${pctTxt(c.ret_pct)}</div></div>
+      <div style="flex:1"><div class="mut" style="font-size:12px">S&amp;P 500 באותה תקופה</div><div class="num" style="font-size:22px;font-weight:800">${c.spy_pct == null ? "—" : pctTxt(c.spy_pct)}</div><div class="mut" style="font-size:12px">ירידה מקסימלית ${pctTxt(c.max_dd_pct)}</div></div></div>
+    <div style="margin-top:12px;font-size:13px" class="mut">הרכב התיק</div>
+    <div style="display:flex;height:12px;border-radius:6px;overflow:hidden;margin-top:4px"><div style="width:${mPct}%;background:#8b5cf6"></div><div style="flex:1;background:#14b8a6"></div></div>
+    <div style="display:flex;justify-content:space-between;font-size:12.5px;margin-top:4px"><span>🚀 מומנטום ${mPct}%</span><span>🛡️ מניות רגועות ${100 - mPct}%</span></div>
+    <div class="why" style="margin-top:10px;font-size:13.5px;line-height:1.7">למה משלבים? בבדיקה על 10 שנים: מומנטום לבד +21.9% בשנה אבל ירד עד 40%. מניות רגועות לבד +10.4% ונפלו פחות. <b>ביחד: +17.4% בשנה עם ירידה מקסימלית של 20%</b> (S&amp;P 500: +14.6%, ירידה של 24%). מתעדכן פעם בחודש.</div>
+  </div>
+  ${hl.length ? `<div class="sec"><h2>מה בתיק</h2><span>${hl.length} מניות</span></div>${hl.map(row).join("")}` : ""}`;
+}
 function renderMomentum() {
   if (!D.ok) return `<div class="empty">לא הצלחתי לטעון נתונים.</div>`;
   const mc = momentumCard();
-  return mc || '<div class="empty">התיק ייבנה בסריקה הבאה של המערכת.</div>';
+  return combinedCard() + `<div class="sec" style="margin-top:22px"><h2>🚀 תיק מומנטום בלבד (להשוואה)</h2></div>` + (mc || '<div class="empty">התיק ייבנה בסריקה הבאה של המערכת.</div>');
 }
 let moreTab = "signals";
 function renderMore() {
@@ -911,7 +931,7 @@ addEventListener("popstate", () => { if (location.hash.length > 1) openStock(dec
 
 // ------------------------------------------------------------------ shell
 let tab = "today";
-const TITLES = {today: "היום", breakouts: "סיגנלים", momentum: "מומנטום", more: "עוד"};
+const TITLES = {today: "היום", breakouts: "סיגנלים", momentum: "תיקים", more: "עוד"};
 function render() {
   const m = market();
   $("#mkt").className = "mkt" + (m.open ? " open" : m.phase ? " ext" : ""); $("#mkt").innerHTML = `<i></i>${m.label}`;

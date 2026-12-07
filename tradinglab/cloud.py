@@ -312,6 +312,12 @@ class Cloud:
                     momentum.update(self.ws.home, daily, self.now)
                 except Exception as e:
                     _log(f"momentum book failed: {type(e).__name__}: {e}")
+                try:                                    # combined book: half momentum, half calm S&P 500 stocks
+                    from . import combined
+                    from .data.universe import SP500
+                    combined.update(self.ws.home, daily, SP500, self.now)
+                except Exception as e:
+                    _log(f"combined book failed: {type(e).__name__}: {e}")
                 br = tracking.breadth(daily, sector)
                 if br:
                     from . import ai_market
@@ -838,6 +844,13 @@ def build_site(home: str, out: str, repo: Optional[str] = None) -> str:
                                       for k, v in (mo.get("holdings") or {}).items()), key=lambda x: -x["pnl_pct"])
         mo.pop("holdings", None)
         dump("momentum.json", mo)
+    cb = _read(os.path.join(ws.home, "combined_book.json"))
+    if cb:
+        cb["holdings_list"] = sorted(({"symbol": k, **v, "pnl_pct": round(100 * (v["last"] / v["entry"] - 1), 2),
+                                       "value": round(v["shares"] * v["last"], 2)}
+                                      for k, v in (cb.get("holdings") or {}).items()), key=lambda x: -x["value"])
+        cb.pop("holdings", None)
+        dump("combined.json", cb)
     rd = _read(os.path.join(md, "radar.json"))
     if rd:
         dump("market_radar.json", rd)

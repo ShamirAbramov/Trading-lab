@@ -338,3 +338,10 @@ Real data, net of costs. None adopted:
 - Gap-up fade (short) -0.24R (604 trades); gap-down bounce (long) -0.24R (493 trades), both halves negative.
 Plus earlier: 24 per-stock classic strategies (mean reversion, RSI2, Bollinger, IBS, ORB, VWAP, gaps…) negative/inconclusive,
 post-earnings drift none. What survives is momentum-type (monthly cross-section, breakout days).
+
+## Stage 26 — combined long-term book (2026-12-07)
+experiments/combo.py (10y, whole liquid market, net): MOM +21.9% (DD -40%), LOWVOL +10.4% (-21%), SPY +14.6% (-24%),
+50/50 MOM+LOWVOL +17.4% (-20%, worst 12m -10%), 1/3 with SPY +16.6% (-20%), risk parity +15.8% (-21.5%),
+one multi-factor score +6.0% (rejected), trend switch +13.9% (-40%, rejected). Monthly correlation MOM/LOWVOL +0.39.
+Live: tradinglab/combined.py — 50% momentum top 20 + 50% 30 calmest S&P 500, monthly, paper 20,000 ILS
+(lab/combined_book.json, site data/combined.json, app tab "תיקים"). Momentum-only book stays for comparison.
