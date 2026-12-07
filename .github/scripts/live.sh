@@ -16,6 +16,22 @@ COMMIT_SEC=${COMMIT_SEC:-3600}
 MAX_MIN=${MAX_MIN:-340}
 start=$(date +%s); last_pub=0; last_commit=$start; last_off=0; scans=0; prev=""; next_scan=0; last_watch=0; last_pre=0; last_post=0
 log() { echo "$(date -u +%H:%M:%S) $*"; }
+near_open() {   # the swing scan takes ~15 min: don't start it in the last 40 min before the bell (it delayed the open)
+  python - <<'PY' 2>/dev/null
+from datetime import datetime, timezone, timedelta
+from tradinglab.core import calendar as cal
+now = datetime.now(timezone.utc); s = cal.session(now.astimezone(cal.ET).date())
+raise SystemExit(0 if s and timedelta(0) <= s[0] - now <= timedelta(minutes=40) else 1)
+PY
+}
+alerts_n() { wc -l < lab/alerts.log 2>/dev/null || echo 0; }
+last_alerts=$(alerts_n)
+publish_if_alerted() {   # an alert just went to the phone: put it in the app now, not up to 7 min later
+  local n; n=$(alerts_n)
+  if [ "$n" != "$last_alerts" ] && [ $(( $(date +%s) - last_pub )) -ge 90 ]; then
+    last_alerts=$n; log "new alert → publishing now"; publish
+  fi
+}
 publish() { bash .github/scripts/publish_site.sh >/dev/null 2>&1 && log "published" || log "publish failed"; last_pub=$(date +%s); }
 commit() { bash .github/scripts/commit_state.sh "$1" >/dev/null 2>&1 && log "state saved" || log "state save failed"; last_commit=$(date +%s); }
 sync_kill() {   # kill switch is set from the phone via control.yml (a commit to main): honour it within one scan,
@@ -37,11 +53,12 @@ while :; do
     if [ "$now" -ge "$next_scan" ]; then
       run day
       now=$(date +%s); next_scan=$(( (now / BAR_SEC + 1) * BAR_SEC + BAR_LAG ))   # right after the next bar closes
-      [ $((now - last_pub)) -ge "$PUBLISH_SEC" ] && publish
+      if [ $((now - last_pub)) -ge "$PUBLISH_SEC" ]; then publish; last_alerts=$(alerts_n); else publish_if_alerted; fi
       [ $((now - last_commit)) -ge "$COMMIT_SEC" ] && commit "live day"
     elif [ $((now - last_watch)) -ge "$WATCH_SEC" ]; then
       python -m tradinglab cloud watch > /tmp/watch.log 2>&1 && log "watch: $(tail -1 /tmp/watch.log | cut -c1-120)" || log "watch failed: $(tail -1 /tmp/watch.log | cut -c1-120)"
       last_watch=$(date +%s)
+      publish_if_alerted
     fi
     now=$(date +%s); wait_s=$(( next_scan - now )); [ $((WATCH_SEC - (now - last_watch))) -lt "$wait_s" ] && wait_s=$((WATCH_SEC - (now - last_watch)))
     [ "$wait_s" -gt 0 ] && sleep "$wait_s"
@@ -55,7 +72,7 @@ while :; do
     elif [ "$state" = "pre" ] && [ $(( $(date +%s) - last_pre )) -ge 900 ]; then   # pre-market: every 15 min
       out=$(python -m tradinglab cloud premarket 2>&1 | tail -1); last_pre=$(date +%s)
       case "$out" in *checked*) log "premarket: $(echo "$out" | cut -c1-120)"; publish ;; esac
-    elif [ $(( $(date +%s) - last_off )) -ge "$OFF_SEC" ]; then
+    elif [ $(( $(date +%s) - last_off )) -ge "$OFF_SEC" ] && ! near_open; then
       run swing; publish; last_off=$(date +%s)
       [ $(( $(date +%s) - last_commit )) -ge "$COMMIT_SEC" ] && commit "live off-hours"
     fi

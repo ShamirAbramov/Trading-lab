@@ -6,7 +6,7 @@ import hashlib
 import time
 import json
 import os
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Callable, List, Optional
 
 from .core.io import read_json, write_json
@@ -77,12 +77,15 @@ class FileNotifier(Notifier):
 
     def __init__(self, path: str):
         self.path = path
+        self.phone = None          # set by AlertHub: did this alert also go to the phone?
 
     def send(self, title, body, priority=3, tags=None, extras=None):
         os.makedirs(os.path.dirname(os.path.abspath(self.path)), exist_ok=True)
+        rec = dict(time=datetime.now(timezone.utc).isoformat(timespec="seconds"), title=title, body=body, priority=priority)
+        if self.phone is not None:
+            rec["phone"] = self.phone
         with open(self.path, "a", encoding="utf-8") as f:
-            f.write(json.dumps(dict(time=datetime.now().isoformat(timespec="seconds"), title=title, body=body,
-                                    priority=priority), ensure_ascii=False) + "\n")
+            f.write(json.dumps(rec, ensure_ascii=False) + "\n")
 
 
 class AlertHub:
@@ -111,6 +114,8 @@ class AlertHub:
         ok = phone_sent = False
         phones = [n for n in self.notifiers if not isinstance(n, FileNotifier)]
         for n in self.notifiers:
+            if isinstance(n, FileNotifier):
+                n.phone = bool(phone_ok and phones)
             if not phone_ok and not isinstance(n, FileNotifier):
                 continue   # quiet hours / low priority: local log only
             try:

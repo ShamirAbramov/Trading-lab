@@ -178,7 +178,7 @@ function market() {
 // ------------------------------------------------------------------ data
 const D = {};
 async function load() {
-  const files = ["overview", "paper_swing", "paper_day", "scan_swing", "scan_day", "evidence_swing", "evidence_day", "market_daily", "market_intraday", "calendar", "market_live", "market_premarket", "market_breadth", "track_swing", "track_day", "ai_swing", "ai_day", "names", "market_movers", "market_surges", "track_surge", "market_context", "market_radar", "track_radar", "radar_book", "momentum", "forecasts", "market_afterhours", "market_open_watch", "combined"];
+  const files = ["overview", "paper_swing", "paper_day", "scan_swing", "scan_day", "evidence_swing", "evidence_day", "market_daily", "market_intraday", "calendar", "market_live", "market_premarket", "market_breadth", "track_swing", "track_day", "ai_swing", "ai_day", "names", "market_movers", "market_surges", "track_surge", "market_context", "market_radar", "track_radar", "radar_book", "momentum", "forecasts", "market_afterhours", "market_open_watch", "combined", "alerts"];
   const res = await Promise.all(files.map(f => get(`data/${f}.json`)));
   let failed = 0;
   files.forEach((f, i) => { if (res[i] != null) D[f] = res[i]; else failed++; });   // a failed refresh keeps the previous data
@@ -445,6 +445,9 @@ function renderToday() {
       <div style="margin-top:8px;font-size:15px;line-height:1.7">${m.open ? "לא נכנסים לשום עסקה. נכנסים רק ב\"יום פריצות\": כשפריצה קודמת היום כבר הצליחה, ורק בשעתיים הראשונות (16:30–18:30). המערכת בודקת כל דקה ותתריע." : "המסחר סגור. כשייפתח, המערכת תבדוק כל דקה ותציג כאן פריצה טובה אם תהיה."}<br><b>יום בלי עסקה = יום טוב.</b> לא מכריחים.</div>`, "var(--line)");
   }
   if (!m.open) h += extSection();
+  h += alertsSection(3, "🔔 התראות אחרונות");
+  if ((D.alerts?.alerts || []).filter(x => (Date.now() - new Date(x.time)) / 36e5 < 24).length > 3)
+    h += `<button class="btn ghost" style="width:100%;margin-bottom:8px" onclick="sigView='today';go('breakouts')">כל ההתראות ←</button>`;
   // 2. our books
   const rb = D.radar_book, mo = D.momentum, cb = D.combined;
   h += `<div class="sec"><h2>איך אנחנו עומדים</h2><span>כסף וירטואלי</span></div>`;
@@ -552,6 +555,19 @@ function tradeIls(r) {
   const R = r.ret_final / (100 * (r.ref_price - r.stop) / r.ref_price);
   return Math.round(R * (r.risk_ils || RISK_ILS));
 }
+function alertsSection(limit, title) {
+  // every alert that was sent to the phone — so nothing the phone shows is missing from the app
+  const al = (D.alerts?.alerts || []).filter(a => (Date.now() - new Date(a.time)) / 36e5 < 24);
+  if (!al.length) return "";
+  const sym = a => ((a.title || "").match(/\b[A-Z]{1,5}(?:[.-][A-Z])?\b/) || [])[0];
+  return `<div class="sec"><h2>${title || "🔔 נשלח לטלפון"}</h2><span>${al.length}</span></div>` + al.slice(0, limit).map(a => {
+    const s = sym(a), body = esc(a.body || "").replace(/\n/g, "<br>");
+    return `<details class="card" style="padding:10px 12px;margin-bottom:8px"><summary style="cursor:pointer;list-style:none;display:flex;gap:8px;align-items:center">
+      <b style="flex:1">${esc(a.title)}</b><small class="mut">${ilTime(a.time)}</small></summary>
+      <div style="font-size:14px;line-height:1.7;margin-top:6px">${body}</div>
+      ${s ? `<button class="btn ghost" style="margin-top:8px" onclick="openStock('${s}','day')">פתח את ${esc(s)} ←</button>` : ""}</details>`;
+  }).join("");
+}
 function renderBreakouts() {
   if (!D.ok) return `<div class="empty">לא הצלחתי לטעון נתונים.</div>`;
   const m = market(), td = todayET();
@@ -571,10 +587,12 @@ function renderBreakouts() {
     const b = ev.filter(e => e.grade !== "A").slice(0, 6);
     if (b.length) h += `<div class="sec"><h2>👁️ במעקב — לא נכנסים</h2><span>${b.length}</span></div>` + b.map(e => `<button class="row" onclick="openStock('${e.symbol}','day')">${logo(e.symbol)}<div class="nm"><b>${esc(name(e.symbol))}</b><small>פריצה B · ${ilTime(e.time)} · נפח ×${e.rvol}</small></div><div class="px"><b>${usd(e.now ?? e.price)}</b><small class="${cls(e.since_pct)}">${e.since_pct != null ? "מאז " + pctTxt(e.since_pct) : ""}</small></div></button>`).join("")
       + `<div class="note" style="text-align:right">פריצה B = פריצה ראשונה של היום או אחרי פריצה שנכשלה. מחכים לראות אם היא מצליחה — אם כן, הפריצות הבאות הן A.</div>`;
+    h += alertsSection(10);
   } else if (sigView === "today") {
     const list = aToday.slice().sort((x, y) => (y.signal_time > x.signal_time) - (y.signal_time < x.signal_time));
     h += list.length ? list.map(r => sigCard(ev.find(e => e.symbol === r.symbol && e.time === r.signal_time) || recAsEvent(r))).join("")
       : `<div class="empty">עוד לא היה סיגנל A היום.</div>`;
+    h += alertsSection(40, "🔔 כל ההתראות (24 שע')");
   } else {
     h += radarBookSection();
     const closed = radarRecs().filter(r => r.strategy === "radar_a" && r.status === "closed").slice(0, 20);

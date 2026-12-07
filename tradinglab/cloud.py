@@ -767,6 +767,31 @@ def _read(path):
         return None
 
 
+def recent_alerts(log_path: str, hours: float = 72, limit: int = 60, now: Optional[datetime] = None) -> List[dict]:
+    """The alerts the phone received (alerts.log), newest first, so the app shows every alert that was sent."""
+    now = now or datetime.now(timezone.utc)
+    out = []
+    try:
+        with open(log_path, encoding="utf-8") as f:
+            lines = f.readlines()[-2000:]
+    except OSError:
+        return out
+    for ln in lines:
+        try:
+            r = json.loads(ln)
+            t = datetime.fromisoformat(r["time"])
+        except (ValueError, KeyError, TypeError):
+            continue
+        if t.tzinfo is None:                       # older lines: naive, written on the (UTC) cloud runner
+            t = t.replace(tzinfo=timezone.utc)
+        if r.get("phone") is False or (now - t).total_seconds() > hours * 3600:
+            continue
+        out.append(dict(time=t.isoformat(), title=r.get("title", ""), body=r.get("body", ""),
+                        priority=r.get("priority", 3)))
+    out.sort(key=lambda r: r["time"], reverse=True)
+    return out[:limit]
+
+
 def build_site(home: str, out: str, repo: Optional[str] = None) -> str:
     from .ui.server import list_reports, overview, settings_view
     ws = Workspace(home)
@@ -792,6 +817,8 @@ def build_site(home: str, out: str, repo: Optional[str] = None) -> str:
             if os.path.exists(src):
                 shutil.copy(src, os.path.join(data, dst))
     dump("reports.json", list_reports(ws))
+    dump("alerts.json", dict(updated=datetime.now(UTC).isoformat(),
+                             alerts=recent_alerts(os.path.join(ws.home, "alerts.log"))))
     # NYSE sessions for the app (holidays, early closes, DST handled by core.calendar)
     today = datetime.now(UTC).astimezone(cal.ET).date()
     sess = []
