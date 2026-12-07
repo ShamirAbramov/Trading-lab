@@ -158,9 +158,9 @@ class TestAlertsDelivery(unittest.TestCase):
                                    NtfyNotifier("topic-abcdefgh", http=HttpClient(transport=flaky, retries=0,
                                                                                   sleep=lambda s: None))],
                                   quiet_hours=None, state_path=os.path.join(d, "s.json"))
-            mk().notify("entry", "A", "B", key="k1")       # phone fails -> not marked sent
-            self.assertTrue(mk().notify("entry", "A", "B", key="k1"))
-            self.assertFalse(mk().notify("entry", "A", "B", key="k1"))   # delivered once, then deduped
+            mk().notify("entry", "A", "B", key="k1", phone=True)       # phone fails -> not marked sent
+            self.assertTrue(mk().notify("entry", "A", "B", key="k1", phone=True))
+            self.assertFalse(mk().notify("entry", "A", "B", key="k1", phone=True))   # delivered once, then deduped
             self.assertIsInstance(read_json(os.path.join(d, "s.json")), dict)
 
 

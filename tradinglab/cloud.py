@@ -264,7 +264,7 @@ class Cloud:
                             ea = _rd.exit_alert(r)
                             if ea:
                                 _hub.notify("exit", ea[0], ea[1], key=f"radar-exit-{r['symbol']}-{r['signal_time']}",
-                                            priority=4, extras=_rd.alert_extras(r["symbol"]))
+                                            priority=4, extras=_rd.alert_extras(r["symbol"]), phone=True)
             except Exception as e:
                 _log(f"radar tracking failed: {type(e).__name__}: {e}")
             try:
@@ -541,20 +541,20 @@ class Cloud:
                         _log(f"forecast failed for {sym}: {type(e).__name__}: {e}")
                     # one buy alert per stock per day (a second higher break is not a new trade), urgent
                     sent += hub.notify("signal", radar.alert_title(ev), radar.alert_text(ev), key=f"radar-{sym}-{day}",
-                                       priority=5, tags=["zap"], extras=radar.alert_extras(sym))
+                                       priority=5, tags=["zap"], extras=radar.alert_extras(sym), phone=True)
                 continue
             if 15 <= mins <= 120 and lv.get("orb_high") and q["price"] > lv["orb_high"] * 1.001:
                 breakouts.append(sym)
                 mine = sym in wl                      # unproven rule: to the phone only for the owner's own picks
                 sent += hub.notify("signal", f"{'👀 ' if mine else '⚡ '}{sym} פורצת את טווח הפתיחה",
                                    f"מחיר {q['price']:.4g} מעל {lv['orb_high']:.4g} · בזמן אמת, לפני סגירת הנר — "
-                                   f"השיטה לא הוכחה בבדיקות, למעקב", key=f"w-orb-{sym}-{day}", priority=4 if mine else 2)
+                                   f"השיטה לא הוכחה בבדיקות, למעקב", key=f"w-orb-{sym}-{day}", priority=4 if mine else 2, phone=mine)
             elif mins >= 60 and lv.get("hod") and q["price"] > lv["hod"] * 1.003:
                 breakouts.append(sym)
                 mine = sym in wl
                 sent += hub.notify("signal", f"{'👀 ' if mine else '⚡ '}{sym} בשיא יומי חדש",
                                    f"מחיר {q['price']:.4g} מעל השיא הקודם {lv['hod']:.4g} · בזמן אמת — למעקב",
-                                   key=f"w-hod-{sym}-{day}", priority=4 if mine else 2)
+                                   key=f"w-hod-{sym}-{day}", priority=4 if mine else 2, phone=mine)
         for sym in wl:                                   # the owner's own picks: alert on a big move, whatever the volume
             q = prices.get(sym)
             lv = armed.get(sym) or {}
@@ -578,7 +578,7 @@ class Cloud:
                        f"נפח פי {rv} מהרגיל" if rv is not None else "נפח לא ידוע")
             sent += hub.notify("signal", f"👀 {sym} ברשימה שלך: +{chg:.1f}% היום",
                                f"מחיר ${q['price']:.4g} (סגירה קודמת ${pc:.4g}) · {vol_txt}. למעקב.",
-                               key=f"wl-{sym}-{day}-{th}", priority=5, tags=["eyes"])
+                               key=f"wl-{sym}-{day}-{th}", priority=5, tags=["eyes"], phone=True)
         prev = read_json(os.path.join(self.ws.home, "market", "radar.json")) or {}
         seen = {(e["symbol"], round(e["level"], 2)) for e in prev.get("events", []) if e.get("time", "")[:10] == self.now.isoformat()[:10]}
         new = [e for e in events if (e["symbol"], round(e["level"], 2)) not in seen]
@@ -678,7 +678,7 @@ class Cloud:
             body = ("מועמדים לפריצה בפתיחה: " + (", ".join(lines) if lines else "אין גאפים חריגים עם נפח")
                     + "\nהמערכת תעקוב אחריהם מהדקה הראשונה. נכנסים רק בפריצה A.")
             sent = hub.notify("summary", f"☀️ לפני הפתיחה — עוד {to_open:.0f} דק'", body,
-                              key=f"brief-{et.date().isoformat()}", extras=dict(click="https://shamirabramov.github.io/Trading-lab/"))
+                              key=f"brief-{et.date().isoformat()}", priority=4, phone=True, extras=dict(click="https://shamirabramov.github.io/Trading-lab/"))
         return dict(checked=len(snap), gappers=len(gappers), in_play=sum(g["in_play"] for g in gappers), brief_sent=bool(sent))
 
     def afterhours(self, window_min: int = 240, brief_after_min: int = 75) -> dict:
@@ -710,7 +710,7 @@ class Cloud:
                 body = ("זזות אחרי הסגירה: " + ", ".join(f"{r['symbol']} {r['chg_pct']:+.1f}%{' (דוחות)' if r['earnings'] else ''}" for r in ip)
                         + "\nנכנסות לרשימת המעקב של הפתיחה מחר. לא סוחרים עכשיו — הנזילות דלילה.")
                 sent = self.alerts().notify("summary", "🌙 אחרי הסגירה — מועמדים למחר", body,
-                                            key=f"after-{et.date().isoformat()}", extras=dict(click="https://shamirabramov.github.io/Trading-lab/"))
+                                            key=f"after-{et.date().isoformat()}", priority=4, phone=True, extras=dict(click="https://shamirabramov.github.io/Trading-lab/"))
         return dict(checked=len(snap), movers=len(rows), in_play=sum(r["in_play"] for r in rows), brief_sent=bool(sent))
 
     def daily_summary(self, hub):
@@ -740,7 +740,7 @@ class Cloud:
                              f"{len(pf['positions'])} פוזיציות")
         if lines:
             d = self.now.astimezone(cal.ET).date().isoformat()
-            hub.notify("summary", "סיכום יום — תיק נייר", "\n".join(lines), key=f"summary-{d}")
+            hub.notify("summary", "סיכום יום — תיק נייר", "\n".join(lines), key=f"summary-{d}", priority=4, phone=True)
 
     def research(self, mode: str, years: int = 8) -> dict:
         end = self.now.astimezone(cal.ET).date()

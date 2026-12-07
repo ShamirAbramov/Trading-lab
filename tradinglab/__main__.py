@@ -455,11 +455,11 @@ def cmd_cloud(a):
         hub = c.alerts()
         ok = hub.notify("signal", "[דוגמה] " + radar.alert_title(ev),
                         "דוגמה בלבד — לא איתות אמיתי.\n" + radar.alert_text(ev), key=f"demo{time.time()}",
-                        priority=5, tags=["zap"], extras=radar.alert_extras(sym))
+                        priority=5, tags=["zap"], extras=radar.alert_extras(sym), phone=True)
         r = dict(symbol=sym, outcome="target", ref_price=price, stop=stop, ret_final=round(2 * 3.0 - 0.25, 2))
         t, body = radar.exit_alert(r)
         hub.notify("exit", "[דוגמה] " + t, "דוגמה בלבד.\n" + body, key=f"demo-exit{time.time()}", priority=4,
-                   extras=radar.alert_extras(sym))
+                   extras=radar.alert_extras(sym), phone=True)
         print("alert sent" if ok else "alert NOT sent (set the NTFY_TOPIC secret)")
     elif a.action == "test-alert":
         ok = c.alerts().notify("test", "Trading Lab", "בדיקת התראה מהענן ✅", key=f"t{time.time()}")

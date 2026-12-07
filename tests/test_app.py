@@ -53,18 +53,31 @@ class TestAlerts(unittest.TestCase):
             log = os.path.join(d, "a.log")
             noon = lambda: datetime(2026, 1, 5, 12, 0)  # noqa: E731
             hub = AlertHub([FileNotifier(log), phone], 3, (23, 7), os.path.join(d, "s.json"), now=noon)
-            self.assertTrue(hub.notify("entry", "AAPL", "x"))
-            self.assertFalse(hub.notify("entry", "AAPL", "x"))          # dedup
+            self.assertTrue(hub.notify("entry", "AAPL", "x", phone=True))
+            self.assertFalse(hub.notify("entry", "AAPL", "x", phone=True))          # dedup
             hub.notify("settlement", "s", "low priority")              # log only
             self.assertEqual(len(r.calls), 1)
             night = AlertHub([FileNotifier(log), phone], 3, (23, 7), now=lambda: datetime(2026, 1, 5, 2, 0))
-            night.notify("entry", "MSFT", "y")                         # quiet hours: log only
+            night.notify("signal", "MSFT", "y", phone=True)                        # priority 3 in quiet hours: log only
             night.notify("halt", "!", "z")                             # priority 5 passes quiet hours
             self.assertEqual(len(r.calls), 2)
             with open(log, encoding="utf-8") as f:
                 self.assertEqual(len(f.read().strip().splitlines()), 4)
             hub2 = AlertHub([FileNotifier(log)], state_path=os.path.join(d, "s.json"))
-            self.assertFalse(hub2.notify("entry", "AAPL", "x"))         # dedup persisted
+            self.assertFalse(hub2.notify("entry", "AAPL", "x", phone=True))         # dedup persisted
+
+    def test_phone_only_for_actionable_alerts(self):
+        from tradinglab.alerts import AlertHub, Notifier
+        got = []
+        class Phone(Notifier):
+            def send(self, title, body, priority=3, tags=None, extras=None):
+                got.append(title)
+        hub = AlertHub([Phone()], quiet_hours=None)
+        hub.notify("scan", "הזדמנויות יומי (11)", "x")              # unproven scan list: app/log only
+        hub.notify("entry", "[נייר] AAA", "y")                       # paper-book chatter: app/log only
+        hub.notify("signal", "⚡ קונים AAA", "z", priority=5, phone=True)
+        hub.notify("halt", "תקלה", "w")
+        self.assertEqual(got, ["⚡ קונים AAA", "תקלה"])
 
     def test_hub_survives_channel_failure(self):
         def boom(*a):
@@ -73,7 +86,7 @@ class TestAlerts(unittest.TestCase):
             hub = AlertHub([NtfyNotifier("topic-abcdefgh", http=HttpClient(transport=boom, sleep=lambda s: None,
                                                                              retries=0)),
                             FileNotifier(os.path.join(d, "a.log"))], quiet_hours=None)
-            self.assertTrue(hub.notify("entry", "A", "B"))
+            self.assertTrue(hub.notify("entry", "A", "B", phone=True))
             self.assertTrue(hub.errors)
 
     def test_hub_from_config(self):

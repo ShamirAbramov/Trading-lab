@@ -28,6 +28,9 @@ TAGS = {"entry": ["chart_with_upwards_trend"], "exit": ["moneybag"], "halt": ["r
 
 
 SITE = "https://shamirabramov.github.io/Trading-lab/"
+# The phone is for things to ACT on. Only these kinds reach it by themselves; anything else (unproven strategies,
+# paper-book chatter, scan lists) goes to the log and the app, unless the caller passes phone=True.
+PHONE_KINDS = {"halt", "kill", "shock", "test"}
 
 
 class Notifier:
@@ -105,8 +108,9 @@ class AlertHub:
         return (a <= h or h < b) if a > b else (a <= h < b)
 
     def notify(self, kind: str, title: str, body: str, key: Optional[str] = None, priority: Optional[int] = None,
-               tags: Optional[List[str]] = None, extras: Optional[dict] = None) -> bool:
+               tags: Optional[List[str]] = None, extras: Optional[dict] = None, phone: Optional[bool] = None) -> bool:
         pr = priority if priority is not None else PRIORITY.get(kind, 3)
+        wanted = phone if phone is not None else kind in PHONE_KINDS
         k = key or hashlib.sha1(f"{kind}|{title}|{body}".encode()).hexdigest()
         if k in self.sent:
             return False
@@ -115,7 +119,7 @@ class AlertHub:
             if isinstance(disk, dict) and k in disk:
                 self.sent[k] = disk[k]
                 return False
-        phone_ok = pr >= self.min_priority and not (self._quiet() and pr < 5)
+        phone_ok = bool(wanted) and pr >= self.min_priority and not (self._quiet() and pr < 4)
         ok = phone_sent = False
         phones = [n for n in self.notifiers if not isinstance(n, FileNotifier)]
         for n in self.notifiers:
