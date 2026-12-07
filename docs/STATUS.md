@@ -329,3 +329,12 @@ The tests pass, but they only cover the happy path. Probe runs (in `/tmp/audit/p
   exit alerts in ILS, breakouts line in the daily summary, `demo-signal` control action (real stock, labeled).
 - Exit variants on the live A-rule (59 sessions): T2 +0.46R, half at 2R + 2-ATR trail +0.50R, T3/T4/trail no better.
   More money per trade therefore comes only from size: RISK_ILS 100 -> 500, position cap 5,000 -> 20,000 (owner).
+
+## Stage 25 — non-momentum families tested (2026-12-07)
+Real data, net of costs. None adopted:
+- Weekly reversal (buy 20 worst S&P weekly losers in uptrend): CAGR +3.3%, maxDD -45% (SPY +14.2%, -32%). With SPY regime: -1.1%.
+- Low volatility (30 calmest S&P, monthly): +9.5%, maxDD -17% (SPY +14.1%, -24%), Sharpe 0.79 < 0.93. Defensive only.
+- Turn of month on SPY: +2.7% with 14% time in market, Sharpe 0.42, 2nd half +0.8%.
+- Gap-up fade (short) -0.24R (604 trades); gap-down bounce (long) -0.24R (493 trades), both halves negative.
+Plus earlier: 24 per-stock classic strategies (mean reversion, RSI2, Bollinger, IBS, ORB, VWAP, gaps…) negative/inconclusive,
+post-earnings drift none. What survives is momentum-type (monthly cross-section, breakout days).
