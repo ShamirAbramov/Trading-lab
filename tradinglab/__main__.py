@@ -404,14 +404,16 @@ def cmd_demo(a):
 
 def cmd_cloud(a):
     """GitHub Actions entry point (see .github/workflows)."""
-    from .cloud import Cloud, build_site
+    from .cloud import Cloud, build_site, publish_if_alerted
     if a.action == "site":
         out = build_site(a.home, a.out, os.environ.get("GITHUB_REPOSITORY"))
         print(f"site built: {out}")
         return
     c = Cloud(a.home)
     if a.action == "run":
-        print(json.dumps(c.run(a.mode), ensure_ascii=False))
+        r = c.run(a.mode)
+        publish_if_alerted(c.ws.home)
+        print(json.dumps(r, ensure_ascii=False))
     elif a.action == "research":
         print(json.dumps(c.research(a.mode), ensure_ascii=False))
     elif a.action == "kill":
@@ -428,7 +430,9 @@ def cmd_cloud(a):
     elif a.action == "afterhours":
         print(json.dumps(c.afterhours(), ensure_ascii=False))
     elif a.action == "watch":
-        print(json.dumps(c.watch(), ensure_ascii=False))
+        r = c.watch()
+        publish_if_alerted(c.ws.home)
+        print(json.dumps(r, ensure_ascii=False))
     elif a.action == "universe":
         print(json.dumps(c.build_universe(), ensure_ascii=False))
     elif a.action == "session":

@@ -792,6 +792,35 @@ def recent_alerts(log_path: str, hours: float = 72, limit: int = 60, now: Option
     return out[:limit]
 
 
+def publish_if_alerted(home: str, min_gap: int = 90) -> bool:
+    """In the cloud loop: an alert just went to the phone → republish the app now, so the phone and the app agree
+    within ~1-2 minutes instead of up to the next 7-10 minute publish. No-op outside GitHub Actions."""
+    import subprocess
+    import time as _t
+    script = os.path.join(".github", "scripts", "publish_site.sh")
+    if not (os.environ.get("GITHUB_ACTIONS") and os.environ.get("GITHUB_TOKEN") and os.path.exists(script)):
+        return False
+    try:
+        with open(os.path.join(home, "alerts.log"), encoding="utf-8") as f:
+            n = sum(1 for _ in f)
+    except OSError:
+        return False
+    mp = os.path.join(home, "market", "alerts_published.json")
+    m = _read(mp) or {}
+    if "n" not in m:                                   # first call of this run: just remember where we are
+        os.makedirs(os.path.dirname(mp), exist_ok=True)
+        with open(mp, "w") as f:
+            json.dump(dict(n=n, t=_t.time()), f)
+        return False
+    if n <= m["n"] or _t.time() - m.get("t", 0) < min_gap:
+        return False
+    ok = subprocess.run(["bash", script], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=240).returncode == 0
+    with open(mp, "w") as f:
+        json.dump(dict(n=n, t=_t.time()), f)
+    _log(f"new alert → app republished ({'ok' if ok else 'failed'})")
+    return ok
+
+
 def build_site(home: str, out: str, repo: Optional[str] = None) -> str:
     from .ui.server import list_reports, overview, settings_view
     ws = Workspace(home)
