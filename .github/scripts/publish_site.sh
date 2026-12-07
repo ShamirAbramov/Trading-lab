@@ -3,6 +3,7 @@
 # Price snapshots of the previously published site are merged in; if gh-pages exists but can't be
 # fetched right now, skip publishing rather than publish a site with missing charts.
 set -e
+exec 9>/tmp/publish_site.lock; flock 9      # the loop and the alert-triggered publish never build at once
 mkdir -p lab/market
 if git ls-remote --exit-code --heads origin gh-pages >/dev/null 2>&1; then
   git fetch -q --depth 1 origin gh-pages || { echo "gh-pages fetch failed: skipping publish this run"; exit 0; }

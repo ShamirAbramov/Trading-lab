@@ -9,7 +9,7 @@ import os
 from datetime import datetime, timezone
 from typing import Callable, List, Optional
 
-from .core.io import read_json, write_json
+from .core.io import locked, read_json, write_json
 from .data.http import HttpClient, HttpError
 
 
@@ -110,6 +110,11 @@ class AlertHub:
         k = key or hashlib.sha1(f"{kind}|{title}|{body}".encode()).hexdigest()
         if k in self.sent:
             return False
+        if self.state_path:                          # sent meanwhile by the other cloud process?
+            disk = read_json(self.state_path, {}) or {}
+            if isinstance(disk, dict) and k in disk:
+                self.sent[k] = disk[k]
+                return False
         phone_ok = pr >= self.min_priority and not (self._quiet() and pr < 5)
         ok = phone_sent = False
         phones = [n for n in self.notifiers if not isinstance(n, FileNotifier)]
@@ -139,8 +144,13 @@ class AlertHub:
 
     def _save(self):
         if self.state_path:
-            keep = dict(sorted(self.sent.items(), key=lambda kv: kv[1])[-5000:])   # oldest dropped first
-            write_json(self.state_path, keep)
+            with locked(self.state_path):            # another process (watch / scan) may have saved meanwhile: merge
+                disk = read_json(self.state_path, {}) or {}
+                if isinstance(disk, dict):
+                    for k, v in disk.items():
+                        self.sent.setdefault(k, v)
+                keep = dict(sorted(self.sent.items(), key=lambda kv: kv[1])[-5000:])   # oldest dropped first
+                write_json(self.state_path, keep)
 
 
 def hub_from_config(cfg: dict, log_path: str, state_path: Optional[str] = None,

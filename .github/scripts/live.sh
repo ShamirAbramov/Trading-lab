@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ALWAYS-ON scanner (one GitHub job at a time, chained back to back):
 # - US session open : full day-trading scan ~20s after every 5-minute bar closes (strategies decide on
-#                     closed bars), plus a 1-minute price watch in between (breakouts, stops, targets)
+#                     closed bars, in the background), plus a 20-second price watch (breakouts, stops, targets)
 # - outside session : swing scan + news/filings every ~60 min (incl. nights and weekends)
 # - right after the close: final day pass + the main swing pass of the day
 # - app republished at most every ~7 min (GitHub Pages ~10 builds/hour), state saved ~hourly
@@ -9,7 +9,7 @@
 set -u
 BAR_SEC=${BAR_SEC:-300}
 BAR_LAG=${BAR_LAG:-20}
-WATCH_SEC=${WATCH_SEC:-60}
+WATCH_SEC=${WATCH_SEC:-20}
 OFF_SEC=${OFF_SEC:-3600}
 PUBLISH_SEC=${PUBLISH_SEC:-420}
 COMMIT_SEC=${COMMIT_SEC:-3600}
@@ -24,6 +24,8 @@ now = datetime.now(timezone.utc); s = cal.session(now.astimezone(cal.ET).date())
 raise SystemExit(0 if s and timedelta(0) <= s[0] - now <= timedelta(minutes=40) else 1)
 PY
 }
+day_pid=0; scan_pending=0
+busy() { [ "$day_pid" -gt 0 ] && kill -0 "$day_pid" 2>/dev/null; }
 publish() { bash .github/scripts/publish_site.sh >/dev/null 2>&1 && log "published" || log "publish failed"; last_pub=$(date +%s); }
 commit() { bash .github/scripts/commit_state.sh "$1" >/dev/null 2>&1 && log "state saved" || log "state save failed"; last_commit=$(date +%s); }
 sync_kill() {   # kill switch is set from the phone via control.yml (a commit to main): honour it within one scan,
@@ -41,19 +43,28 @@ while :; do
   [ $(( (now - start) / 60 )) -ge "$MAX_MIN" ] && { log "time budget reached"; break; }
   state=$(python -m tradinglab cloud session 2>/dev/null || echo error)
   if [ "$state" = "open" ]; then
+    # the 5-minute strategy scan runs in the background, so the 20-second watch (breakouts, stops, targets,
+    # watchlist moves, live channel) never waits for it
     now=$(date +%s)
-    if [ "$now" -ge "$next_scan" ]; then
-      run day
-      now=$(date +%s); next_scan=$(( (now / BAR_SEC + 1) * BAR_SEC + BAR_LAG ))   # right after the next bar closes
-      [ $((now - last_pub)) -ge "$PUBLISH_SEC" ] && publish   # (a new alert is published at once by the python side)
-      [ $((now - last_commit)) -ge "$COMMIT_SEC" ] && commit "live day"
-    elif [ $((now - last_watch)) -ge "$WATCH_SEC" ]; then
-      python -m tradinglab cloud watch > /tmp/watch.log 2>&1 && log "watch: $(tail -1 /tmp/watch.log | cut -c1-120)" || log "watch failed: $(tail -1 /tmp/watch.log | cut -c1-120)"
-      last_watch=$(date +%s)
+    if [ "$now" -ge "$next_scan" ] && ! busy; then
+      run day & day_pid=$!; scan_pending=1
+      next_scan=$(( (now / BAR_SEC + 1) * BAR_SEC + BAR_LAG ))   # right after the next bar closes
     fi
-    now=$(date +%s); wait_s=$(( next_scan - now )); [ $((WATCH_SEC - (now - last_watch))) -lt "$wait_s" ] && wait_s=$((WATCH_SEC - (now - last_watch)))
+    if [ "$scan_pending" = 1 ] && ! busy; then                 # a scan just finished
+      scan_pending=0; now=$(date +%s)
+      if [ $((now - last_pub)) -ge "$PUBLISH_SEC" ]; then last_pub=$now; publish & fi   # (alerts publish at once, python side)
+      [ $((now - last_commit)) -ge "$COMMIT_SEC" ] && commit "live day"
+    fi
+    now=$(date +%s)
+    if [ $((now - last_watch)) -ge "$WATCH_SEC" ]; then
+      last_watch=$now
+      python -m tradinglab cloud watch > /tmp/watch.log 2>&1 && log "watch: $(tail -1 /tmp/watch.log | cut -c1-120)" || log "watch failed: $(tail -1 /tmp/watch.log | cut -c1-120)"
+    fi
+    now=$(date +%s); wait_s=$(( WATCH_SEC - (now - last_watch) )); [ $((next_scan - now)) -lt "$wait_s" ] && wait_s=$((next_scan - now))
+    busy && [ "$wait_s" -gt 5 ] && wait_s=5
     [ "$wait_s" -gt 0 ] && sleep "$wait_s"
   else
+    busy && wait "$day_pid"
     if [ "$prev" = "open" ] && [ "$state" = "post" ]; then      # the bell just rang
       run day; commit "after close"; publish
       last_off=$(( $(date +%s) - OFF_SEC + 1500 ))            # main swing pass in ~25 min (daily bar is final by then)
@@ -71,6 +82,7 @@ while :; do
   fi
   prev=$state
 done
+busy && wait "$day_pid"; wait
 commit "live handoff"
 publish
 bash .github/scripts/ensure_chain.sh force

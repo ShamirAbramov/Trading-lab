@@ -14,7 +14,7 @@ from datetime import datetime, timedelta
 from typing import Dict, List, Optional
 
 from .core import calendar as cal
-from .core.io import read_json, write_json
+from .core.io import read_json, write_json, locked
 
 HORIZON = {"swing": 20, "day": None, "surge": 10, "radar": None}          # day: until the end of the signal's session
 CHECKPOINTS = {"swing": (1, 5, 20), "day": (6, 12), "surge": (1, 3, 10), "radar": (3, 6, 12)}   # bars after entry (day: 5-minute bars = 30/60 min)
@@ -29,7 +29,12 @@ def load(home: str, mode: str) -> List[dict]:
     return (read_json(_path(home, mode), {}) or {}).get("signals", [])
 
 
-def record(home: str, mode: str, opportunities: List[dict], now: datetime) -> int:
+def record(home, mode, opportunities, now) -> int:
+    with locked(_path(home, mode)):
+        return _record(home, mode, opportunities, now)
+
+
+def _record(home: str, mode: str, opportunities: List[dict], now: datetime) -> int:
     """Add opportunities not seen before (same symbol + strategy + signal bar). Returns how many were new."""
     recs = load(home, mode)
     seen = {(r["symbol"], r["strategy"], r["signal_time"]) for r in recs}
@@ -156,7 +161,12 @@ def _expire(rec: dict, mode: str, now: datetime) -> dict:
     return rec
 
 
-def update(home: str, mode: str, series: Dict[str, object], now: datetime) -> dict:
+def update(home, mode, series, now) -> dict:
+    with locked(_path(home, mode)):
+        return _update(home, mode, series, now)
+
+
+def _update(home: str, mode: str, series: Dict[str, object], now: datetime) -> dict:
     """Move every unfinished record forward with the bars just fetched."""
     recs = load(home, mode)
     for i, r in enumerate(recs):

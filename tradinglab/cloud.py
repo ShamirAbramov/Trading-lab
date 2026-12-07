@@ -595,6 +595,7 @@ class Cloud:
         write_json(os.path.join(self.ws.home, "market", "live.json"),
                    dict(updated=self.now.isoformat(), prices={k: round(v["price"], 4) for k, v in prices.items()},
                         breakouts=breakouts))
+        push_live(self.ws.home, prices, breakouts, allev, self.now)
         return dict(watched=len(syms), priced=len(prices), alerts=sent, breakouts=breakouts)
 
     # ------------------------------------------------------------------ pre-market (2.5h before the open)
@@ -822,6 +823,34 @@ def recent_alerts(log_path: str, hours: float = 72, limit: int = 60, now: Option
     return out[:limit]
 
 
+def live_url() -> Optional[str]:
+    u = (os.environ.get("FIREBASE_DB_URL") or "").strip().rstrip("/")
+    return u or None
+
+
+def push_live(home: str, prices: dict, breakouts: list, events: list, now: datetime) -> bool:
+    """Every watch (~20 s): put live prices, today's breakouts and the latest phone alerts in a Firebase
+    Realtime Database (free tier) that the app reads every 20 seconds. GitHub Pages can only be rebuilt a few
+    times an hour, so this is the live channel; Pages keeps the full data. Off unless both secrets are set."""
+    url, secret = live_url(), os.environ.get("FIREBASE_SECRET")
+    if not (url and secret):
+        return False
+    import urllib.parse
+    import urllib.request
+    body = dict(updated=now.isoformat(), prices={k: round(v["price"], 4) for k, v in prices.items()},
+                breakouts=list(dict.fromkeys(breakouts)), events=events[:40],
+                alerts=recent_alerts(os.path.join(home, "alerts.log"), hours=24, limit=15, now=now))
+    req = urllib.request.Request(f"{url}/live.json?auth={urllib.parse.quote(secret)}", method="PUT",
+                                 data=json.dumps(body, ensure_ascii=False, default=str).encode("utf-8"),
+                                 headers={"Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=8) as r:
+            return 200 <= r.status < 300
+    except Exception as e:
+        _log(f"live push failed: {type(e).__name__}: {str(e)[:120]}")
+        return False
+
+
 def publish_if_alerted(home: str, min_gap: int = 90) -> bool:
     """In the cloud loop: an alert just went to the phone → republish the app now, so the phone and the app agree
     within ~1-2 minutes instead of up to the next 7-10 minute publish. No-op outside GitHub Actions."""
@@ -991,6 +1020,7 @@ def build_site(home: str, out: str, repo: Optional[str] = None) -> str:
     sv = settings_view(ws)
     for k in ("telegram_token", "telegram_chat_id", "ntfy_topic"):   # public site: never publish channel secrets
         sv["alerts"].pop(k, None)
+    sv["live_url"] = live_url() if os.environ.get("FIREBASE_SECRET") else None   # public read-only live channel
     sv["alerts"]["channels"] = [c for c, env in (("ntfy", "NTFY_TOPIC"), ("telegram", "TELEGRAM_BOT_TOKEN"))
                                 if os.environ.get(env)]
     dump("settings.json", sv)

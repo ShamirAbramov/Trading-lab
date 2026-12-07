@@ -28,3 +28,29 @@ def read_json(path: str, default=None):
         except OSError:
             pass
         return default
+
+
+class locked:
+    """Exclusive lock for a read-modify-write of a shared state file (the 20-second watch and the 5-minute
+    scan run side by side in the cloud). Linux/macOS only; a no-op where fcntl is missing (Windows)."""
+
+    def __init__(self, path: str):
+        self.path = path + ".lock"
+        self.f = None
+
+    def __enter__(self):
+        try:
+            import fcntl
+        except ImportError:
+            return self
+        os.makedirs(os.path.dirname(os.path.abspath(self.path)) or ".", exist_ok=True)
+        self.f = open(self.path, "a")
+        fcntl.flock(self.f, fcntl.LOCK_EX)
+        return self
+
+    def __exit__(self, *a):
+        if self.f:
+            import fcntl
+            fcntl.flock(self.f, fcntl.LOCK_UN)
+            self.f.close()
+        return False

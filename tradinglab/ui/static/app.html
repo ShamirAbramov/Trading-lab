@@ -175,10 +175,22 @@ function market() {
   return {open, label: open ? "השוק פתוח" : "השוק סגור", hours: ""};
 }
 
+// live channel (Firebase, written by the cloud watch every ~20 s): newer than the published site → use it
+async function liveOverlay() {
+  const u = D.settings?.live_url;
+  if (!u) return;
+  let L = null;
+  try { const r = await fetch(`${u}/live.json?t=${Date.now()}`, {cache: "no-store"}); L = r.ok ? await r.json() : null; } catch (e) { L = null; }
+  if (!L || !L.updated) return;
+  if (!D.market_live?.updated || L.updated > D.market_live.updated) D.market_live = {updated: L.updated, prices: L.prices || {}, breakouts: L.breakouts || []};
+  if (!D.market_radar?.updated || L.updated > D.market_radar.updated) D.market_radar = {updated: L.updated, events: L.events || []};
+  if (L.alerts && (!D.alerts?.updated || L.updated > D.alerts.updated)) D.alerts = {updated: L.updated, alerts: L.alerts};
+  D.liveAt = L.updated;
+}
 // ------------------------------------------------------------------ data
 const D = {};
 async function load() {
-  const files = ["overview", "paper_swing", "paper_day", "scan_swing", "scan_day", "evidence_swing", "evidence_day", "market_daily", "market_intraday", "calendar", "market_live", "market_premarket", "market_breadth", "track_swing", "track_day", "ai_swing", "ai_day", "names", "market_movers", "market_surges", "track_surge", "market_context", "market_radar", "track_radar", "radar_book", "momentum", "forecasts", "market_afterhours", "market_open_watch", "combined", "alerts"];
+  const files = ["overview", "paper_swing", "paper_day", "scan_swing", "scan_day", "evidence_swing", "evidence_day", "market_daily", "market_intraday", "calendar", "market_live", "market_premarket", "market_breadth", "track_swing", "track_day", "ai_swing", "ai_day", "names", "market_movers", "market_surges", "track_surge", "market_context", "market_radar", "track_radar", "radar_book", "momentum", "forecasts", "market_afterhours", "market_open_watch", "combined", "alerts", "settings"];
   const res = await Promise.all(files.map(f => get(`data/${f}.json`)));
   let failed = 0;
   files.forEach((f, i) => { if (res[i] != null) D[f] = res[i]; else failed++; });   // a failed refresh keeps the previous data
@@ -976,9 +988,19 @@ $("#refresh").onclick = async () => { toast("מרענן…"); await load(); rend
 (async () => {
   await load(); render();
   if (location.hash.length > 1) { const h0 = decodeURIComponent(location.hash.slice(1)); history.replaceState(null, "", location.pathname); openStock(h0); }
-  // live during the session: refresh every 30 seconds; otherwise every 5 minutes
-  const tick = async () => { await load(); render(); setTimeout(tick, market().open ? 30 * 1000 : 5 * 60 * 1000); };
-  setTimeout(tick, market().open ? 30 * 1000 : 5 * 60 * 1000);
+  // during the session: live channel every 20 seconds (prices, breakouts, alerts), full data every minute;
+  // outside it: every 5 minutes
+  let nLive = 0;
+  const tick = async () => {
+    const open = market().open;
+    if (!open || nLive % 3 === 0) await load();
+    if (open) await liveOverlay();
+    nLive++;
+    render();
+    setTimeout(tick, open ? 20 * 1000 : 5 * 60 * 1000);
+  };
+  await liveOverlay(); render();
+  setTimeout(tick, market().open ? 20 * 1000 : 5 * 60 * 1000);
   document.addEventListener("visibilitychange", async () => { if (!document.hidden) { await load(); render(); } });
 })();
 </script>
