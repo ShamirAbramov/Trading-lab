@@ -8,12 +8,12 @@
   "yahoo"
  ],
  "created": "2026-12-01T22:34:53.870359+00:00",
- "last_step": "2026-12-07T20:25:21.165373+00:00",
- "last_bar": "2026-12-07T20:20:00+00:00",
+ "last_step": "2026-12-07T21:10:08.360002+00:00",
+ "last_bar": "2026-12-07T20:55:00+00:00",
  "fetch_errors": {},
  "portfolio": {
   "cash_settled_usd": 33.94,
-  "cash_unsettled_usd": 4704.47,
+  "cash_unsettled_usd": 5986.12,
   "unsettled": [
    [
     "2026-12-08",
@@ -30,39 +30,29 @@
    [
     "2026-12-08",
     774.71
+   ],
+   [
+    "2026-12-08",
+    1281.65
    ]
   ],
-  "positions_value_usd": 1279.83,
-  "equity_usd": 6018.24,
+  "positions_value_usd": 0,
+  "equity_usd": 6020.06,
   "fx_rate": 3.289,
   "fx_source": "bank-of-israel",
-  "equity_ils": 19794.01,
-  "liquidation_ils": 19739.86,
-  "exposure_pct": 21.3,
-  "fees_usd": 35.56,
+  "equity_ils": 19799.99,
+  "liquidation_ils": 19750.49,
+  "exposure_pct": 0.0,
+  "fees_usd": 36.6,
   "fx_costs_usd": 15.35,
-  "positions": [
-   {
-    "symbol": "AMD",
-    "qty": 3.0,
-    "entry": 426.1778,
-    "last": 426.61,
-    "stop": 417.7201,
-    "target": 450.93,
-    "strategy": "gap_reversal",
-    "opened": "2026-12-07T15:10:00+00:00",
-    "bars_held": 63,
-    "unrealized_usd": 0.3,
-    "risk_usd": 28.41
-   }
-  ]
+  "positions": []
  },
  "risk": {
   "halted": false,
   "kill_switch": false,
-  "day_pnl_usd": -59.09,
-  "week_pnl_usd": -59.09,
-  "consecutive_losses": 2,
+  "day_pnl_usd": -56.98,
+  "week_pnl_usd": -56.98,
+  "consecutive_losses": 0,
   "cooldown_until": "2026-12-07",
   "trades_today": 5,
   "peak_equity_usd": 6176.18,
@@ -463,19 +453,31 @@
    "mfe_pct": 3.396,
    "mae_pct": -2.826,
    "day_trade": true
+  },
+  {
+   "symbol": "AMD",
+   "strategy": "gap_reversal",
+   "tag": "gap_fill",
+   "entry_time": "2026-12-07T15:10:00+00:00",
+   "exit_time": "2026-12-07T20:55:00+00:00",
+   "qty": 3.0,
+   "entry": 426.1778,
+   "exit": 427.5617,
+   "stop": 417.7201,
+   "target": 450.93,
+   "pnl_usd": 2.12,
+   "pnl_ils": 6.96,
+   "fees_usd": 2.04,
+   "r_multiple": 0.074,
+   "ret_pct": 0.165,
+   "bars_held": 69,
+   "reason": "session_flat",
+   "mfe_pct": 1.359,
+   "mae_pct": -0.452,
+   "day_trade": true
   }
  ],
  "events": [
-  {
-   "seq": 280,
-   "time": "2026-12-03T19:30:00+00:00",
-   "kind": "signal",
-   "symbol": "PM",
-   "message": "איתות קנייה PM — תיקון לממוצע נע במגמה (ema_pullback)",
-   "strategy": "ema_pullback",
-   "price": 186.7899932861328,
-   "score": 1.0
-  },
   {
    "seq": 281,
    "time": "2026-12-03T19:30:00+00:00",
@@ -2408,13 +2410,24 @@
    "message": "COST: כניסה נדחתה — אין מספיק מזומן מסולק",
    "strategy": "vwap_revert",
    "reason": "no_cash"
+  },
+  {
+   "seq": 480,
+   "time": "2026-12-07T20:55:00+00:00",
+   "kind": "exit",
+   "symbol": "AMD",
+   "message": "✅ יצאנו מ-AMD (סגירה לפני סוף המסחר): $2.12 (₪7, 0.074R)",
+   "strategy": "gap_reversal",
+   "reason": "session_flat",
+   "pnl_usd": 2.12,
+   "pnl_ils": 6.96
   }
  ],
  "daily_equity": {
   "2026-12-02": 19894.88,
   "2026-12-03": 19991.87,
   "2026-12-04": 19999.53,
-  "2026-12-07": 19794.01
+  "2026-12-07": 19799.99
  },
  "stats": {
   "synthetic": false,
@@ -2423,34 +2436,34 @@
   ],
   "mode": "day",
   "start": "2026-12-02T14:30:00+00:00",
-  "end": "2026-12-07T20:20:00+00:00",
+  "end": "2026-12-07T20:55:00+00:00",
   "trading_days": 4,
-  "trades": 17,
+  "trades": 18,
   "start_ils": 20000,
-  "end_ils": 19794.01,
-  "net_pnl_ils": -205.99,
-  "return_pct": -1.03,
+  "end_ils": 19799.99,
+  "net_pnl_ils": -200.01,
+  "return_pct": -1.0,
   "cagr_pct": null,
-  "realized_pnl_ils": -352.54,
-  "win_rate_pct": 17.6,
-  "profit_factor": 0.44,
-  "avg_win_ils": 92.08,
+  "realized_pnl_ils": -345.58,
+  "win_rate_pct": 22.2,
+  "profit_factor": 0.45,
+  "avg_win_ils": 70.8,
   "avg_loss_ils": -44.91,
-  "max_drawdown_ils": 205.99,
-  "max_drawdown_pct": 1.03,
+  "max_drawdown_ils": 200.01,
+  "max_drawdown_pct": 1.0,
   "sharpe": null,
   "sortino": null,
-  "fees_usd": 35.56,
+  "fees_usd": 36.6,
   "fx_costs_usd": 15.35,
-  "avg_bars_held": 32.4,
+  "avg_bars_held": 34.4,
   "max_consec_losses": 6,
-  "payoff_ratio": 2.05,
-  "avg_mfe_pct": 1.21,
-  "avg_mae_pct": -1.01,
+  "payoff_ratio": 1.58,
+  "avg_mfe_pct": 1.22,
+  "avg_mae_pct": -0.97,
   "exit_reasons": {
    "stop": 9,
    "target": 3,
-   "session_flat": 5
+   "session_flat": 6
   },
   "rejections": {
    "max_positions": 1566,
@@ -2461,17 +2474,17 @@
   },
   "halted": false,
   "evidence": {
-   "n": 17,
+   "n": 18,
    "grade": "insufficient",
-   "grade_he": "מדגם קטן (17 עסקאות) — לא ניתן להסיק",
-   "mean_r": -0.4172,
-   "ci_low": -0.7352,
-   "ci_high": -0.0552,
-   "t_stat": -1.96,
-   "ci_low_adj": -0.7352,
+   "grade_he": "מדגם קטן (18 עסקאות) — לא ניתן להסיק",
+   "mean_r": -0.3899,
+   "ci_low": -0.6912,
+   "ci_high": -0.0447,
+   "t_stat": -1.93,
+   "ci_low_adj": -0.6912,
    "n_tests": 1,
-   "n_clusters": 17,
-   "p_boot": 0.9705,
+   "n_clusters": 18,
+   "p_boot": 0.9685,
    "method": "iid"
   },
   "by_strategy": {
@@ -2484,6 +2497,11 @@
     "trades": 1,
     "net_pnl_ils": -6.13,
     "win_rate_pct": 0.0
+   },
+   "gap_reversal": {
+    "trades": 1,
+    "net_pnl_ils": 6.96,
+    "win_rate_pct": 100.0
    },
    "vwap_reclaim": {
     "trades": 2,
