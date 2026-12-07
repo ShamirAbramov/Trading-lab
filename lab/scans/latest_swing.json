@@ -1,12 +1,12 @@
 {
  "mode": "swing",
- "created": "2026-12-07T10:59:45+00:00",
+ "created": "2026-12-07T13:21:12+00:00",
  "universe": 1527,
  "fetched": 1526,
- "passed": 1479,
+ "passed": 1478,
  "synthetic": false,
  "errors": {
-  "CYBR": "all providers failed for CYBR: yahoo: no data for CYBR | stooq: no data for CYBR ('<!DOCTYPE html><html><head><meta charset=\"utf-8\"><meta name=')"
+  "CYBR": "all providers failed for CYBR: yahoo: no data for CYBR | stooq: ERR https://stooq.com/q/d/l/?s=cybr.us&d1=20251013&d2=20261207&i=d: <urlopen error timed out>"
  },
  "opportunities": [
   {
@@ -61,9 +61,9 @@
     "mean_r": 0.356
    },
    "news_24h": {
-    "n": 2,
-    "sentiment": 0.07,
-    "top": "Dividend Yield vs. Dividend Growth: Which Matters More in Retirement?"
+    "n": 4,
+    "sentiment": 0.14,
+    "top": "Is Apple the new Coca-Cola? Wall Street analyst gives tech stock a surprising new label."
    },
    "forecast": {
     "lines": [
@@ -161,7 +161,7 @@
     "mean_r": -0.006
    },
    "news_24h": {
-    "n": 7,
+    "n": 3,
     "sentiment": 0.0,
     "top": "Zacks Investment Ideas feature highlights: Docusign"
    },
@@ -257,9 +257,9 @@
     "mean_r": 1.044
    },
    "news_24h": {
-    "n": 5,
+    "n": 7,
     "sentiment": 0.0,
-    "top": "Welltower (WELL) Stock Chart - Stock Titan"
+    "top": "Is Welltower Stock Outperforming the Dow?"
    },
    "forecast": {
     "lines": [
@@ -350,9 +350,9 @@
     "mean_r": 0.084
    },
    "news_24h": {
-    "n": 3,
-    "sentiment": 0.0,
-    "top": "Every 911 Call Runs on Motorola—Now Shares Trade at 45x Earnings"
+    "n": 6,
+    "sentiment": -0.14,
+    "top": "Motorola Solutions downgraded by Truist with a new price target - Quantisnow"
    },
    "forecast": {
     "lines": [
@@ -445,9 +445,9 @@
     "mean_r": -0.085
    },
    "news_24h": {
-    "n": 5,
+    "n": 6,
     "sentiment": 0.0,
-    "top": "BE Stock Dips After Outperforming PANW, CRWD, SNDK, MU Last Week — Morningstar Sees 52% Downside But Retail Says ‘Buy’ The Dip"
+    "top": "Palo Alto Networks Stock Hits 52-Week High - Here's Why - Benzinga"
    },
    "forecast": {
     "lines": [
@@ -640,9 +640,9 @@
     "mean_r": -0.124
    },
    "news_24h": {
-    "n": 11,
+    "n": 12,
     "sentiment": 0.0,
-    "top": "REGN Jan 2027 920.000 put (REGN270115P00920000) stock price, news, quote and history - Yahoo Finance UK"
+    "top": "REGN Dec 2026 975.000 put (REGN261211P00975000) stock historical prices and data - Yahoo Finance Australia"
    },
    "forecast": {
     "lines": [
@@ -738,7 +738,7 @@
    "news_24h": {
     "n": 7,
     "sentiment": 0.0,
-    "top": "AMERIS CESL III FONDO DE INVERS (CFI-ACE3CE1.SN) interactive stock chart - Yahoo Finance UK"
+    "top": "AMERIS CESL III FONDO DE INVERS (CFI-ACE3CE1.SN) stock price, news, quote and history - Yahoo Finance UK"
    },
    "forecast": {
     "lines": [
@@ -3612,58 +3612,6 @@
     "n": 40,
     "win_pct": 35.0,
     "mean_r": -0.179
-   }
-  },
-  {
-   "symbol": "ROKU",
-   "strategy": "pocket_pivot",
-   "strategy_he": "פוקט פיבוט (נפח מוסדי)",
-   "tag": "pocket_pivot",
-   "signal_time": "2026-11-06T09:30:00-05:00",
-   "ref_price": 160.52,
-   "stop": 155.3,
-   "target": null,
-   "risk_per_share": 5.22,
-   "reward_r": null,
-   "suggested_qty": 5,
-   "trailing": true,
-   "time_stop": 30,
-   "news_level": null,
-   "news_summary": null,
-   "earnings_date": null,
-   "synthetic": false,
-   "source": "yahoo",
-   "tags": [
-    "נפח חריג",
-    "חזקה מהשוק"
-   ],
-   "agree": [
-    "donchian",
-    "pocket_pivot"
-   ],
-   "agree_n": 2,
-   "small_cap": null,
-   "score": 40.8,
-   "evidence_grade": "negative",
-   "evidence_label": "שלילי בבדיקות — לא מומלץ",
-   "proven": false,
-   "evidence_n": 1650,
-   "evidence_mean_r": -0.1411,
-   "evidence_ci_low": -0.2035,
-   "symbol_history": null,
-   "components": {
-    "evidence": 0.0,
-    "setup": 0.751,
-    "liquidity": 0.881,
-    "news": 0.9
-   },
-   "confluence_bonus": 8.0,
-   "ai_prob": 0.329,
-   "ai_active": false,
-   "ai_analogs": {
-    "n": 40,
-    "win_pct": 32.5,
-    "mean_r": 0.1
    }
   },
   {
@@ -35122,24 +35070,6 @@
    "source": "yahoo",
    "synthetic": false,
    "rs63_pct": -1.62,
-   "passed": true
-  },
-  {
-   "symbol": "ROKU",
-   "date": "2026-11-06",
-   "close": 160.52000427246094,
-   "change_pct": 0.09,
-   "gap_pct": -0.1,
-   "avg_dollar_volume": 440709405,
-   "rvol": 4.11,
-   "atr_pct": 1.63,
-   "rsi14": 61.0,
-   "above_sma50": true,
-   "above_sma200": null,
-   "from_52w_high_pct": -1.86,
-   "source": "yahoo",
-   "synthetic": false,
-   "rs63_pct": 10.95,
    "passed": true
   },
   {
