@@ -545,14 +545,16 @@ class Cloud:
                 continue
             if 15 <= mins <= 120 and lv.get("orb_high") and q["price"] > lv["orb_high"] * 1.001:
                 breakouts.append(sym)
-                sent += hub.notify("signal", f"⚡ {sym} פורצת את טווח הפתיחה",
-                                   f"מחיר {q['price']:.2f} מעל {lv['orb_high']:.2f} · בזמן אמת, לפני סגירת הנר — "
-                                   f"השיטה לא הוכחה בבדיקות, למעקב", key=f"w-orb-{sym}-{day}")
+                mine = sym in wl                      # unproven rule: to the phone only for the owner's own picks
+                sent += hub.notify("signal", f"{'👀 ' if mine else '⚡ '}{sym} פורצת את טווח הפתיחה",
+                                   f"מחיר {q['price']:.4g} מעל {lv['orb_high']:.4g} · בזמן אמת, לפני סגירת הנר — "
+                                   f"השיטה לא הוכחה בבדיקות, למעקב", key=f"w-orb-{sym}-{day}", priority=4 if mine else 2)
             elif mins >= 60 and lv.get("hod") and q["price"] > lv["hod"] * 1.003:
                 breakouts.append(sym)
-                sent += hub.notify("signal", f"⚡ {sym} בשיא יומי חדש",
-                                   f"מחיר {q['price']:.2f} מעל השיא הקודם {lv['hod']:.2f} · בזמן אמת — למעקב",
-                                   key=f"w-hod-{sym}-{day}")
+                mine = sym in wl
+                sent += hub.notify("signal", f"{'👀 ' if mine else '⚡ '}{sym} בשיא יומי חדש",
+                                   f"מחיר {q['price']:.4g} מעל השיא הקודם {lv['hod']:.4g} · בזמן אמת — למעקב",
+                                   key=f"w-hod-{sym}-{day}", priority=4 if mine else 2)
         for sym in wl:                                   # the owner's own picks: alert on a big move, whatever the volume
             q = prices.get(sym)
             lv = armed.get(sym) or {}
@@ -576,7 +578,7 @@ class Cloud:
                        f"נפח פי {rv} מהרגיל" if rv is not None else "נפח לא ידוע")
             sent += hub.notify("signal", f"👀 {sym} ברשימה שלך: +{chg:.1f}% היום",
                                f"מחיר ${q['price']:.4g} (סגירה קודמת ${pc:.4g}) · {vol_txt}. למעקב.",
-                               key=f"wl-{sym}-{day}-{th}", priority=4, tags=["eyes"])
+                               key=f"wl-{sym}-{day}-{th}", priority=5, tags=["eyes"])
         prev = read_json(os.path.join(self.ws.home, "market", "radar.json")) or {}
         seen = {(e["symbol"], round(e["level"], 2)) for e in prev.get("events", []) if e.get("time", "")[:10] == self.now.isoformat()[:10]}
         new = [e for e in events if (e["symbol"], round(e["level"], 2)) not in seen]
