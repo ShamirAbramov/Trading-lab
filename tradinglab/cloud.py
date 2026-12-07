@@ -35,7 +35,8 @@ DAY_UNIVERSE = ["SPY", "QQQ", "IWM", "SMH", "AAPL", "MSFT", "NVDA", "AMZN", "GOO
 
 
 RADAR_BOOK_START = "2026-12-07"      # first session of the breakouts-only book
-DEFAULT_WATCHLIST = ["DOGZ"]          # the owner's own picks (config key "watchlist" overrides)
+DEFAULT_WATCHLIST = ["DOGZ"]
+WATCHLIST_MOVES = (8.0, 15.0, 25.0, 40.0)   # % up on the day: one alert per step for the owner's watchlist          # the owner's own picks (config key "watchlist" overrides)
 
 
 def _log(*a):
@@ -461,7 +462,8 @@ class Cloud:
                     d = []
             prior = [b for b in d if cal.to_et(b.time).date() < day]
             prev_close = prior[-1].close if prior else None
-            adv = sum(b.volume for b in prior[-20:]) / len(prior[-20:]) if prior else None
+            vols = sorted(b.volume for b in prior[-20:])
+            adv = (vols[len(vols) // 2] if len(vols) % 2 else (vols[len(vols) // 2 - 1] + vols[len(vols) // 2]) / 2) if vols else None
             lv = arm_levels(today, prev_close, adv)
             if lv:
                 armed[sym] = dict(day=day.isoformat(), **lv)
@@ -481,7 +483,8 @@ class Cloud:
             st = read_json(os.path.join(self.ws.home, "paper", mode, "status.json")) or {}
             for p in (st.get("portfolio") or {}).get("positions") or []:
                 positions.append((mode, p))
-        syms = sorted(set(armed) | {p["symbol"] for _, p in positions})
+        wl = self.watchlist()
+        syms = sorted(set(armed) | {p["symbol"] for _, p in positions} | set(wl))
         if not syms:
             return dict(watched=0)
         yp = next((p for p in getattr(self.provider, "providers", [self.provider]) if isinstance(p, YahooProvider)), None)
@@ -550,6 +553,30 @@ class Cloud:
                 sent += hub.notify("signal", f"⚡ {sym} בשיא יומי חדש",
                                    f"מחיר {q['price']:.2f} מעל השיא הקודם {lv['hod']:.2f} · בזמן אמת — למעקב",
                                    key=f"w-hod-{sym}-{day}")
+        for sym in wl:                                   # the owner's own picks: alert on a big move, whatever the volume
+            q = prices.get(sym)
+            lv = armed.get(sym) or {}
+            pc = (lv.get("prev_close") if lv.get("day") == day else None) or (q or {}).get("prev_close")
+            if not q or not pc or mins < 1:
+                continue
+            chg = 100 * (q["price"] / pc - 1)
+            hit = [t for t in WATCHLIST_MOVES if chg >= t]
+            if not hit:
+                continue
+            th = hit[-1]
+            rv = None
+            if q.get("day_volume") and lv.get("adv"):
+                rv = round(q["day_volume"] / (lv["adv"] * radar.expected_volume_fraction(mins)), 2)
+            thin = rv is not None and rv < radar.MIN_RVOL
+            ev = dict(symbol=sym, price=round(q["price"], 4), level=float(th), change_pct=round(chg, 2), rvol=rv,
+                      grade="W", time=self.now.isoformat(), thin=thin)
+            events.append(ev)
+            breakouts.append(sym)
+            vol_txt = (f"נפח נמוך (פי {rv} מהרגיל לשעה הזו) — תנועה דלילה, לא איתות כניסה" if thin else
+                       f"נפח פי {rv} מהרגיל" if rv is not None else "נפח לא ידוע")
+            sent += hub.notify("signal", f"👀 {sym} ברשימה שלך: +{chg:.1f}% היום",
+                               f"מחיר ${q['price']:.4g} (סגירה קודמת ${pc:.4g}) · {vol_txt}. למעקב.",
+                               key=f"wl-{sym}-{day}-{th}", priority=4, tags=["eyes"])
         prev = read_json(os.path.join(self.ws.home, "market", "radar.json")) or {}
         seen = {(e["symbol"], round(e["level"], 2)) for e in prev.get("events", []) if e.get("time", "")[:10] == self.now.isoformat()[:10]}
         new = [e for e in events if (e["symbol"], round(e["level"], 2)) not in seen]
@@ -560,8 +587,9 @@ class Cloud:
                 e["now"] = round(q["price"], 4)
                 e["since_pct"] = round(100 * (q["price"] / e["price"] - 1), 2)
         write_json(os.path.join(self.ws.home, "market", "radar.json"), dict(updated=self.now.isoformat(), events=allev))
-        if new:
-            tracking.record(self.ws.home, "radar", [radar.as_opportunity(e, e["time"]) for e in new], self.now)
+        new_trades = [e for e in new if e.get("grade") in ("A", "B")]   # watchlist moves are not trades
+        if new_trades:
+            tracking.record(self.ws.home, "radar", [radar.as_opportunity(e, e["time"]) for e in new_trades], self.now)
         write_json(os.path.join(self.ws.home, "market", "live.json"),
                    dict(updated=self.now.isoformat(), prices={k: round(v["price"], 4) for k, v in prices.items()},
                         breakouts=breakouts))
