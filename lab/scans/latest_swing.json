@@ -1,12 +1,12 @@
 {
  "mode": "swing",
- "created": "2026-12-08T04:04:37+00:00",
+ "created": "2026-12-08T06:24:39+00:00",
  "universe": 1527,
  "fetched": 1526,
  "passed": 1471,
  "synthetic": false,
  "errors": {
-  "CYBR": "all providers failed for CYBR: yahoo: no data for CYBR | stooq: no data for CYBR ('<!DOCTYPE html><html><head><meta charset=\"utf-8\"><meta name=')"
+  "CYBR": "all providers failed for CYBR: yahoo: no data for CYBR | stooq: ERR https://stooq.com/q/d/l/?s=cybr.us&d1=20251014&d2=20261208&i=d: <urlopen error timed out>"
  },
  "opportunities": [
   {
@@ -60,7 +60,7 @@
     "mean_r": -0.042
    },
    "news_24h": {
-    "n": 6,
+    "n": 3,
     "sentiment": 0.0,
     "top": "SharkNinja (NYSE:SN) Sets New 12-Month High - Here's Why - MarketBeat"
    },
@@ -154,9 +154,9 @@
     "mean_r": -0.263
    },
    "news_24h": {
-    "n": 14,
-    "sentiment": 0.01,
-    "top": "Stock Market Today, Dec. 7: Comcast Rises as Management Outlines 2027 Reset at UBS Conference"
+    "n": 20,
+    "sentiment": 0.02,
+    "top": "CHTR Stock Jumps 6% At Close: Charter CEO Sees No ‘Material Impact’ From SpaceX’s Starlink Yet, Touts $3B In Cox Merger Savings"
    },
    "forecast": {
     "lines": [
@@ -259,7 +259,7 @@
    "forecast": {
     "lines": [
      "אנליסטים: 10 ממליצים לקנות, 9 להחזיק, 3 למכור — קונצנזוס החזקה",
-     "מחיר יעד ממוצע $52.60 (טווח $33–$80) — -18.4% מהמחיר הנוכחי",
+     "מחיר יעד ממוצע $52.48 (טווח $33–$80) — -18.6% מהמחיר הנוכחי",
      "דוחות: הרווח עקף את התחזית ב-4 מתוך 4 הדוחות האחרונים (האחרון: +21.95%)"
     ],
     "tags": [
@@ -274,10 +274,10 @@
     "sell": 3,
     "buy_pct": 45,
     "consensus": "החזקה",
-    "target": 52.6,
+    "target": 52.48,
     "target_low": 33.0,
     "target_high": 80.0,
-    "upside_pct": -18.4,
+    "upside_pct": -18.6,
     "revisions_up": 0,
     "revisions_down": 0,
     "surprises": [
@@ -346,8 +346,8 @@
     "mean_r": -0.183
    },
    "news_24h": {
-    "n": 12,
-    "sentiment": -0.04,
+    "n": 6,
+    "sentiment": -0.08,
     "top": "REGN Jun 2027 940.000 put (REGN270617P00940000) Stock Price, News, Quote & History - Yahoo! Finance Canada"
    },
    "forecast": {
@@ -445,9 +445,9 @@
     "mean_r": -0.092
    },
    "news_24h": {
-    "n": 10,
+    "n": 11,
     "sentiment": 0.05,
-    "top": "CELH Dec 2026 29.000 put (CELH261224P00029000) Stock Historical Prices & Data - Yahoo Finance - Yahoo! Finance Canada"
+    "top": "CELH Jul 2027 37.500 call (CELH270716C00037500) Stock Price, News, Quote & History - Yahoo! Finance Canada"
    },
    "forecast": {
     "lines": [
@@ -638,7 +638,7 @@
     "mean_r": -0.042
    },
    "news_24h": {
-    "n": 5,
+    "n": 3,
     "sentiment": 0.0,
     "top": "Chime Financial (NASDAQ:CHYM) Stock: Insider Adam Frankel Sells 8,000 Shares - MarketBeat"
    },
@@ -679,6 +679,105 @@
     "last_surprise": 66.67,
     "last_report": "11/4/2026",
     "summary": "👍 רוב האנליסטים ממליצים לקנות · 👍 מחיר היעד גבוה ב-15.9% · 👍 תחזיות הרווח עולות · 👍 מכה את התחזיות באופן עקבי"
+   }
+  },
+  {
+   "symbol": "DIS",
+   "strategy": "momentum",
+   "strategy_he": "מומנטום חזק (6 חודשים)",
+   "tag": "momentum",
+   "signal_time": "2026-12-07T09:30:00-05:00",
+   "ref_price": 132.94,
+   "stop": 125.69,
+   "target": null,
+   "risk_per_share": 7.25,
+   "reward_r": null,
+   "suggested_qty": 4,
+   "trailing": true,
+   "time_stop": 40,
+   "news_level": "low",
+   "news_summary": "לא זוהו אירועי סיכון בדיווחים/כותרות",
+   "earnings_date": null,
+   "synthetic": false,
+   "source": "yahoo",
+   "tags": [
+    "ליד שיא שנתי",
+    "חזקה מהשוק"
+   ],
+   "agree": [
+    "donchian",
+    "momentum"
+   ],
+   "agree_n": 2,
+   "small_cap": null,
+   "score": 45.8,
+   "evidence_grade": "negative",
+   "evidence_label": "שלילי בבדיקות — לא מומלץ",
+   "proven": false,
+   "evidence_n": 1516,
+   "evidence_mean_r": -0.0682,
+   "evidence_ci_low": -0.1271,
+   "symbol_history": null,
+   "components": {
+    "evidence": 0.0,
+    "setup": 0.591,
+    "liquidity": 1.0,
+    "news": 1.0
+   },
+   "confluence_bonus": 8.0,
+   "ai_prob": 0.331,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 32.5,
+    "mean_r": -0.278
+   },
+   "news_24h": {
+    "n": 4,
+    "sentiment": 0.33,
+    "top": "Stock Market Today: Dow Falls, Nasdaq Dives As Value Runs Ahead Of Growth; Best Buy Tests Entry (Live Coverage)"
+   },
+   "live_tags": [
+    "חדשות חיוביות היום"
+   ],
+   "live_adj": 3.0,
+   "forecast": {
+    "lines": [
+     "אנליסטים: 17 ממליצים לקנות, 1 להחזיק, 0 למכור — קונצנזוס קנייה",
+     "מחיר יעד ממוצע $135.17 (טווח $123–$144) — +1.7% מהמחיר הנוכחי",
+     "ב-4 השבועות האחרונים: 13 אנליסטים העלו תחזית רווח, 1 הורידו",
+     "תחזית הרווח לרבעון עלתה ב-4.6% בחודש האחרון",
+     "דוחות: הרווח עקף את התחזית ב-4 מתוך 4 הדוחות האחרונים (האחרון: +5.99%)"
+    ],
+    "tags": [
+     "analysts_buy",
+     "target_mid",
+     "revisions_up",
+     "last_beat"
+    ],
+    "analysts": 18,
+    "buy": 17,
+    "hold": 1,
+    "sell": 0,
+    "buy_pct": 94,
+    "consensus": "קנייה",
+    "target": 135.17,
+    "target_low": 123.0,
+    "target_high": 144.0,
+    "upside_pct": 1.7,
+    "revisions_up": 13,
+    "revisions_down": 1,
+    "eps_change_1m_pct": 4.6,
+    "surprises": [
+     5.99,
+     9.57,
+     5.37,
+     3.82
+    ],
+    "beats": 4,
+    "last_surprise": 5.99,
+    "last_report": "11/17/2026",
+    "summary": "👍 רוב האנליסטים ממליצים לקנות · 👍 תחזיות הרווח עולות · 👍 מכה את התחזיות באופן עקבי"
    }
   },
   {
@@ -731,9 +830,9 @@
     "mean_r": -0.233
    },
    "news_24h": {
-    "n": 19,
+    "n": 25,
     "sentiment": 0.0,
-    "top": "Sector Update: Financial Stocks Retreat Late Afternoon"
+    "top": "XLF Dec 2026 59.000 put (XLF261209P00059000) stock price, news, quote and history - Yahoo Finance UK"
    },
    "forecast": {
     "lines": [
@@ -985,8 +1084,8 @@
     "mean_r": -0.317
    },
    "news_24h": {
-    "n": 7,
-    "sentiment": 0.09,
+    "n": 6,
+    "sentiment": 0.1,
     "top": "Clinical Trials Support Services Market Forecast to Grow from USD 30.01 Billion (2026) to USD 41.98 Billion by 2031, Profiling IQVIA, Labcorp, Thermo Fisher (PPD), ICON & Other Key Players"
    },
    "forecast": {
@@ -1077,44 +1176,6 @@
     "n": 40,
     "win_pct": 27.5,
     "mean_r": 0.778
-   },
-   "forecast": {
-    "lines": [
-     "אנליסטים: 9 ממליצים לקנות, 2 להחזיק, 0 למכור — קונצנזוס קנייה",
-     "מחיר יעד ממוצע $40.00 (טווח $35–$46) — +18.3% מהמחיר הנוכחי",
-     "ב-4 השבועות האחרונים: 6 אנליסטים העלו תחזית רווח, 0 הורידו",
-     "תחזית הרווח לרבעון עלתה ב-4.3% בחודש האחרון",
-     "דוחות: הרווח עקף את התחזית ב-2 מתוך 4 הדוחות האחרונים (האחרון: -12.82%)"
-    ],
-    "tags": [
-     "analysts_buy",
-     "target_mid",
-     "revisions_up",
-     "last_miss"
-    ],
-    "analysts": 11,
-    "buy": 9,
-    "hold": 2,
-    "sell": 0,
-    "buy_pct": 82,
-    "consensus": "קנייה",
-    "target": 40.0,
-    "target_low": 35.0,
-    "target_high": 46.0,
-    "upside_pct": 18.3,
-    "revisions_up": 6,
-    "revisions_down": 0,
-    "eps_change_1m_pct": 4.3,
-    "surprises": [
-     -12.82,
-     34.21,
-     46.67,
-     -17.5
-    ],
-    "beats": 2,
-    "last_surprise": -12.82,
-    "last_report": "11/19/2026",
-    "summary": "👍 רוב האנליסטים ממליצים לקנות · 👍 מחיר היעד גבוה ב-18.3% · 👍 תחזיות הרווח עולות"
    }
   },
   {
@@ -1371,63 +1432,6 @@
     "n": 40,
     "win_pct": 22.5,
     "mean_r": -0.235
-   }
-  },
-  {
-   "symbol": "DIS",
-   "strategy": "momentum",
-   "strategy_he": "מומנטום חזק (6 חודשים)",
-   "tag": "momentum",
-   "signal_time": "2026-12-07T09:30:00-05:00",
-   "ref_price": 132.94,
-   "stop": 125.69,
-   "target": null,
-   "risk_per_share": 7.25,
-   "reward_r": null,
-   "suggested_qty": 4,
-   "trailing": true,
-   "time_stop": 40,
-   "news_level": "low",
-   "news_summary": "לא זוהו אירועי סיכון בדיווחים/כותרות",
-   "earnings_date": null,
-   "synthetic": false,
-   "source": "yahoo",
-   "tags": [
-    "ליד שיא שנתי",
-    "חזקה מהשוק"
-   ],
-   "agree": [
-    "donchian",
-    "momentum"
-   ],
-   "agree_n": 2,
-   "small_cap": null,
-   "score": 42.8,
-   "evidence_grade": "negative",
-   "evidence_label": "שלילי בבדיקות — לא מומלץ",
-   "proven": false,
-   "evidence_n": 1516,
-   "evidence_mean_r": -0.0682,
-   "evidence_ci_low": -0.1271,
-   "symbol_history": null,
-   "components": {
-    "evidence": 0.0,
-    "setup": 0.591,
-    "liquidity": 1.0,
-    "news": 1.0
-   },
-   "confluence_bonus": 8.0,
-   "ai_prob": 0.331,
-   "ai_active": false,
-   "ai_analogs": {
-    "n": 40,
-    "win_pct": 32.5,
-    "mean_r": -0.278
-   },
-   "news_24h": {
-    "n": 5,
-    "sentiment": 0.26,
-    "top": "Stock Market Today: Dow Falls, Nasdaq Dives As Value Runs Ahead Of Growth; Best Buy Tests Entry (Live Coverage)"
    }
   },
   {
@@ -6198,6 +6202,65 @@
    }
   },
   {
+   "symbol": "ASO",
+   "strategy": "rsi2",
+   "strategy_he": "RSI(2) קניית חולשה במגמה",
+   "tag": "rsi2",
+   "signal_time": "2026-12-07T09:30:00-05:00",
+   "ref_price": 62.03,
+   "stop": 53.96,
+   "target": null,
+   "risk_per_share": 8.07,
+   "reward_r": null,
+   "suggested_qty": 3,
+   "trailing": false,
+   "time_stop": 10,
+   "news_level": null,
+   "news_summary": null,
+   "earnings_date": null,
+   "synthetic": false,
+   "source": "yahoo",
+   "tags": [
+    "נפח חריג",
+    "חזקה מהשוק"
+   ],
+   "agree": [
+    "bb_revert",
+    "ibs_reversion",
+    "rsi2"
+   ],
+   "agree_n": 3,
+   "small_cap": null,
+   "score": 24.7,
+   "evidence_grade": "negative",
+   "evidence_label": "שלילי בבדיקות — לא מומלץ",
+   "proven": false,
+   "evidence_n": 4349,
+   "evidence_mean_r": -0.1834,
+   "evidence_ci_low": -0.2004,
+   "symbol_history": {
+    "n": 5,
+    "mean_r": 0.078
+   },
+   "components": {
+    "evidence": 0.0,
+    "setup": 0.563,
+    "liquidity": 0.67,
+    "news": 0.9
+   },
+   "ai_prob": 0.276,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 22.5,
+    "mean_r": -0.271
+   },
+   "live_catalyst": "earnings",
+   "live_tags": [
+    "דיווח רבעוני היום — יש סיבה לתנועה"
+   ]
+  },
+  {
    "symbol": "OBDC",
    "strategy": "rsi2",
    "strategy_he": "RSI(2) קניית חולשה במגמה",
@@ -8811,66 +8874,6 @@
    }
   },
   {
-   "symbol": "ASO",
-   "strategy": "rsi2",
-   "strategy_he": "RSI(2) קניית חולשה במגמה",
-   "tag": "rsi2",
-   "signal_time": "2026-12-07T09:30:00-05:00",
-   "ref_price": 62.03,
-   "stop": 53.96,
-   "target": null,
-   "risk_per_share": 8.07,
-   "reward_r": null,
-   "suggested_qty": 3,
-   "trailing": false,
-   "time_stop": 10,
-   "news_level": null,
-   "news_summary": null,
-   "earnings_date": null,
-   "synthetic": false,
-   "source": "yahoo",
-   "tags": [
-    "נפח חריג",
-    "חזקה מהשוק"
-   ],
-   "agree": [
-    "bb_revert",
-    "ibs_reversion",
-    "rsi2"
-   ],
-   "agree_n": 3,
-   "small_cap": null,
-   "score": 9.7,
-   "evidence_grade": "negative",
-   "evidence_label": "שלילי בבדיקות — לא מומלץ",
-   "proven": false,
-   "evidence_n": 4349,
-   "evidence_mean_r": -0.1834,
-   "evidence_ci_low": -0.2004,
-   "symbol_history": {
-    "n": 5,
-    "mean_r": 0.078
-   },
-   "components": {
-    "evidence": 0.0,
-    "setup": 0.563,
-    "liquidity": 0.67,
-    "news": 0.9
-   },
-   "ai_prob": 0.276,
-   "ai_active": false,
-   "ai_analogs": {
-    "n": 40,
-    "win_pct": 22.5,
-    "mean_r": -0.271
-   },
-   "earnings_in": 1,
-   "live_tags": [
-    "דוחות בעוד 1 ימי מסחר"
-   ],
-   "live_adj": -15.0
-  },
-  {
    "symbol": "CPB",
    "strategy": "golden_cross",
    "strategy_he": "צלב הזהב (50/200)",
@@ -8914,9 +8917,9 @@
    "ai_prob": 0.197,
    "ai_active": false,
    "ai_analogs": null,
-   "earnings_in": 2,
+   "earnings_in": 1,
    "live_tags": [
-    "דוחות בעוד 2 ימי מסחר"
+    "דוחות בעוד 1 ימי מסחר"
    ],
    "live_adj": -15.0
   }
