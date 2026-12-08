@@ -21,6 +21,7 @@ from .core import calendar as cal
 from .core.io import read_json, write_json
 
 START_ILS = 20000.0
+RISK_FRACTION = 0.025      # risk per trade = 2.5% of the robot's CURRENT equity: grows with profits, shrinks with losses
 MAX_TRADES_DAY = 4
 DAILY_LOSS_ILS = 1000.0
 SLIP = 0.02
@@ -87,8 +88,9 @@ class Robot:
         if mult <= 0:
             return dict(ok=False, reason="המנהל השהה את הרובוט (הפסד מובהק בזמן אמת)")
         px = ev["price"] + SLIP
-        want = int(radar.size(ev["price"], ev["stop"], fx, risk_ils=radar.RISK_ILS * mult)["shares"]) if mult != 1.0 \
-            else int(ev.get("shares") or radar.size(ev["price"], ev["stop"], fx)["shares"])
+        eq = self.equity({}, fx)                            # compounding: size follows the account, not a fixed sum
+        risk = eq * RISK_FRACTION * mult
+        want = int(radar.size(ev["price"], ev["stop"], fx, risk_ils=risk, max_pos_ils=eq)["shares"])
         fit = int((self.s["cash_ils"] / fx - FEE_MIN) // px)
         n = min(want, fit)
         if n < 1:

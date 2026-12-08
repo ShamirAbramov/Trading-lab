@@ -703,7 +703,7 @@ class Cloud:
             return dict(skipped="nothing to score")
         yp = next((p for p in getattr(self.provider, "providers", [self.provider]) if isinstance(p, YahooProvider)), None)
         from . import manager
-        trades = tase.evaluate(yp, day, dd["plan"], manager.multiplier(self.ws.home, "tase"))
+        trades = tase.evaluate(yp, day, dd["plan"], manager.multiplier(self.ws.home, "tase"), tase.position_ils(self.ws.home))
         if not trades and not any(True for _ in dd["plan"]):
             return dict(skipped="no data")
         tase.save_trades(self.ws.home, day, trades, self.now)

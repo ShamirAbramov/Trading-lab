@@ -27,7 +27,8 @@ NAMES_HE = {"TEVA": "טבע", "NICE": "נייס", "ESLT": "אלביט מערכו
             "GILT": "גילת"}
 THRESHOLD = 1.0          # % gap between the implied price and the open
 COST = 0.2               # % round trip
-POSITION_ILS = 10000.0   # paper position per trade
+POSITION_ILS = 10000.0   # starting paper position per trade
+START_ILS = 20000.0      # the Tel Aviv book; each trade uses half of its CURRENT value (grows with profits)
 
 
 def _path(home):
@@ -68,7 +69,13 @@ def plan(provider, now: datetime, fx_now: float) -> List[dict]:
     return out
 
 
-def evaluate(provider, day: str, p: List[dict], mult: float = 1.0) -> List[dict]:
+def position_ils(home: str) -> float:
+    """Half of the Tel Aviv book's current value: 10,000 at the start, then it compounds with the results."""
+    doc = read_json(_path(home)) or {}
+    return max(0.0, (START_ILS + ((doc.get("summary") or {}).get("pnl_ils") or 0.0)) / 2)
+
+
+def evaluate(provider, day: str, p: List[dict], mult: float = 1.0, position: float = POSITION_ILS) -> List[dict]:
     """After the close: which plans triggered at the real open, and what the paper trade made.
     mult = the manager's size multiplier (0 = paused: trades are recorded at size 0 so the record keeps growing)."""
     trades = []
@@ -89,7 +96,7 @@ def evaluate(provider, day: str, p: List[dict], mult: float = 1.0) -> List[dict]
         ret = (100 * (b.close / b.open - 1) if diff > 0 else -100 * (b.close / b.open - 1)) - COST
         trades.append(dict(symbol=r["symbol"], name=r["name"], side=side, open=round(b.open / unit, 2), close=round(b.close / unit, 2),
                            implied=r["implied"], gap_diff=round(diff, 2), ret_pct=round(ret, 3),
-                           size_ils=round(POSITION_ILS * mult), pnl_ils=round(POSITION_ILS * mult * ret / 100, 2)))
+                           size_ils=round(position * mult), pnl_ils=round(position * mult * ret / 100, 2)))
     return trades
 
 
@@ -117,6 +124,7 @@ def _finish(home, doc):
     allt = [t for d in days.values() for t in d.get("trades", [])]
     longs = [t for t in allt if t["side"] == "קנייה"]
     doc["summary"] = dict(trades=len(allt), pnl_ils=round(sum(t["pnl_ils"] for t in allt), 2),
+                          equity_ils=round(START_ILS + sum(t["pnl_ils"] for t in allt), 2),
                           win_rate_pct=round(100 * sum(t["ret_pct"] > 0 for t in allt) / len(allt), 1) if allt else None,
                           long_trades=len(longs), long_pnl_ils=round(sum(t["pnl_ils"] for t in longs), 2))
     write_json(_path(home), doc, indent=None)

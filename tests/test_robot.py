@@ -64,5 +64,13 @@ class RobotTest(unittest.TestCase):
         self.assertEqual(t["outcome"], "time")
 
 
+    def test_size_compounds_with_equity(self):
+        b = robot.Robot(self.home)
+        n0 = b.enter(ev("A1", price=100, stop=98, target=104), 3.5, at(0, 30))["order"]["shares"]
+        b.manage({"A1": 104.5}, at(0, 40))                                  # a winner: equity up
+        n1 = b.enter(ev("A2", price=100, stop=98, target=104), 3.5, at(0, 50))["order"]["shares"]
+        self.assertGreater(n1, n0)
+
+
 if __name__ == "__main__":
     unittest.main()
