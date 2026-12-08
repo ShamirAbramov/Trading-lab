@@ -67,6 +67,12 @@ def main():
         if ok and getattr(ser, "bars", None):
             B[s] = sorted(ser.bars, key=lambda b: b.time)
     print("loaded:", {s: len(v) for s, v in B.items()}, flush=True)
+    if "TEVA.TA" in B:
+        tv = B["TEVA.TA"]
+        per = defaultdict(int)
+        for b in tv:
+            per[b.time.astimezone(IL).date()] += 1
+        print("TEVA.TA days", len(per), "bars/day", sorted(per.items())[-5:], "sample", [b.time.astimezone(IL).strftime("%m-%d %H:%M") for b in tv[-12:]], flush=True)
     fx = B.get("ILS=X") or []
     fxt = [b.time for b in fx]
 
@@ -86,12 +92,15 @@ def main():
         for b in T:
             tday[b.time.astimezone(IL).date()].append(b)
         # ratio k = (TASE price in USD) / (US price), measured when both trade
-        um = {b.time: b.close for b in U}
+        import bisect
+        ut = [b.time for b in U]
         ks = []
         for b in T:
-            if b.time in um and fx_at(b.time):
-                ks.append(b.close / fx_at(b.time) / um[b.time])
-        if len(ks) < 30:
+            j = bisect.bisect_right(ut, b.time) - 1
+            if j >= 0 and (b.time - ut[j]) <= timedelta(minutes=5) and uday.get(b.time.astimezone(IL).date()) and fx_at(b.time):
+                ks.append(b.close / fx_at(b.time) / U[j].close)
+        print(us, 'overlap points', len(ks), flush=True)
+        if len(ks) < 10:
             continue
         k = median(ks)
         udays = sorted(uday)
@@ -104,7 +113,7 @@ def main():
             # ---- TEST 1: Tel Aviv just before the NY open -> NY
             pre = [b for b in tday.get(d, []) if b.time < uopen_t]
             f = fx_at(uopen_t - timedelta(minutes=5))
-            if pre and f and len(ub) > 70:
+            if pre and f and len(ub) > 70 and (uopen_t - pre[-1].time) <= timedelta(hours=2):
                 implied = pre[-1].close / f / k
                 o = ub[0].open
                 t1.append(dict(diff=100 * (implied / o - 1), r30=100 * (ub[6].close / o - 1), rclose=100 * (ub[-1].close / o - 1),
@@ -113,7 +122,7 @@ def main():
         for d in tdays:
             tb = tday[d]
             prior_us = [dd for dd in udays if dd < d]
-            if not prior_us or len(tb) < 40:
+            if not prior_us or len(tb) < 4:
                 continue
             last_us = uday[prior_us[-1]][-1]
             f = fx_at(tb[0].time)
@@ -122,9 +131,9 @@ def main():
             implied = last_us.close * k * f
             o = tb[0].open
             pre_ny = [b for b in tb if b.time.astimezone(IL).hour < 16 or (b.time.astimezone(IL).hour == 16 and b.time.astimezone(IL).minute <= 25)]
-            if len(pre_ny) < 20:
+            if len(pre_ny) < 3:
                 continue
-            t2.append(dict(diff=100 * (implied / o - 1), r1h=100 * (pre_ny[min(11, len(pre_ny) - 1)].close / o - 1),
+            t2.append(dict(diff=100 * (implied / o - 1), r1h=100 * (pre_ny[min(1, len(pre_ny) - 1)].close / o - 1),
                            r1625=100 * (pre_ny[-1].close / o - 1)))
     show("TEST 1 (Tel Aviv -> New York)", t1, ["r30", "rclose"])
     show("TEST 2 (New York -> Tel Aviv)", t2, ["r1h", "r1625"])
