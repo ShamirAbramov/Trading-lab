@@ -662,6 +662,58 @@ class Cloud:
                 cur[r["symbol"]] = dict(source=source, chg_pct=r["chg_pct"], earnings=r["earnings"])
         write_json(p, dict(updated=self.now.isoformat(), **{"for": day}, symbols=dict(list(cur.items())[:40])))
 
+    # ---------------------------------------------------------------- Tel Aviv catch-up (Israeli dual listings)
+    def tase_morning(self) -> dict:
+        """~09:20-09:55 Israel time on weekdays: plan + one phone message with the 'buy below' prices."""
+        from zoneinfo import ZoneInfo
+        from . import tase
+        from .data.providers import YahooProvider
+        il = self.now.astimezone(ZoneInfo("Asia/Jerusalem"))
+        if il.weekday() > 4 or not (9 * 60 + 15 <= il.hour * 60 + il.minute <= 9 * 60 + 58):
+            return dict(skipped="not Tel Aviv pre-open")
+        day = il.date().isoformat()
+        doc = _read(os.path.join(self.ws.home, "tase.json")) or {}
+        if (doc.get("days") or {}).get(day, {}).get("plan"):
+            return dict(skipped="already planned")
+        yp = next((p for p in getattr(self.provider, "providers", [self.provider]) if isinstance(p, YahooProvider)), None)
+        if not yp:
+            return dict(skipped="no yahoo provider")
+        fxq = yp.spark(["ILS=X"]).get("ILS=X")
+        if not fxq:
+            return dict(skipped="no fx")
+        rows = tase.plan(yp, self.now, fxq["price"])
+        tase.save_plan(self.ws.home, day, rows, self.now)
+        a = tase.morning_alert(rows)
+        sent = self.alerts().notify("summary", a[0], a[1], key=f"tase-{day}", priority=4, phone=True,
+                                    extras=dict(click="https://shamirabramov.github.io/Trading-lab/"))
+        return dict(planned=len(rows), sent=bool(sent))
+
+    def tase_evening(self) -> dict:
+        """After the Tel Aviv close (from 17:40 Israel time): score the day's plan from the real open/close."""
+        from zoneinfo import ZoneInfo
+        from . import tase
+        from .data.providers import YahooProvider
+        il = self.now.astimezone(ZoneInfo("Asia/Jerusalem"))
+        if il.weekday() > 4 or il.hour * 60 + il.minute < 17 * 60 + 40:
+            return dict(skipped="Tel Aviv not closed yet")
+        day = il.date().isoformat()
+        doc = _read(os.path.join(self.ws.home, "tase.json")) or {}
+        dd = (doc.get("days") or {}).get(day) or {}
+        if not dd.get("plan") or dd.get("evaluated_at"):
+            return dict(skipped="nothing to score")
+        yp = next((p for p in getattr(self.provider, "providers", [self.provider]) if isinstance(p, YahooProvider)), None)
+        from . import manager
+        trades = tase.evaluate(yp, day, dd["plan"], manager.multiplier(self.ws.home, "tase"))
+        if not trades and not any(True for _ in dd["plan"]):
+            return dict(skipped="no data")
+        tase.save_trades(self.ws.home, day, trades, self.now)
+        if trades:
+            tot = sum(t["pnl_ils"] for t in trades)
+            body = "\n".join(f"{t['name']} {t['side']}: {'+' if t['ret_pct'] >= 0 else ''}{t['ret_pct']:.2f}%" for t in trades)
+            self.alerts().notify("summary", f"🇮🇱 תל אביב היום: {'+' if tot >= 0 else '-'}₪{abs(tot):,.0f} ({len(trades)} עסקאות וירטואליות)",
+                                 body, key=f"tase-eve-{day}", priority=4, phone=True)
+        return dict(trades=len(trades))
+
     def premarket(self, window_min: int = 330, brief_at_min: int = 45) -> dict:
         """Pre-market 04:00-09:30 ET (11:00-16:30 Israel): gaps with volume, earnings reactions -> watchlist
         for the opening radar; one morning brief ~45 min before the open."""
@@ -741,6 +793,9 @@ class Cloud:
                              f"{'+' if tot >= 0 else '-'}₪{abs(tot)}")
             else:
                 lines.append("⚡ פריצות היום: לא הייתה פריצה A — יום בלי מסחר (זה בסדר)")
+            from . import manager
+            mdoc = manager.decide(self.ws.home, self.now)       # the manager re-grades every engine once a day
+            lines.extend(manager.summary_lines(mdoc))
             from .robot import Robot
             rbt = Robot(self.ws.home).s
             dd = (rbt.get("days") or {}).get(d0)
@@ -984,6 +1039,12 @@ def build_site(home: str, out: str, repo: Optional[str] = None) -> str:
     rb_ = _read(os.path.join(ws.home, "robot.json"))
     if rb_:
         dump("robot.json", rb_)
+    mg_ = _read(os.path.join(ws.home, "manager.json"))
+    if mg_:
+        dump("manager.json", mg_)
+    ta_ = _read(os.path.join(ws.home, "tase.json"))
+    if ta_:
+        dump("tase.json", ta_)
     cb = _read(os.path.join(ws.home, "combined_book.json"))
     if cb:
         cb["holdings_list"] = sorted(({"symbol": k, **v, "pnl_pct": round(100 * (v["last"] / v["entry"] - 1), 2),

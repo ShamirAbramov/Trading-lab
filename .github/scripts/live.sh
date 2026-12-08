@@ -14,7 +14,7 @@ OFF_SEC=${OFF_SEC:-3600}
 PUBLISH_SEC=${PUBLISH_SEC:-420}
 COMMIT_SEC=${COMMIT_SEC:-3600}
 MAX_MIN=${MAX_MIN:-340}
-start=$(date +%s); last_pub=0; last_commit=$start; last_off=0; scans=0; prev=""; next_scan=0; last_watch=0; last_pre=0; last_post=0
+start=$(date +%s); last_pub=0; last_commit=$start; last_off=0; scans=0; prev=""; next_scan=0; last_watch=0; last_pre=0; last_post=0; last_tase=0
 log() { echo "$(date -u +%H:%M:%S) $*"; }
 near_open() {   # the swing scan takes ~15 min: don't start it in the last 40 min before the bell (it delayed the open)
   python - <<'PY' 2>/dev/null
@@ -42,6 +42,13 @@ while :; do
   now=$(date +%s)
   [ $(( (now - start) / 60 )) -ge "$MAX_MIN" ] && { log "time budget reached"; break; }
   state=$(python -m tradinglab cloud session 2>/dev/null || echo error)
+  if [ $(( $(date +%s) - last_tase )) -ge 300 ]; then          # Tel Aviv: morning plan / evening scoring (self-gated)
+    last_tase=$(date +%s)
+    for act in tase-morning tase-evening; do
+      o=$(python -m tradinglab cloud $act 2>&1 | tail -1)
+      case "$o" in *skipped*) ;; *) log "$act: $(echo "$o" | cut -c1-100)"; publish ;; esac
+    done
+  fi
   if [ "$state" = "open" ]; then
     # the 5-minute strategy scan runs in the background, so the 20-second watch (breakouts, stops, targets,
     # watchlist moves, live channel) never waits for it

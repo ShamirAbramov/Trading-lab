@@ -1,0 +1,59 @@
+import tempfile
+import unittest
+from datetime import datetime, timedelta, timezone
+
+from tradinglab import tase
+from tradinglab.core.bars import Bar
+
+
+class S:
+    def __init__(self, bars):
+        self.bars = bars
+
+
+class FakeProv:
+    """US at $10 flat, USD/ILS 3.5, Tel Aviv quoted in agorot (x100) -> ratio 100."""
+    def __init__(self, day, ta_open, ta_close):
+        self.day, self.o, self.c = day, ta_open, ta_close
+
+    def daily(self, sym, start, end):
+        base = datetime(2026, 1, 1, 21, tzinfo=timezone.utc)
+        days = [base + timedelta(days=i) for i in range(60)]
+        if sym == "ILS=X":
+            return S([Bar(d, 3.5, 3.5, 3.5, 3.5, 0) for d in days])
+        if sym.endswith(".TA"):
+            bars = [Bar(d, 3500, 3500, 3500, 3500, 1000) for d in days]
+            if self.day is None:
+                return S(bars)
+            dd = datetime.combine(self.day, datetime.min.time(), tzinfo=timezone.utc) + timedelta(hours=8)
+            bars.append(Bar(dd, self.o, max(self.o, self.c), min(self.o, self.c), self.c, 1000))
+            return S(bars)
+        return S([Bar(d, 10, 10, 10, 10, 1000) for d in days])
+
+
+class TaseTest(unittest.TestCase):
+    def test_plan_in_shekels_and_buy_below(self):
+        p = tase.plan(FakeProv(None, 0, 0), datetime(2026, 3, 2, 7, tzinfo=timezone.utc), 3.5)
+        r = p[0]
+        self.assertEqual(r["unit"], 100.0)
+        self.assertAlmostEqual(r["implied"], 35.0, places=2)          # 10$ x 3.5 = 35 shekels
+        self.assertAlmostEqual(r["buy_below"], 35 / 1.01, places=2)
+
+    def test_evaluate_long_when_opens_below(self):
+        from datetime import date
+        d = date(2026, 3, 2)
+        p = tase.plan(FakeProv(None, 0, 0), datetime(2026, 3, 2, 7, tzinfo=timezone.utc), 3.5)[:1]
+        tr = tase.evaluate(FakeProv(d, 3400, 3480), d.isoformat(), p)     # opened 2.9% below implied, rose
+        self.assertEqual(tr[0]["side"], "קנייה")
+        self.assertAlmostEqual(tr[0]["ret_pct"], 100 * (3480 / 3400 - 1) - tase.COST, places=2)
+        self.assertEqual(tase.evaluate(FakeProv(d, 3495, 3400), d.isoformat(), p), [])   # inside the 1% band: no trade
+        home = tempfile.mkdtemp()
+        tase.save_plan(home, d.isoformat(), p, datetime.now(timezone.utc))
+        tase.save_trades(home, d.isoformat(), tr, datetime.now(timezone.utc))
+        from tradinglab.core.io import read_json
+        import os
+        self.assertEqual(read_json(os.path.join(home, "tase.json"))["summary"]["trades"], 1)
+
+
+if __name__ == "__main__":
+    unittest.main()

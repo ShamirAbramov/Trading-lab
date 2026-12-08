@@ -362,3 +362,12 @@ one per stock; halts for the day after -1,000 ILS; obeys the KILL_SWITCH; commis
 Phone: "🤖 הרובוט קנה …" and its real fills on exit (replaces the record-based exit alerts). Daily summary line.
 State lab/robot.json -> site data/robot.json -> app "רובוט המסחר" card on Today and a note on each signal card.
 Not connected to any broker (no real account, no real money).
+
+## Stage 29 — Tel Aviv catch-up + self-managing layer (2026-12-08)
+experiments/tase_daily.py (5y, 13 Israeli dual listings, 9,419 obs): Tel Aviv open vs the price implied by last night's
+New York close x ratio x USD/ILS. Monotonic: opens >=1% below implied -> open->close avg +0.32..+0.57% (58-63% up);
+>=1% above -> -0.38..-0.76%. Trade |gap|>=1% both sides: +0.31% net per trade, 56% win, n=4,150, halves +0.37/+0.26.
+Long only: +0.26% (2nd half +0.12%). Intraday Tel Aviv data from Yahoo only covers 16:30-17:25, so the test is daily.
+Live: tradinglab/tase.py — morning plan ~09:20 IL (phone: "buy below ₪X"), evening scoring after 17:40 IL (paper,
+₪10,000 per trade), app card. tradinglab/manager.py — daily Bayesian grading of each engine vs its backtest;
+size multiplier 0.5..1.5 after 10 live trades; pause when >=30 trades and significantly negative; robot/Tel Aviv obey it.

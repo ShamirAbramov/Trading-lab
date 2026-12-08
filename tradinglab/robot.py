@@ -82,8 +82,13 @@ class Robot:
             return dict(ok=False, reason="כבר נסחרה היום")
         if d["entries"] >= MAX_TRADES_DAY:
             return dict(ok=False, reason=f"הגיע למקסימום {MAX_TRADES_DAY} עסקאות היום")
+        from . import manager
+        mult = manager.multiplier(self.home, "robot")      # the manager sizes the robot by its live record
+        if mult <= 0:
+            return dict(ok=False, reason="המנהל השהה את הרובוט (הפסד מובהק בזמן אמת)")
         px = ev["price"] + SLIP
-        want = int(ev.get("shares") or radar.size(ev["price"], ev["stop"], fx)["shares"])
+        want = int(radar.size(ev["price"], ev["stop"], fx, risk_ils=radar.RISK_ILS * mult)["shares"]) if mult != 1.0 \
+            else int(ev.get("shares") or radar.size(ev["price"], ev["stop"], fx)["shares"])
         fit = int((self.s["cash_ils"] / fx - FEE_MIN) // px)
         n = min(want, fit)
         if n < 1:

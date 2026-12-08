@@ -190,7 +190,7 @@ async function liveOverlay() {
 // ------------------------------------------------------------------ data
 const D = {};
 async function load() {
-  const files = ["overview", "paper_swing", "paper_day", "scan_swing", "scan_day", "evidence_swing", "evidence_day", "market_daily", "market_intraday", "calendar", "market_live", "market_premarket", "market_breadth", "track_swing", "track_day", "ai_swing", "ai_day", "names", "market_movers", "market_surges", "track_surge", "market_context", "market_radar", "track_radar", "radar_book", "momentum", "forecasts", "market_afterhours", "market_open_watch", "combined", "robot", "alerts", "settings"];
+  const files = ["overview", "paper_swing", "paper_day", "scan_swing", "scan_day", "evidence_swing", "evidence_day", "market_daily", "market_intraday", "calendar", "market_live", "market_premarket", "market_breadth", "track_swing", "track_day", "ai_swing", "ai_day", "names", "market_movers", "market_surges", "track_surge", "market_context", "market_radar", "track_radar", "radar_book", "momentum", "forecasts", "market_afterhours", "market_open_watch", "combined", "robot", "tase", "manager", "alerts", "settings"];
   const res = await Promise.all(files.map(f => get(`data/${f}.json`)));
   let failed = 0;
   files.forEach((f, i) => { if (res[i] != null) D[f] = res[i]; else failed++; });   // a failed refresh keeps the previous data
@@ -463,6 +463,32 @@ function robotCard() {
     <details class="whyd"><summary>מה הרובוט עושה?</summary><div style="margin-top:6px;line-height:1.8">קונה לבד כל פריצה A (סיכון עד ${ils(RISK_ILS)}), מוכר לבד בסטופ / ביעד / 5 דקות לפני הסגירה. אף פעם לא מחזיק ללילה. עד 4 עסקאות ביום, ועוצר להיום אחרי הפסד של ₪1,000. כסף וירטואלי בלבד — לא מחובר לברוקר.</div></details>
   </div>`;
 }
+function managerCard() {
+  const g = D.manager;
+  const rows = g ? Object.values(g.engines || {}) : [];
+  return `<div class="card" style="border:1px solid var(--line)"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:18px">🧠 המנהל האוטומטי</b><span class="mut" style="font-size:12px">${g ? "החלטה " + ago(g.decided_at) : "מחליט אחרי סגירת היום"}</span></div>
+    <div class="mut" style="font-size:13px;margin-top:4px">כל יום בודק כל מנוע לפי התוצאות בזמן אמת, ומחליט לבד כמה כסף לתת לו מחר.</div>
+    ${rows.map(e => `<div style="padding:8px 0;border-top:1px solid var(--line);margin-top:6px"><div style="display:flex;justify-content:space-between"><b>${esc(e.label)}</b><span class="pill ${e.paused ? "stp" : e.multiplier > 1.05 ? "live" : "b"}">${e.paused ? "מושהה" : "×" + e.multiplier.toFixed(2)}</span></div><div style="font-size:13.5px;margin-top:3px">${esc(e.reason)}</div></div>`).join("")}
+  </div>`;
+}
+function taseCard() {
+  const t = D.tase;
+  if (!t || !t.days) return "";
+  const days = Object.keys(t.days).sort(), last = days[days.length - 1], dd = t.days[last] || {}, sm = t.summary || {};
+  const isToday = last === new Date().toLocaleDateString("en-CA", {timeZone: "Asia/Jerusalem"});
+  const plan = (dd.plan || []).slice(0, 6);
+  let h = `<div class="card" style="border:1px solid var(--line)"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:18px">🇮🇱 תל אביב — השלמת פער</b><span class="mut" style="font-size:12px">${isToday ? "היום" : new Date(last).toLocaleDateString("he-IL")}</span></div>`;
+  if (dd.trades) {
+    h += dd.trades.length ? dd.trades.map(x => `<div style="display:flex;justify-content:space-between;padding:7px 0;border-top:1px solid var(--line);font-size:14px"><span><b>${esc(x.name)}</b> · ${x.side} בפתיחה ₪${x.open} → סגירה ₪${x.close}</span><b class="${cls(x.ret_pct)}">${x.ret_pct >= 0 ? "+" : ""}${x.ret_pct.toFixed(2)}%</b></div>`).join("")
+      + `<div style="margin-top:6px;font-weight:700" class="${cls(dd.pnl_ils)}">סה"כ היום: ${dd.pnl_ils >= 0 ? "+" : ""}${ils(dd.pnl_ils)}</div>`
+      : `<div class="mut" style="margin-top:8px">אף מניה לא נפתחה בפער של 1%+ — לא היו עסקאות.</div>`;
+  } else if (plan.length) {
+    h += `<div class="mut" style="font-size:13px;margin-top:6px">מחיר צפוי לפי ניו יורק אתמול. נפתחת מתחת לסף → קונים בפתיחה, מוכרים בסגירה (17:25).</div>`
+      + plan.map(r => `<div style="display:flex;justify-content:space-between;padding:7px 0;border-top:1px solid var(--line);font-size:14px"><span><b>${esc(r.name)}</b> · צפוי ₪${r.implied}</span><span>קונים מתחת <b class="pos">₪${r.buy_below}</b></span></div>`).join("");
+  }
+  h += `<div class="mut" style="font-size:12.5px;margin-top:8px">${sm.trades ? `מאז ההתחלה: ${sm.trades} עסקאות וירטואליות (₪10,000 כל אחת) · ${sm.win_rate_pct}% ברווח · ${sm.pnl_ils >= 0 ? "+" : ""}${ils(sm.pnl_ils)}` : "בבדיקה על 5 שנים: +0.31% לעסקה אחרי עלויות, 56% ברווח. עכשיו נמדד בזמן אמת."}</div></div>`;
+  return h;
+}
 function renderToday() {
   if (!D.ok) return `<div class="empty">לא הצלחתי לטעון נתונים. בדוק חיבור לאינטרנט ולחץ רענון למעלה.</div>`;
   const m = market();
@@ -477,6 +503,8 @@ function renderToday() {
       <div style="margin-top:8px;font-size:15px;line-height:1.7">${m.open ? "לא נכנסים לשום עסקה. נכנסים רק ב\"יום פריצות\": כשפריצה אחת לפחות היום כבר הצליחה, ורק בשעתיים הראשונות (16:30–18:30). המערכת בודקת כל דקה ותתריע." : "המסחר סגור. כשייפתח, המערכת תבדוק כל דקה ותציג כאן פריצה טובה אם תהיה."}<br><b>יום בלי עסקה = יום טוב.</b> לא מכריחים.</div>`, "var(--line)");
   }
   h += robotCard();
+  h += taseCard();
+  h += managerCard();
   if (!m.open) h += extSection();
   h += alertsSection(3, "🔔 התראות אחרונות");
   if ((D.alerts?.alerts || []).filter(x => (Date.now() - new Date(x.time)) / 36e5 < 24).length > 3)
