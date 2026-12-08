@@ -18,7 +18,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import radar_exits as rx  # noqa: E402
 
 
-def main():
+def collect():
     rx.VARIANTS.clear()
     rx.VARIANTS["T2"] = dict(target=2.0)
     import builtins
@@ -75,9 +75,25 @@ def main():
             for t in rx.day_trades(bars, prior[-1].close, sum(b.volume for b in prior[-20:]) / 20, spy_weak_at):
                 t.update(symbol=s, day=d.isoformat(), price=bars[0].open)
                 trades.append(t)
+    return trades
+
+
+def any_rule_flags(trades):
+    byday = defaultdict(list)
+    for t in trades:
+        byday[t["day"]].append(t)
+    out = {}
+    for d, v in byday.items():
+        for t in v:
+            out[id(t)] = any(u["res"]["T2"][0] > 0 for u in v if u["res"]["T2"][1] <= t["t"])
+    return out
+
+
+def main():
+    trades = collect()
     days = sorted({t["day"] for t in trades})
     mid = days[len(days) // 2]
-    print(f"symbols {len(pick)} sessions {len(days)} first-2h breakouts {len(trades)}", flush=True)
+    print(f"sessions {len(days)} first-2h breakouts {len(trades)}", flush=True)
     byday = defaultdict(list)
     for t in trades:
         byday[t["day"]].append(t)

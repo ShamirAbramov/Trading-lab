@@ -63,6 +63,27 @@ def simulate(after, entry, stop, atr, target=None, partial=None, trail=None, be=
     return (realized + qty * (px - entry) - SLIP) / risk, (after[-1].time if after else None)
 
 
+def pattern_features(pre, b, lv, atr, prev_close, mins):
+    """What the chart looked like just BEFORE the breakout candle (all known at the break)."""
+    level = lv["hod"]
+    last6 = pre[-6:]
+    rng6 = (max(x.high for x in last6) - min(x.low for x in last6)) / atr if atr else 0          # tightness (base)
+    touches = sum(1 for x in pre[-12:] if x.high >= level * 0.997)                               # tests of the level
+    v_recent = sum(x.volume for x in pre[-3:]) / 3
+    v_before = sum(x.volume for x in pre[-15:-3]) / max(1, len(pre[-15:-3]))
+    lows = [x.low for x in last6]
+    higher_lows = sum(1 for a, c in zip(lows, lows[1:]) if c >= a) / max(1, len(lows) - 1)
+    pv = v = 0.0
+    for x in pre:
+        pv += (x.high + x.low + x.close) / 3 * x.volume
+        v += x.volume
+    vwap = pv / v if v else level
+    pull = (level - min(x.low for x in pre[-12:])) / atr if atr else 0                         # depth of the pullback
+    return dict(tight=rng6, touches=touches, dryup=v_recent / v_before if v_before else 1, higher_lows=higher_lows,
+                ext_vwap=100 * (level / vwap - 1), up_pct=100 * (level / prev_close - 1), pull=pull, mins=mins,
+                break_vol=(b.volume / v_before) if v_before else 1)
+
+
 def day_trades(bars, prev_close, adv, spy_weak_at):
     out, used = [], set()
     o = cal.session(cal.to_et(bars[0].time).date())[0]
@@ -93,7 +114,8 @@ def day_trades(bars, prev_close, adv, spy_weak_at):
                 res[name] = ((stop - entry - SLIP) / (entry - stop), b.time + FIVE)
             else:
                 res[name] = simulate(bars[i + 1:], entry, stop, atr, **kw)
-        out.append(dict(t=b.time, mins=mins, res=res, gap=100 * (bars[0].open / prev_close - 1)))
+        out.append(dict(t=b.time, mins=mins, res=res, gap=100 * (bars[0].open / prev_close - 1),
+                        feat=pattern_features(bars[:i], b, lv, atr, prev_close, mins)))
     return out
 
 
