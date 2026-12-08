@@ -190,7 +190,7 @@ async function liveOverlay() {
 // ------------------------------------------------------------------ data
 const D = {};
 async function load() {
-  const files = ["overview", "paper_swing", "paper_day", "scan_swing", "scan_day", "evidence_swing", "evidence_day", "market_daily", "market_intraday", "calendar", "market_live", "market_premarket", "market_breadth", "track_swing", "track_day", "ai_swing", "ai_day", "names", "market_movers", "market_surges", "track_surge", "market_context", "market_radar", "track_radar", "radar_book", "momentum", "forecasts", "market_afterhours", "market_open_watch", "combined", "alerts", "settings"];
+  const files = ["overview", "paper_swing", "paper_day", "scan_swing", "scan_day", "evidence_swing", "evidence_day", "market_daily", "market_intraday", "calendar", "market_live", "market_premarket", "market_breadth", "track_swing", "track_day", "ai_swing", "ai_day", "names", "market_movers", "market_surges", "track_surge", "market_context", "market_radar", "track_radar", "radar_book", "momentum", "forecasts", "market_afterhours", "market_open_watch", "combined", "robot", "alerts", "settings"];
   const res = await Promise.all(files.map(f => get(`data/${f}.json`)));
   let failed = 0;
   files.forEach((f, i) => { if (res[i] != null) D[f] = res[i]; else failed++; });   // a failed refresh keeps the previous data
@@ -443,6 +443,26 @@ function extSection() {
   h += `<div class="note" style="text-align:right">${kind === "pre" ? "מסחר לפני הפתיחה: 11:00–16:30 שעון ישראל." : "מסחר אחרי הסגירה: 23:00–03:00 שעון ישראל."} הנזילות דלילה והמרווחים רחבים — <b>לא נכנסים עכשיו</b>. "מועמד לפתיחה" = זזה 3%+ עם מחזור של $1M+; המערכת עוקבת אחריה מהדקה הראשונה, ונכנסים רק אם תהיה פריצה A.</div>`;
   return h;
 }
+function robotCard() {
+  const r = D.robot, sm = r?.summary || {};
+  const m = market();
+  const st = !r ? "ממתין לפריצה A" : sm.status || "ממתין לפריצה A";
+  const stCls = st.includes("עצור") || st.includes("נעצר") ? "stp" : Object.keys(r?.positions || {}).length ? "live" : "b";
+  const pos = Object.entries(r?.positions || {}).map(([sym, p]) => {
+    const now = r.live?.[sym] ?? p.last, pnl = Math.round(p.shares * (now - p.entry) * (p.fx || D.fx || 3.6));
+    return `<button class="row" onclick="openStock('${sym}','day')">${logo(sym)}<div class="nm"><b>${esc(name(sym))}</b><small>${p.shares} מניות · כניסה ${usd(p.entry)} · סטופ ${usd(p.stop)} · יעד ${usd(p.target)}</small></div><div class="px"><b>${usd(now)}</b><small class="${cls(pnl)}">${pnl >= 0 ? "+" : ""}${ils(pnl)}</small></div></button>`;
+  }).join("");
+  const ord = (r?.orders || []).slice(-5).reverse().map(o => `<div style="display:flex;justify-content:space-between;font-size:13.5px;padding:6px 0;border-top:1px solid var(--line)"><span>${ilTime(o.time)} · <b class="${o.side === "קנייה" ? "pos" : ""}">${o.side}</b> ${o.shares} ${esc(o.symbol)} ב-${usd(o.price)}</span><span class="mut">${esc(o.note || "")}</span></div>`).join("");
+  return `<div class="card" style="border:1px solid var(--line)">
+    <div style="display:flex;align-items:center;justify-content:space-between"><b style="font-size:18px">🤖 רובוט המסחר</b><span class="pill ${stCls}">${m.open ? "🟢 " : ""}${esc(st)}</span></div>
+    <div style="display:flex;gap:10px;margin-top:10px">
+      <div style="flex:1"><div class="mut" style="font-size:12px">שווי החשבון</div><div class="num" style="font-size:22px;font-weight:800">${ils(sm.equity_ils ?? 20000)}</div><div class="${cls(sm.ret_pct)}" style="font-weight:700">${sm.ret_pct != null ? pctTxt(sm.ret_pct) : "מתחיל עכשיו"}</div></div>
+      <div style="flex:1"><div class="mut" style="font-size:12px">היום</div><div class="num ${cls(sm.today_pnl_ils)}" style="font-size:22px;font-weight:800">${sm.today_pnl_ils ? (sm.today_pnl_ils > 0 ? "+" : "") + ils(sm.today_pnl_ils) : "₪0"}</div><div class="mut" style="font-size:12px">${sm.trades ? `${sm.trades} עסקאות · ${sm.win_rate_pct}% ברווח` : "עוד אין עסקאות"}</div></div></div>
+    ${pos ? `<div style="margin-top:10px;font-size:13px" class="mut">פוזיציות פתוחות</div>${pos}` : ""}
+    ${ord ? `<div style="margin-top:10px;font-size:13px" class="mut">פעולות אחרונות</div>${ord}` : ""}
+    <details class="whyd"><summary>מה הרובוט עושה?</summary><div style="margin-top:6px;line-height:1.8">קונה לבד כל פריצה A (סיכון עד ${ils(RISK_ILS)}), מוכר לבד בסטופ / ביעד / 5 דקות לפני הסגירה. אף פעם לא מחזיק ללילה. עד 4 עסקאות ביום, ועוצר להיום אחרי הפסד של ₪1,000. כסף וירטואלי בלבד — לא מחובר לברוקר.</div></details>
+  </div>`;
+}
 function renderToday() {
   if (!D.ok) return `<div class="empty">לא הצלחתי לטעון נתונים. בדוק חיבור לאינטרנט ולחץ רענון למעלה.</div>`;
   const m = market();
@@ -456,6 +476,7 @@ function renderToday() {
     h += bigCard(`<div style="font-size:18px;font-weight:700">😌 אין עכשיו פריצה טובה</div>
       <div style="margin-top:8px;font-size:15px;line-height:1.7">${m.open ? "לא נכנסים לשום עסקה. נכנסים רק ב\"יום פריצות\": כשפריצה אחת לפחות היום כבר הצליחה, ורק בשעתיים הראשונות (16:30–18:30). המערכת בודקת כל דקה ותתריע." : "המסחר סגור. כשייפתח, המערכת תבדוק כל דקה ותציג כאן פריצה טובה אם תהיה."}<br><b>יום בלי עסקה = יום טוב.</b> לא מכריחים.</div>`, "var(--line)");
   }
+  h += robotCard();
   if (!m.open) h += extSection();
   h += alertsSection(3, "🔔 התראות אחרונות");
   if ((D.alerts?.alerts || []).filter(x => (Date.now() - new Date(x.time)) / 36e5 < 24).length > 3)
@@ -546,6 +567,7 @@ function sigCard(e, opts = {}) {
       <small>${isA ? "פריצה A" : "פריצה B"} · ${ilTime(e.time)} · ${ago(e.time)}</small></div><span class="pill ${st.k}">${st.he}</span></div>
     ${isA ? `<div class="act">${closed ? "נסגרה" : held ? "✅ בתיק שלך" : "⚡ קונים"} ${shares(held ? held.qty : z.shares)} ב-<span class="num">${usd(held ? held.avg : entry)}</span><small>≈${ils(z.cost)} מהתיק${closed ? "" : " · לא הגיעה לסטופ/יעד? מוכרים בסוף היום"}</small></div>`
           : `<div class="act" style="font-size:15px">לא נכנסים — רק מעקב<small>נכנסים רק אחרי שפריצה אחת היום כבר הצליחה</small></div>`}
+    ${e.robot ? `<div class="${e.robot.ok ? "okl" : "warnl"}">🤖 ${e.robot.ok ? `הרובוט נכנס: ${e.robot.shares} מניות ב-${usd(e.robot.price)}` : `הרובוט לא נכנס: ${esc(e.robot.reason)}`}</div>` : ""}
     ${note}
     ${ladder(e.stop, entry, e.target, closed ? rec.exit : (e.now ?? null), isA ? z : null)}
     ${isA && R != null ? `<div class="pnl"><span>${closed ? "תוצאה" : "רווח/הפסד עכשיו"}</span><span><b class="num ${cls(pnl)}">${pnl != null ? (pnl > 0 ? "+" : "") + ils(pnl) : "—"}</b> <small class="mut">${R >= 0 ? "+" : ""}${R.toFixed(2)}R</small></span></div>` : ""}

@@ -1,0 +1,162 @@
+"""The trading robot: a virtual account that executes the tested breakout strategy by itself. Paper money only.
+
+What it does, every minute of the session (called from Cloud.watch):
+  * enters every A-grade breakout (sized to RISK_ILS, limited by the cash it has), with a stop and a 2R target;
+  * sells at the stop, at the target, or 5 minutes before the close — never holds overnight;
+  * logs every order with time and price, and reports each fill to the phone.
+Safety rules (a professional robot stops itself):
+  * at most MAX_TRADES_DAY entries a day, one position per stock;
+  * daily loss limit: after DAILY_LOSS_ILS lost today it stops entering until tomorrow;
+  * the KILL_SWITCH file (control workflow kill-on) blocks all new entries;
+  * costs: $0.02/share slippage each way + $0.005/share commission (min $1) each way.
+"""
+from __future__ import annotations
+
+import os
+from datetime import datetime, timedelta
+from typing import Dict, List, Optional
+
+from . import radar
+from .core import calendar as cal
+from .core.io import read_json, write_json
+
+START_ILS = 20000.0
+MAX_TRADES_DAY = 4
+DAILY_LOSS_ILS = 1000.0
+SLIP = 0.02
+FEE_PER_SHARE, FEE_MIN = 0.005, 1.0
+EXIT_BEFORE_CLOSE_MIN = 5
+
+
+def _path(home):
+    return os.path.join(home, "robot.json")
+
+
+def _fee(shares):
+    return max(FEE_MIN, FEE_PER_SHARE * shares)
+
+
+class Robot:
+    def __init__(self, home: str, kill_switch: Optional[str] = None):
+        self.home, self.kill_switch = home, kill_switch
+        self.s = read_json(_path(home)) or dict(start=None, start_ils=START_ILS, cash_ils=START_ILS, positions={},
+                                                orders=[], days={}, trades=[])
+
+    # ------------------------------------------------------------------ helpers
+    def save(self, now):
+        self.s["updated"] = now.isoformat()
+        self.s["orders"] = self.s["orders"][-200:]
+        self.s["trades"] = self.s["trades"][-300:]
+        write_json(_path(self.home), self.s, indent=None)
+
+    def _day(self, now):
+        return now.astimezone(cal.ET).date().isoformat()
+
+    def today(self, now) -> dict:
+        return self.s["days"].setdefault(self._day(now), dict(entries=0, pnl_ils=0.0, halted=None))
+
+    def equity(self, prices: Dict[str, float], fx: float) -> float:
+        return self.s["cash_ils"] + sum(p["shares"] * prices.get(sym, p["last"]) * fx for sym, p in self.s["positions"].items())
+
+    def status(self, now) -> str:
+        d = self.today(now)
+        if self.kill_switch and os.path.exists(self.kill_switch):
+            return "עצור (מתג חירום)"
+        if d.get("halted"):
+            return d["halted"]
+        return "בפוזיציה" if self.s["positions"] else "ממתין לפריצה A"
+
+    # ------------------------------------------------------------------ entries
+    def enter(self, ev: dict, fx: float, now) -> dict:
+        """Try to buy an A breakout. Returns {ok, reason|order}."""
+        self.s["start"] = self.s["start"] or self._day(now)
+        d = self.today(now)
+        sym = ev["symbol"]
+        if self.kill_switch and os.path.exists(self.kill_switch):
+            return dict(ok=False, reason="מתג חירום פעיל")
+        if d.get("halted"):
+            return dict(ok=False, reason=d["halted"])
+        if sym in self.s["positions"]:
+            return dict(ok=False, reason="כבר בפוזיציה במניה הזו")
+        if any(t["symbol"] == sym and t["day"] == self._day(now) for t in self.s["trades"]):
+            return dict(ok=False, reason="כבר נסחרה היום")
+        if d["entries"] >= MAX_TRADES_DAY:
+            return dict(ok=False, reason=f"הגיע למקסימום {MAX_TRADES_DAY} עסקאות היום")
+        px = ev["price"] + SLIP
+        want = int(ev.get("shares") or radar.size(ev["price"], ev["stop"], fx)["shares"])
+        fit = int((self.s["cash_ils"] / fx - FEE_MIN) // px)
+        n = min(want, fit)
+        if n < 1:
+            return dict(ok=False, reason="אין מזומן פנוי (פוזיציה אחרת פתוחה)")
+        cost = n * px + _fee(n)
+        self.s["cash_ils"] -= cost * fx
+        self.s["positions"][sym] = dict(shares=n, entry=round(px, 4), stop=ev["stop"], target=ev["target"], last=px,
+                                        opened=now.isoformat(), day=self._day(now), fx=fx,
+                                        risk_ils=round(n * (px - ev["stop"]) * fx, 2))
+        d["entries"] += 1
+        o = dict(time=now.isoformat(), side="קנייה", symbol=sym, shares=n, price=round(px, 4),
+                 note=f"פריצה A · סטופ {ev['stop']:.2f} · יעד {ev['target']:.2f}" + (f" · מזומן ל-{n}/{want}" if n < want else ""))
+        self.s["orders"].append(o)
+        return dict(ok=True, order=o, partial=n < want)
+
+    # ------------------------------------------------------------------ exits
+    def manage(self, prices: Dict[str, float], now) -> List[dict]:
+        """Sell at stop / target / near the close (or a stale position from an earlier day). Returns closed trades."""
+        closed = []
+        et = now.astimezone(cal.ET)
+        sess = cal.session(et.date())
+        near_close = bool(sess) and et >= sess[1] - timedelta(minutes=EXIT_BEFORE_CLOSE_MIN)
+        for sym, p in list(self.s["positions"].items()):
+            q = prices.get(sym)
+            if q is not None:
+                p["last"] = q
+            why = None
+            if p["day"] != self._day(now):
+                why = "time"                                   # the job missed the close: sell at the last price
+            elif q is not None and q <= p["stop"]:
+                why = "stop"
+            elif q is not None and q >= p["target"]:
+                why = "target"
+            elif near_close:
+                why = "time"
+            if why:
+                closed.append(self._sell(sym, p, p["last"], why, now))
+        return closed
+
+    def _sell(self, sym, p, price, why, now) -> dict:
+        px = price - SLIP
+        fx = p.get("fx") or 3.6
+        proceeds = p["shares"] * px - _fee(p["shares"])
+        self.s["cash_ils"] += proceeds * fx
+        pnl_usd = proceeds - (p["shares"] * p["entry"] + _fee(p["shares"]))
+        pnl_ils = round(pnl_usd * fx, 2)
+        R = round(pnl_ils / p["risk_ils"], 2) if p.get("risk_ils") else None
+        d = self.s["days"].setdefault(p["day"], dict(entries=0, pnl_ils=0.0, halted=None))
+        d["pnl_ils"] = round(d["pnl_ils"] + pnl_ils, 2)
+        if d["pnl_ils"] <= -DAILY_LOSS_ILS and not d.get("halted"):
+            d["halted"] = f"נעצר להיום: הפסד יומי של ₪{abs(d['pnl_ils']):,.0f}"
+        del self.s["positions"][sym]
+        label = {"stop": "סטופ", "target": "יעד", "time": "סוף היום"}[why]
+        o = dict(time=now.isoformat(), side="מכירה", symbol=sym, shares=p["shares"], price=round(px, 4),
+                 note=f"{label} · {'+' if pnl_ils >= 0 else '-'}₪{abs(pnl_ils):,.0f}")
+        self.s["orders"].append(o)
+        t = dict(symbol=sym, day=p["day"], opened=p["opened"], closed=now.isoformat(), shares=p["shares"], entry=p["entry"],
+                 exit=round(px, 4), outcome=why, pnl_ils=pnl_ils, R=R)
+        self.s["trades"].append(t)
+        return t
+
+    # ------------------------------------------------------------------ report
+    def summary(self, prices: Dict[str, float], fx: float, now) -> dict:
+        eq = self.equity(prices, fx)
+        tr = self.s["trades"]
+        wins = [t for t in tr if t["pnl_ils"] > 0]
+        return dict(equity_ils=round(eq, 2), ret_pct=round(100 * (eq / self.s["start_ils"] - 1), 2),
+                    pnl_ils=round(eq - self.s["start_ils"], 2), trades=len(tr),
+                    win_rate_pct=round(100 * len(wins) / len(tr), 1) if tr else None,
+                    today_pnl_ils=self.today(now)["pnl_ils"], status=self.status(now))
+
+
+def exit_alert(t: dict) -> tuple:
+    head = {"target": "🎯 הרובוט מכר ביעד", "stop": "🛑 הרובוט מכר בסטופ", "time": "⏰ הרובוט מכר בסוף היום"}[t["outcome"]]
+    money = f"{'+' if t['pnl_ils'] >= 0 else '-'}₪{abs(t['pnl_ils']):,.0f}"
+    return f"{head}: {t['symbol']} {money}", f"{t['shares']} מניות · קנייה ${t['entry']:.2f} → מכירה ${t['exit']:.2f}"

@@ -354,3 +354,11 @@ Breakout-day rule: experiments/radar_dayon.py (58 sessions, 1,493 breakouts, 2R)
 ANY +0.246R x196 (halves +0.39/+0.21), TWO +0.32R x33, MAJ unstable, NOLOSS -0.07R. Live rule -> ANY (2.2x total).
 Penny filter ($2) changed nothing in the A set.
 Phone alerts limited to actionable kinds (A buy/exit, briefs, summary, own watchlist, failures).
+
+## Stage 28 — trading robot (2026-12-08)
+tradinglab/robot.py: a paper account (20,000 ILS) that executes A breakouts by itself inside Cloud.watch (every minute):
+buy at the break (+$0.02), stop/2R target, sell 5 min before the close, never overnight; max 4 entries a day,
+one per stock; halts for the day after -1,000 ILS; obeys the KILL_SWITCH; commission $0.005/share (min $1).
+Phone: "🤖 הרובוט קנה …" and its real fills on exit (replaces the record-based exit alerts). Daily summary line.
+State lab/robot.json -> site data/robot.json -> app "רובוט המסחר" card on Today and a note on each signal card.
+Not connected to any broker (no real account, no real money).

@@ -256,15 +256,7 @@ class Cloud:
                 from . import tracking as _tr
                 if any(r.get("status") != "closed" for r in _tr.load(self.ws.home, "radar")):
                     _tr.update(self.ws.home, "radar", intra, self.now)
-                    from . import radar as _rd
-                    _hub = self.alerts()
-                    for r in _tr.load(self.ws.home, "radar"):   # exit alerts for A trades (once each)
-                        if r.get("strategy") == "radar_a" and r.get("status") == "closed" and \
-                                r["signal_time"][:10] == self.now.astimezone(cal.ET).date().isoformat():
-                            ea = _rd.exit_alert(r)
-                            if ea:
-                                _hub.notify("exit", ea[0], ea[1], key=f"radar-exit-{r['symbol']}-{r['signal_time']}",
-                                            priority=4, extras=_rd.alert_extras(r["symbol"]), phone=True)
+                    pass   # exit alerts now come from the robot's real fills (robot.py)
             except Exception as e:
                 _log(f"radar tracking failed: {type(e).__name__}: {e}")
             try:
@@ -484,12 +476,19 @@ class Cloud:
             for p in (st.get("portfolio") or {}).get("positions") or []:
                 positions.append((mode, p))
         wl = self.watchlist()
-        syms = sorted(set(armed) | {p["symbol"] for _, p in positions} | set(wl))
+        from . import radar
+        from .robot import Robot, exit_alert as robot_exit_alert
+        bot = Robot(self.ws.home, self.ws.kill_switch)
+        syms = sorted(set(armed) | {p["symbol"] for _, p in positions} | set(wl) | set(bot.s["positions"]))
         if not syms:
             return dict(watched=0)
         yp = next((p for p in getattr(self.provider, "providers", [self.provider]) if isinstance(p, YahooProvider)), None)
         prices = yp.spark(syms) if yp else {}
         hub, sent = self.alerts(), 0
+        for t in bot.manage({k: v["price"] for k, v in prices.items() if v}, self.now):   # robot exits first
+            a, b = robot_exit_alert(t)
+            sent += hub.notify("exit", a, b, key=f"robot-exit-{t['symbol']}-{t['opened']}", priority=4,
+                               extras=radar.alert_extras(t["symbol"]), phone=True)
         et = self.now.astimezone(cal.ET)
         sess = cal.session(et.date())
         mins = (et - sess[0]).total_seconds() / 60 if sess else 0
@@ -539,8 +538,18 @@ class Cloud:
                         forecasts.save(self.ws.home, {sym: fa}, self.now)
                     except Exception as e:
                         _log(f"forecast failed for {sym}: {type(e).__name__}: {e}")
-                    # one buy alert per stock per day (a second higher break is not a new trade), urgent
-                    sent += hub.notify("signal", radar.alert_title(ev), radar.alert_text(ev), key=f"radar-{sym}-{day}",
+                    # the robot executes it by itself; one alert per stock per day (a higher break is not a new trade)
+                    res = bot.enter(ev, fx_rate, self.now)
+                    if res["ok"]:
+                        o = res["order"]
+                        ev.update(robot=dict(ok=True, shares=o["shares"], price=o["price"]))
+                        title = f"🤖 הרובוט קנה {sym} · {o['shares']} מניות"
+                        body = radar.alert_text(dict(ev, shares=o["shares"], price=o["price"],
+                                                     cost_ils=round(o["shares"] * o["price"] * fx_rate)))
+                    else:
+                        ev.update(robot=dict(ok=False, reason=res["reason"]))
+                        title, body = radar.alert_title(ev), radar.alert_text(ev) + f"\n🤖 הרובוט לא נכנס: {res['reason']}"
+                    sent += hub.notify("signal", title, body, key=f"radar-{sym}-{day}",
                                        priority=5, tags=["zap"], extras=radar.alert_extras(sym), phone=True)
                 continue
             if 15 <= mins <= 120 and lv.get("orb_high") and q["price"] > lv["orb_high"] * 1.001:
@@ -589,6 +598,12 @@ class Cloud:
                 e["now"] = round(q["price"], 4)
                 e["since_pct"] = round(100 * (q["price"] / e["price"] - 1), 2)
         write_json(os.path.join(self.ws.home, "market", "radar.json"), dict(updated=self.now.isoformat(), events=allev))
+        try:                                                   # robot snapshot for the app
+            bot.s["summary"] = bot.summary({k: v["price"] for k, v in prices.items() if v}, fx_rate, self.now)
+            bot.s["live"] = {k: prices[k]["price"] for k in bot.s["positions"] if prices.get(k)}
+            bot.save(self.now)
+        except Exception as e:
+            _log(f"robot save failed: {type(e).__name__}: {e}")
         new_trades = [e for e in new if e.get("grade") in ("A", "B")]   # watchlist moves are not trades
         if new_trades:
             tracking.record(self.ws.home, "radar", [radar.as_opportunity(e, e["time"]) for e in new_trades], self.now)
@@ -726,6 +741,13 @@ class Cloud:
                              f"{'+' if tot >= 0 else '-'}₪{abs(tot)}")
             else:
                 lines.append("⚡ פריצות היום: לא הייתה פריצה A — יום בלי מסחר (זה בסדר)")
+            from .robot import Robot
+            rbt = Robot(self.ws.home).s
+            dd = (rbt.get("days") or {}).get(d0)
+            sm = rbt.get("summary") or {}
+            if sm:
+                lines.insert(0, f"🤖 הרובוט: היום {'+' if (dd or {}).get('pnl_ils', 0) >= 0 else '-'}₪{abs((dd or {}).get('pnl_ils', 0)):,.0f}"
+                                f" · מתחילת הדרך {sm.get('ret_pct', 0):+.2f}% (₪{sm.get('equity_ils', 20000):,.0f})")
         except Exception as e:
             _log(f"radar summary failed: {e}")
         for mode in ("swing", "day"):
@@ -959,6 +981,9 @@ def build_site(home: str, out: str, repo: Optional[str] = None) -> str:
                                       for k, v in (mo.get("holdings") or {}).items()), key=lambda x: -x["pnl_pct"])
         mo.pop("holdings", None)
         dump("momentum.json", mo)
+    rb_ = _read(os.path.join(ws.home, "robot.json"))
+    if rb_:
+        dump("robot.json", rb_)
     cb = _read(os.path.join(ws.home, "combined_book.json"))
     if cb:
         cb["holdings_list"] = sorted(({"symbol": k, **v, "pnl_pct": round(100 * (v["last"] / v["entry"] - 1), 2),
