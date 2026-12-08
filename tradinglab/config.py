@@ -124,14 +124,33 @@ class Workspace:
         return keep or allnames
 
     def live_disabled(self, mode: str):
-        """Strategies whose live signals clearly fail: >= 15 finished, losing on average, win rate < 40%."""
+        """Strategies whose live signals clearly fail: >= 15 matured, losing on average, win rate < 40%.
+        Matured = finished, or (swing) still open but at least 5 days old, marked to market — swing signals run up
+        to 20 sessions, so waiting for them all to finish would keep a losing strategy trading for a month."""
         try:
+            from datetime import datetime, timezone
             from . import tracking
-            s = tracking.summary(tracking.load(self.home, mode))
+            recs = tracking.load(self.home, mode)
         except Exception:
             return []
-        return [g["strategy"] for g in s["strategies"]
-                if g["closed"] >= 15 and (g["avg_ret_pct"] or 0) < 0 and (g["win_rate_pct"] or 0) < 40]
+        now = datetime.now(timezone.utc)
+        by = {}
+        for r in recs:
+            if r.get("status") == "closed" and r.get("ret_final") is not None:
+                v = r["ret_final"]
+            elif mode == "swing" and r.get("ret_now") is not None and r.get("entry_time"):
+                try:
+                    age = (now - datetime.fromisoformat(r["entry_time"])).days
+                except ValueError:
+                    continue
+                if age < 5:
+                    continue
+                v = r["ret_now"]
+            else:
+                continue
+            by.setdefault(r["strategy"], []).append(v)
+        return [k for k, v in by.items()
+                if len(v) >= 15 and sum(v) / len(v) < 0 and 100 * sum(x > 0 for x in v) / len(v) < 40]
 
     def evidence(self, mode: str):
         p = os.path.join(self.home, f"evidence_{mode}.json")
