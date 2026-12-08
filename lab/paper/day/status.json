@@ -8,70 +8,43 @@
   "yahoo"
  ],
  "created": "2026-12-01T22:34:53.870359+00:00",
- "last_step": "2026-12-08T20:15:21.180997+00:00",
- "last_bar": "2026-12-08T20:10:00+00:00",
+ "last_step": "2026-12-08T21:10:05.971768+00:00",
+ "last_bar": "2026-12-08T20:55:00+00:00",
  "fetch_errors": {},
  "portfolio": {
   "cash_settled_usd": 2623.62,
-  "cash_unsettled_usd": 0,
-  "unsettled": [],
-  "positions_value_usd": 3387.95,
-  "equity_usd": 6011.57,
+  "cash_unsettled_usd": 3380.71,
+  "unsettled": [
+   [
+    "2026-12-09",
+    1411.54
+   ],
+   [
+    "2026-12-09",
+    631.39
+   ],
+   [
+    "2026-12-09",
+    1337.79
+   ]
+  ],
+  "positions_value_usd": 0,
+  "equity_usd": 6004.33,
   "fx_rate": 3.269,
   "fx_source": "bank-of-israel",
-  "equity_ils": 19651.81,
-  "liquidation_ils": 19589.27,
-  "exposure_pct": 56.4,
-  "fees_usd": 39.6,
+  "equity_ils": 19628.15,
+  "liquidation_ils": 19579.08,
+  "exposure_pct": 0.0,
+  "fees_usd": 42.69,
   "fx_costs_usd": 15.35,
-  "positions": [
-   {
-    "symbol": "AAPL",
-    "qty": 4.0,
-    "entry": 351.5855,
-    "last": 353.035,
-    "stop": 348.4863,
-    "target": 357.7839,
-    "strategy": "bb_squeeze",
-    "opened": "2026-12-08T14:35:00+00:00",
-    "bars_held": 68,
-    "unrealized_usd": 4.8,
-    "risk_usd": 15.55
-   },
-   {
-    "symbol": "AMAT",
-    "qty": 2.0,
-    "entry": 322.5267,
-    "last": 317.28,
-    "stop": 312.5412,
-    "target": 342.4977,
-    "strategy": "bb_squeeze",
-    "opened": "2026-12-08T14:35:00+00:00",
-    "bars_held": 68,
-    "unrealized_usd": -11.49,
-    "risk_usd": 22.49
-   },
-   {
-    "symbol": "JNJ",
-    "qty": 5.0,
-    "entry": 268.4105,
-    "last": 268.25,
-    "stop": 265.012,
-    "target": 275.2075,
-    "strategy": "red_to_green",
-    "opened": "2026-12-08T14:35:00+00:00",
-    "bars_held": 68,
-    "unrealized_usd": -1.8,
-    "risk_usd": 20.09
-   }
-  ]
+  "positions": []
  },
  "risk": {
   "halted": false,
   "kill_switch": false,
-  "day_pnl_usd": 0.0,
-  "week_pnl_usd": -56.98,
-  "consecutive_losses": 0,
+  "day_pnl_usd": -15.73,
+  "week_pnl_usd": -72.71,
+  "consecutive_losses": 2,
   "cooldown_until": "2026-12-07",
   "trades_today": 3,
   "peak_equity_usd": 6176.18,
@@ -494,37 +467,75 @@
    "mfe_pct": 1.359,
    "mae_pct": -0.452,
    "day_trade": true
+  },
+  {
+   "symbol": "AAPL",
+   "strategy": "bb_squeeze",
+   "tag": "bb_squeeze",
+   "entry_time": "2026-12-08T14:35:00+00:00",
+   "exit_time": "2026-12-08T20:55:00+00:00",
+   "qty": 4.0,
+   "entry": 351.5855,
+   "exit": 353.144,
+   "stop": 348.4863,
+   "target": 357.7839,
+   "pnl_usd": 4.19,
+   "pnl_ils": 13.71,
+   "fees_usd": 2.04,
+   "r_multiple": 0.27,
+   "ret_pct": 0.298,
+   "bars_held": 76,
+   "reason": "session_flat",
+   "mfe_pct": 0.638,
+   "mae_pct": -0.448,
+   "day_trade": true
+  },
+  {
+   "symbol": "AMAT",
+   "strategy": "bb_squeeze",
+   "tag": "bb_squeeze",
+   "entry_time": "2026-12-08T14:35:00+00:00",
+   "exit_time": "2026-12-08T20:55:00+00:00",
+   "qty": 2.0,
+   "entry": 322.5267,
+   "exit": 316.2051,
+   "stop": 312.5412,
+   "target": 342.4977,
+   "pnl_usd": -14.66,
+   "pnl_ils": -47.93,
+   "fees_usd": 2.02,
+   "r_multiple": -0.652,
+   "ret_pct": -2.273,
+   "bars_held": 76,
+   "reason": "session_flat",
+   "mfe_pct": 0.392,
+   "mae_pct": -3.044,
+   "day_trade": true
+  },
+  {
+   "symbol": "JNJ",
+   "strategy": "red_to_green",
+   "tag": "red_to_green",
+   "entry_time": "2026-12-08T14:35:00+00:00",
+   "exit_time": "2026-12-08T20:55:00+00:00",
+   "qty": 5.0,
+   "entry": 268.4105,
+   "exit": 267.7646,
+   "stop": 265.012,
+   "target": 275.2075,
+   "pnl_usd": -5.27,
+   "pnl_ils": -17.22,
+   "fees_usd": 2.04,
+   "r_multiple": -0.262,
+   "ret_pct": -0.392,
+   "bars_held": 76,
+   "reason": "session_flat",
+   "mfe_pct": 0.879,
+   "mae_pct": -1.053,
+   "day_trade": true
   }
  ],
  "events": [
-  {
-   "seq": 288,
-   "time": "2026-12-03T19:35:00+00:00",
-   "kind": "signal",
-   "symbol": "XLV",
-   "message": "איתות קנייה XLV — תיקון לממוצע נע במגמה (ema_pullback)",
-   "strategy": "ema_pullback",
-   "price": 182.0850067138672,
-   "score": 0.52
-  },
-  {
-   "seq": 289,
-   "time": "2026-12-03T19:40:00+00:00",
-   "kind": "rejected",
-   "symbol": "CVS",
-   "message": "CVS: כניסה נדחתה — צינון אחרי רצף הפסדים",
-   "strategy": "ema_pullback",
-   "reason": "cooldown"
-  },
-  {
-   "seq": 290,
-   "time": "2026-12-03T19:40:00+00:00",
-   "kind": "rejected",
-   "symbol": "GLD",
-   "message": "GLD: כניסה נדחתה — צינון אחרי רצף הפסדים",
-   "strategy": "ema_pullback",
-   "reason": "cooldown"
-  },
   {
    "seq": 291,
    "time": "2026-12-03T19:40:00+00:00",
@@ -2449,6 +2460,39 @@
    "stop": 265.012,
    "target": 275.2075,
    "risk_usd": 20.09
+  },
+  {
+   "seq": 488,
+   "time": "2026-12-08T20:55:00+00:00",
+   "kind": "exit",
+   "symbol": "AAPL",
+   "message": "✅ יצאנו מ-AAPL (סגירה לפני סוף המסחר): $4.19 (₪14, 0.27R)",
+   "strategy": "bb_squeeze",
+   "reason": "session_flat",
+   "pnl_usd": 4.19,
+   "pnl_ils": 13.71
+  },
+  {
+   "seq": 489,
+   "time": "2026-12-08T20:55:00+00:00",
+   "kind": "exit",
+   "symbol": "AMAT",
+   "message": "❌ יצאנו מ-AMAT (סגירה לפני סוף המסחר): $-14.66 (₪-48, -0.652R)",
+   "strategy": "bb_squeeze",
+   "reason": "session_flat",
+   "pnl_usd": -14.66,
+   "pnl_ils": -47.93
+  },
+  {
+   "seq": 490,
+   "time": "2026-12-08T20:55:00+00:00",
+   "kind": "exit",
+   "symbol": "JNJ",
+   "message": "❌ יצאנו מ-JNJ (סגירה לפני סוף המסחר): $-5.27 (₪-17, -0.262R)",
+   "strategy": "red_to_green",
+   "reason": "session_flat",
+   "pnl_usd": -5.27,
+   "pnl_ils": -17.22
   }
  ],
  "daily_equity": {
@@ -2456,7 +2500,7 @@
   "2026-12-03": 19991.87,
   "2026-12-04": 19999.53,
   "2026-12-07": 19799.99,
-  "2026-12-08": 19651.81
+  "2026-12-08": 19628.15
  },
  "stats": {
   "synthetic": false,
@@ -2465,34 +2509,34 @@
   ],
   "mode": "day",
   "start": "2026-12-02T14:30:00+00:00",
-  "end": "2026-12-08T20:10:00+00:00",
+  "end": "2026-12-08T20:55:00+00:00",
   "trading_days": 5,
-  "trades": 18,
+  "trades": 21,
   "start_ils": 20000,
-  "end_ils": 19651.81,
-  "net_pnl_ils": -348.19,
-  "return_pct": -1.74,
+  "end_ils": 19628.15,
+  "net_pnl_ils": -371.85,
+  "return_pct": -1.86,
   "cagr_pct": null,
-  "realized_pnl_ils": -345.58,
-  "win_rate_pct": 22.2,
-  "profit_factor": 0.45,
-  "avg_win_ils": 70.8,
-  "avg_loss_ils": -44.91,
-  "max_drawdown_ils": 348.19,
-  "max_drawdown_pct": 1.74,
+  "realized_pnl_ils": -397.02,
+  "win_rate_pct": 23.8,
+  "profit_factor": 0.43,
+  "avg_win_ils": 59.38,
+  "avg_loss_ils": -43.37,
+  "max_drawdown_ils": 371.85,
+  "max_drawdown_pct": 1.86,
   "sharpe": null,
   "sortino": null,
-  "fees_usd": 39.6,
+  "fees_usd": 42.69,
   "fx_costs_usd": 15.35,
-  "avg_bars_held": 34.4,
+  "avg_bars_held": 40.3,
   "max_consec_losses": 6,
-  "payoff_ratio": 1.58,
-  "avg_mfe_pct": 1.22,
-  "avg_mae_pct": -0.97,
+  "payoff_ratio": 1.37,
+  "avg_mfe_pct": 1.14,
+  "avg_mae_pct": -1.05,
   "exit_reasons": {
    "stop": 9,
    "target": 3,
-   "session_flat": 6
+   "session_flat": 9
   },
   "rejections": {
    "max_positions": 2097,
@@ -2503,24 +2547,24 @@
   },
   "halted": false,
   "evidence": {
-   "n": 18,
+   "n": 21,
    "grade": "insufficient",
-   "grade_he": "מדגם קטן (18 עסקאות) — לא ניתן להסיק",
-   "mean_r": -0.3899,
-   "ci_low": -0.6912,
-   "ci_high": -0.0447,
-   "t_stat": -1.93,
-   "ci_low_adj": -0.6912,
+   "grade_he": "מדגם קטן (21 עסקאות) — לא ניתן להסיק",
+   "mean_r": -0.3649,
+   "ci_low": -0.6336,
+   "ci_high": -0.0679,
+   "t_stat": -2.07,
+   "ci_low_adj": -0.6336,
    "n_tests": 1,
-   "n_clusters": 18,
-   "p_boot": 0.9685,
+   "n_clusters": 21,
+   "p_boot": 0.9765,
    "method": "iid"
   },
   "by_strategy": {
    "bb_squeeze": {
-    "trades": 13,
-    "net_pnl_ils": -438.45,
-    "win_rate_pct": 7.7
+    "trades": 15,
+    "net_pnl_ils": -472.67,
+    "win_rate_pct": 13.3
    },
    "ema_pullback": {
     "trades": 1,
@@ -2531,6 +2575,11 @@
     "trades": 1,
     "net_pnl_ils": 6.96,
     "win_rate_pct": 100.0
+   },
+   "red_to_green": {
+    "trades": 1,
+    "net_pnl_ils": -17.22,
+    "win_rate_pct": 0.0
    },
    "vwap_reclaim": {
     "trades": 2,
