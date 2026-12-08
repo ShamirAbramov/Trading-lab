@@ -8,53 +8,72 @@
   "yahoo"
  ],
  "created": "2026-12-01T22:34:53.870359+00:00",
- "last_step": "2026-12-08T14:30:48.019997+00:00",
- "last_bar": "2026-12-07T20:55:00+00:00",
+ "last_step": "2026-12-08T18:10:21.294907+00:00",
+ "last_bar": "2026-12-08T18:05:00+00:00",
  "fetch_errors": {},
  "portfolio": {
-  "cash_settled_usd": 33.94,
-  "cash_unsettled_usd": 5986.12,
-  "unsettled": [
-   [
-    "2026-12-08",
-    1288.82
-   ],
-   [
-    "2026-12-08",
-    1482.34
-   ],
-   [
-    "2026-12-08",
-    1158.6
-   ],
-   [
-    "2026-12-08",
-    774.71
-   ],
-   [
-    "2026-12-08",
-    1281.65
-   ]
-  ],
-  "positions_value_usd": 0,
-  "equity_usd": 6020.06,
-  "fx_rate": 3.289,
+  "cash_settled_usd": 2623.62,
+  "cash_unsettled_usd": 0,
+  "unsettled": [],
+  "positions_value_usd": 3384.98,
+  "equity_usd": 6008.59,
+  "fx_rate": 3.269,
   "fx_source": "bank-of-israel",
-  "equity_ils": 19799.99,
-  "liquidation_ils": 19750.49,
-  "exposure_pct": 0.0,
-  "fees_usd": 36.6,
+  "equity_ils": 19642.09,
+  "liquidation_ils": 19579.58,
+  "exposure_pct": 56.3,
+  "fees_usd": 39.6,
   "fx_costs_usd": 15.35,
-  "positions": []
+  "positions": [
+   {
+    "symbol": "AAPL",
+    "qty": 4.0,
+    "entry": 351.5855,
+    "last": 352.16,
+    "stop": 348.4863,
+    "target": 357.7839,
+    "strategy": "bb_squeeze",
+    "opened": "2026-12-08T14:35:00+00:00",
+    "bars_held": 43,
+    "unrealized_usd": 1.3,
+    "risk_usd": 15.55
+   },
+   {
+    "symbol": "AMAT",
+    "qty": 2.0,
+    "entry": 322.5267,
+    "last": 315.45,
+    "stop": 312.5412,
+    "target": 342.4977,
+    "strategy": "bb_squeeze",
+    "opened": "2026-12-08T14:35:00+00:00",
+    "bars_held": 43,
+    "unrealized_usd": -15.15,
+    "risk_usd": 22.49
+   },
+   {
+    "symbol": "JNJ",
+    "qty": 5.0,
+    "entry": 268.4105,
+    "last": 269.0875,
+    "stop": 265.012,
+    "target": 275.2075,
+    "strategy": "red_to_green",
+    "opened": "2026-12-08T14:35:00+00:00",
+    "bars_held": 43,
+    "unrealized_usd": 2.39,
+    "risk_usd": 20.09
+   }
+  ]
  },
  "risk": {
   "halted": false,
   "kill_switch": false,
-  "day_pnl_usd": -56.98,
+  "day_pnl_usd": 0.0,
   "week_pnl_usd": -56.98,
   "consecutive_losses": 0,
   "cooldown_until": "2026-12-07",
-  "trades_today": 5,
+  "trades_today": 3,
   "peak_equity_usd": 6176.18,
   "regime_ok": true,
   "shock_until": null,
@@ -71,7 +90,7 @@
    "start_equity_usd": 6125.27
   },
   "rejections": {
-   "max_positions": 1566,
+   "max_positions": 1833,
    "no_cash": 65,
    "max_trades": 3,
    "cooldown": 142,
@@ -478,73 +497,6 @@
   }
  ],
  "events": [
-  {
-   "seq": 281,
-   "time": "2026-12-03T19:30:00+00:00",
-   "kind": "signal",
-   "symbol": "AMZN",
-   "message": "איתות קנייה AMZN — קפיצה מ-VWAP במגמה (vwap_bounce)",
-   "strategy": "vwap_bounce",
-   "price": 258.385009765625,
-   "score": 0.5
-  },
-  {
-   "seq": 282,
-   "time": "2026-12-03T19:30:00+00:00",
-   "kind": "signal",
-   "symbol": "SKHY",
-   "message": "איתות קנייה SKHY — קפיצה מ-VWAP במגמה (vwap_bounce)",
-   "strategy": "vwap_bounce",
-   "price": 138.60989379882812,
-   "score": 0.5
-  },
-  {
-   "seq": 283,
-   "time": "2026-12-03T19:35:00+00:00",
-   "kind": "rejected",
-   "symbol": "AMZN",
-   "message": "AMZN: כניסה נדחתה — צינון אחרי רצף הפסדים",
-   "strategy": "vwap_bounce",
-   "reason": "cooldown"
-  },
-  {
-   "seq": 284,
-   "time": "2026-12-03T19:35:00+00:00",
-   "kind": "rejected",
-   "symbol": "PM",
-   "message": "PM: כניסה נדחתה — צינון אחרי רצף הפסדים",
-   "strategy": "ema_pullback",
-   "reason": "cooldown"
-  },
-  {
-   "seq": 285,
-   "time": "2026-12-03T19:35:00+00:00",
-   "kind": "rejected",
-   "symbol": "SKHY",
-   "message": "SKHY: כניסה נדחתה — צינון אחרי רצף הפסדים",
-   "strategy": "vwap_bounce",
-   "reason": "cooldown"
-  },
-  {
-   "seq": 286,
-   "time": "2026-12-03T19:35:00+00:00",
-   "kind": "signal",
-   "symbol": "CVS",
-   "message": "איתות קנייה CVS — תיקון לממוצע נע במגמה (ema_pullback)",
-   "strategy": "ema_pullback",
-   "price": 84.92500305175781,
-   "score": 0.6
-  },
-  {
-   "seq": 287,
-   "time": "2026-12-03T19:35:00+00:00",
-   "kind": "signal",
-   "symbol": "GLD",
-   "message": "איתות קנייה GLD — תיקון לממוצע נע במגמה (ema_pullback)",
-   "strategy": "ema_pullback",
-   "price": 344.3900146484375,
-   "score": 0.55
-  },
   {
    "seq": 288,
    "time": "2026-12-03T19:35:00+00:00",
@@ -2421,13 +2373,90 @@
    "reason": "session_flat",
    "pnl_usd": 2.12,
    "pnl_ils": 6.96
+  },
+  {
+   "seq": 481,
+   "time": "2026-12-08T14:30:00+00:00",
+   "kind": "settlement",
+   "symbol": null,
+   "message": "סליקה: $5,986.12 הפכו לזמינים"
+  },
+  {
+   "seq": 482,
+   "time": "2026-12-08T14:30:00+00:00",
+   "kind": "signal",
+   "symbol": "JNJ",
+   "message": "איתות קנייה JNJ — מאדום לירוק (red_to_green)",
+   "strategy": "red_to_green",
+   "price": 268.364990234375,
+   "score": 0.57
+  },
+  {
+   "seq": 483,
+   "time": "2026-12-08T14:30:00+00:00",
+   "kind": "signal",
+   "symbol": "AAPL",
+   "message": "איתות קנייה AAPL — פריצה מכיווץ בולינגר (bb_squeeze)",
+   "strategy": "bb_squeeze",
+   "price": 351.4800109863281,
+   "score": 0.5
+  },
+  {
+   "seq": 484,
+   "time": "2026-12-08T14:30:00+00:00",
+   "kind": "signal",
+   "symbol": "AMAT",
+   "message": "איתות קנייה AMAT — פריצה מכיווץ בולינגר (bb_squeeze)",
+   "strategy": "bb_squeeze",
+   "price": 322.42999267578125,
+   "score": 0.5
+  },
+  {
+   "seq": 485,
+   "time": "2026-12-08T14:35:00+00:00",
+   "kind": "entry",
+   "symbol": "AAPL",
+   "message": "נכנסנו ל-AAPL: 4 מניות ב-$351.59, סטופ $348.49, יעד $357.78",
+   "strategy": "bb_squeeze",
+   "qty": 4.0,
+   "price": 351.5855,
+   "stop": 348.4863,
+   "target": 357.7839,
+   "risk_usd": 15.55
+  },
+  {
+   "seq": 486,
+   "time": "2026-12-08T14:35:00+00:00",
+   "kind": "entry",
+   "symbol": "AMAT",
+   "message": "נכנסנו ל-AMAT: 2 מניות ב-$322.53, סטופ $312.54, יעד $342.50",
+   "strategy": "bb_squeeze",
+   "qty": 2.0,
+   "price": 322.5267,
+   "stop": 312.5412,
+   "target": 342.4977,
+   "risk_usd": 22.49
+  },
+  {
+   "seq": 487,
+   "time": "2026-12-08T14:35:00+00:00",
+   "kind": "entry",
+   "symbol": "JNJ",
+   "message": "נכנסנו ל-JNJ: 5 מניות ב-$268.41, סטופ $265.01, יעד $275.21",
+   "strategy": "red_to_green",
+   "qty": 5.0,
+   "price": 268.4105,
+   "stop": 265.012,
+   "target": 275.2075,
+   "risk_usd": 20.09
   }
  ],
  "daily_equity": {
   "2026-12-02": 19894.88,
   "2026-12-03": 19991.87,
   "2026-12-04": 19999.53,
-  "2026-12-07": 19799.99
+  "2026-12-07": 19799.99,
+  "2026-12-08": 19642.09
  },
  "stats": {
   "synthetic": false,
@@ -2436,24 +2465,24 @@
   ],
   "mode": "day",
   "start": "2026-12-02T14:30:00+00:00",
-  "end": "2026-12-07T20:55:00+00:00",
-  "trading_days": 4,
+  "end": "2026-12-08T18:05:00+00:00",
+  "trading_days": 5,
   "trades": 18,
   "start_ils": 20000,
-  "end_ils": 19799.99,
-  "net_pnl_ils": -200.01,
-  "return_pct": -1.0,
+  "end_ils": 19642.09,
+  "net_pnl_ils": -357.91,
+  "return_pct": -1.79,
   "cagr_pct": null,
   "realized_pnl_ils": -345.58,
   "win_rate_pct": 22.2,
   "profit_factor": 0.45,
   "avg_win_ils": 70.8,
   "avg_loss_ils": -44.91,
-  "max_drawdown_ils": 200.01,
-  "max_drawdown_pct": 1.0,
+  "max_drawdown_ils": 357.91,
+  "max_drawdown_pct": 1.79,
   "sharpe": null,
   "sortino": null,
-  "fees_usd": 36.6,
+  "fees_usd": 39.6,
   "fx_costs_usd": 15.35,
   "avg_bars_held": 34.4,
   "max_consec_losses": 6,
@@ -2466,7 +2495,7 @@
    "session_flat": 6
   },
   "rejections": {
-   "max_positions": 1566,
+   "max_positions": 1833,
    "no_cash": 65,
    "max_trades": 3,
    "cooldown": 142,
