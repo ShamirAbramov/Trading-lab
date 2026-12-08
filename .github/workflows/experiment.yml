@@ -13,6 +13,7 @@ on:
         default: ""
 permissions:
   contents: read
+  models: read          # GitHub Models (free, rate-limited LLM access) for AI experiments
 concurrency:
   group: experiment-${{ github.ref }}-${{ inputs.script }}
   cancel-in-progress: false
@@ -29,6 +30,7 @@ jobs:
         env:
           SCRIPT: ${{ inputs.script }}
           ARGS: ${{ inputs.args }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           mkdir -p out
           python "$SCRIPT" $ARGS 2>&1 | tee out/log.txt
