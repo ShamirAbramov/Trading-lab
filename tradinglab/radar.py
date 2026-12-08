@@ -195,13 +195,15 @@ def book(records, start_day: str, today: str) -> dict:
 
 
 def day_on(records, today_iso: str, now_iso: str) -> Optional[bool]:
-    """True if the latest radar breakout of today that already closed (by exit time) was a winner; None if none closed."""
+    """'Breakout day': True once ANY radar breakout of today has already closed (by exit time) as a winner; False if
+    some closed but none won; None if none closed yet.
+    experiments/radar_dayon.py (58 sessions, 1,493 first-2h breakouts, 2R exit): ANY +0.246R x 196 trades (both halves
+    positive) vs the earlier 'last one won' +0.290R x 75 — slightly less per trade, 2.6x the trades, ~2.2x the total."""
     done = [r for r in records if r.get("signal_time", "")[:10] == today_iso and r.get("status") == "closed"
             and r.get("exit_time") and r["exit_time"] <= now_iso and r.get("ret_final") is not None]
     if not done:
         return None
-    last = max(done, key=lambda r: r["exit_time"])
-    return last["ret_final"] > 0
+    return any(r["ret_final"] > 0 for r in done)
 
 
 def minutes_from_open(now) -> float:

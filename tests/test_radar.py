@@ -97,6 +97,8 @@ class RadarBookTest(unittest.TestCase):
         self.assertIsNone(radar.day_on(recs, "2026-12-07", "2026-12-07T15:10:00+00:00"))
         self.assertFalse(radar.day_on(recs, "2026-12-07", "2026-12-07T15:30:00+00:00"))
         self.assertTrue(radar.day_on(recs, "2026-12-07", "2026-12-07T15:45:00+00:00"))
+        recs.append(dict(signal_time="2026-12-07T15:30:00+00:00", status="closed", ret_final=-1.5, exit_time="2026-12-07T16:00:00+00:00"))
+        self.assertTrue(radar.day_on(recs, "2026-12-07", "2026-12-07T16:05:00+00:00"))   # one winner today is enough
 
 
 class SizeTest(unittest.TestCase):

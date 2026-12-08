@@ -345,3 +345,12 @@ experiments/combo.py (10y, whole liquid market, net): MOM +21.9% (DD -40%), LOWV
 one multi-factor score +6.0% (rejected), trend switch +13.9% (-40%, rejected). Monthly correlation MOM/LOWVOL +0.39.
 Live: tradinglab/combined.py — 50% momentum top 20 + 50% 30 calmest S&P 500, monthly, paper 20,000 ILS
 (lab/combined_book.json, site data/combined.json, app tab "תיקים"). Momentum-only book stays for comparison.
+
+## Stage 27 — first live week review (2026-12-08)
+Live tracking (~3,000 signals): day strategies 1,468 closed -0.26% avg (27% win) -> 8 of 10 already auto-disabled;
+swing open avg -0.40% (trend rules worst, IBS/RSI2 slightly positive); surges 0/9; radar day 1: 16 B, no A.
+Auto-disable now also counts swing signals >= 5 days old (marked to market), not only finished ones.
+Breakout-day rule: experiments/radar_dayon.py (58 sessions, 1,493 breakouts, 2R): ALL -0.063R, LAST +0.290R x75,
+ANY +0.246R x196 (halves +0.39/+0.21), TWO +0.32R x33, MAJ unstable, NOLOSS -0.07R. Live rule -> ANY (2.2x total).
+Penny filter ($2) changed nothing in the A set.
+Phone alerts limited to actionable kinds (A buy/exit, briefs, summary, own watchlist, failures).
