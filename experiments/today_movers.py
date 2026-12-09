@@ -1,5 +1,6 @@
 """Today's biggest US gainers: how much of the move was the opening gap vs. after the open, and when it happened."""
-import sys
+import os, sys
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from datetime import timezone
 from zoneinfo import ZoneInfo
 from tradinglab.data.providers import YahooProvider
