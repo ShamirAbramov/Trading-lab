@@ -45,7 +45,7 @@ def main():
             diff = 100 * (implied / t.open - 1)
             if 1 <= abs(diff) < 15:
                 r = (t.close / t.open - 1) * (1 if diff > 0 else -1) - 0.002
-                stale = abs(t.open - T[pt[-1]].close) < 1e-6 * max(1, t.open) or t.open in (t.high, t.low)
+                stale = abs(t.open - T[pt[-1]].close) < 1e-6 * max(1, t.open)        # open == yesterday's close only
                 vol = t.volume
                 rows.append((r, stale, vol, t.close * vol))
         if not rows:
