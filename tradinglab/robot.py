@@ -32,6 +32,9 @@ DAILY_LOSS_ILS = 1000.0
 SLIP = 0.02
 FEE_PER_SHARE, FEE_MIN = 0.005, 1.0
 EXIT_BEFORE_CLOSE_MIN = 5
+TARGET_R = 1.0             # take profit at +1R (was 2R). experiments/exit_early.py, 186 confirmed breakouts / 58 sessions:
+                           # 1R: +0.26%/trade, 61% win, halves +0.45% / +0.15%; 2R: +0.38% but halves +0.97% / +0.03%
+                           # (the last month ~0). The radar's own record keeps 2R so the "breakout day" rule is unchanged.
 TASE_FRACTION = 0.5        # half the account to Tel Aviv each morning. (Was 1.0 for a few hours on 9.12: the +78% test
                            # turned out to come from thin stocks whose prices are not tradeable — see tase.MIN_TURNOVER_ILS.)
 
@@ -137,14 +140,15 @@ class Robot:
                         else "אין מזומן פנוי (פוזיציות אחרות פתוחות)")
         cost = n * px + _fee(n)
         self.s["cash_ils"] -= cost * fx
-        self.s["positions"][sym] = dict(shares=n, entry=round(px, 4), stop=ev["stop"], target=ev["target"], last=px,
+        target = round(ev["price"] + TARGET_R * (ev["price"] - ev["stop"]), 4)
+        self.s["positions"][sym] = dict(shares=n, entry=round(px, 4), stop=ev["stop"], target=target, last=px,
                                         opened=now.isoformat(), day=self._day(now), fx=fx,
                                         risk_ils=round(n * (px - ev["stop"]) * fx, 2))
         d["entries"] += 1
         o = dict(time=now.isoformat(), side="קנייה", symbol=sym, shares=n, price=round(px, 4),
-                 note=f"פריצה A · סטופ {ev['stop']:.2f} · יעד {ev['target']:.2f}" + (f" · מזומן ל-{n}/{want}" if n < want else ""))
+                 note=f"פריצה A · סטופ {ev['stop']:.2f} · יעד {target:.2f}" + (f" · מזומן ל-{n}/{want}" if n < want else ""))
         self.s["orders"].append(o)
-        return dict(ok=True, order=o, partial=n < want)
+        return dict(ok=True, order=o, partial=n < want, target=target)
 
     # ------------------------------------------------------------------ exits
     def manage(self, prices: Dict[str, float], now) -> List[dict]:

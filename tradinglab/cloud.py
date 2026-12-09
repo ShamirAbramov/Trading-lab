@@ -572,16 +572,18 @@ class Cloud:
                     except Exception as e:
                         _log(f"forecast failed for {sym}: {type(e).__name__}: {e}")
                     # the robot executes it by itself; one alert per stock per day (a higher break is not a new trade)
+                    from .robot import TARGET_R
+                    shown = dict(ev, target=round(ev["price"] + TARGET_R * (ev["price"] - ev["stop"]), 4))
                     res = bot.enter(ev, fx_rate, self.now)
                     if res["ok"]:
                         o = res["order"]
                         ev.update(robot=dict(ok=True, shares=o["shares"], price=o["price"]))
                         title = f"🤖 הרובוט קנה {sym} · {o['shares']} מניות"
-                        body = radar.alert_text(dict(ev, shares=o["shares"], price=o["price"],
+                        body = radar.alert_text(dict(shown, shares=o["shares"], price=o["price"],
                                                      cost_ils=round(o["shares"] * o["price"] * fx_rate)))
                     else:
                         ev.update(robot=dict(ok=False, reason=res["reason"]))
-                        title, body = radar.alert_title(ev), radar.alert_text(ev) + f"\n🤖 הרובוט לא נכנס: {res['reason']}"
+                        title, body = radar.alert_title(ev), radar.alert_text(shown) + f"\n🤖 הרובוט לא נכנס: {res['reason']}"
                     sent += hub.notify("signal", title, body, key=f"radar-{sym}-{day}",
                                        priority=5, tags=["zap"], extras=radar.alert_extras(sym), phone=True)
                 continue

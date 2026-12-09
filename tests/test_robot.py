@@ -27,8 +27,9 @@ class RobotTest(unittest.TestCase):
         self.assertTrue(r["ok"])
         n = r["order"]["shares"]
         self.assertLessEqual(n * 10.02 * 3.5, robot.START_ILS)
-        self.assertEqual(b.manage({"AAA": 10.3}, at(0, 40)), [])           # between stop and target: hold
-        t = b.manage({"AAA": 10.65}, at(1, 0))[0]
+        self.assertAlmostEqual(b.s["positions"]["AAA"]["target"], 10.3)    # 1R target (price + 1 x risk)
+        self.assertEqual(b.manage({"AAA": 10.2}, at(0, 40)), [])           # between stop and target: hold
+        t = b.manage({"AAA": 10.35}, at(1, 0))[0]
         self.assertEqual(t["outcome"], "target")
         self.assertGreater(t["pnl_ils"], 0)
         self.assertEqual(b.s["positions"], {})
