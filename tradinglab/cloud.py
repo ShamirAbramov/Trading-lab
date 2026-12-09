@@ -555,7 +555,10 @@ class Cloud:
                 continue
             ev = radar.check(sym, lv, q, mins, market_weak=market_weak, day_on=today_on)
             if ev:
-                ev.update(radar.size(ev["price"], ev["stop"], fx_rate))
+                _eq = bot.equity({}, fx_rate)              # the alert shows the robot's real size (1/3 cap)
+                from .robot import RISK_FRACTION, MAX_POSITION_FRACTION
+                ev.update(radar.size(ev["price"], ev["stop"], fx_rate, risk_ils=_eq * RISK_FRACTION,
+                                     max_pos_ils=_eq * MAX_POSITION_FRACTION))
                 ev["time"] = self.now.isoformat()
                 events.append(ev)
                 breakouts.append(sym)
