@@ -66,10 +66,17 @@ class RobotTest(unittest.TestCase):
 
     def test_size_compounds_with_equity(self):
         b = robot.Robot(self.home)
-        n0 = b.enter(ev("A1", price=100, stop=98, target=104), 3.5, at(0, 30))["order"]["shares"]
-        b.manage({"A1": 104.5}, at(0, 40))                                  # a winner: equity up
-        n1 = b.enter(ev("A2", price=100, stop=98, target=104), 3.5, at(0, 50))["order"]["shares"]
+        n0 = b.enter(ev("A1", price=100, stop=90, target=120), 3.5, at(0, 30))["order"]["shares"]
+        b.manage({"A1": 121}, at(0, 40))                                    # a winner: equity up
+        n1 = b.enter(ev("A2", price=100, stop=90, target=120), 3.5, at(0, 50))["order"]["shares"]
         self.assertGreater(n1, n0)
+
+
+    def test_three_positions_fit_and_no_crumbs(self):
+        b = robot.Robot(self.home)
+        ok = [b.enter(ev(f"S{i}", price=50, stop=49.5, target=51), 3.5, at(0, 30 + i))["ok"] for i in range(4)]
+        self.assertEqual(ok, [True, True, True, False])                    # tight stops: each capped at 1/3
+        self.assertTrue(all(p["shares"] * 50 * 3.5 <= robot.START_ILS / 3 + 1 for p in b.s["positions"].values()))
 
 
 if __name__ == "__main__":

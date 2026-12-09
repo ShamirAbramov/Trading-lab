@@ -22,6 +22,8 @@ from .core.io import read_json, write_json
 
 START_ILS = 20000.0
 RISK_FRACTION = 0.025      # risk per trade = 2.5% of the robot's CURRENT equity: grows with profits, shrinks with losses
+MAX_POSITION_FRACTION = 1 / 3   # one breakout may use at most a third of the account, so 3 can run at once
+MIN_FILL_FRACTION = 0.5    # skip a leftover position smaller than half of what the rule asks for
 MAX_TRADES_DAY = 4
 DAILY_LOSS_ILS = 1000.0
 SLIP = 0.02
@@ -90,11 +92,12 @@ class Robot:
         px = ev["price"] + SLIP
         eq = self.equity({}, fx)                            # compounding: size follows the account, not a fixed sum
         risk = eq * RISK_FRACTION * mult
-        want = int(radar.size(ev["price"], ev["stop"], fx, risk_ils=risk, max_pos_ils=eq)["shares"])
+        want = int(radar.size(ev["price"], ev["stop"], fx, risk_ils=risk, max_pos_ils=eq * MAX_POSITION_FRACTION)["shares"])
         fit = int((self.s["cash_ils"] / fx - FEE_MIN) // px)
         n = min(want, fit)
-        if n < 1:
-            return dict(ok=False, reason="אין מזומן פנוי (פוזיציה אחרת פתוחה)")
+        if n < 1 or n < want * MIN_FILL_FRACTION:
+            return dict(ok=False, reason="אין מספיק מזומן פנוי (3 עסקאות פתוחות כבר)" if n < want * MIN_FILL_FRACTION and n >= 1
+                        else "אין מזומן פנוי (פוזיציות אחרות פתוחות)")
         cost = n * px + _fee(n)
         self.s["cash_ils"] -= cost * fx
         self.s["positions"][sym] = dict(shares=n, entry=round(px, 4), stop=ev["stop"], target=ev["target"], last=px,
