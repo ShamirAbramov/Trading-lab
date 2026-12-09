@@ -8,7 +8,8 @@ What it does, every minute of the session (called from Cloud.watch):
   * sells at the stop, at the target, or 5 minutes before the close — never holds overnight;
   * logs every order with time and price, and reports each fill to the phone.
 Safety rules (a professional robot stops itself):
-  * at most MAX_TRADES_DAY entries a day, one position per stock;
+  * no daily cap on the number of trades (owner, 9.12): it is limited by free cash (max 1/3 a trade) and the
+    daily loss stop; one position per stock;
   * daily loss limit: after DAILY_LOSS_ILS lost today it stops entering until tomorrow;
   * the KILL_SWITCH file (control workflow kill-on) blocks all new entries;
   * costs: $0.02/share slippage each way + $0.005/share commission (min $1) each way.
@@ -27,7 +28,6 @@ START_ILS = 20000.0
 RISK_FRACTION = 0.025      # risk per trade = 2.5% of the robot's CURRENT equity: grows with profits, shrinks with losses
 MAX_POSITION_FRACTION = 1 / 3   # one breakout may use at most a third of the account, so 3 can run at once
 MIN_FILL_FRACTION = 0.5    # skip a leftover position smaller than half of what the rule asks for
-MAX_TRADES_DAY = 4
 DAILY_LOSS_ILS = 1000.0
 SLIP = 0.02
 FEE_PER_SHARE, FEE_MIN = 0.005, 1.0
@@ -121,8 +121,6 @@ class Robot:
             return dict(ok=False, reason="כבר בפוזיציה במניה הזו")
         if any(t["symbol"] == sym and t["day"] == self._day(now) for t in self.s["trades"]):
             return dict(ok=False, reason="כבר נסחרה היום")
-        if d["entries"] >= MAX_TRADES_DAY:
-            return dict(ok=False, reason=f"הגיע למקסימום {MAX_TRADES_DAY} עסקאות היום")
         from . import manager
         mult = manager.multiplier(self.home, "robot")      # the manager sizes the robot by its live record
         if mult <= 0:
