@@ -8,76 +8,67 @@
   "yahoo"
  ],
  "created": "2026-12-01T22:34:53.870359+00:00",
- "last_step": "2026-12-09T17:55:22.083297+00:00",
- "last_bar": "2026-12-09T17:50:00+00:00",
+ "last_step": "2026-12-09T19:00:21.077692+00:00",
+ "last_bar": "2026-12-09T18:55:00+00:00",
  "fetch_errors": {},
  "portfolio": {
   "cash_settled_usd": 933.63,
-  "cash_unsettled_usd": 1264.15,
+  "cash_unsettled_usd": 2750.24,
   "unsettled": [
    [
     "2026-12-10",
     1264.15
+   ],
+   [
+    "2026-12-10",
+    1486.09
    ]
   ],
-  "positions_value_usd": 3774.49,
-  "equity_usd": 5972.27,
+  "positions_value_usd": 2301.52,
+  "equity_usd": 5985.39,
   "fx_rate": 3.287,
   "fx_source": "bank-of-israel",
-  "equity_ils": 19630.87,
-  "liquidation_ils": 19567.88,
-  "exposure_pct": 63.2,
-  "fees_usd": 47.73,
+  "equity_ils": 19673.96,
+  "liquidation_ils": 19615.74,
+  "exposure_pct": 38.5,
+  "fees_usd": 48.77,
   "fx_costs_usd": 15.35,
   "positions": [
    {
     "symbol": "ADI",
     "qty": 4.0,
     "entry": 339.7719,
-    "last": 339.435,
+    "last": 341.545,
     "stop": 335.56,
     "target": 348.1957,
     "strategy": "red_to_green",
     "opened": "2026-12-09T14:35:00+00:00",
-    "bars_held": 40,
-    "unrealized_usd": -2.35,
+    "bars_held": 53,
+    "unrealized_usd": 6.09,
     "risk_usd": 19.96
    },
    {
     "symbol": "ALAB",
     "qty": 5.0,
     "entry": 187.6004,
-    "last": 184.91,
+    "last": 187.068,
     "stop": 182.7437,
     "target": 197.3139,
     "strategy": "bb_squeeze",
     "opened": "2026-12-09T14:35:00+00:00",
-    "bars_held": 40,
-    "unrealized_usd": -14.45,
+    "bars_held": 53,
+    "unrealized_usd": -3.66,
     "risk_usd": 27.04
-   },
-   {
-    "symbol": "PEP",
-    "qty": 11.0,
-    "entry": 135.6382,
-    "last": 135.655,
-    "stop": 135.3018,
-    "target": 136.4523,
-    "strategy": "vwap_revert",
-    "opened": "2026-12-09T16:55:00+00:00",
-    "bars_held": 12,
-    "unrealized_usd": -0.82,
-    "risk_usd": 6.93
    }
   ]
  },
  "risk": {
   "halted": false,
   "kill_switch": false,
-  "day_pnl_usd": -14.44,
-  "week_pnl_usd": -87.15,
-  "consecutive_losses": 3,
-  "cooldown_until": "2026-12-07",
+  "day_pnl_usd": -21.37,
+  "week_pnl_usd": -94.08,
+  "consecutive_losses": 0,
+  "cooldown_until": "2026-12-10",
   "trades_today": 4,
   "peak_equity_usd": 6176.18,
   "regime_ok": true,
@@ -95,14 +86,21 @@
    "start_equity_usd": 6125.27
   },
   "rejections": {
-   "max_positions": 2364,
+   "max_positions": 2482,
    "no_cash": 65,
    "max_trades": 3,
-   "cooldown": 142,
+   "cooldown": 143,
    "news_risk": 1
   }
  },
- "pending": [],
+ "pending": [
+  {
+   "symbol": "DIS",
+   "strategy": "vwap_reclaim",
+   "created": "2026-12-09T18:55:00+00:00",
+   "stop_hint": 132.03500366210938
+  }
+ ],
  "trades": [
   {
    "symbol": "ABBV",
@@ -587,46 +585,31 @@
    "mfe_pct": 1.623,
    "mae_pct": -0.971,
    "day_trade": true
+  },
+  {
+   "symbol": "PEP",
+   "strategy": "vwap_revert",
+   "tag": "vwap_revert",
+   "entry_time": "2026-12-09T16:55:00+00:00",
+   "exit_time": "2026-12-09T18:50:00+00:00",
+   "qty": 11.0,
+   "entry": 135.6382,
+   "exit": 135.1936,
+   "stop": 135.3018,
+   "target": 136.4523,
+   "pnl_usd": -6.93,
+   "pnl_ils": -22.79,
+   "fees_usd": 2.04,
+   "r_multiple": -1.0,
+   "ret_pct": -0.465,
+   "bars_held": 23,
+   "reason": "stop",
+   "mfe_pct": 0.16,
+   "mae_pct": -0.328,
+   "day_trade": true
   }
  ],
  "events": [
-  {
-   "seq": 301,
-   "time": "2026-12-03T19:50:00+00:00",
-   "kind": "rejected",
-   "symbol": "BRK-B",
-   "message": "BRK-B: כניסה נדחתה — צינון אחרי רצף הפסדים",
-   "strategy": "ema_pullback",
-   "reason": "cooldown"
-  },
-  {
-   "seq": 302,
-   "time": "2026-12-03T19:50:00+00:00",
-   "kind": "rejected",
-   "symbol": "LIN",
-   "message": "LIN: כניסה נדחתה — צינון אחרי רצף הפסדים",
-   "strategy": "ema_pullback",
-   "reason": "cooldown"
-  },
-  {
-   "seq": 303,
-   "time": "2026-12-03T19:50:00+00:00",
-   "kind": "rejected",
-   "symbol": "PG",
-   "message": "PG: כניסה נדחתה — צינון אחרי רצף הפסדים",
-   "strategy": "ema_pullback",
-   "reason": "cooldown"
-  },
-  {
-   "seq": 304,
-   "time": "2026-12-03T19:50:00+00:00",
-   "kind": "signal",
-   "symbol": "TLT",
-   "message": "איתות קנייה TLT — תיקון לממוצע נע במגמה (ema_pullback)",
-   "strategy": "ema_pullback",
-   "price": 80.02999877929688,
-   "score": 1.0
-  },
   {
    "seq": 305,
    "time": "2026-12-03T19:50:00+00:00",
@@ -2561,6 +2544,46 @@
    "stop": 135.3018,
    "target": 136.4523,
    "risk_usd": 6.93
+  },
+  {
+   "seq": 501,
+   "time": "2026-12-09T18:50:00+00:00",
+   "kind": "exit",
+   "symbol": "PEP",
+   "message": "❌ יצאנו מ-PEP (סטופ): $-6.93 (₪-23, -1.0R)",
+   "strategy": "vwap_revert",
+   "reason": "stop",
+   "pnl_usd": -6.93,
+   "pnl_ils": -22.79
+  },
+  {
+   "seq": 502,
+   "time": "2026-12-09T18:50:00+00:00",
+   "kind": "signal",
+   "symbol": "GLW",
+   "message": "איתות קנייה GLW — חזרה מעל VWAP (vwap_reclaim)",
+   "strategy": "vwap_reclaim",
+   "price": 107.37999725341797,
+   "score": 1.0
+  },
+  {
+   "seq": 503,
+   "time": "2026-12-09T18:55:00+00:00",
+   "kind": "rejected",
+   "symbol": "GLW",
+   "message": "GLW: כניסה נדחתה — צינון אחרי רצף הפסדים",
+   "strategy": "vwap_reclaim",
+   "reason": "cooldown"
+  },
+  {
+   "seq": 504,
+   "time": "2026-12-09T18:55:00+00:00",
+   "kind": "signal",
+   "symbol": "DIS",
+   "message": "איתות קנייה DIS — חזרה מעל VWAP (vwap_reclaim)",
+   "strategy": "vwap_reclaim",
+   "price": 133.02499389648438,
+   "score": 1.0
   }
  ],
  "daily_equity": {
@@ -2569,7 +2592,7 @@
   "2026-12-04": 19999.53,
   "2026-12-07": 19799.99,
   "2026-12-08": 19628.15,
-  "2026-12-09": 19630.87
+  "2026-12-09": 19673.96
  },
  "stats": {
   "synthetic": false,
@@ -2578,55 +2601,55 @@
   ],
   "mode": "day",
   "start": "2026-12-02T14:30:00+00:00",
-  "end": "2026-12-09T17:50:00+00:00",
+  "end": "2026-12-09T18:55:00+00:00",
   "trading_days": 6,
-  "trades": 22,
+  "trades": 23,
   "start_ils": 20000,
-  "end_ils": 19630.87,
-  "net_pnl_ils": -369.13,
-  "return_pct": -1.85,
+  "end_ils": 19673.96,
+  "net_pnl_ils": -326.04,
+  "return_pct": -1.63,
   "cagr_pct": null,
-  "realized_pnl_ils": -444.49,
-  "win_rate_pct": 22.7,
-  "profit_factor": 0.4,
+  "realized_pnl_ils": -467.28,
+  "win_rate_pct": 21.7,
+  "profit_factor": 0.39,
   "avg_win_ils": 59.38,
-  "avg_loss_ils": -43.61,
+  "avg_loss_ils": -42.45,
   "max_drawdown_ils": 371.85,
   "max_drawdown_pct": 1.86,
   "sharpe": null,
   "sortino": null,
-  "fees_usd": 47.73,
+  "fees_usd": 48.77,
   "fx_costs_usd": 15.35,
-  "avg_bars_held": 39.7,
+  "avg_bars_held": 39,
   "max_consec_losses": 6,
-  "payoff_ratio": 1.36,
-  "avg_mfe_pct": 1.16,
-  "avg_mae_pct": -1.05,
+  "payoff_ratio": 1.4,
+  "avg_mfe_pct": 1.11,
+  "avg_mae_pct": -1.02,
   "exit_reasons": {
-   "stop": 10,
+   "stop": 11,
    "target": 3,
    "session_flat": 9
   },
   "rejections": {
-   "max_positions": 2364,
+   "max_positions": 2482,
    "no_cash": 65,
    "max_trades": 3,
-   "cooldown": 142,
+   "cooldown": 143,
    "news_risk": 1
   },
   "halted": false,
   "evidence": {
-   "n": 22,
+   "n": 23,
    "grade": "insufficient",
-   "grade_he": "מדגם קטן (22 עסקאות) — לא ניתן להסיק",
-   "mean_r": -0.3938,
-   "ci_low": -0.6495,
-   "ci_high": -0.1065,
-   "t_stat": -2.31,
-   "ci_low_adj": -0.6495,
+   "grade_he": "מדגם קטן (23 עסקאות) — לא ניתן להסיק",
+   "mean_r": -0.4201,
+   "ci_low": -0.6736,
+   "ci_high": -0.1396,
+   "t_stat": -2.55,
+   "ci_low_adj": -0.6736,
    "n_tests": 1,
-   "n_clusters": 22,
-   "p_boot": 0.9855,
+   "n_clusters": 23,
+   "p_boot": 0.9903,
    "method": "iid"
   },
   "by_strategy": {
@@ -2656,9 +2679,9 @@
     "win_rate_pct": 50.0
    },
    "vwap_revert": {
-    "trades": 1,
-    "net_pnl_ils": 16.11,
-    "win_rate_pct": 100.0
+    "trades": 2,
+    "net_pnl_ils": -6.68,
+    "win_rate_pct": 50.0
    }
   },
   "benchmark": null
