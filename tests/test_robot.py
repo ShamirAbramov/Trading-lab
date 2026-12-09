@@ -88,7 +88,7 @@ def test_one_account_tel_aviv_reserve_and_booking(tmp_path):
     from tradinglab.robot import Robot
     now = datetime(2026, 12, 10, 8, 0, tzinfo=timezone.utc)
     bot = Robot(str(tmp_path))
-    amt = bot.reserve_tase("2026-12-10")
+    amt = bot.reserve_tase("2026-12-10", 0.5)
     assert amt == 10000.0 and bot.free_cash() == 10000.0
     assert bot.reserve_tase("2026-12-10") == 10000.0          # not reserved twice
     trades = [dict(symbol="TEVA", name="טבע", side="קנייה", open=100.0, close=102.0, ret_pct=1.8, size_ils=5000, pnl_ils=90.0),

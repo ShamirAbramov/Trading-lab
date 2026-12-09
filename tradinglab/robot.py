@@ -32,7 +32,9 @@ DAILY_LOSS_ILS = 1000.0
 SLIP = 0.02
 FEE_PER_SHARE, FEE_MIN = 0.005, 1.0
 EXIT_BEFORE_CLOSE_MIN = 5
-TASE_FRACTION = 0.5        # Tel Aviv may use up to half of the account each morning; the rest stays free for New York
+TASE_FRACTION = 1.0        # the whole account goes to Tel Aviv each morning (split between the day's trades, max 1/3 each);
+                           # New York gets the money back after the Tel Aviv close. experiments/tase_alloc.py, no leverage,
+                           # long+short: 250 sessions +78% (maxDD -13%), last 126 +27% (maxDD -6%), both halves positive.
 
 
 def _path(home):
