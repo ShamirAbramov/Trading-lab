@@ -18,9 +18,10 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import radar_exits as rx  # noqa: E402
 
 
-def collect():
+def collect(variants=None):
     rx.VARIANTS.clear()
     rx.VARIANTS["T2"] = dict(target=2.0)
+    rx.VARIANTS.update(variants or {})
     import builtins
     trades = []
     orig_print = builtins.print

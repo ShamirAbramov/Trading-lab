@@ -39,14 +39,22 @@ VARIANTS = {
 }
 
 
-def simulate(after, entry, stop, atr, target=None, partial=None, trail=None, be=False):
+def simulate(after, entry, stop, atr, target=None, partial=None, trail=None, be=False, end=None, arm_r=1.0):
+    """end = 'lowbreak' (a 5-min close below the previous candle's low) or 'ema9' (a close below the 9-candle
+    average) — the move is over; both only after the trade is +arm_r R in profit (0 = from the start)."""
     risk = entry - stop
     tgt = entry + target * risk if target else None
     qty, realized, cur, hh, half_done = 1.0, 0.0, stop, entry, False
+    ema, prev = None, None
     for x in after:
         if x.low <= cur:
             px = min(cur, x.open)
             return (realized + qty * (px - entry) - SLIP) / risk, x.time + FIVE
+        ema = x.close if ema is None else ema + (x.close - ema) * 0.2
+        if end and hh - entry >= arm_r * risk and prev is not None and (
+                (end == "lowbreak" and x.close < prev.low) or (end == "ema9" and x.close < ema)):
+            return (realized + qty * (x.close - entry) - SLIP) / risk, x.time + FIVE
+        prev = x
         if tgt and not half_done and x.high >= tgt:
             px = max(tgt, x.open)
             if not partial:
