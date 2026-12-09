@@ -22,11 +22,11 @@ class FakeProv:
         if sym == "ILS=X":
             return S([Bar(d, 3.5, 3.5, 3.5, 3.5, 0) for d in days])
         if sym.endswith(".TA"):
-            bars = [Bar(d, 3500, 3500, 3500, 3500, 1000) for d in days]
+            bars = [Bar(d, 3500, 3500, 3500, 3500, 1000000) for d in days]
             if self.day is None:
                 return S(bars)
             dd = datetime.combine(self.day, datetime.min.time(), tzinfo=timezone.utc) + timedelta(hours=8)
-            bars.append(Bar(dd, self.o, max(self.o, self.c), min(self.o, self.c), self.c, 1000))
+            bars.append(Bar(dd, self.o, max(self.o, self.c), min(self.o, self.c), self.c, 1000000))
             return S(bars)
         return S([Bar(d, 10, 10, 10, 10, 1000) for d in days])
 
@@ -57,3 +57,20 @@ class TaseTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_thin_stock_skipped():
+    from datetime import datetime, timedelta, timezone
+    from types import SimpleNamespace as S
+    from tradinglab import tase
+    from tradinglab.core.bars import Bar
+    days = [datetime(2026, 1, 1, tzinfo=timezone.utc) + timedelta(days=i) for i in range(60)]
+
+    class P:
+        def daily(self, sym, a, b):
+            if sym == "ILS=X":
+                return S(bars=[Bar(d, 3.5, 3.5, 3.5, 3.5, 0) for d in days])
+            if sym.endswith(".TA"):
+                return S(bars=[Bar(d, 3500, 3500, 3500, 3500, 100) for d in days])   # ~₪3,500 a day: thin
+            return S(bars=[Bar(d, 10, 10, 10, 10, 1000) for d in days])
+    assert tase.plan(P(), days[-1], 3.5) == []

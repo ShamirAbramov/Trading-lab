@@ -28,6 +28,9 @@ NAMES_HE = {"TEVA": "טבע", "NICE": "נייס", "ESLT": "אלביט מערכו
 THRESHOLD = 1.0          # % gap between the implied price and the open
 COST = 0.2               # % round trip
 POSITION_ILS = 10000.0   # starting paper position per trade
+MIN_TURNOVER_ILS = 5e6   # skip thin stocks: their Yahoo "open" is not a price we could really trade at.
+                         # experiments/tase_stale.py (9.12): Perion ~₪9k/day, Allot ~₪5k/day, AudioCodes ~₪8k/day on
+                         # the Tel Aviv board — their big paper wins are not tradeable; the liquid names alone ≈ 0.
 START_ILS = 20000.0      # the Tel Aviv book; each trade uses half of its CURRENT value (grows with profits)
 
 
@@ -59,6 +62,9 @@ def plan(provider, now: datetime, fx_now: float) -> List[dict]:
             continue
         implied = u[-1].close * k * fx_now                 # in Tel Aviv quote units (Yahoo: agorot for most)
         unit = 100.0 if k > 20 else 1.0                    # agorot -> shekels for display
+        turnover = median([b.close * b.volume / unit for b in t[-20:]]) if len(t) >= 5 else 0.0
+        if turnover < MIN_TURNOVER_ILS:
+            continue
         out.append(dict(symbol=us, ta=ta, name=NAMES_HE.get(us, us), us_close=round(u[-1].close, 2),
                         us_day=u[-1].time.date().isoformat(), unit=unit, implied_raw=implied,
                         ta_prev_close=round(t[-1].close / unit, 2), implied=round(implied / unit, 2),
