@@ -462,6 +462,32 @@ class Cloud:
         from .core.io import write_json
         write_json(os.path.join(self.ws.home, "market", "armed.json"), dict(updated=self.now.isoformat(), levels=armed))
 
+    def _fast_arm(self, armed: dict, max_new: int = 10) -> dict:
+        """Between the 5-minute scans, pick up stocks that just started moving (Yahoo movers, cached 2 min) and arm
+        them right away, so their breakout is caught at the break and not minutes later."""
+        from .core.io import write_json
+        from .data.market_universe import movers
+        from .radar import arm_levels
+        new = [m["symbol"] for m in movers(self.http) if m["symbol"] not in armed][:max_new]
+        if not new:
+            return armed
+        day = self.now.astimezone(cal.ET).date()
+        for sym in new:
+            try:
+                bars = self.provider.intraday(sym, "5m", 2).bars
+                today = [b for b in bars if cal.to_et(b.time).date() == day]
+                d = self.provider.daily(sym, day - timedelta(days=45), day).bars
+            except Exception:
+                continue
+            prior = [b for b in d if cal.to_et(b.time).date() < day]
+            vols = sorted(b.volume for b in prior[-20:])
+            adv = vols[len(vols) // 2] if vols else None
+            lv = arm_levels(today, prior[-1].close if prior else None, adv)
+            if lv:
+                armed[sym] = dict(day=day.isoformat(), fast=True, **lv)
+        write_json(os.path.join(self.ws.home, "market", "armed.json"), dict(updated=self.now.isoformat(), levels=armed))
+        return armed
+
     def watch(self) -> dict:
         """1-minute check between full scans: stop/target hits on the auto portfolios and live breakouts
         above armed levels. Alerts immediately; the full strategy check still happens at the bar close."""
@@ -470,6 +496,10 @@ class Cloud:
         if self.session_state() != "open":
             return dict(skipped="market closed")
         armed = (read_json(os.path.join(self.ws.home, "market", "armed.json")) or {}).get("levels") or {}
+        try:                                                   # fast arming: new whole-market movers within a minute
+            armed = self._fast_arm(armed)
+        except Exception as e:
+            _log(f"fast arm failed: {type(e).__name__}: {e}")
         positions = []
         for mode in ("day", "swing"):
             st = read_json(os.path.join(self.ws.home, "paper", mode, "status.json")) or {}
