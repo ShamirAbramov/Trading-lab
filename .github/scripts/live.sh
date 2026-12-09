@@ -24,6 +24,17 @@ now = datetime.now(timezone.utc); s = cal.session(now.astimezone(cal.ET).date())
 raise SystemExit(0 if s and timedelta(0) <= s[0] - now <= timedelta(minutes=40) else 1)
 PY
 }
+handoff_before_open() {   # $1 = minutes left in this run
+  LEFT="$1" python - <<'PY' 2>/dev/null
+import os
+from datetime import datetime, timezone, timedelta
+from tradinglab.core import calendar as cal
+now = datetime.now(timezone.utc); s = cal.session(now.astimezone(cal.ET).date())
+left = timedelta(minutes=int(os.environ["LEFT"]))
+ok = s and timedelta(0) < s[0] - now <= timedelta(minutes=60) and now + left < s[0] + timedelta(minutes=150)
+raise SystemExit(0 if ok else 1)
+PY
+}
 day_pid=0; scan_pending=0
 busy() { [ "$day_pid" -gt 0 ] && kill -0 "$day_pid" 2>/dev/null; }
 publish() { bash .github/scripts/publish_site.sh >/dev/null 2>&1 && log "published" || log "publish failed"; last_pub=$(date +%s); }
@@ -41,6 +52,12 @@ run() { sync_kill; python -m tradinglab cloud run --mode "$1" > /tmp/run.log 2>&
 while :; do
   now=$(date +%s)
   [ $(( (now - start) / 60 )) -ge "$MAX_MIN" ] && { log "time budget reached"; break; }
+  # never hand over to the next run during the first 2.5 hours of the US session (9.12: a restart at 16:54 Israel
+  # blinded the radar for ~12 min while MU ran +9%): if the open is <= 60 min away and this run would end before
+  # open + 150 min, hand over NOW so a fresh run covers the whole opening.
+  if [ $(( (now - start) / 60 )) -ge 30 ] && handoff_before_open $(( MAX_MIN - (now - start) / 60 )); then
+    log "handing over before the open (this run would end inside the opening hours)"; break
+  fi
   state=$(python -m tradinglab cloud session 2>/dev/null || echo error)
   if [ $(( $(date +%s) - last_tase )) -ge 300 ]; then          # Tel Aviv: morning plan / evening scoring (self-gated)
     last_tase=$(date +%s)
