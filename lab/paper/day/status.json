@@ -8,41 +8,68 @@
   "yahoo"
  ],
  "created": "2026-12-01T22:34:53.870359+00:00",
- "last_step": "2026-12-09T14:30:14.334055+00:00",
- "last_bar": "2026-12-08T20:55:00+00:00",
+ "last_step": "2026-12-09T14:50:20.521708+00:00",
+ "last_bar": "2026-12-09T14:45:00+00:00",
  "fetch_errors": {},
  "portfolio": {
-  "cash_settled_usd": 2623.62,
-  "cash_unsettled_usd": 3380.71,
-  "unsettled": [
-   [
-    "2026-12-09",
-    1411.54
-   ],
-   [
-    "2026-12-09",
-    631.39
-   ],
-   [
-    "2026-12-09",
-    1337.79
-   ]
-  ],
-  "positions_value_usd": 0,
-  "equity_usd": 6004.33,
+  "cash_settled_usd": 2426.65,
+  "cash_unsettled_usd": 0,
+  "unsettled": [],
+  "positions_value_usd": 3585.07,
+  "equity_usd": 6011.72,
   "fx_rate": 3.269,
   "fx_source": "bank-of-israel",
-  "equity_ils": 19628.15,
-  "liquidation_ils": 19579.08,
-  "exposure_pct": 0.0,
-  "fees_usd": 42.69,
+  "equity_ils": 19652.3,
+  "liquidation_ils": 19589.55,
+  "exposure_pct": 59.6,
+  "fees_usd": 45.69,
   "fx_costs_usd": 15.35,
-  "positions": []
+  "positions": [
+   {
+    "symbol": "ADI",
+    "qty": 4.0,
+    "entry": 339.7719,
+    "last": 342.18,
+    "stop": 335.56,
+    "target": 348.1957,
+    "strategy": "red_to_green",
+    "opened": "2026-12-09T14:35:00+00:00",
+    "bars_held": 3,
+    "unrealized_usd": 8.63,
+    "risk_usd": 19.96
+   },
+   {
+    "symbol": "ALAB",
+    "qty": 5.0,
+    "entry": 187.6004,
+    "last": 186.485,
+    "stop": 182.7437,
+    "target": 197.3139,
+    "strategy": "bb_squeeze",
+    "opened": "2026-12-09T14:35:00+00:00",
+    "bars_held": 3,
+    "unrealized_usd": -6.58,
+    "risk_usd": 27.04
+   },
+   {
+    "symbol": "AMAT",
+    "qty": 4.0,
+    "entry": 319.3973,
+    "last": 320.98,
+    "stop": 316.5493,
+    "target": 325.0932,
+    "strategy": "bb_squeeze",
+    "opened": "2026-12-09T14:35:00+00:00",
+    "bars_held": 3,
+    "unrealized_usd": 5.33,
+    "risk_usd": 14.44
+   }
+  ]
  },
  "risk": {
   "halted": false,
   "kill_switch": false,
-  "day_pnl_usd": -15.73,
+  "day_pnl_usd": 0.0,
   "week_pnl_usd": -72.71,
   "consecutive_losses": 2,
   "cooldown_until": "2026-12-07",
@@ -63,7 +90,7 @@
    "start_equity_usd": 6125.27
   },
   "rejections": {
-   "max_positions": 2097,
+   "max_positions": 2160,
    "no_cash": 65,
    "max_trades": 3,
    "cooldown": 142,
@@ -536,72 +563,6 @@
   }
  ],
  "events": [
-  {
-   "seq": 291,
-   "time": "2026-12-03T19:40:00+00:00",
-   "kind": "rejected",
-   "symbol": "XLV",
-   "message": "XLV: כניסה נדחתה — צינון אחרי רצף הפסדים",
-   "strategy": "ema_pullback",
-   "reason": "cooldown"
-  },
-  {
-   "seq": 292,
-   "time": "2026-12-03T19:40:00+00:00",
-   "kind": "signal",
-   "symbol": "IBM",
-   "message": "איתות קנייה IBM — פריצת שיא יומי (hod_breakout)",
-   "strategy": "hod_breakout",
-   "price": 275.4849853515625,
-   "score": 0.95
-  },
-  {
-   "seq": 293,
-   "time": "2026-12-03T19:40:00+00:00",
-   "kind": "signal",
-   "symbol": "DIA",
-   "message": "איתות קנייה DIA — תיקון לממוצע נע במגמה (ema_pullback)",
-   "strategy": "ema_pullback",
-   "price": 511.43548583984375,
-   "score": 0.23
-  },
-  {
-   "seq": 294,
-   "time": "2026-12-03T19:40:00+00:00",
-   "kind": "signal",
-   "symbol": "NXPI",
-   "message": "איתות קנייה NXPI — תיקון לממוצע נע במגמה (ema_pullback)",
-   "strategy": "ema_pullback",
-   "price": 283.3699951171875,
-   "score": 0.19
-  },
-  {
-   "seq": 295,
-   "time": "2026-12-03T19:45:00+00:00",
-   "kind": "rejected",
-   "symbol": "DIA",
-   "message": "DIA: כניסה נדחתה — צינון אחרי רצף הפסדים",
-   "strategy": "ema_pullback",
-   "reason": "cooldown"
-  },
-  {
-   "seq": 296,
-   "time": "2026-12-03T19:45:00+00:00",
-   "kind": "rejected",
-   "symbol": "IBM",
-   "message": "IBM: כניסה נדחתה — צינון אחרי רצף הפסדים",
-   "strategy": "hod_breakout",
-   "reason": "cooldown"
-  },
-  {
-   "seq": 297,
-   "time": "2026-12-03T19:45:00+00:00",
-   "kind": "rejected",
-   "symbol": "NXPI",
-   "message": "NXPI: כניסה נדחתה — צינון אחרי רצף הפסדים",
-   "strategy": "ema_pullback",
-   "reason": "cooldown"
-  },
   {
    "seq": 298,
    "time": "2026-12-03T19:45:00+00:00",
@@ -2493,6 +2454,82 @@
    "reason": "session_flat",
    "pnl_usd": -5.27,
    "pnl_ils": -17.22
+  },
+  {
+   "seq": 491,
+   "time": "2026-12-09T14:30:00+00:00",
+   "kind": "settlement",
+   "symbol": null,
+   "message": "סליקה: $3,380.71 הפכו לזמינים"
+  },
+  {
+   "seq": 492,
+   "time": "2026-12-09T14:30:00+00:00",
+   "kind": "signal",
+   "symbol": "ADI",
+   "message": "איתות קנייה ADI — מאדום לירוק (red_to_green)",
+   "strategy": "red_to_green",
+   "price": 339.489990234375,
+   "score": 0.88
+  },
+  {
+   "seq": 493,
+   "time": "2026-12-09T14:30:00+00:00",
+   "kind": "signal",
+   "symbol": "ALAB",
+   "message": "איתות קנייה ALAB — פריצה מכיווץ בולינגר (bb_squeeze)",
+   "strategy": "bb_squeeze",
+   "price": 187.59500122070312,
+   "score": 0.5
+  },
+  {
+   "seq": 494,
+   "time": "2026-12-09T14:30:00+00:00",
+   "kind": "signal",
+   "symbol": "AMAT",
+   "message": "איתות קנייה AMAT — פריצה מכיווץ בולינגר (bb_squeeze)",
+   "strategy": "bb_squeeze",
+   "price": 319.010009765625,
+   "score": 0.5
+  },
+  {
+   "seq": 495,
+   "time": "2026-12-09T14:35:00+00:00",
+   "kind": "entry",
+   "symbol": "ADI",
+   "message": "נכנסנו ל-ADI: 4 מניות ב-$339.77, סטופ $335.56, יעד $348.20",
+   "strategy": "red_to_green",
+   "qty": 4.0,
+   "price": 339.7719,
+   "stop": 335.56,
+   "target": 348.1957,
+   "risk_usd": 19.96
+  },
+  {
+   "seq": 496,
+   "time": "2026-12-09T14:35:00+00:00",
+   "kind": "entry",
+   "symbol": "ALAB",
+   "message": "נכנסנו ל-ALAB: 5 מניות ב-$187.60, סטופ $182.74, יעד $197.31",
+   "strategy": "bb_squeeze",
+   "qty": 5.0,
+   "price": 187.6004,
+   "stop": 182.7437,
+   "target": 197.3139,
+   "risk_usd": 27.04
+  },
+  {
+   "seq": 497,
+   "time": "2026-12-09T14:35:00+00:00",
+   "kind": "entry",
+   "symbol": "AMAT",
+   "message": "נכנסנו ל-AMAT: 4 מניות ב-$319.40, סטופ $316.55, יעד $325.09",
+   "strategy": "bb_squeeze",
+   "qty": 4.0,
+   "price": 319.3973,
+   "stop": 316.5493,
+   "target": 325.0932,
+   "risk_usd": 14.44
   }
  ],
  "daily_equity": {
@@ -2500,7 +2537,8 @@
   "2026-12-03": 19991.87,
   "2026-12-04": 19999.53,
   "2026-12-07": 19799.99,
-  "2026-12-08": 19628.15
+  "2026-12-08": 19628.15,
+  "2026-12-09": 19652.3
  },
  "stats": {
   "synthetic": false,
@@ -2509,13 +2547,13 @@
   ],
   "mode": "day",
   "start": "2026-12-02T14:30:00+00:00",
-  "end": "2026-12-08T20:55:00+00:00",
-  "trading_days": 5,
+  "end": "2026-12-09T14:45:00+00:00",
+  "trading_days": 6,
   "trades": 21,
   "start_ils": 20000,
-  "end_ils": 19628.15,
-  "net_pnl_ils": -371.85,
-  "return_pct": -1.86,
+  "end_ils": 19652.3,
+  "net_pnl_ils": -347.7,
+  "return_pct": -1.74,
   "cagr_pct": null,
   "realized_pnl_ils": -397.02,
   "win_rate_pct": 23.8,
@@ -2526,7 +2564,7 @@
   "max_drawdown_pct": 1.86,
   "sharpe": null,
   "sortino": null,
-  "fees_usd": 42.69,
+  "fees_usd": 45.69,
   "fx_costs_usd": 15.35,
   "avg_bars_held": 40.3,
   "max_consec_losses": 6,
@@ -2539,7 +2577,7 @@
    "session_flat": 9
   },
   "rejections": {
-   "max_positions": 2097,
+   "max_positions": 2160,
    "no_cash": 65,
    "max_trades": 3,
    "cooldown": 142,
