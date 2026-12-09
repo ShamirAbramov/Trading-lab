@@ -39,11 +39,14 @@ VARIANTS = {
 }
 
 
-def simulate(after, entry, stop, atr, target=None, partial=None, trail=None, be=False, end=None, arm_r=1.0):
+def simulate(after, entry, stop, atr, target=None, partial=None, trail=None, be=False, end=None, arm_r=1.0,
+             stop_pct=None, target_pct=None):
     """end = 'lowbreak' (a 5-min close below the previous candle's low) or 'ema9' (a close below the 9-candle
     average) — the move is over; both only after the trade is +arm_r R in profit (0 = from the start)."""
+    if stop_pct:
+        stop = entry * (1 - stop_pct / 100)
     risk = entry - stop
-    tgt = entry + target * risk if target else None
+    tgt = entry + target * risk if target else (entry * (1 + target_pct / 100) if target_pct else None)
     qty, realized, cur, hh, half_done = 1.0, 0.0, stop, entry, False
     ema, prev = None, None
     for x in after:
@@ -118,8 +121,9 @@ def day_trades(bars, prev_close, adv, spy_weak_at):
             continue
         res = {}
         for name, kw in VARIANTS.items():
-            if b.low <= stop:                                   # stopped inside the fill bar
-                res[name] = ((stop - entry - SLIP) / (entry - stop), b.time + FIVE)
+            vs = entry * (1 - kw["stop_pct"] / 100) if kw.get("stop_pct") else stop
+            if b.low <= vs:                                     # stopped inside the fill bar
+                res[name] = ((vs - entry - SLIP) / (entry - vs), b.time + FIVE)
             else:
                 res[name] = simulate(bars[i + 1:], entry, stop, atr, **kw)
         out.append(dict(t=b.time, mins=mins, res=res, gap=100 * (bars[0].open / prev_close - 1),
