@@ -1,4 +1,7 @@
-"""The trading robot: a virtual account that executes the tested breakout strategy by itself. Paper money only.
+"""The trading robot: ONE virtual account of ₪20,000 for everything it trades (New York breakouts and Tel Aviv
+catch-up trades), sized per trade from the same cash. Paper money only.
+
+The trading robot: a virtual account that executes the tested breakout strategy by itself. Paper money only.
 
 What it does, every minute of the session (called from Cloud.watch):
   * enters every A-grade breakout (sized to RISK_ILS, limited by the cash it has), with a stop and a 2R target;
@@ -29,6 +32,7 @@ DAILY_LOSS_ILS = 1000.0
 SLIP = 0.02
 FEE_PER_SHARE, FEE_MIN = 0.005, 1.0
 EXIT_BEFORE_CLOSE_MIN = 5
+TASE_FRACTION = 0.5        # Tel Aviv may use up to half of the account each morning; the rest stays free for New York
 
 
 def _path(home):
@@ -60,6 +64,40 @@ class Robot:
 
     def equity(self, prices: Dict[str, float], fx: float) -> float:
         return self.s["cash_ils"] + sum(p["shares"] * prices.get(sym, p["last"]) * fx for sym, p in self.s["positions"].items())
+
+    def free_cash(self) -> float:
+        """Cash not already used: minus what today's Tel Aviv trades are holding."""
+        return self.s["cash_ils"] - (self.s.get("tase_reserved") or {}).get("ils", 0.0)
+
+    # ------------------------------------------------------------------ Tel Aviv (same account)
+    def reserve_tase(self, day: str, fraction: float = TASE_FRACTION) -> float:
+        """Morning: set aside part of the free cash for today's Tel Aviv open-to-close trades."""
+        r = self.s.get("tase_reserved") or {}
+        if r.get("day") == day:
+            return r["ils"]
+        amt = round(max(0.0, min(self.free_cash(), self.equity({}, 3.6) * fraction)), 2)
+        self.s["tase_reserved"] = dict(day=day, ils=amt)
+        return amt
+
+    def book_tase(self, day: str, trades: List[dict], now) -> float:
+        """Evening: release the reserve and book the Tel Aviv results into the one account."""
+        self.s["tase_reserved"] = None
+        tot = 0.0
+        d = self.s["days"].setdefault(day, dict(entries=0, pnl_ils=0.0, halted=None))
+        for t in trades:
+            if not t.get("size_ils"):
+                continue
+            self.s["cash_ils"] += t["pnl_ils"]
+            tot += t["pnl_ils"]
+            sh = round(t["size_ils"] / t["open"]) if t.get("open") else 0
+            self.s["orders"].append(dict(time=now.isoformat(), side=t["side"], symbol=t["symbol"], shares=sh, price=t["open"],
+                                         note=f"תל אביב · פתיחה ₪{t['open']} → סגירה ₪{t['close']} · {'+' if t['pnl_ils'] >= 0 else '-'}₪{abs(t['pnl_ils']):,.0f}",
+                                         market="תל אביב"))
+            self.s["trades"].append(dict(symbol=t["symbol"], name=t.get("name"), day=day, opened=now.isoformat(), closed=now.isoformat(),
+                                         shares=sh, entry=t["open"], exit=t["close"], outcome="time", pnl_ils=t["pnl_ils"],
+                                         R=None, market="תל אביב", size_ils=t["size_ils"]))
+        d["pnl_ils"] = round(d["pnl_ils"] + tot, 2)
+        return round(tot, 2)
 
     def status(self, now) -> str:
         d = self.today(now)
@@ -93,7 +131,7 @@ class Robot:
         eq = self.equity({}, fx)                            # compounding: size follows the account, not a fixed sum
         risk = eq * RISK_FRACTION * mult
         want = int(radar.size(ev["price"], ev["stop"], fx, risk_ils=risk, max_pos_ils=eq * MAX_POSITION_FRACTION)["shares"])
-        fit = int((self.s["cash_ils"] / fx - FEE_MIN) // px)
+        fit = int((self.free_cash() / fx - FEE_MIN) // px)
         n = min(want, fit)
         if n < 1 or n < want * MIN_FILL_FRACTION:
             return dict(ok=False, reason="אין מספיק מזומן פנוי (3 עסקאות פתוחות כבר)" if n < want * MIN_FILL_FRACTION and n >= 1

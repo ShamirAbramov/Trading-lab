@@ -75,7 +75,8 @@ def position_ils(home: str) -> float:
     return max(0.0, (START_ILS + ((doc.get("summary") or {}).get("pnl_ils") or 0.0)) / 2)
 
 
-def evaluate(provider, day: str, p: List[dict], mult: float = 1.0, position: float = POSITION_ILS) -> List[dict]:
+def evaluate(provider, day: str, p: List[dict], mult: float = 1.0, position: float = POSITION_ILS,
+             budget: Optional[float] = None, cap: Optional[float] = None) -> List[dict]:
     """After the close: which plans triggered at the real open, and what the paper trade made.
     mult = the manager's size multiplier (0 = paused: trades are recorded at size 0 so the record keeps growing)."""
     trades = []
@@ -95,8 +96,13 @@ def evaluate(provider, day: str, p: List[dict], mult: float = 1.0, position: flo
         side = "קנייה" if diff > 0 else "שורט"
         ret = (100 * (b.close / b.open - 1) if diff > 0 else -100 * (b.close / b.open - 1)) - COST
         trades.append(dict(symbol=r["symbol"], name=r["name"], side=side, open=round(b.open / unit, 2), close=round(b.close / unit, 2),
-                           implied=r["implied"], gap_diff=round(diff, 2), ret_pct=round(ret, 3),
-                           size_ils=round(position * mult), pnl_ils=round(position * mult * ret / 100, 2)))
+                           implied=r["implied"], gap_diff=round(diff, 2), ret_pct=round(ret, 3)))
+    if budget is not None and trades:
+        # one account: the morning's Tel Aviv money is split between the trades that triggered, at most `cap` each
+        position = min(budget / len(trades), cap if cap else budget)
+    for t in trades:
+        t["size_ils"] = round(position * mult)
+        t["pnl_ils"] = round(position * mult * t["ret_pct"] / 100, 2)
     return trades
 
 

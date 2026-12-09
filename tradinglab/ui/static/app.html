@@ -452,15 +452,15 @@ function robotCard() {
     const now = r.live?.[sym] ?? p.last, pnl = Math.round(p.shares * (now - p.entry) * (p.fx || D.fx || 3.6));
     return `<button class="row" onclick="openStock('${sym}','day')">${logo(sym)}<div class="nm"><b>${esc(name(sym))}</b><small>${p.shares} מניות · כניסה ${usd(p.entry)} · סטופ ${usd(p.stop)} · יעד ${usd(p.target)}</small></div><div class="px"><b>${usd(now)}</b><small class="${cls(pnl)}">${pnl >= 0 ? "+" : ""}${ils(pnl)}</small></div></button>`;
   }).join("");
-  const ord = (r?.orders || []).slice(-5).reverse().map(o => `<div style="display:flex;justify-content:space-between;font-size:13.5px;padding:6px 0;border-top:1px solid var(--line)"><span>${ilTime(o.time)} · <b class="${o.side === "קנייה" ? "pos" : ""}">${o.side}</b> ${o.shares} ${esc(o.symbol)} ב-${usd(o.price)}</span><span class="mut">${esc(o.note || "")}</span></div>`).join("");
+  const ord = (r?.orders || []).slice(-5).reverse().map(o => `<div style="display:flex;justify-content:space-between;font-size:13.5px;padding:6px 0;border-top:1px solid var(--line)"><span>${ilTime(o.time)} · <b class="${o.side === "קנייה" ? "pos" : ""}">${o.side}</b> ${o.shares} ${esc(o.symbol)} ב-${o.market ? "₪" + o.price : usd(o.price)}</span><span class="mut">${esc(o.note || "")}</span></div>`).join("");
   return `<div class="card" style="border:1px solid var(--line)">
-    <div style="display:flex;align-items:center;justify-content:space-between"><b style="font-size:18px">🤖 רובוט המסחר</b><span class="pill ${stCls}">${m.open ? "🟢 " : ""}${esc(st)}</span></div>
+    <div style="display:flex;align-items:center;justify-content:space-between"><b style="font-size:18px">🤖 החשבון שלנו (₪20,000 אחד)</b><span class="pill ${stCls}">${m.open ? "🟢 " : ""}${esc(st)}</span></div>
     <div style="display:flex;gap:10px;margin-top:10px">
       <div style="flex:1"><div class="mut" style="font-size:12px">שווי החשבון</div><div class="num" style="font-size:22px;font-weight:800">${ils(sm.equity_ils ?? 20000)}</div><div class="${cls(sm.ret_pct)}" style="font-weight:700">${sm.ret_pct != null ? pctTxt(sm.ret_pct) : "מתחיל עכשיו"}</div></div>
       <div style="flex:1"><div class="mut" style="font-size:12px">היום</div><div class="num ${cls(sm.today_pnl_ils)}" style="font-size:22px;font-weight:800">${sm.today_pnl_ils ? (sm.today_pnl_ils > 0 ? "+" : "") + ils(sm.today_pnl_ils) : "₪0"}</div><div class="mut" style="font-size:12px">${sm.trades ? `${sm.trades} עסקאות · ${sm.win_rate_pct}% ברווח` : "עוד אין עסקאות"}</div></div></div>
     ${pos ? `<div style="margin-top:10px;font-size:13px" class="mut">פוזיציות פתוחות</div>${pos}` : ""}
     ${ord ? `<div style="margin-top:10px;font-size:13px" class="mut">פעולות אחרונות</div>${ord}` : ""}
-    <details class="whyd"><summary>מה הרובוט עושה?</summary><div style="margin-top:6px;line-height:1.8">קונה לבד כל פריצה A (סיכון 2.5% משווי החשבון — גדל עם הרווחים, קטן עם ההפסדים), מוכר לבד בסטופ / ביעד / 5 דקות לפני הסגירה. אף פעם לא מחזיק ללילה. עד 4 עסקאות ביום, ועוצר להיום אחרי הפסד של ₪1,000. כסף וירטואלי בלבד — לא מחובר לברוקר.</div></details>
+    <details class="whyd"><summary>מה הרובוט עושה?</summary><div style="margin-top:6px;line-height:1.8">חשבון אחד של ₪20,000 לכל המסחר: ניו יורק ותל אביב. כל עסקה מקבלת סכום אחר לפי הצורך — לפי המרחק לסטופ, ועד שליש מהחשבון לעסקה. בבוקר עד חצי מהכסף לתל אביב, השאר פנוי לניו יורק. בניו יורק: קונה לבד כל פריצה A (סיכון 2.5% משווי החשבון — גדל עם הרווחים, קטן עם ההפסדים), מוכר לבד בסטופ / ביעד / 5 דקות לפני הסגירה. אף פעם לא מחזיק ללילה. עד 4 עסקאות ביום, ועוצר להיום אחרי הפסד של ₪1,000. כסף וירטואלי בלבד — לא מחובר לברוקר.</div></details>
   </div>`;
 }
 function managerCard() {
@@ -486,7 +486,7 @@ function taseCard() {
     h += `<div class="mut" style="font-size:13px;margin-top:6px">מחיר צפוי לפי ניו יורק אתמול. נפתחת מתחת לסף → קונים בפתיחה, מוכרים בסגירה (17:25).</div>`
       + plan.map(r => `<div style="display:flex;justify-content:space-between;padding:7px 0;border-top:1px solid var(--line);font-size:14px"><span><b>${esc(r.name)}</b> · צפוי ₪${r.implied}</span><span>קונים מתחת <b class="pos">₪${r.buy_below}</b></span></div>`).join("");
   }
-  h += `<div class="mut" style="font-size:12.5px;margin-top:8px">${sm.trades ? `מאז ההתחלה: ${sm.trades} עסקאות וירטואליות · התיק ${ils(sm.equity_ils)} (כל עסקה = חצי מהתיק) · ${sm.win_rate_pct}% ברווח · ${sm.pnl_ils >= 0 ? "+" : ""}${ils(sm.pnl_ils)}` : "בבדיקה על 5 שנים: +0.31% לעסקה אחרי עלויות, 56% ברווח. עכשיו נמדד בזמן אמת."}</div></div>`;
+  h += `<div class="mut" style="font-size:12.5px;margin-top:8px">${sm.trades ? `מאז ההתחלה: ${sm.trades} עסקאות וירטואליות · התיק ${ils(sm.equity_ils)} (מאז 10.12 מתוך אותו חשבון) · ${sm.win_rate_pct}% ברווח · ${sm.pnl_ils >= 0 ? "+" : ""}${ils(sm.pnl_ils)}` : "בבדיקה על 5 שנים: +0.31% לעסקה אחרי עלויות, 56% ברווח. עכשיו נמדד בזמן אמת."}</div></div>`;
   return h;
 }
 function renderToday() {
@@ -680,7 +680,7 @@ function combinedCard() {
   const hl = c.holdings_list || [];
   const row = x => `<button class="row" onclick="openStock('${x.symbol}','swing')">${logo(x.symbol)}<div class="nm"><b>${esc(name(x.symbol))}</b><small>${esc(x.sleeve)} · ${ils(x.value)}</small></div><div class="px"><b>${usd(x.last)}</b><small class="${cls(x.pnl_pct)}">${pctTxt(x.pnl_pct)}</small></div></button>`;
   return `<div class="card" style="border:1px solid var(--line)">
-    <div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:18px">🧩 התיק המשולב</b><span class="mut" style="font-size:12.5px">מאז ${new Date(c.start).toLocaleDateString("he-IL")}</span></div>
+    <div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:18px">🧩 התיק המשולב (ניסוי)</b><span class="mut" style="font-size:12.5px">מאז ${new Date(c.start).toLocaleDateString("he-IL")}</span></div>
     <div style="display:flex;gap:10px;margin-top:10px">
       <div style="flex:1"><div class="mut" style="font-size:12px">שווי</div><div class="num" style="font-size:22px;font-weight:800">${ils(c.equity)}</div><div class="${cls(c.ret_pct)}" style="font-weight:700">${pctTxt(c.ret_pct)}</div></div>
       <div style="flex:1"><div class="mut" style="font-size:12px">S&amp;P 500 באותה תקופה</div><div class="num" style="font-size:22px;font-weight:800">${c.spy_pct == null ? "—" : pctTxt(c.spy_pct)}</div><div class="mut" style="font-size:12px">ירידה מקסימלית ${pctTxt(c.max_dd_pct)}</div></div></div>
@@ -694,7 +694,7 @@ function combinedCard() {
 function renderMomentum() {
   if (!D.ok) return `<div class="empty">לא הצלחתי לטעון נתונים.</div>`;
   const mc = momentumCard();
-  return combinedCard() + `<div class="sec" style="margin-top:22px"><h2>🚀 תיק מומנטום בלבד (להשוואה)</h2></div>` + (mc || '<div class="empty">התיק ייבנה בסריקה הבאה של המערכת.</div>');
+  return robotCard() + `<div class="sec" style="margin-top:22px"><h2>🧪 ניסויים לטווח ארוך</h2></div><div class="note" style="text-align:right;margin-bottom:8px">אלה לא חלק מהחשבון — רק מעקב, כדי לבדוק אם השיטה עובדת לאורך חודשים. לכן הכסף בהם מחולק שווה על הרבה מניות.</div>` + combinedCard() + `<div class="sec" style="margin-top:22px"><h2>🚀 תיק מומנטום בלבד (להשוואה)</h2></div>` + (mc || '<div class="empty">התיק ייבנה בסריקה הבאה של המערכת.</div>');
 }
 let moreTab = "signals";
 function renderMore() {

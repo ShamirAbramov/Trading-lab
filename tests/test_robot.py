@@ -81,3 +81,35 @@ class RobotTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_one_account_tel_aviv_reserve_and_booking(tmp_path):
+    from datetime import datetime, timezone
+    from tradinglab.robot import Robot
+    now = datetime(2026, 12, 10, 8, 0, tzinfo=timezone.utc)
+    bot = Robot(str(tmp_path))
+    amt = bot.reserve_tase("2026-12-10")
+    assert amt == 10000.0 and bot.free_cash() == 10000.0
+    assert bot.reserve_tase("2026-12-10") == 10000.0          # not reserved twice
+    trades = [dict(symbol="TEVA", name="טבע", side="קנייה", open=100.0, close=102.0, ret_pct=1.8, size_ils=5000, pnl_ils=90.0),
+              dict(symbol="NICE", name="נייס", side="קנייה", open=50.0, close=49.0, ret_pct=-2.2, size_ils=5000, pnl_ils=-110.0)]
+    tot = bot.book_tase("2026-12-10", trades, now)
+    assert tot == -20.0
+    assert bot.s["cash_ils"] == 19980.0 and bot.free_cash() == 19980.0
+    assert sum(t.get("market") == "תל אביב" for t in bot.s["trades"]) == 2
+
+
+def test_tase_split_budget():
+    from tradinglab import tase
+    class B:
+        def __init__(s, t, o, c): s.time, s.open, s.close = t, o, c
+    class P:
+        def daily(s, sym, a, b):
+            from datetime import datetime
+            from types import SimpleNamespace
+            return SimpleNamespace(bars=[B(datetime(2026, 12, 10), 100.0, 101.0)])
+    plan = [dict(symbol=s, ta=s + ".TA", name=s, implied=105, implied_raw=105.0, unit=1.0) for s in ("A", "B", "C")]
+    tr = tase.evaluate(P(), "2026-12-10", plan, budget=10000, cap=6666)
+    assert len(tr) == 3 and all(t["size_ils"] == 3333 for t in tr)
+    tr = tase.evaluate(P(), "2026-12-10", plan[:1], budget=10000, cap=6666)
+    assert tr[0]["size_ils"] == 6666

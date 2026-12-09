@@ -713,6 +713,11 @@ class Cloud:
             return dict(skipped="no fx")
         rows = tase.plan(yp, self.now, fxq["price"])
         tase.save_plan(self.ws.home, day, rows, self.now)
+        from .robot import Robot
+        bot = Robot(self.ws.home, self.ws.kill_switch)
+        if rows:
+            bot.reserve_tase(day)                          # one account: today's Tel Aviv money comes out of the same ₪20,000
+            bot.save(self.now)
         a = tase.morning_alert(rows)
         sent = self.alerts().notify("summary", a[0], a[1], key=f"tase-{day}", priority=4, phone=True,
                                     extras=dict(click="https://shamirabramov.github.io/Trading-lab/"))
@@ -733,10 +738,18 @@ class Cloud:
             return dict(skipped="nothing to score")
         yp = next((p for p in getattr(self.provider, "providers", [self.provider]) if isinstance(p, YahooProvider)), None)
         from . import manager
-        trades = tase.evaluate(yp, day, dd["plan"], manager.multiplier(self.ws.home, "tase"), tase.position_ils(self.ws.home))
+        from .robot import Robot
+        bot = Robot(self.ws.home, self.ws.kill_switch)
+        res = bot.s.get("tase_reserved") or {}
+        budget = res["ils"] if res.get("day") == day else bot.free_cash() * 0.5
+        cap = bot.equity({}, 3.6) / 3                       # like New York: one trade at most a third of the account
+        trades = tase.evaluate(yp, day, dd["plan"], manager.multiplier(self.ws.home, "tase"),
+                               budget=budget, cap=cap)
         if not trades and not any(True for _ in dd["plan"]):
             return dict(skipped="no data")
         tase.save_trades(self.ws.home, day, trades, self.now)
+        bot.book_tase(day, trades, self.now)
+        bot.save(self.now)
         if trades:
             tot = sum(t["pnl_ils"] for t in trades)
             body = "\n".join(f"{t['name']} {t['side']}: {'+' if t['ret_pct'] >= 0 else ''}{t['ret_pct']:.2f}%" for t in trades)
