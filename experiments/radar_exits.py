@@ -123,6 +123,7 @@ def day_trades(bars, prev_close, adv, spy_weak_at):
             else:
                 res[name] = simulate(bars[i + 1:], entry, stop, atr, **kw)
         out.append(dict(t=b.time, mins=mins, res=res, gap=100 * (bars[0].open / prev_close - 1),
+                        rvol=e.get("rvol"), up=e.get("change_pct"),
                         feat=pattern_features(bars[:i], b, lv, atr, prev_close, mins)))
     return out
 
