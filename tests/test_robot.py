@@ -20,6 +20,23 @@ def ev(sym="AAA", price=10.0, stop=9.7, target=10.6):
 class RobotTest(unittest.TestCase):
     def setUp(self):
         self.home = tempfile.mkdtemp()
+        import tradinglab.robot as rmod
+        self._min = rmod.MIN_MINUTES_AFTER_OPEN
+        rmod.MIN_MINUTES_AFTER_OPEN = 0            # most tests trade early; the first-hour rule has its own test
+
+    def tearDown(self):
+        import tradinglab.robot as rmod
+        rmod.MIN_MINUTES_AFTER_OPEN = self._min
+
+    def test_no_entries_in_first_hour(self):
+        import tradinglab.robot as rmod
+        rmod.MIN_MINUTES_AFTER_OPEN = 60
+        b = rmod.Robot(self.home)
+        ev = dict(symbol="AAA", price=10.0, stop=9.7, target=10.6, grade="A")
+        r = b.enter(ev, 3.6, at(0, 45))
+        self.assertFalse(r["ok"])
+        self.assertIn("בשעה הראשונה", r["reason"])
+        self.assertTrue(b.enter(ev, 3.6, at(1, 5))["ok"])
 
     def test_enter_target_and_ils_pnl(self):
         b = robot.Robot(self.home)

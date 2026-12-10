@@ -32,6 +32,9 @@ DAILY_LOSS_ILS = 1000.0
 SLIP = 0.02
 FEE_PER_SHARE, FEE_MIN = 0.005, 1.0
 EXIT_BEFORE_CLOSE_MIN = 5
+MIN_MINUTES_AFTER_OPEN = 60   # no entries in the first hour. experiments/win_filters.py (10.12): confirmed breakouts in the
+                              # first 60 min: 24 trades, 38% win, -0.77%/trade; after: 162 trades, 66% win, +0.44%/trade,
+                              # better in both date halves.
 TARGET_R = 1.0             # take profit at +1R (was 2R). experiments/exit_early.py, 186 confirmed breakouts / 58 sessions:
                            # 1R: +0.26%/trade, 61% win, halves +0.45% / +0.15%; 2R: +0.38% but halves +0.97% / +0.03%
                            # (the last month ~0). The radar's own record keeps 2R so the "breakout day" rule is unchanged.
@@ -121,6 +124,9 @@ class Robot:
             return dict(ok=False, reason="מתג חירום פעיל")
         if d.get("halted"):
             return dict(ok=False, reason=d["halted"])
+        sess = cal.session(now.astimezone(cal.ET).date())
+        if sess and now < sess[0] + timedelta(minutes=MIN_MINUTES_AFTER_OPEN):
+            return dict(ok=False, reason="בשעה הראשונה של המסחר הרובוט לא נכנס (בבדיקה הפסיד שם)")
         if sym in self.s["positions"]:
             return dict(ok=False, reason="כבר בפוזיציה במניה הזו")
         if any(t["symbol"] == sym and t["day"] == self._day(now) for t in self.s["trades"]):

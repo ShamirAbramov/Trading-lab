@@ -25,7 +25,7 @@ class ManagerTest(unittest.TestCase):
         self.assertTrue(d["engines"]["robot"]["paused"])
         from tradinglab.robot import Robot
         r = Robot(home).enter(dict(symbol="AAA", price=10, stop=9.7, target=10.6), 3.5,
-                              datetime(2026, 12, 9, 15, tzinfo=timezone.utc))
+                              datetime(2026, 12, 9, 17, tzinfo=timezone.utc))
         self.assertFalse(r["ok"])
         self.assertIn("המנהל", r["reason"])
 
