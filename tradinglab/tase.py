@@ -120,6 +120,51 @@ def save_plan(home, day, rows, now):
     _finish(home, doc)
 
 
+def save_live(home, day, live, now):
+    """During the Tel Aviv session: the trades the robot opened at the open, with their latest price."""
+    doc = read_json(_path(home)) or dict(days={})
+    dd = doc["days"].setdefault(day, {})
+    dd["live"] = live
+    dd["live_at"] = now.isoformat()
+    doc["updated"] = now.isoformat()
+    _finish(home, doc)
+
+
+def live_rows(provider, il_day, plan_rows, budget, cap, mult=1.0):
+    """Which planned stocks really opened 1%+ away from the New York price, from today's intraday bars
+    (Yahoo .TA; prices in agorot for most). Returns {symbol: row} with open/last/return and the robot's size."""
+    from zoneinfo import ZoneInfo
+    il = ZoneInfo("Asia/Jerusalem")
+    trig = {}
+    for r in plan_rows:
+        try:
+            bars = provider.intraday(r["ta"], "5m", 2).bars
+        except Exception:
+            continue
+        today = [b for b in bars if b.time.astimezone(il).date().isoformat() == il_day]
+        if not today:
+            continue
+        unit = r.get("unit") or 1.0
+        o, last = today[0].open, today[-1].close
+        if not o:
+            continue
+        diff = 100 * ((r.get("implied_raw") or r["implied"] * unit) / o - 1)
+        if not (THRESHOLD <= abs(diff) < 15):
+            continue
+        long = diff > 0
+        ret = 100 * (last / o - 1) * (1 if long else -1)
+        trig[r["symbol"]] = dict(symbol=r["symbol"], ta=r["ta"], name=r["name"], side="קנייה" if long else "שורט",
+                                 open=round(o / unit, 2), last=round(last / unit, 2), implied=r["implied"],
+                                 gap_diff=round(diff, 2), ret_pct=round(ret, 3),
+                                 opened=today[0].time.isoformat(), last_time=today[-1].time.isoformat())
+    if trig:
+        pos = min(budget / len(trig), cap) * mult
+        for t in trig.values():
+            t["size_ils"] = round(pos)
+            t["pnl_ils"] = round(pos * t["ret_pct"] / 100, 2)
+    return trig
+
+
 def save_trades(home, day, trades, now):
     doc = read_json(_path(home)) or dict(days={})
     dd = doc["days"].setdefault(day, {})

@@ -458,7 +458,7 @@ function robotCard() {
     <div style="display:flex;gap:10px;margin-top:10px">
       <div style="flex:1"><div class="mut" style="font-size:12px">שווי החשבון</div><div class="num" style="font-size:22px;font-weight:800">${ils(sm.equity_ils ?? 20000)}</div><div class="${cls(sm.ret_pct)}" style="font-weight:700">${sm.ret_pct != null ? pctTxt(sm.ret_pct) : "מתחיל עכשיו"}</div></div>
       <div style="flex:1"><div class="mut" style="font-size:12px">היום</div><div class="num ${cls(sm.today_pnl_ils)}" style="font-size:22px;font-weight:800">${sm.today_pnl_ils ? (sm.today_pnl_ils > 0 ? "+" : "") + ils(sm.today_pnl_ils) : "₪0"}</div><div class="mut" style="font-size:12px">${sm.trades ? `${sm.trades} עסקאות · ${sm.win_rate_pct}% ברווח` : "עוד אין עסקאות"}</div></div></div>
-    ${pos ? `<div style="margin-top:10px;font-size:13px" class="mut">פוזיציות פתוחות</div>${pos}` : ""}
+    ${pos ? `<div class="mut" style="margin-top:10px;font-size:13px">${Object.keys(r.positions).length} פוזיציות פתוחות — מופיעות למעלה</div>` : ""}
     ${ord ? `<div style="margin-top:10px;font-size:13px" class="mut">פעולות אחרונות</div>${ord}` : ""}
     <details class="whyd"><summary>מה הרובוט עושה?</summary><div style="margin-top:6px;line-height:1.8">חשבון אחד של ₪20,000 לכל המסחר: ניו יורק ותל אביב. כל עסקה מקבלת סכום אחר לפי הצורך — לפי המרחק לסטופ, ועד שליש מהחשבון לעסקה. בבוקר עד חצי מהכסף לתל אביב (רק מניות סחירות, עד שליש לכל מניה), השאר פנוי לניו יורק. בניו יורק: קונה לבד כל פריצה A (סיכון 2.5% משווי החשבון — גדל עם הרווחים, קטן עם ההפסדים), מוכר לבד בסטופ / ביעד / 5 דקות לפני הסגירה. אף פעם לא מחזיק ללילה. בלי הגבלה על מספר העסקאות ביום, עוצר להיום אחרי הפסד של ₪1,000. כסף וירטואלי בלבד — לא מחובר לברוקר.</div></details>
   </div>`;
@@ -478,7 +478,11 @@ function taseCard() {
   const isToday = last === new Date().toLocaleDateString("en-CA", {timeZone: "Asia/Jerusalem"});
   const plan = (dd.plan || []).slice(0, 6);
   let h = `<div class="card" style="border:1px solid var(--line)"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:18px">🇮🇱 תל אביב — השלמת פער</b><span class="mut" style="font-size:12px">${isToday ? "היום" : new Date(last).toLocaleDateString("he-IL")}</span></div>`;
-  if (dd.trades) {
+  if (dd.live && !dd.trades && Object.keys(dd.live).length) {
+    const L = Object.values(dd.live), tot = L.reduce((a, x) => a + (x.pnl_ils || 0), 0);
+    h += `<div class="mut" style="font-size:13px;margin-top:6px">🟢 עסקאות פתוחות עכשיו · עודכן ${ago(dd.live_at)}</div>` + L.map(x => `<div style="display:flex;justify-content:space-between;padding:7px 0;border-top:1px solid var(--line);font-size:14px"><span><b>${esc(x.name)}</b> · ${x.side} ב-₪${x.open} · עכשיו ₪${x.last}</span><b class="${cls(x.ret_pct)}">${pctTxt(x.ret_pct)}</b></div>`).join("")
+      + `<div style="margin-top:6px;font-weight:700" class="${cls(tot)}">עד עכשיו: ${tot >= 0 ? "+" : ""}${ils(tot)}</div>`;
+  } else if (dd.trades) {
     h += dd.trades.length ? dd.trades.map(x => `<div style="display:flex;justify-content:space-between;padding:7px 0;border-top:1px solid var(--line);font-size:14px"><span><b>${esc(x.name)}</b> · ${x.side} בפתיחה ₪${x.open} → סגירה ₪${x.close}</span><b class="${cls(x.ret_pct)}">${x.ret_pct >= 0 ? "+" : ""}${x.ret_pct.toFixed(2)}%</b></div>`).join("")
       + `<div style="margin-top:6px;font-weight:700" class="${cls(dd.pnl_ils)}">סה"כ היום: ${dd.pnl_ils >= 0 ? "+" : ""}${ils(dd.pnl_ils)}</div>`
       : `<div class="mut" style="margin-top:8px">אף מניה לא נפתחה בפער של 1%+ — לא היו עסקאות.</div>`;
@@ -489,10 +493,84 @@ function taseCard() {
   h += `<div class="mut" style="font-size:12.5px;margin-top:8px">${sm.trades ? `מאז ההתחלה: ${sm.trades} עסקאות וירטואליות · התיק ${ils(sm.equity_ils)} (מאז 10.12 מתוך אותו חשבון) · ${sm.win_rate_pct}% ברווח · ${sm.pnl_ils >= 0 ? "+" : ""}${ils(sm.pnl_ils)}` : "בבדיקה על 5 שנים: +0.31% לעסקה אחרי עלויות, 56% ברווח. עכשיו נמדד בזמן אמת."}</div></div>`;
   return h;
 }
+
+// ------------------------------------------------------------------ professional charts (TradingView Lightweight Charts)
+let LWC = null;
+function lwcLoad() {
+  if (window.LightweightCharts) return Promise.resolve();
+  if (!LWC) LWC = new Promise((ok, no) => { const sc = document.createElement("script");
+    sc.src = "lwc.js";   // TradingView Lightweight Charts 4.2.0 (Apache-2.0), served with the site
+    sc.onload = ok; sc.onerror = () => { LWC = null; no(); }; document.head.appendChild(sc); });
+  return LWC;
+}
+function drawPro(bars, lv, intra) {
+  const el = $("#pro");
+  if (!el || !bars || !bars.length) { if (el) el.innerHTML = '<div class="empty">אין עדיין נתוני גרף למניה הזאת</div>'; return; }
+  const fallback = () => { el.innerHTML = candleSvg(bars, lv, "cs") + '<div class="hover" id="cs-hv">החלק על הגרף לפרטים</div>'; bindCrosshair("cs", bars); };
+  lwcLoad().then(() => {
+    if (!document.body.contains(el)) return;
+    el.innerHTML = "";
+    const day = D.market_intraday?.day || new Date().toISOString().slice(0, 10);
+    const toT = b => intra ? Date.UTC(+day.slice(0, 4), +day.slice(5, 7) - 1, +day.slice(8, 10), +b[0].slice(0, 2), +b[0].slice(3, 5)) / 1000 + 7 * 3600 : b[0];
+    const ch = LightweightCharts.createChart(el, {width: el.clientWidth, height: 310,
+      layout: {background: {color: "transparent"}, textColor: "#8e9ab3", fontSize: 11},
+      grid: {vertLines: {color: "rgba(142,154,179,.08)"}, horzLines: {color: "rgba(142,154,179,.08)"}},
+      rightPriceScale: {borderVisible: false}, timeScale: {borderVisible: false, timeVisible: intra, secondsVisible: false, rightOffset: 3},
+      crosshair: {mode: 0}, localization: {priceFormatter: v => v.toFixed(v < 10 ? 3 : 2)}});
+    const cs = ch.addCandlestickSeries({upColor: "#22c55e", downColor: "#ef4444", borderVisible: false, wickUpColor: "#22c55e", wickDownColor: "#ef4444"});
+    cs.setData(bars.map(b => ({time: toT(b), open: b[1], high: b[2], low: b[3], close: b[4]})));
+    if (bars[0].length > 5) {
+      const vs = ch.addHistogramSeries({priceFormat: {type: "volume"}, priceScaleId: "v", lastValueVisible: false, priceLineVisible: false});
+      ch.priceScale("v").applyOptions({scaleMargins: {top: 0.82, bottom: 0}});
+      vs.setData(bars.map(b => ({time: toT(b), value: b[5] || 0, color: b[4] >= b[1] ? "rgba(34,197,94,.35)" : "rgba(239,68,68,.35)"})));
+    }
+    const ln = ch.addLineSeries({color: "#f59e0b", lineWidth: 2, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false});
+    if (intra) { let pv = 0, v = 0;
+      ln.setData(bars.map(b => { pv += (b[2] + b[3] + b[4]) / 3 * (b[5] || 0); v += b[5] || 0; return {time: toT(b), value: v ? pv / v : b[4]}; }));
+    } else {
+      ln.setData(bars.map((b, i) => i < 19 ? null : {time: toT(b), value: bars.slice(i - 19, i + 1).reduce((a, x) => a + x[4], 0) / 20}).filter(Boolean));
+    }
+    lv.forEach(l => cs.createPriceLine({price: l.v, color: l.c, lineWidth: 2, lineStyle: 2, axisLabelVisible: true, title: l.t}));
+    ch.timeScale().fitContent();
+    try { new ResizeObserver(() => ch.applyOptions({width: el.clientWidth})).observe(el); } catch (e) {}
+  }).catch(fallback);
+}
+// ------------------------------------------------------------------ open positions (New York + Tel Aviv), first on the home screen
+function openPositions() {
+  const rows = [], r = D.robot;
+  for (const [sym, p] of Object.entries(r?.positions || {})) {
+    const now = r.live?.[sym] ?? p.last, fx = p.fx || D.fx || 3.6;
+    rows.push({mk: "🇺🇸", nm: name(sym), sub: `${p.shares} מניות · נכנס ${usd(p.entry)}`, now: usd(now), pnl: p.shares * (now - p.entry) * fx,
+      pct: (now / p.entry - 1) * 100, stop: p.stop, tgt: p.target, e: p.entry, px: now, f: usd, click: `openStock('${sym}','day')`});
+  }
+  const t = D.tase, days = t?.days ? Object.keys(t.days).sort() : [], dd = days.length ? t.days[days[days.length - 1]] : null;
+  if (dd && dd.live && !dd.evaluated_at)
+    for (const x of Object.values(dd.live))
+      rows.push({mk: "🇮🇱", nm: x.name, sub: `${x.side === "קנייה" ? "קנייה" : "מכירה בחסר"} ₪${(x.size_ils || 0).toLocaleString()} · נפתחה ₪${x.open}`, now: "₪" + x.last,
+        pnl: x.pnl_ils, pct: x.ret_pct, note: "יוצאים לבד בסגירה 17:25"});
+  if (!rows.length) return "";
+  const tot = rows.reduce((a, x) => a + (x.pnl || 0), 0);
+  return `<div class="sec"><h2>📌 פוזיציות פתוחות (${rows.length})</h2><span class="num ${cls(tot)}" style="font-weight:800">${tot >= 0 ? "+" : ""}${ils(tot)}</span></div>` +
+    rows.map(x => {
+      let bar = "";
+      if (x.stop && x.tgt && x.tgt > x.stop) {
+        const f = v => Math.max(0, Math.min(100, 100 * (v - x.stop) / (x.tgt - x.stop)));
+        bar = `<div dir="ltr"><div style="position:relative;height:8px;border-radius:6px;background:linear-gradient(90deg,rgba(239,68,68,.35),rgba(142,154,179,.15) ${f(x.e)}%,rgba(34,197,94,.35));margin:10px 0 4px">
+          <div style="position:absolute;top:-3px;width:3px;height:14px;background:#3b82f6;left:${f(x.e)}%"></div>
+          <div style="position:absolute;top:-4px;width:14px;height:14px;border-radius:50%;background:var(--tx);border:2px solid var(--bg);left:calc(${f(x.px)}% - 7px)"></div></div>
+          <div style="display:flex;direction:ltr;justify-content:space-between;font-size:11.5px" class="mut"><span>🛑 סטופ ${x.f(x.stop)}</span><span>כניסה</span><span>יעד ${x.f(x.tgt)} 🎯</span></div></div>`;
+      }
+      return `<div class="card" style="border:1px solid var(--line);margin-bottom:8px" ${x.click ? `onclick="${x.click}"` : ""}>
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px"><div><b style="font-size:16px">${x.mk} ${esc(x.nm)}</b><div class="mut" style="font-size:12.5px">${x.sub}</div></div>
+        <div style="text-align:left"><div class="num ${cls(x.pnl)}" style="font-size:19px;font-weight:800">${x.pnl >= 0 ? "+" : ""}${ils(x.pnl)}</div><div class="num ${cls(x.pct)}" style="font-size:12.5px">${pctTxt(x.pct)} · ${x.now}</div></div></div>
+        ${bar}${x.note ? `<div class="mut" style="font-size:12px;margin-top:6px">${x.note}</div>` : ""}${x.click ? '<div class="mut" style="font-size:12px;margin-top:6px">לחץ לגרף ←</div>' : ""}</div>`;
+    }).join("");
+}
 function renderToday() {
   if (!D.ok) return `<div class="empty">לא הצלחתי לטעון נתונים. בדוק חיבור לאינטרנט ולחץ רענון למעלה.</div>`;
   const m = market();
   let h = `<div class="mut" style="font-size:14px;margin:4px 2px">${m.open ? "🟢" : "⚪"} ${esc(m.label)}${m.hours ? " · " + m.hours + " (שעון ישראל)" : ""}</div>`;
+  h += openPositions();
   // 1. what to do now
   const a = liveA();
   h += `<div class="sec"><h2>מה עושים עכשיו?</h2></div>`;
@@ -504,9 +582,8 @@ function renderToday() {
   }
   h += robotCard();
   h += taseCard();
-  h += managerCard();
-  if (!m.open) h += extSection();
   h += alertsSection(3, "🔔 התראות אחרונות");
+  h += `<details class="whyd" style="margin:6px 0 10px"><summary style="font-size:15px;font-weight:700">עוד מידע (מנהל אוטומטי, לפני ואחרי המסחר)</summary>${managerCard()}${!m.open ? extSection() : ""}</details>`;
   if ((D.alerts?.alerts || []).filter(x => (Date.now() - new Date(x.time)) / 36e5 < 24).length > 3)
     h += `<button class="btn ghost" style="width:100%;margin-bottom:8px" onclick="sigView='today';go('breakouts')">כל ההתראות ←</button>`;
   // 2. our books
@@ -953,7 +1030,9 @@ function openStock(sym, mode, push = true) { $("#sheet").dataset.sym = sym;
     sh.innerHTML = `<div class="bar"><button class="x" onclick="closeStock()">✕</button><b style="font-size:17px">${esc(sym)}</b></div><div class="in"><div class="empty">המניה לא נמצאה ברשימת המעקב</div></div>`;
     sh.classList.add("on"); document.body.classList.add("lock"); if (push) history.pushState({s: sym}, "", "#" + sym); return;
   }
-  const auto = [D.paper_swing, D.paper_day].map(b => b?.portfolio?.positions?.find(x => x.symbol === sym)).find(Boolean);
+  const rp = D.robot?.positions?.[sym];
+  const auto = rp ? {entry: rp.entry, stop: rp.stop, target: rp.target, qty: rp.shares} :
+    [D.paper_swing, D.paper_day].map(b => b?.portfolio?.positions?.find(x => x.symbol === sym)).find(Boolean);
   const intra = intraday(sym);
   D.full = D.full || {};
   if (!D.full[sym] && D.market_daily?.full && !D.fullTried?.[sym]) {       // full chart: load this stock on demand
@@ -964,7 +1043,7 @@ function openStock(sym, mode, push = true) { $("#sheet").dataset.sym = sym;
   }
   const d = D.full[sym] || daily(sym);
   if (sheetRange === "i" && !(intra && intra.length)) sheetRange = "d";
-  const bars = sheetRange === "i" ? intra.map(b => [b[0], b[1], b[2], b[3], b[4]]) : (d || []).slice(sheetRange === "y" ? -160 : -66);
+  const bars = sheetRange === "i" ? intra.map(b => [b[0], b[1], b[2], b[3], b[4], b[5] || 0]) : (d || []).slice(sheetRange === "y" ? -160 : -66);
   const lv = [];
   const L = sig || held || auto;
   if (sig && !(held && Math.abs(held.avg / sig.ref_price - 1) < 0.01)) lv.push({v: sig.ref_price, c: "#3b82f6", t: "כניסה"});
@@ -979,7 +1058,7 @@ function openStock(sym, mode, push = true) { $("#sheet").dataset.sym = sym;
   let h = `<div class="bar"><button class="x" onclick="closeStock()">✕</button>${logo(sym)}<div style="flex:1"><b style="font-size:17px">${esc(name(sym))}</b><div class="mut" style="font-size:12.5px">${esc(sym)} · NASDAQ/NYSE</div></div></div><div class="in">
     <div class="big num">${usd(price)}</div><div class="num ${cls(q?.chg)}" style="font-weight:650">${pctTxt(q?.chg)} <span class="mut" style="font-weight:400;font-size:12.5px">${q ? "· " + priceAge(q) : ""}</span></div>
     <div class="seg">${intra && intra.length ? `<button class="${sheetRange === "i" ? "on" : ""}" onclick="sheetRange='i';openStock('${sym}','${mode || ""}',false)">${D.market_intraday.day === new Date().toLocaleDateString("en-CA", {timeZone: "America/New_York"}) ? "היום" : "יום אחרון"}</button>` : ""}<button class="${sheetRange === "d" ? "on" : ""}" onclick="sheetRange='d';openStock('${sym}','${mode || ""}',false)">3 חודשים</button><button class="${sheetRange === "y" ? "on" : ""}" onclick="sheetRange='y';openStock('${sym}','${mode || ""}',false)">8 חודשים</button></div>
-    <div class="chart">${candleSvg(bars, lv, "cs")}<div class="hover" id="cs-hv">החלק על הגרף לפרטים</div></div>`;
+    <div class="chart" id="pro" style="min-height:310px"></div><div class="mut" style="font-size:11.5px;text-align:center;margin:-4px 0 8px">${sheetRange === "i" ? "נרות של 5 דקות · שעון ישראל · קו כתום = מחיר ממוצע של היום (VWAP)" : "נרות יומיים · קו כתום = ממוצע 20 יום"} · אפשר לגלול ולהגדיל באצבעות</div>`;
   if (L && (stop || tgt)) {
     const ref = held?.avg || sig?.ref_price || auto?.entry || price;
     h += `<div class="lv"><div><div class="k">${held ? "קנית ב" : "כניסה"}</div><div class="v num">${usd(ref)}</div></div>
@@ -988,7 +1067,7 @@ function openStock(sym, mode, push = true) { $("#sheet").dataset.sym = sym;
   }
   if (sig) h += `<div class="why"><b>${sig.mode === "day" ? "איתות יומי" : "איתות סווינג"}${sig.grade === "negative" ? " (למעקב בלבד)" : ""}:</b> ${esc(WHY[sig.strategy] || sig.strategy_he)}${sig.suggested_qty === 0 ? '<div class="mut" style="margin-top:4px">⚠️ המרחק לסטופ גדול ביחס לתיק של ₪20,000 — גם מניה אחת מסכנת יותר מ-₪100.</div>' : ""}<div style="margin-top:6px">${gradeChip(sig.grade)}${sig.ai_prob != null ? `<span class="chip">🤖 סיכוי ${Math.round(100 * sig.ai_prob)}%${sig.ai_active ? "" : " (ניסיוני)"}</span>` : ""}${(sig.live_tags || []).length ? `<div style="margin-top:6px;font-size:13px">📡 עכשיו: ${sig.live_tags.map(esc).join(" · ")}${sig.live_adj ? ` (הציון ${sig.live_adj > 0 ? "עלה" : "ירד"} ב-${Math.abs(sig.live_adj)})` : ""}${sig.news_24h?.top ? `<div class="mut">"${esc(sig.news_24h.top)}"</div>` : ""}</div>` : ""}${sig.small_cap ? `<div class="neg" style="margin-top:6px;font-size:13px">⚠️ ${esc(sig.small_cap)}. המערכת האוטומטית לא סוחרת במניות כאלה — רק מציגה.</div>` : ""}${sig.agree_n >= 2 ? `<div style="margin-top:6px;font-size:13px">🤝 ${sig.agree_n} שיטות שונות נדלקו על המניה ביחד: ${sig.agree.map(k => esc(D["evidence_" + sig.mode]?.strategies?.[k]?.title_he || k)).join(", ")}${sig.confluence_bonus ? ` — הציון עלה ב-${sig.confluence_bonus} (הסכמה כזו שיפרה תוצאות בבדיקה)` : ""}</div>` : ""}${sig.ai_analogs ? `<div class="mut" style="margin-top:6px;font-size:13px">🤖 ב-${sig.ai_analogs.n} המקרים הכי דומים בעבר: ${sig.ai_analogs.win_pct}% הצליחו, ממוצע <span class="${cls(sig.ai_analogs.mean_r)}">${sig.ai_analogs.mean_r}R</span></div>` : ""}${(sig.tags || []).map(t => `<span class="chip">${esc(t)}</span>`).join("")}${sig.news_level === "high" ? '<span class="chip r">חדשות שליליות</span>' : ""}${sig.earnings_date ? `<span class="chip y">דוחות ${esc(sig.earnings_date)}</span>` : ""}</div></div>`;
   h += fcBlock(sym, sig?.forecast);
-  if (auto) h += `<div class="why">🤖 המערכת האוטומטית מחזיקה ${shares(auto.qty)} (כניסה ${usd(auto.entry)}).</div>`;
+  if (auto) h += `<div class="why">🤖 הרובוט מחזיק ${shares(auto.qty)} (כניסה ${usd(auto.entry)}).</div>`;
   if (price) {
     h += `<div class="stepper"><button onclick="step(-1)">−</button><div class="q"><b id="qty">${suggested}</b><small id="qcost">${ils(suggested * price * D.fx)}</small></div><button onclick="step(1)">+</button></div>
       <div class="mut" style="font-size:12.5px;text-align:center;margin:-4px 0 8px">מזומן בתיק שלך: ${ils(p.cash * D.fx)} · אפשר לקנות עד ${shares(Math.max(0, Math.floor((p.cash - COMMISSION) / price)))}</div>
@@ -998,7 +1077,7 @@ function openStock(sym, mode, push = true) { $("#sheet").dataset.sym = sym;
   }
   h += `</div>`;
   sh.innerHTML = h; sh.classList.add("on"); document.body.classList.add("lock"); sh.dataset.sym = sym; sh.dataset.price = price; sh.dataset.mode = sig ? sig.mode : (mode || "");
-  bindCrosshair("cs", bars);
+  drawPro(bars, lv, sheetRange === "i");
   if (push) history.pushState({s: sym}, "", "#" + sym);
 }
 function step(d) {

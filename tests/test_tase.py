@@ -74,3 +74,24 @@ def test_thin_stock_skipped():
                 return S(bars=[Bar(d, 3500, 3500, 3500, 3500, 100) for d in days])   # ~₪3,500 a day: thin
             return S(bars=[Bar(d, 10, 10, 10, 10, 1000) for d in days])
     assert tase.plan(P(), days[-1], 3.5) == []
+
+
+def test_live_rows_trigger_and_size():
+    from datetime import datetime, timezone
+    from types import SimpleNamespace as S
+    from tradinglab import tase
+    from tradinglab.core.bars import Bar
+    t0 = datetime(2026, 12, 10, 8, 0, tzinfo=timezone.utc)      # 10:00 Israel
+
+    class P:
+        def intraday(self, sym, i, d):
+            if sym == "AAA.TA":       # opens 3% under the New York price, then rises
+                return S(bars=[Bar(t0, 9700, 9750, 9690, 9720, 1), Bar(t0.replace(minute=5), 9720, 9800, 9710, 9797, 1)])
+            return S(bars=[Bar(t0, 10000, 10000, 10000, 10000, 1)])   # no gap
+    plan = [dict(symbol="AAA", ta="AAA.TA", name="אאא", implied=100.0, implied_raw=10000.0, unit=100.0),
+            dict(symbol="BBB", ta="BBB.TA", name="בבב", implied=100.0, implied_raw=10000.0, unit=100.0)]
+    live = tase.live_rows(P(), "2026-12-10", plan, budget=10000, cap=6667)
+    assert list(live) == ["AAA"]
+    a = live["AAA"]
+    assert a["side"] == "קנייה" and a["open"] == 97.0 and a["last"] == 97.97 and a["size_ils"] == 6667
+    assert abs(a["ret_pct"] - 1.0) < 0.01 and abs(a["pnl_ils"] - 66.67) < 0.5

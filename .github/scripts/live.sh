@@ -59,11 +59,16 @@ while :; do
     log "handing over before the open (this run would end inside the opening hours)"; break
   fi
   state=$(python -m tradinglab cloud session 2>/dev/null || echo error)
-  if [ $(( $(date +%s) - last_tase )) -ge 300 ]; then          # Tel Aviv: morning plan / evening scoring (self-gated)
+  if [ $(( $(date +%s) - last_tase )) -ge 120 ]; then          # Tel Aviv: plan / live trades + alerts / scoring (self-gated)
     last_tase=$(date +%s)
-    for act in tase-morning tase-evening; do
+    for act in tase-morning tase-live tase-evening; do
       o=$(python -m tradinglab cloud $act 2>&1 | tail -1)
-      case "$o" in *skipped*) ;; *) log "$act: $(echo "$o" | cut -c1-100)"; publish ;; esac
+      case "$o" in
+        *skipped*) ;;
+        *'"new_alerts": 0'*)                                       # live prices only: publish every ~10 min
+          if [ $(( $(date +%s) - ${last_tase_pub:-0} )) -ge 600 ]; then last_tase_pub=$(date +%s); publish; fi ;;
+        *) log "$act: $(echo "$o" | cut -c1-100)"; last_tase_pub=$(date +%s); publish ;;
+      esac
     done
   fi
   if [ "$state" = "open" ]; then

@@ -288,6 +288,8 @@ def cmd_paper(a):
         print(json.dumps(c.tase_morning(), ensure_ascii=False))
     elif a.action == "tase-evening":
         print(json.dumps(c.tase_evening(), ensure_ascii=False))
+    elif a.action == "tase-live":
+        print(json.dumps(c.tase_live(), ensure_ascii=False))
     elif a.action == "watch":
         print(f"watching ({a.mode}) every {a.interval}s — Ctrl+C to stop")
         while True:
@@ -437,6 +439,8 @@ def cmd_cloud(a):
         print(json.dumps(c.tase_morning(), ensure_ascii=False))
     elif a.action == "tase-evening":
         print(json.dumps(c.tase_evening(), ensure_ascii=False))
+    elif a.action == "tase-live":
+        print(json.dumps(c.tase_live(), ensure_ascii=False))
     elif a.action == "watch":
         r = c.watch()
         publish_if_alerted(c.ws.home)
@@ -516,7 +520,7 @@ def main(argv=None):
     p.add_argument("--port", type=int); p.add_argument("--host", default="0.0.0.0"); p.set_defaults(fn=cmd_ui)
     p = sub.add_parser("alert-test", help="send a test notification"); common(p, False, False); p.set_defaults(fn=cmd_alert_test)
     p = sub.add_parser("cloud", help="GitHub Actions jobs: run | research | site | kill | test-alert"); common(p, True, False)
-    p.add_argument("action", choices=["run", "research", "site", "kill", "test-alert", "demo-signal", "session", "watch", "premarket", "afterhours", "tase-morning", "tase-evening", "universe"])
+    p.add_argument("action", choices=["run", "research", "site", "kill", "test-alert", "demo-signal", "session", "watch", "premarket", "afterhours", "tase-morning", "tase-evening", "tase-live", "universe"])
     p.add_argument("--out", default="site"); p.add_argument("--on", action="store_true")
     p.set_defaults(fn=cmd_cloud)
     p = sub.add_parser("demo", help="full end-to-end demo on SYNTHETIC data (separate workspace)"); common(p, False, False)

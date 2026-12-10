@@ -728,6 +728,43 @@ class Cloud:
                                     extras=dict(click="https://shamirabramov.github.io/Trading-lab/"))
         return dict(planned=len(rows), sent=bool(sent))
 
+    def tase_live(self) -> dict:
+        """Tel Aviv session, 10:00-17:30 Israel time: which planned stocks really opened in a gap -> the robot's
+        trades, a phone alert for each new one, and the live price / P&L for the app (open positions)."""
+        from zoneinfo import ZoneInfo
+        from . import manager, tase
+        from .data.providers import YahooProvider
+        from .robot import Robot
+        il = self.now.astimezone(ZoneInfo("Asia/Jerusalem"))
+        if il.weekday() > 4 or not (10 * 60 + 2 <= il.hour * 60 + il.minute <= 17 * 60 + 35):
+            return dict(skipped="Tel Aviv closed")
+        day = il.date().isoformat()
+        doc = _read(os.path.join(self.ws.home, "tase.json")) or {}
+        dd = (doc.get("days") or {}).get(day) or {}
+        if not dd.get("plan") or dd.get("evaluated_at"):
+            return dict(skipped="no plan / already scored")
+        yp = next((p for p in getattr(self.provider, "providers", [self.provider]) if isinstance(p, YahooProvider)), None)
+        if not yp:
+            return dict(skipped="no yahoo provider")
+        bot = Robot(self.ws.home, self.ws.kill_switch)
+        res = bot.s.get("tase_reserved") or {}
+        budget = res["ils"] if res.get("day") == day else bot.free_cash() * 0.5
+        live = tase.live_rows(yp, day, dd["plan"], budget, bot.equity({}, 3.6) / 3, manager.multiplier(self.ws.home, "tase"))
+        old = dd.get("live") or {}
+        tase.save_live(self.ws.home, day, live, self.now)
+        sent = 0
+        for sym, t in live.items():
+            if sym in old:
+                continue
+            verb = "הרובוט קנה" if t["side"] == "קנייה" else "הרובוט מכר בחסר"
+            body = (f"מחיר פתיחה: ₪{t['open']:,.2f} · סכום ₪{t['size_ils']:,}\n"
+                    f"לפי ניו יורק המחיר צריך להיות ₪{t['implied']:,.2f} (פער {abs(t['gap_diff']):.1f}%)\n"
+                    f"יוצאים לבד בסגירה (17:25) · עכשיו: ₪{t['last']:,.2f} ({t['ret_pct']:+.2f}%)")
+            sent += bool(self.alerts().notify("signal", f"🇮🇱 {verb} {t['name']} · ₪{t['size_ils']:,}", body,
+                                              key=f"tase-live-{day}-{sym}", priority=4, phone=True,
+                                              extras=dict(click="https://shamirabramov.github.io/Trading-lab/")))
+        return dict(live=len(live), new_alerts=sent)
+
     def tase_evening(self) -> dict:
         """After the Tel Aviv close (from 17:40 Israel time): score the day's plan from the real open/close."""
         from zoneinfo import ZoneInfo
@@ -1173,7 +1210,7 @@ def build_site(home: str, out: str, repo: Optional[str] = None) -> str:
     with open(os.path.join(out, "full.html"), "w", encoding="utf-8") as f:   # advanced view
         f.write(page)
     shutil.copy(os.path.join(STATIC, "app.html"), os.path.join(out, "index.html"))      # default: the app
-    for fn in ("manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png"):
+    for fn in ("manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png", "lwc.js"):
         shutil.copy(os.path.join(STATIC, fn), out)
     with open(os.path.join(out, ".nojekyll"), "w") as f:
         f.write("")
