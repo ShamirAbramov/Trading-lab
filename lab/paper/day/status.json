@@ -8,8 +8,8 @@
   "yahoo"
  ],
  "created": "2026-12-01T22:34:53.870359+00:00",
- "last_step": "2026-12-10T18:40:21.122450+00:00",
- "last_bar": "2026-12-10T18:35:00+00:00",
+ "last_step": "2026-12-10T19:10:20.492882+00:00",
+ "last_bar": "2026-12-10T19:05:00+00:00",
  "fetch_errors": {},
  "portfolio": {
   "cash_settled_usd": 434.48,
@@ -67,34 +67,15 @@
    "start_equity_usd": 6125.27
   },
   "rejections": {
-   "max_positions": 2639,
+   "max_positions": 2640,
    "no_cash": 65,
    "max_trades": 3,
    "cooldown": 159,
    "news_risk": 1,
-   "weekly_loss": 76
+   "weekly_loss": 88
   }
  },
- "pending": [
-  {
-   "symbol": "LLY",
-   "strategy": "vwap_revert",
-   "created": "2026-12-10T18:35:00+00:00",
-   "stop_hint": null
-  },
-  {
-   "symbol": "MSTR",
-   "strategy": "vwap_revert",
-   "created": "2026-12-10T18:35:00+00:00",
-   "stop_hint": null
-  },
-  {
-   "symbol": "APH",
-   "strategy": "vwap_revert",
-   "created": "2026-12-10T18:35:00+00:00",
-   "stop_hint": null
-  }
- ],
+ "pending": [],
  "trades": [
   {
    "symbol": "ABBV",
@@ -736,205 +717,6 @@
   }
  ],
  "events": [
-  {
-   "seq": 507,
-   "time": "2026-12-09T19:05:00+00:00",
-   "kind": "rejected",
-   "symbol": "HOOD",
-   "message": "HOOD: כניסה נדחתה — צינון אחרי רצף הפסדים",
-   "strategy": "ema_pullback",
-   "reason": "cooldown"
-  },
-  {
-   "seq": 508,
-   "time": "2026-12-09T19:05:00+00:00",
-   "kind": "signal",
-   "symbol": "MELI",
-   "message": "איתות קנייה MELI — חזרה לממוצע VWAP (vwap_revert)",
-   "strategy": "vwap_revert",
-   "price": 1462.27001953125,
-   "score": 0.75
-  },
-  {
-   "seq": 509,
-   "time": "2026-12-09T19:10:00+00:00",
-   "kind": "rejected",
-   "symbol": "MELI",
-   "message": "MELI: כניסה נדחתה — צינון אחרי רצף הפסדים",
-   "strategy": "vwap_revert",
-   "reason": "cooldown"
-  },
-  {
-   "seq": 510,
-   "time": "2026-12-09T19:10:00+00:00",
-   "kind": "signal",
-   "symbol": "GLD",
-   "message": "איתות קנייה GLD — חזרה לממוצע VWAP (vwap_revert)",
-   "strategy": "vwap_revert",
-   "price": 341.06500244140625,
-   "score": 1.0
-  },
-  {
-   "seq": 511,
-   "time": "2026-12-09T19:15:00+00:00",
-   "kind": "rejected",
-   "symbol": "GLD",
-   "message": "GLD: כניסה נדחתה — צינון אחרי רצף הפסדים",
-   "strategy": "vwap_revert",
-   "reason": "cooldown"
-  },
-  {
-   "seq": 512,
-   "time": "2026-12-09T19:15:00+00:00",
-   "kind": "signal",
-   "symbol": "META",
-   "message": "איתות קנייה META — חזרה לממוצע VWAP (vwap_revert)",
-   "strategy": "vwap_revert",
-   "price": 641.4099731445312,
-   "score": 0.88
-  },
-  {
-   "seq": 513,
-   "time": "2026-12-09T19:20:00+00:00",
-   "kind": "rejected",
-   "symbol": "META",
-   "message": "META: כניסה נדחתה — צינון אחרי רצף הפסדים",
-   "strategy": "vwap_revert",
-   "reason": "cooldown"
-  },
-  {
-   "seq": 514,
-   "time": "2026-12-09T19:20:00+00:00",
-   "kind": "signal",
-   "symbol": "AAPL",
-   "message": "איתות קנייה AAPL — חזרה לממוצע VWAP (vwap_revert)",
-   "strategy": "vwap_revert",
-   "price": 348.7799987792969,
-   "score": 0.97
-  },
-  {
-   "seq": 515,
-   "time": "2026-12-09T19:25:00+00:00",
-   "kind": "rejected",
-   "symbol": "AAPL",
-   "message": "AAPL: כניסה נדחתה — צינון אחרי רצף הפסדים",
-   "strategy": "vwap_revert",
-   "reason": "cooldown"
-  },
-  {
-   "seq": 516,
-   "time": "2026-12-09T19:25:00+00:00",
-   "kind": "signal",
-   "symbol": "MSFT",
-   "message": "איתות קנייה MSFT — חזרה לממוצע VWAP (vwap_revert)",
-   "strategy": "vwap_revert",
-   "price": 454.375,
-   "score": 1.0
-  },
-  {
-   "seq": 517,
-   "time": "2026-12-09T19:30:00+00:00",
-   "kind": "rejected",
-   "symbol": "MSFT",
-   "message": "MSFT: כניסה נדחתה — צינון אחרי רצף הפסדים",
-   "strategy": "vwap_revert",
-   "reason": "cooldown"
-  },
-  {
-   "seq": 518,
-   "time": "2026-12-09T19:30:00+00:00",
-   "kind": "signal",
-   "symbol": "ISRG",
-   "message": "איתות קנייה ISRG — חזרה לממוצע VWAP (vwap_revert)",
-   "strategy": "vwap_revert",
-   "price": 410.57000732421875,
-   "score": 0.86
-  },
-  {
-   "seq": 519,
-   "time": "2026-12-09T19:35:00+00:00",
-   "kind": "rejected",
-   "symbol": "ISRG",
-   "message": "ISRG: כניסה נדחתה — צינון אחרי רצף הפסדים",
-   "strategy": "vwap_revert",
-   "reason": "cooldown"
-  },
-  {
-   "seq": 520,
-   "time": "2026-12-09T19:35:00+00:00",
-   "kind": "signal",
-   "symbol": "SKHY",
-   "message": "איתות קנייה SKHY — חזרה מעל VWAP (vwap_reclaim)",
-   "strategy": "vwap_reclaim",
-   "price": 131.64500427246094,
-   "score": 0.85
-  },
-  {
-   "seq": 521,
-   "time": "2026-12-09T19:40:00+00:00",
-   "kind": "rejected",
-   "symbol": "SKHY",
-   "message": "SKHY: כניסה נדחתה — צינון אחרי רצף הפסדים",
-   "strategy": "vwap_reclaim",
-   "reason": "cooldown"
-  },
-  {
-   "seq": 522,
-   "time": "2026-12-09T19:40:00+00:00",
-   "kind": "signal",
-   "symbol": "GLD",
-   "message": "איתות קנייה GLD — חזרה מעל VWAP (vwap_reclaim)",
-   "strategy": "vwap_reclaim",
-   "price": 345.3482971191406,
-   "score": 0.53
-  },
-  {
-   "seq": 523,
-   "time": "2026-12-09T19:45:00+00:00",
-   "kind": "rejected",
-   "symbol": "GLD",
-   "message": "GLD: כניסה נדחתה — צינון אחרי רצף הפסדים",
-   "strategy": "vwap_reclaim",
-   "reason": "cooldown"
-  },
-  {
-   "seq": 524,
-   "time": "2026-12-09T19:50:00+00:00",
-   "kind": "signal",
-   "symbol": "CVX",
-   "message": "איתות קנייה CVX — חזרה לממוצע VWAP (vwap_revert)",
-   "strategy": "vwap_revert",
-   "price": 211.50999450683594,
-   "score": 0.55
-  },
-  {
-   "seq": 525,
-   "time": "2026-12-09T19:55:00+00:00",
-   "kind": "rejected",
-   "symbol": "CVX",
-   "message": "CVX: כניסה נדחתה — צינון אחרי רצף הפסדים",
-   "strategy": "vwap_revert",
-   "reason": "cooldown"
-  },
-  {
-   "seq": 526,
-   "time": "2026-12-09T19:55:00+00:00",
-   "kind": "signal",
-   "symbol": "GS",
-   "message": "איתות קנייה GS — חזרה מעל VWAP (vwap_reclaim)",
-   "strategy": "vwap_reclaim",
-   "price": 814.5499877929688,
-   "score": 1.0
-  },
-  {
-   "seq": 527,
-   "time": "2026-12-09T20:00:00+00:00",
-   "kind": "rejected",
-   "symbol": "GS",
-   "message": "GS: כניסה נדחתה — צינון אחרי רצף הפסדים",
-   "strategy": "vwap_reclaim",
-   "reason": "cooldown"
-  },
   {
    "seq": 528,
    "time": "2026-12-09T20:00:00+00:00",
@@ -2656,6 +2438,204 @@
    "strategy": "vwap_revert",
    "price": 73.13999938964844,
    "score": 0.8
+  },
+  {
+   "seq": 707,
+   "time": "2026-12-10T18:40:00+00:00",
+   "kind": "rejected",
+   "symbol": "APH",
+   "message": "APH: כניסה נדחתה — הגעה לתקרת הפסד שבועי",
+   "strategy": "vwap_revert",
+   "reason": "weekly_loss"
+  },
+  {
+   "seq": 708,
+   "time": "2026-12-10T18:40:00+00:00",
+   "kind": "rejected",
+   "symbol": "LLY",
+   "message": "LLY: כניסה נדחתה — הגעה לתקרת הפסד שבועי",
+   "strategy": "vwap_revert",
+   "reason": "weekly_loss"
+  },
+  {
+   "seq": 709,
+   "time": "2026-12-10T18:40:00+00:00",
+   "kind": "rejected",
+   "symbol": "MSTR",
+   "message": "MSTR: כניסה נדחתה — הגעה לתקרת הפסד שבועי",
+   "strategy": "vwap_revert",
+   "reason": "weekly_loss"
+  },
+  {
+   "seq": 710,
+   "time": "2026-12-10T18:40:00+00:00",
+   "kind": "signal",
+   "symbol": "CRM",
+   "message": "איתות קנייה CRM — חזרה לממוצע VWAP (vwap_revert)",
+   "strategy": "vwap_revert",
+   "price": 167.75,
+   "score": 0.84
+  },
+  {
+   "seq": 711,
+   "time": "2026-12-10T18:40:00+00:00",
+   "kind": "signal",
+   "symbol": "NET",
+   "message": "איתות קנייה NET — חזרה לממוצע VWAP (vwap_revert)",
+   "strategy": "vwap_revert",
+   "price": 335.7467956542969,
+   "score": 0.75
+  },
+  {
+   "seq": 712,
+   "time": "2026-12-10T18:40:00+00:00",
+   "kind": "signal",
+   "symbol": "BABA",
+   "message": "איתות קנייה BABA — חזרה לממוצע VWAP (vwap_revert)",
+   "strategy": "vwap_revert",
+   "price": 85.50499725341797,
+   "score": 0.74
+  },
+  {
+   "seq": 713,
+   "time": "2026-12-10T18:45:00+00:00",
+   "kind": "rejected",
+   "symbol": "BABA",
+   "message": "BABA: כניסה נדחתה — הגעה לתקרת הפסד שבועי",
+   "strategy": "vwap_revert",
+   "reason": "weekly_loss"
+  },
+  {
+   "seq": 714,
+   "time": "2026-12-10T18:45:00+00:00",
+   "kind": "rejected",
+   "symbol": "CRM",
+   "message": "CRM: כניסה נדחתה — הגעה לתקרת הפסד שבועי",
+   "strategy": "vwap_revert",
+   "reason": "weekly_loss"
+  },
+  {
+   "seq": 715,
+   "time": "2026-12-10T18:45:00+00:00",
+   "kind": "rejected",
+   "symbol": "NET",
+   "message": "NET: כניסה נדחתה — הגעה לתקרת הפסד שבועי",
+   "strategy": "vwap_revert",
+   "reason": "weekly_loss"
+  },
+  {
+   "seq": 716,
+   "time": "2026-12-10T18:45:00+00:00",
+   "kind": "signal",
+   "symbol": "MSFT",
+   "message": "איתות קנייה MSFT — חזרה לממוצע VWAP (vwap_revert)",
+   "strategy": "vwap_revert",
+   "price": 443.3699951171875,
+   "score": 0.72
+  },
+  {
+   "seq": 717,
+   "time": "2026-12-10T18:45:00+00:00",
+   "kind": "signal",
+   "symbol": "SNOW",
+   "message": "איתות קנייה SNOW — חזרה לממוצע VWAP (vwap_revert)",
+   "strategy": "vwap_revert",
+   "price": 282.4750061035156,
+   "score": 0.67
+  },
+  {
+   "seq": 718,
+   "time": "2026-12-10T18:50:00+00:00",
+   "kind": "rejected",
+   "symbol": "MSFT",
+   "message": "MSFT: כניסה נדחתה — הגעה לתקרת הפסד שבועי",
+   "strategy": "vwap_revert",
+   "reason": "weekly_loss"
+  },
+  {
+   "seq": 719,
+   "time": "2026-12-10T18:50:00+00:00",
+   "kind": "rejected",
+   "symbol": "SNOW",
+   "message": "SNOW: כניסה נדחתה — הגעה לתקרת הפסד שבועי",
+   "strategy": "vwap_revert",
+   "reason": "weekly_loss"
+  },
+  {
+   "seq": 720,
+   "time": "2026-12-10T18:50:00+00:00",
+   "kind": "signal",
+   "symbol": "XOM",
+   "message": "איתות קנייה XOM — חזרה לממוצע VWAP (vwap_revert)",
+   "strategy": "vwap_revert",
+   "price": 160.33729553222656,
+   "score": 0.94
+  },
+  {
+   "seq": 721,
+   "time": "2026-12-10T18:55:00+00:00",
+   "kind": "rejected",
+   "symbol": "XOM",
+   "message": "XOM: כניסה נדחתה — הגעה לתקרת הפסד שבועי",
+   "strategy": "vwap_revert",
+   "reason": "weekly_loss"
+  },
+  {
+   "seq": 722,
+   "time": "2026-12-10T18:55:00+00:00",
+   "kind": "signal",
+   "symbol": "SMCI",
+   "message": "איתות קנייה SMCI — חזרה לממוצע VWAP (vwap_revert)",
+   "strategy": "vwap_revert",
+   "price": 22.200000762939453,
+   "score": 0.74
+  },
+  {
+   "seq": 723,
+   "time": "2026-12-10T18:55:00+00:00",
+   "kind": "signal",
+   "symbol": "KO",
+   "message": "איתות קנייה KO — פריצה מכיווץ בולינגר (bb_squeeze)",
+   "strategy": "bb_squeeze",
+   "price": 94.70999908447266,
+   "score": 0.5
+  },
+  {
+   "seq": 724,
+   "time": "2026-12-10T18:55:00+00:00",
+   "kind": "signal",
+   "symbol": "HD",
+   "message": "איתות קנייה HD — חזרה מעל VWAP (vwap_reclaim)",
+   "strategy": "vwap_reclaim",
+   "price": 344.3949890136719,
+   "score": 0.41
+  },
+  {
+   "seq": 725,
+   "time": "2026-12-10T19:00:00+00:00",
+   "kind": "rejected",
+   "symbol": "HD",
+   "message": "HD: כניסה נדחתה — הגעה לתקרת הפסד שבועי",
+   "strategy": "vwap_reclaim",
+   "reason": "weekly_loss"
+  },
+  {
+   "seq": 726,
+   "time": "2026-12-10T19:00:00+00:00",
+   "kind": "rejected",
+   "symbol": "KO",
+   "message": "KO: כניסה נדחתה — הגעה לתקרת הפסד שבועי",
+   "strategy": "bb_squeeze",
+   "reason": "weekly_loss"
+  },
+  {
+   "seq": 727,
+   "time": "2026-12-10T19:00:00+00:00",
+   "kind": "rejected",
+   "symbol": "SMCI",
+   "message": "SMCI: כניסה נדחתה — הגעה לתקרת הפסד שבועי",
+   "strategy": "vwap_revert",
+   "reason": "weekly_loss"
   }
  ],
  "daily_equity": {
@@ -2674,7 +2654,7 @@
   ],
   "mode": "day",
   "start": "2026-12-02T14:30:00+00:00",
-  "end": "2026-12-10T18:35:00+00:00",
+  "end": "2026-12-10T19:05:00+00:00",
   "trading_days": 7,
   "trades": 29,
   "start_ils": 20000,
@@ -2704,12 +2684,12 @@
    "session_flat": 9
   },
   "rejections": {
-   "max_positions": 2639,
+   "max_positions": 2640,
    "no_cash": 65,
    "max_trades": 3,
    "cooldown": 159,
    "news_risk": 1,
-   "weekly_loss": 76
+   "weekly_loss": 88
   },
   "halted": false,
   "evidence": {
