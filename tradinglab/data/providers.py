@@ -259,7 +259,7 @@ class YahooProvider(Provider):
             o, h, l, c, v = (q[k][i] for k in ("open", "high", "low", "close", "volume"))
             if timeframe == "1d":
                 d = t.astimezone(cal.ET).date()
-                if not cal.is_trading_day(d):
+                if us_hours and not cal.is_trading_day(d):    # Tel Aviv trades on US holidays (e.g. Dec 25)
                     continue
                 t = _daily_stamp(d)
                 if adj and adj[i] and c:

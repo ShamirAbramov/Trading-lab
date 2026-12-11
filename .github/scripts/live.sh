@@ -60,6 +60,26 @@ kick_watchdog() {
     "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/workflows/watchdog.yml/dispatches" -d '{"ref":"main"}')
   log "watchdog dispatched (HTTP $code)"
 }
+# The weekly research (Saturday cron) can also be skipped by GitHub: on weekends, if it has not run for 6.5
+# days, start it from here (it has its own queue, so it never blocks this loop).
+kick_research_if_due() {
+  [ -n "${GITHUB_TOKEN:-}" ] && [ -n "${GITHUB_REPOSITORY:-}" ] || return 0
+  [ "$(date -u +%u)" -ge 6 ] || return 0
+  API="https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/workflows/research.yml"
+  due=$(curl -s -H "Authorization: Bearer ${GITHUB_TOKEN}" -H "Accept: application/vnd.github+json" "$API/runs?per_page=1" | python3 -c "
+import json, sys
+from datetime import datetime, timezone, timedelta
+try: r = json.load(sys.stdin)['workflow_runs']
+except Exception: print('no'); sys.exit()
+if not r: print('yes'); sys.exit()
+t = datetime.fromisoformat(r[0]['created_at'].replace('Z', '+00:00'))
+print('yes' if r[0]['status'] == 'completed' and datetime.now(timezone.utc) - t > timedelta(hours=156) else 'no')")
+  if [ "$due" = "yes" ]; then
+    code=$(curl -s -o /dev/null -w "%{http_code}" -X POST -H "Authorization: Bearer ${GITHUB_TOKEN}" \
+      -H "Accept: application/vnd.github+json" "$API/dispatches" -d '{"ref":"main"}')
+    log "weekly research was overdue: dispatched (HTTP $code)"
+  fi
+}
 while :; do
   now=$(date +%s)
   [ $(( (now - start) / 60 )) -ge "$MAX_MIN" ] && { log "time budget reached"; break; }
@@ -116,7 +136,7 @@ while :; do
       out=$(python -m tradinglab cloud premarket 2>&1 | tail -1); last_pre=$(date +%s)
       case "$out" in *checked*) log "premarket: $(echo "$out" | cut -c1-120)"; publish ;; esac
     elif [ $(( $(date +%s) - last_off )) -ge "$OFF_SEC" ] && ! near_open; then
-      run swing; publish; last_off=$(date +%s)
+      run swing; publish; last_off=$(date +%s); kick_research_if_due
       [ $(( $(date +%s) - last_commit )) -ge "$COMMIT_SEC" ] && commit "live off-hours"
     fi
     sleep 60

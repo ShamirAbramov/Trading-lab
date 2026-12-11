@@ -111,6 +111,14 @@ class TestProviders(unittest.TestCase):
         self.assertEqual(s.bars[0].open, 100.0)
         js["chart"]["result"][0]["meta"] = {}             # no meta: the .TA suffix alone is enough
         self.assertEqual(len(YahooProvider.parse("CAMT.TA", js, "5m")), 3)
+        # daily: a Tel Aviv session on a US holiday (Christmas) is kept; a US listing's is not
+        xmas = int(datetime(2025, 12, 25, 8, 0, tzinfo=timezone.utc).timestamp())
+        jd = {"chart": {"result": [{"meta": {"exchangeTimezoneName": "Asia/Jerusalem"}, "timestamp": [xmas],
+                                    "indicators": {"quote": [{"open": [10.0], "high": [11.0], "low": [9.5], "close": [10.5],
+                                                              "volume": [5000]}]}}], "error": None}}
+        self.assertEqual(len(YahooProvider.parse("CAMT.TA", jd, "1d")), 1)
+        jd["chart"]["result"][0]["meta"] = {"exchangeTimezoneName": "America/New_York"}
+        self.assertEqual(len(YahooProvider.parse("CAMT", jd, "1d")), 0)
 
     def test_yahoo_error(self):
         c, _ = client({"yahoo": fx("yahoo_err.json")})
