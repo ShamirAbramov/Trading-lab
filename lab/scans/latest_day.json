@@ -1,24 +1,195 @@
 {
  "mode": "day",
- "created": "2026-12-11T17:21:08+00:00",
+ "created": "2026-12-11T18:21:58+00:00",
  "universe": 120,
- "fetched": 162,
- "passed": 155,
+ "fetched": 158,
+ "passed": 151,
  "synthetic": false,
  "errors": {
   "AES": "all providers failed for AES: yahoo: no data for AES"
  },
  "opportunities": [
   {
+   "symbol": "MCD",
+   "strategy": "ema_pullback",
+   "strategy_he": "תיקון לממוצע נע במגמה",
+   "tag": "ema_pullback",
+   "signal_time": "2026-12-11T17:55:00+00:00",
+   "ref_price": 287.22,
+   "stop": 286.6,
+   "target": 288.45,
+   "risk_per_share": 0.62,
+   "reward_r": 2.0,
+   "suggested_qty": 5,
+   "trailing": false,
+   "time_stop": null,
+   "news_level": "low",
+   "news_summary": "לא זוהו אירועי סיכון בדיווחים/כותרות",
+   "earnings_date": null,
+   "synthetic": false,
+   "source": "yahoo",
+   "tags": [],
+   "agree": [
+    "bb_squeeze",
+    "ema_pullback",
+    "orb",
+    "vwap_bounce"
+   ],
+   "agree_n": 4,
+   "small_cap": null,
+   "score": 46.1,
+   "evidence_grade": "negative",
+   "evidence_label": "שלילי בבדיקות — לא מומלץ",
+   "proven": false,
+   "evidence_n": 275,
+   "evidence_mean_r": -0.4618,
+   "evidence_ci_low": -0.561,
+   "symbol_history": {
+    "n": 2,
+    "mean_r": -1.0
+   },
+   "components": {
+    "evidence": 0.0,
+    "setup": 0.563,
+    "liquidity": 1.0,
+    "news": 1.0
+   },
+   "confluence_bonus": 12.0,
+   "ai_prob": 0.208,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 17.5,
+    "mean_r": -0.648
+   },
+   "news_24h": {
+    "n": 8,
+    "sentiment": 0.02,
+    "top": "McDonald’s sues operator over failed rent payments"
+   },
+   "live_tags": [
+    "היום: מדד המחירים לצרכן (אינפלציה) — תנודתיות צפויה"
+   ],
+   "forecast": {
+    "lines": [
+     "אנליסטים: 13 ממליצים לקנות, 11 להחזיק, 1 למכור — קונצנזוס החזקה",
+     "מחיר יעד ממוצע $298.09 (טווח $230–$360) — +3.8% מהמחיר הנוכחי",
+     "ב-4 השבועות האחרונים: 4 אנליסטים העלו תחזית רווח, 3 הורידו",
+     "דוחות: הרווח עקף את התחזית ב-4 מתוך 4 הדוחות האחרונים (האחרון: +6.25%)"
+    ],
+    "tags": [
+     "analysts_hold",
+     "target_mid",
+     "revisions_up",
+     "last_beat"
+    ],
+    "analysts": 25,
+    "buy": 13,
+    "hold": 11,
+    "sell": 1,
+    "buy_pct": 52,
+    "consensus": "החזקה",
+    "target": 298.09,
+    "target_low": 230.0,
+    "target_high": 360.0,
+    "upside_pct": 3.8,
+    "revisions_up": 4,
+    "revisions_down": 3,
+    "eps_change_1m_pct": -0.9,
+    "surprises": [
+     6.25,
+     1.81,
+     3.28,
+     2.3
+    ],
+    "beats": 4,
+    "last_surprise": 6.25,
+    "last_report": "11/4/2026",
+    "summary": "👍 תחזיות הרווח עולות · 👍 מכה את התחזיות באופן עקבי"
+   }
+  },
+  {
+   "symbol": "QQQ",
+   "strategy": "ema_pullback",
+   "strategy_he": "תיקון לממוצע נע במגמה",
+   "tag": "ema_pullback",
+   "signal_time": "2026-12-11T18:05:00+00:00",
+   "ref_price": 643.51,
+   "stop": 641.84,
+   "target": 646.84,
+   "risk_per_share": 1.67,
+   "reward_r": 2.0,
+   "suggested_qty": 2,
+   "trailing": false,
+   "time_stop": null,
+   "news_level": "low",
+   "news_summary": "לא זוהו אירועי סיכון בדיווחים/כותרות",
+   "earnings_date": null,
+   "synthetic": false,
+   "source": "yahoo",
+   "tags": [
+    "מתחת לממוצע 200"
+   ],
+   "agree": [
+    "ema_pullback",
+    "orb",
+    "vwap_bounce"
+   ],
+   "agree_n": 3,
+   "small_cap": null,
+   "score": 45.6,
+   "evidence_grade": "negative",
+   "evidence_label": "שלילי בבדיקות — לא מומלץ",
+   "proven": false,
+   "evidence_n": 275,
+   "evidence_mean_r": -0.4618,
+   "evidence_ci_low": -0.561,
+   "symbol_history": {
+    "n": 1,
+    "mean_r": -1.0
+   },
+   "components": {
+    "evidence": 0.0,
+    "setup": 0.544,
+    "liquidity": 1.0,
+    "news": 1.0
+   },
+   "confluence_bonus": 12.0,
+   "ai_prob": 0.227,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 25.0,
+    "mean_r": -0.454
+   },
+   "news_24h": {
+    "n": 25,
+    "sentiment": -0.03,
+    "top": "How Will the Annual Nasdaq-100 Refresh Plus Anthropic's December 21 Addition Shape Invesco QQQ Trust (NASDAQ:QQQ) Investors' Exposure? - Kalkine"
+   },
+   "live_tags": [
+    "היום: מדד המחירים לצרכן (אינפלציה) — תנודתיות צפויה"
+   ],
+   "forecast": {
+    "lines": [
+     "אין כיסוי אנליסטים למניה הזו (נפוץ במניות קטנות) — אין תחזיות לבדוק"
+    ],
+    "tags": [
+     "no_coverage"
+    ],
+    "summary": "תמונה ניטרלית / חסרה"
+   }
+  },
+  {
    "symbol": "META",
    "strategy": "ema_pullback",
    "strategy_he": "תיקון לממוצע נע במגמה",
    "tag": "ema_pullback",
-   "signal_time": "2026-12-11T17:05:00+00:00",
-   "ref_price": 684.58,
-   "stop": 677.99,
-   "target": 697.75,
-   "risk_per_share": 6.59,
+   "signal_time": "2026-12-11T18:15:00+00:00",
+   "ref_price": 685.1,
+   "stop": 681.99,
+   "target": 691.32,
+   "risk_per_share": 3.11,
    "reward_r": 2.0,
    "suggested_qty": 2,
    "trailing": false,
@@ -37,7 +208,7 @@
    ],
    "agree_n": 4,
    "small_cap": null,
-   "score": 56.3,
+   "score": 45.1,
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
@@ -50,22 +221,22 @@
    },
    "components": {
     "evidence": 0.0,
-    "setup": 0.973,
+    "setup": 0.523,
     "liquidity": 1.0,
     "news": 1.0
    },
    "confluence_bonus": 12.0,
-   "ai_prob": 0.252,
+   "ai_prob": 0.219,
    "ai_active": false,
    "ai_analogs": {
     "n": 40,
-    "win_pct": 25.0,
-    "mean_r": -0.444
+    "win_pct": 20.0,
+    "mean_r": -0.634
    },
    "news_24h": {
     "n": 25,
-    "sentiment": -0.03,
-    "top": "Anthropic stock rises as CEO takes aim at Jensen Huang and Mark Zuckerberg over AI safety"
+    "sentiment": 0.11,
+    "top": "AWS and Advertising Expansion Drive Amazon’s (AMZN) Long-Term Growth Thesis"
    },
    "live_tags": [
     "היום: מדד המחירים לצרכן (אינפלציה) — תנודתיות צפויה"
@@ -73,7 +244,7 @@
    "forecast": {
     "lines": [
      "אנליסטים: 38 ממליצים לקנות, 5 להחזיק, 0 למכור — קונצנזוס קנייה",
-     "מחיר יעד ממוצע $850.47 (טווח $580–$1,000) — +24.2% מהמחיר הנוכחי",
+     "מחיר יעד ממוצע $850.47 (טווח $580–$1,000) — +24.1% מהמחיר הנוכחי",
      "ב-4 השבועות האחרונים: 2 אנליסטים העלו תחזית רווח, 2 הורידו",
      "דוחות: הרווח עקף את התחזית ב-3 מתוך 4 הדוחות האחרונים (האחרון: +13.5%)"
     ],
@@ -92,7 +263,7 @@
     "target": 850.47,
     "target_low": 580.0,
     "target_high": 1000.0,
-    "upside_pct": 24.2,
+    "upside_pct": 24.1,
     "revisions_up": 2,
     "revisions_down": 2,
     "eps_change_1m_pct": -0.5,
@@ -105,21 +276,21 @@
     "beats": 3,
     "last_surprise": 13.5,
     "last_report": "10/21/2026",
-    "summary": "👍 רוב האנליסטים ממליצים לקנות · 👍 מחיר היעד גבוה ב-24.2% · 👍 מכה את התחזיות באופן עקבי"
+    "summary": "👍 רוב האנליסטים ממליצים לקנות · 👍 מחיר היעד גבוה ב-24.1% · 👍 מכה את התחזיות באופן עקבי"
    }
   },
   {
-   "symbol": "XLV",
-   "strategy": "ema_pullback",
-   "strategy_he": "תיקון לממוצע נע במגמה",
-   "tag": "ema_pullback",
-   "signal_time": "2026-12-11T17:00:00+00:00",
-   "ref_price": 181.37,
-   "stop": 180.96,
-   "target": 182.19,
-   "risk_per_share": 0.41,
+   "symbol": "XOM",
+   "strategy": "vwap_reclaim",
+   "strategy_he": "חזרה מעל VWAP",
+   "tag": "vwap_reclaim",
+   "signal_time": "2026-12-11T18:05:00+00:00",
+   "ref_price": 153.18,
+   "stop": 152.27,
+   "target": 154.99,
+   "risk_per_share": 0.9,
    "reward_r": 2.0,
-   "suggested_qty": 8,
+   "suggested_qty": 9,
    "trailing": false,
    "time_stop": null,
    "news_level": "low",
@@ -130,365 +301,95 @@
    "tags": [],
    "agree": [
     "bb_squeeze",
-    "ema_pullback",
-    "orb"
+    "vwap_reclaim",
+    "vwap_revert"
    ],
    "agree_n": 3,
    "small_cap": null,
-   "score": 56.0,
+   "score": 44.6,
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 275,
-   "evidence_mean_r": -0.4618,
-   "evidence_ci_low": -0.561,
+   "evidence_n": 256,
+   "evidence_mean_r": -0.3447,
+   "evidence_ci_low": -0.4314,
    "symbol_history": {
     "n": 1,
     "mean_r": -1.0
    },
    "components": {
     "evidence": 0.0,
-    "setup": 0.96,
+    "setup": 0.505,
     "liquidity": 1.0,
     "news": 1.0
    },
    "confluence_bonus": 12.0,
-   "ai_prob": 0.257,
+   "ai_prob": 0.24,
    "ai_active": false,
    "ai_analogs": {
     "n": 40,
-    "win_pct": 27.5,
-    "mean_r": -0.422
+    "win_pct": 22.5,
+    "mean_r": -0.448
    },
    "news_24h": {
-    "n": 6,
-    "sentiment": 0.0,
-    "top": "Buying More Shares of 3 Non-Tech Holdings - RealMoney Pro"
-   },
-   "live_tags": [
-    "היום: מדד המחירים לצרכן (אינפלציה) — תנודתיות צפויה"
-   ],
-   "forecast": {
-    "lines": [
-     "אין כיסוי אנליסטים למניה הזו (נפוץ במניות קטנות) — אין תחזיות לבדוק"
-    ],
-    "tags": [
-     "no_coverage"
-    ],
-    "summary": "תמונה ניטרלית / חסרה"
-   }
-  },
-  {
-   "symbol": "PEP",
-   "strategy": "ema_pullback",
-   "strategy_he": "תיקון לממוצע נע במגמה",
-   "tag": "ema_pullback",
-   "signal_time": "2026-12-11T17:00:00+00:00",
-   "ref_price": 135.18,
-   "stop": 134.92,
-   "target": 135.7,
-   "risk_per_share": 0.26,
-   "reward_r": 2.0,
-   "suggested_qty": 10,
-   "trailing": false,
-   "time_stop": null,
-   "news_level": "low",
-   "news_summary": "לא זוהו אירועי סיכון בדיווחים/כותרות",
-   "earnings_date": null,
-   "synthetic": false,
-   "source": "yahoo",
-   "tags": [
-    "מתחת לממוצע 200"
-   ],
-   "agree": [
-    "bb_squeeze",
-    "ema_pullback",
-    "orb"
-   ],
-   "agree_n": 3,
-   "small_cap": null,
-   "score": 53.5,
-   "evidence_grade": "negative",
-   "evidence_label": "שלילי בבדיקות — לא מומלץ",
-   "proven": false,
-   "evidence_n": 275,
-   "evidence_mean_r": -0.4618,
-   "evidence_ci_low": -0.561,
-   "symbol_history": {
-    "n": 5,
-    "mean_r": -1.0
-   },
-   "components": {
-    "evidence": 0.0,
-    "setup": 0.859,
-    "liquidity": 1.0,
-    "news": 1.0
-   },
-   "confluence_bonus": 12.0,
-   "ai_prob": 0.26,
-   "ai_active": false,
-   "ai_analogs": {
-    "n": 40,
-    "win_pct": 27.5,
-    "mean_r": -0.386
-   },
-   "news_24h": {
-    "n": 14,
+    "n": 22,
     "sentiment": 0.01,
-    "top": "A Couple Will Sell Their Rental House at 66 and Net $500,000. Here’s the Monthly Dividend Paycheck That Replaces the Rent Without the Repair Calls"
+    "top": "Israel Replaces Netanyahu. Why Oil Prices, Exxon and Chevron Stocks, Are Slumping. - Barron's"
    },
    "live_tags": [
     "היום: מדד המחירים לצרכן (אינפלציה) — תנודתיות צפויה"
    ],
    "forecast": {
     "lines": [
-     "אנליסטים: 4 ממליצים לקנות, 13 להחזיק, 1 למכור — קונצנזוס החזקה",
-     "מחיר יעד ממוצע $139.88 (טווח $126–$165) — +3.5% מהמחיר הנוכחי",
-     "ב-4 השבועות האחרונים: 0 אנליסטים העלו תחזית רווח, 3 הורידו",
-     "דוחות: הרווח עקף את התחזית ב-4 מתוך 4 הדוחות האחרונים (האחרון: +2.18%)"
+     "אנליסטים: 10 ממליצים לקנות, 10 להחזיק, 1 למכור — קונצנזוס החזקה",
+     "מחיר יעד ממוצע $187.72 (טווח $162–$217) — +22.5% מהמחיר הנוכחי",
+     "ב-4 השבועות האחרונים: 3 אנליסטים העלו תחזית רווח, 0 הורידו",
+     "תחזית הרווח לרבעון עלתה ב-1.4% בחודש האחרון",
+     "דוחות: הרווח עקף את התחזית ב-3 מתוך 4 הדוחות האחרונים (האחרון: +8.46%)"
     ],
     "tags": [
      "analysts_hold",
-     "target_mid",
-     "revisions_down",
-     "last_inline"
-    ],
-    "analysts": 18,
-    "buy": 4,
-    "hold": 13,
-    "sell": 1,
-    "buy_pct": 22,
-    "consensus": "החזקה",
-    "target": 139.88,
-    "target_low": 126.0,
-    "target_high": 165.0,
-    "upside_pct": 3.5,
-    "revisions_up": 0,
-    "revisions_down": 3,
-    "eps_change_1m_pct": 0.0,
-    "surprises": [
-     2.18,
-     0.46,
-     3.87,
-     0.89
-    ],
-    "beats": 4,
-    "last_surprise": 2.18,
-    "last_report": "10/8/2026",
-    "summary": "👍 מכה את התחזיות באופן עקבי · 👎 תחזיות הרווח יורדות"
-   }
-  },
-  {
-   "symbol": "BABA",
-   "strategy": "ema_pullback",
-   "strategy_he": "תיקון לממוצע נע במגמה",
-   "tag": "ema_pullback",
-   "signal_time": "2026-12-11T17:15:00+00:00",
-   "ref_price": 88.16,
-   "stop": 87.8,
-   "target": 88.89,
-   "risk_per_share": 0.36,
-   "reward_r": 2.0,
-   "suggested_qty": 16,
-   "trailing": false,
-   "time_stop": null,
-   "news_level": "low",
-   "news_summary": "לא זוהו אירועי סיכון בדיווחים/כותרות",
-   "earnings_date": null,
-   "synthetic": false,
-   "source": "yahoo",
-   "tags": [
-    "מתחת לממוצע 200"
-   ],
-   "agree": [
-    "bb_squeeze",
-    "ema_pullback",
-    "orb"
-   ],
-   "agree_n": 3,
-   "small_cap": null,
-   "score": 53.4,
-   "evidence_grade": "negative",
-   "evidence_label": "שלילי בבדיקות — לא מומלץ",
-   "proven": false,
-   "evidence_n": 275,
-   "evidence_mean_r": -0.4618,
-   "evidence_ci_low": -0.561,
-   "symbol_history": {
-    "n": 5,
-    "mean_r": -0.138
-   },
-   "components": {
-    "evidence": 0.0,
-    "setup": 0.857,
-    "liquidity": 1.0,
-    "news": 1.0
-   },
-   "confluence_bonus": 12.0,
-   "ai_prob": 0.247,
-   "ai_active": false,
-   "ai_analogs": {
-    "n": 40,
-    "win_pct": 25.0,
-    "mean_r": -0.461
-   },
-   "news_24h": {
-    "n": 4,
-    "sentiment": -0.12,
-    "top": "Surprised By Alibaba Group's Fall? What Investors Missed - Simply Wall St"
-   },
-   "live_tags": [
-    "היום: מדד המחירים לצרכן (אינפלציה) — תנודתיות צפויה"
-   ],
-   "forecast": {
-    "lines": [
-     "אנליסטים: 16 ממליצים לקנות, 0 להחזיק, 0 למכור — קונצנזוס קנייה",
-     "מחיר יעד ממוצע $172.13 (טווח $128–$207) — +95.2% מהמחיר הנוכחי",
-     "ב-4 השבועות האחרונים: 1 אנליסטים העלו תחזית רווח, 5 הורידו",
-     "תחזית הרווח לרבעון ירדה ב-2.2% בחודש האחרון",
-     "דוחות: הרווח עקף את התחזית ב-0 מתוך 4 הדוחות האחרונים (האחרון: -33.33%)"
-    ],
-    "tags": [
-     "analysts_buy",
      "target_up20",
-     "revisions_down",
-     "last_miss_big"
-    ],
-    "analysts": 16,
-    "buy": 16,
-    "hold": 0,
-    "sell": 0,
-    "buy_pct": 100,
-    "consensus": "קנייה",
-    "target": 172.13,
-    "target_low": 128.0,
-    "target_high": 207.0,
-    "upside_pct": 95.2,
-    "revisions_up": 1,
-    "revisions_down": 5,
-    "eps_change_1m_pct": -2.2,
-    "surprises": [
-     -33.33,
-     -43.26,
-     -106.86,
-     -48.57
-    ],
-    "beats": 0,
-    "last_surprise": -33.33,
-    "last_report": "11/19/2026",
-    "summary": "👍 רוב האנליסטים ממליצים לקנות · 👍 מחיר היעד גבוה ב-95.2% · 👎 תחזיות הרווח יורדות · 👎 מפספס את התחזיות"
-   }
-  },
-  {
-   "symbol": "AMGN",
-   "strategy": "ema_pullback",
-   "strategy_he": "תיקון לממוצע נע במגמה",
-   "tag": "ema_pullback",
-   "signal_time": "2026-12-11T17:00:00+00:00",
-   "ref_price": 477.93,
-   "stop": 476.43,
-   "target": 480.92,
-   "risk_per_share": 1.5,
-   "reward_r": 2.0,
-   "suggested_qty": 3,
-   "trailing": false,
-   "time_stop": null,
-   "news_level": "low",
-   "news_summary": "לא זוהו אירועי סיכון בדיווחים/כותרות",
-   "earnings_date": null,
-   "synthetic": false,
-   "source": "yahoo",
-   "tags": [],
-   "agree": [
-    "bb_squeeze",
-    "ema_pullback",
-    "orb"
-   ],
-   "agree_n": 3,
-   "small_cap": null,
-   "score": 52.2,
-   "evidence_grade": "negative",
-   "evidence_label": "שלילי בבדיקות — לא מומלץ",
-   "proven": false,
-   "evidence_n": 275,
-   "evidence_mean_r": -0.4618,
-   "evidence_ci_low": -0.561,
-   "symbol_history": {
-    "n": 3,
-    "mean_r": -1.0
-   },
-   "components": {
-    "evidence": 0.0,
-    "setup": 0.808,
-    "liquidity": 1.0,
-    "news": 1.0
-   },
-   "confluence_bonus": 12.0,
-   "ai_prob": 0.255,
-   "ai_active": false,
-   "ai_analogs": {
-    "n": 40,
-    "win_pct": 27.5,
-    "mean_r": -0.41
-   },
-   "news_24h": {
-    "n": 9,
-    "sentiment": 0.02,
-    "top": "AMGN Jun 2027 540.000 put (AMGN270617P00540000) stock price, news, quote and history - Yahoo Finance UK"
-   },
-   "live_tags": [
-    "היום: מדד המחירים לצרכן (אינפלציה) — תנודתיות צפויה"
-   ],
-   "forecast": {
-    "lines": [
-     "אנליסטים: 10 ממליצים לקנות, 15 להחזיק, 1 למכור — קונצנזוס החזקה",
-     "מחיר יעד ממוצע $463.76 (טווח $347–$550) — -3.0% מהמחיר הנוכחי",
-     "ב-4 השבועות האחרונים: 4 אנליסטים העלו תחזית רווח, 4 הורידו",
-     "דוחות: הרווח עקף את התחזית ב-4 מתוך 4 הדוחות האחרונים (האחרון: +12.37%)"
-    ],
-    "tags": [
-     "analysts_hold",
-     "target_below",
-     "revisions_flat",
+     "revisions_up",
      "last_beat"
     ],
-    "analysts": 26,
+    "analysts": 21,
     "buy": 10,
-    "hold": 15,
+    "hold": 10,
     "sell": 1,
-    "buy_pct": 38,
+    "buy_pct": 48,
     "consensus": "החזקה",
-    "target": 463.76,
-    "target_low": 347.0,
-    "target_high": 550.0,
-    "upside_pct": -3.0,
-    "revisions_up": 4,
-    "revisions_down": 4,
-    "eps_change_1m_pct": -0.9,
+    "target": 187.72,
+    "target_low": 162.0,
+    "target_high": 217.0,
+    "upside_pct": 22.5,
+    "revisions_up": 3,
+    "revisions_down": 0,
+    "eps_change_1m_pct": 1.4,
     "surprises": [
-     12.37,
-     12.32,
-     8.88,
-     11.13
+     8.46,
+     -4.35,
+     8.41,
+     1.79
     ],
-    "beats": 4,
-    "last_surprise": 12.37,
-    "last_report": "11/3/2026",
-    "summary": "👍 מכה את התחזיות באופן עקבי · 👎 המחיר כבר מעל מחיר היעד"
+    "beats": 3,
+    "last_surprise": 8.46,
+    "last_report": "10/30/2026",
+    "summary": "👍 מחיר היעד גבוה ב-22.5% · 👍 תחזיות הרווח עולות · 👍 מכה את התחזיות באופן עקבי"
    }
   },
   {
-   "symbol": "MRVL",
-   "strategy": "ema_pullback",
-   "strategy_he": "תיקון לממוצע נע במגמה",
-   "tag": "ema_pullback",
-   "signal_time": "2026-12-11T17:00:00+00:00",
-   "ref_price": 149.48,
-   "stop": 148.03,
-   "target": 152.38,
-   "risk_per_share": 1.45,
+   "symbol": "TSM",
+   "strategy": "bb_squeeze",
+   "strategy_he": "פריצה מכיווץ בולינגר",
+   "tag": "bb_squeeze",
+   "signal_time": "2026-12-11T18:10:00+00:00",
+   "ref_price": 331.73,
+   "stop": 330.35,
+   "target": 334.49,
+   "risk_per_share": 1.38,
    "reward_r": 2.0,
-   "suggested_qty": 9,
+   "suggested_qty": 4,
    "trailing": false,
    "time_stop": null,
    "news_level": "low",
@@ -501,93 +402,197 @@
     "תנודתית מאוד"
    ],
    "agree": [
+    "bb_squeeze",
     "ema_pullback",
-    "orb",
-    "red_to_green"
+    "orb"
    ],
    "agree_n": 3,
    "small_cap": null,
-   "score": 50.5,
+   "score": 44.5,
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 275,
-   "evidence_mean_r": -0.4618,
-   "evidence_ci_low": -0.561,
-   "symbol_history": null,
+   "evidence_n": 306,
+   "evidence_mean_r": -0.2207,
+   "evidence_ci_low": -0.373,
+   "symbol_history": {
+    "n": 1,
+    "mean_r": 1.286
+   },
    "components": {
     "evidence": 0.0,
-    "setup": 0.739,
+    "setup": 0.5,
     "liquidity": 1.0,
     "news": 1.0
    },
    "confluence_bonus": 12.0,
-   "ai_prob": 0.267,
+   "ai_prob": 0.341,
    "ai_active": false,
    "ai_analogs": {
     "n": 40,
-    "win_pct": 30.0,
-    "mean_r": -0.368
+    "win_pct": 40.0,
+    "mean_r": -0.206
    },
    "news_24h": {
-    "n": 18,
-    "sentiment": -0.01,
-    "top": "How Far Can Marvell Stock Fall In A Year?"
+    "n": 25,
+    "sentiment": -0.02,
+    "top": "Which Name Among Four Chip Stocks Gives the Best Earnings Clarity After the Slump: Micron (NASDAQ:MU), Intel (NASDAQ:INTC), AMD (NASDAQ:AMD) or Taiwan Semiconductor (NYSE:TSM)? - Kalkine"
    },
    "live_tags": [
     "היום: מדד המחירים לצרכן (אינפלציה) — תנודתיות צפויה"
    ],
    "forecast": {
     "lines": [
-     "אנליסטים: 25 ממליצים לקנות, 6 להחזיק, 0 למכור — קונצנזוס קנייה",
-     "מחיר יעד ממוצע $265.97 (טווח $145–$433) — +77.9% מהמחיר הנוכחי",
-     "ב-4 השבועות האחרונים: 23 אנליסטים העלו תחזית רווח, 1 הורידו",
-     "תחזית הרווח לרבעון עלתה ב-14.6% בחודש האחרון",
-     "דוחות: הרווח עקף את התחזית ב-2 מתוך 4 הדוחות האחרונים (האחרון: +7.59%)"
+     "אנליסטים: 9 ממליצים לקנות, 1 להחזיק, 0 למכור — קונצנזוס קנייה",
+     "מחיר יעד ממוצע $550.00 (טווח $440–$670) — +65.8% מהמחיר הנוכחי",
+     "דוחות: הרווח עקף את התחזית ב-4 מתוך 4 הדוחות האחרונים (האחרון: +3.37%)"
+    ],
+    "tags": [
+     "analysts_buy",
+     "target_up20",
+     "revisions_flat",
+     "last_inline"
+    ],
+    "analysts": 10,
+    "buy": 9,
+    "hold": 1,
+    "sell": 0,
+    "buy_pct": 90,
+    "consensus": "קנייה",
+    "target": 550.0,
+    "target_low": 440.0,
+    "target_high": 670.0,
+    "upside_pct": 65.8,
+    "revisions_up": 0,
+    "revisions_down": 0,
+    "eps_change_1m_pct": 0.0,
+    "surprises": [
+     3.37,
+     11.37,
+     5.44,
+     11.35
+    ],
+    "beats": 4,
+    "last_surprise": 3.37,
+    "last_report": "10/15/2026",
+    "summary": "👍 רוב האנליסטים ממליצים לקנות · 👍 מחיר היעד גבוה ב-65.8% · 👍 מכה את התחזיות באופן עקבי"
+   }
+  },
+  {
+   "symbol": "AMAT",
+   "strategy": "bb_squeeze",
+   "strategy_he": "פריצה מכיווץ בולינגר",
+   "tag": "bb_squeeze",
+   "signal_time": "2026-12-11T18:10:00+00:00",
+   "ref_price": 312.58,
+   "stop": 310.18,
+   "target": 317.4,
+   "risk_per_share": 2.41,
+   "reward_r": 2.0,
+   "suggested_qty": 4,
+   "trailing": false,
+   "time_stop": null,
+   "news_level": "low",
+   "news_summary": "לא זוהו אירועי סיכון בדיווחים/כותרות",
+   "earnings_date": null,
+   "synthetic": false,
+   "source": "yahoo",
+   "tags": [
+    "גאפ -3.3%",
+    "מתחת לממוצע 200",
+    "תנודתית מאוד"
+   ],
+   "agree": [
+    "bb_squeeze",
+    "ema_pullback",
+    "orb"
+   ],
+   "agree_n": 3,
+   "small_cap": null,
+   "score": 44.5,
+   "evidence_grade": "negative",
+   "evidence_label": "שלילי בבדיקות — לא מומלץ",
+   "proven": false,
+   "evidence_n": 306,
+   "evidence_mean_r": -0.2207,
+   "evidence_ci_low": -0.373,
+   "symbol_history": {
+    "n": 7,
+    "mean_r": 0.146
+   },
+   "components": {
+    "evidence": 0.0,
+    "setup": 0.5,
+    "liquidity": 1.0,
+    "news": 1.0
+   },
+   "confluence_bonus": 12.0,
+   "ai_prob": 0.349,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 40.0,
+    "mean_r": -0.24
+   },
+   "news_24h": {
+    "n": 25,
+    "sentiment": 0.07,
+    "top": "Applied Materials Stocks Fall 8.92% as Export-Control Risk Returns to Toolmakers"
+   },
+   "live_tags": [
+    "היום: מדד המחירים לצרכן (אינפלציה) — תנודתיות צפויה"
+   ],
+   "forecast": {
+    "lines": [
+     "אנליסטים: 21 ממליצים לקנות, 3 להחזיק, 0 למכור — קונצנזוס קנייה",
+     "מחיר יעד ממוצע $551.77 (טווח $375–$850) — +76.5% מהמחיר הנוכחי",
+     "ב-4 השבועות האחרונים: 19 אנליסטים העלו תחזית רווח, 2 הורידו",
+     "תחזית הרווח לרבעון עלתה ב-4.1% בחודש האחרון",
+     "דוחות: הרווח עקף את התחזית ב-4 מתוך 4 הדוחות האחרונים (האחרון: +2.46%)"
     ],
     "tags": [
      "analysts_buy",
      "target_up20",
      "revisions_up",
-     "last_beat"
+     "last_inline"
     ],
-    "analysts": 31,
-    "buy": 25,
-    "hold": 6,
+    "analysts": 24,
+    "buy": 21,
+    "hold": 3,
     "sell": 0,
-    "buy_pct": 81,
+    "buy_pct": 88,
     "consensus": "קנייה",
-    "target": 265.97,
-    "target_low": 145.0,
-    "target_high": 433.0,
-    "upside_pct": 77.9,
-    "revisions_up": 23,
-    "revisions_down": 1,
-    "eps_change_1m_pct": 14.6,
+    "target": 551.77,
+    "target_low": 375.0,
+    "target_high": 850.0,
+    "upside_pct": 76.5,
+    "revisions_up": 19,
+    "revisions_down": 2,
+    "eps_change_1m_pct": 4.1,
     "surprises": [
-     7.59,
-     -4.62,
-     -3.28,
-     6.45
+     2.46,
+     3.55,
+     6.72,
+     8.68
     ],
-    "beats": 2,
-    "last_surprise": 7.59,
-    "last_report": "12/1/2026",
-    "summary": "👍 רוב האנליסטים ממליצים לקנות · 👍 מחיר היעד גבוה ב-77.9% · 👍 תחזיות הרווח עולות"
+    "beats": 4,
+    "last_surprise": 2.46,
+    "last_report": "11/12/2026",
+    "summary": "👍 רוב האנליסטים ממליצים לקנות · 👍 מחיר היעד גבוה ב-76.5% · 👍 תחזיות הרווח עולות · 👍 מכה את התחזיות באופן עקבי"
    }
   },
   {
-   "symbol": "SPY",
-   "strategy": "ema_pullback",
-   "strategy_he": "תיקון לממוצע נע במגמה",
-   "tag": "ema_pullback",
-   "signal_time": "2026-12-11T17:00:00+00:00",
-   "ref_price": 709.59,
-   "stop": 707.62,
-   "target": 713.52,
-   "risk_per_share": 1.97,
+   "symbol": "XLK",
+   "strategy": "bb_squeeze",
+   "strategy_he": "פריצה מכיווץ בולינגר",
+   "tag": "bb_squeeze",
+   "signal_time": "2026-12-11T18:10:00+00:00",
+   "ref_price": 157.19,
+   "stop": 156.67,
+   "target": 158.23,
+   "risk_per_share": 0.52,
    "reward_r": 2.0,
-   "suggested_qty": 2,
+   "suggested_qty": 9,
    "trailing": false,
    "time_stop": null,
    "news_level": "low",
@@ -599,41 +604,38 @@
     "מתחת לממוצע 200"
    ],
    "agree": [
+    "bb_squeeze",
     "ema_pullback",
-    "orb",
-    "vwap_reclaim"
+    "orb"
    ],
    "agree_n": 3,
    "small_cap": null,
-   "score": 49.5,
+   "score": 44.5,
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 275,
-   "evidence_mean_r": -0.4618,
-   "evidence_ci_low": -0.561,
-   "symbol_history": {
-    "n": 2,
-    "mean_r": -0.774
-   },
+   "evidence_n": 306,
+   "evidence_mean_r": -0.2207,
+   "evidence_ci_low": -0.373,
+   "symbol_history": null,
    "components": {
     "evidence": 0.0,
-    "setup": 0.701,
+    "setup": 0.5,
     "liquidity": 1.0,
     "news": 1.0
    },
    "confluence_bonus": 12.0,
-   "ai_prob": 0.268,
+   "ai_prob": 0.354,
    "ai_active": false,
    "ai_analogs": {
     "n": 40,
-    "win_pct": 30.0,
-    "mean_r": -0.371
+    "win_pct": 42.5,
+    "mean_r": -0.152
    },
    "news_24h": {
     "n": 25,
-    "sentiment": 0.01,
-    "top": "VIX Today: What Wall Street’s Fear Gauge Is Telling Investors This Morning"
+    "sentiment": 0.0,
+    "top": "Tech selloff is nearing its end with opportunities within next 12 months – Fundstrat’s Tom Lee - Seeking Alpha"
    },
    "live_tags": [
     "היום: מדד המחירים לצרכן (אינפלציה) — תנודתיות צפויה"
@@ -649,15 +651,213 @@
    }
   },
   {
-   "symbol": "IWM",
-   "strategy": "ema_pullback",
-   "strategy_he": "תיקון לממוצע נע במגמה",
-   "tag": "ema_pullback",
-   "signal_time": "2026-12-11T17:00:00+00:00",
-   "ref_price": 266.14,
-   "stop": 265.3,
-   "target": 267.82,
-   "risk_per_share": 0.84,
+   "symbol": "JNJ",
+   "strategy": "vwap_bounce",
+   "strategy_he": "קפיצה מ-VWAP במגמה",
+   "tag": "vwap_bounce",
+   "signal_time": "2026-12-11T18:15:00+00:00",
+   "ref_price": 260.63,
+   "stop": 259.95,
+   "target": 261.99,
+   "risk_per_share": 0.68,
+   "reward_r": 2.0,
+   "suggested_qty": 5,
+   "trailing": false,
+   "time_stop": null,
+   "news_level": "low",
+   "news_summary": "לא זוהו אירועי סיכון בדיווחים/כותרות",
+   "earnings_date": null,
+   "synthetic": false,
+   "source": "yahoo",
+   "tags": [],
+   "agree": [
+    "ema_pullback",
+    "orb",
+    "vwap_bounce"
+   ],
+   "agree_n": 3,
+   "small_cap": null,
+   "score": 44.5,
+   "evidence_grade": "negative",
+   "evidence_label": "שלילי בבדיקות — לא מומלץ",
+   "proven": false,
+   "evidence_n": 255,
+   "evidence_mean_r": -0.3843,
+   "evidence_ci_low": -0.4769,
+   "symbol_history": {
+    "n": 3,
+    "mean_r": -0.374
+   },
+   "components": {
+    "evidence": 0.0,
+    "setup": 0.5,
+    "liquidity": 1.0,
+    "news": 1.0
+   },
+   "confluence_bonus": 12.0,
+   "ai_prob": 0.292,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 32.5,
+    "mean_r": -0.318
+   },
+   "news_24h": {
+    "n": 20,
+    "sentiment": 0.06,
+    "top": "Indexes Bounce Midday Friday After Steep Weekly Declines, Oil Slides Further"
+   },
+   "live_tags": [
+    "היום: מדד המחירים לצרכן (אינפלציה) — תנודתיות צפויה"
+   ],
+   "forecast": {
+    "lines": [
+     "אנליסטים: 11 ממליצים לקנות, 4 להחזיק, 0 למכור — קונצנזוס קנייה",
+     "מחיר יעד ממוצע $293.50 (טווח $260–$320) — +12.6% מהמחיר הנוכחי",
+     "ב-4 השבועות האחרונים: 0 אנליסטים העלו תחזית רווח, 5 הורידו",
+     "תחזית הרווח לרבעון ירדה ב-8.9% בחודש האחרון",
+     "דוחות: הרווח עקף את התחזית ב-4 מתוך 4 הדוחות האחרונים (האחרון: +2.37%)"
+    ],
+    "tags": [
+     "analysts_buy",
+     "target_mid",
+     "revisions_down",
+     "last_inline"
+    ],
+    "analysts": 15,
+    "buy": 11,
+    "hold": 4,
+    "sell": 0,
+    "buy_pct": 73,
+    "consensus": "קנייה",
+    "target": 293.5,
+    "target_low": 260.0,
+    "target_high": 320.0,
+    "upside_pct": 12.6,
+    "revisions_up": 0,
+    "revisions_down": 5,
+    "eps_change_1m_pct": -8.9,
+    "surprises": [
+     2.37,
+     2.11,
+     1.12,
+     1.23
+    ],
+    "beats": 4,
+    "last_surprise": 2.37,
+    "last_report": "10/13/2026",
+    "summary": "👍 רוב האנליסטים ממליצים לקנות · 👍 מכה את התחזיות באופן עקבי · 👎 תחזיות הרווח יורדות"
+   }
+  },
+  {
+   "symbol": "CBRS",
+   "strategy": "bb_squeeze",
+   "strategy_he": "פריצה מכיווץ בולינגר",
+   "tag": "bb_squeeze",
+   "signal_time": "2026-12-11T18:15:00+00:00",
+   "ref_price": 106.14,
+   "stop": 105.36,
+   "target": 107.68,
+   "risk_per_share": 0.77,
+   "reward_r": 2.0,
+   "suggested_qty": 13,
+   "trailing": false,
+   "time_stop": null,
+   "news_level": "low",
+   "news_summary": "לא זוהו אירועי סיכון בדיווחים/כותרות",
+   "earnings_date": null,
+   "synthetic": false,
+   "source": "yahoo",
+   "tags": [
+    "גאפ -2.0%",
+    "תנודתית מאוד"
+   ],
+   "agree": [
+    "bb_squeeze",
+    "ema_pullback",
+    "orb"
+   ],
+   "agree_n": 3,
+   "small_cap": null,
+   "score": 44.5,
+   "evidence_grade": "negative",
+   "evidence_label": "שלילי בבדיקות — לא מומלץ",
+   "proven": false,
+   "evidence_n": 306,
+   "evidence_mean_r": -0.2207,
+   "evidence_ci_low": -0.373,
+   "symbol_history": {
+    "n": 4,
+    "mean_r": -0.144
+   },
+   "components": {
+    "evidence": 0.0,
+    "setup": 0.5,
+    "liquidity": 1.0,
+    "news": 1.0
+   },
+   "confluence_bonus": 12.0,
+   "ai_prob": 0.344,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 37.5,
+    "mean_r": -0.222
+   },
+   "news_24h": {
+    "n": 6,
+    "sentiment": 0.0,
+    "top": "Cerebras: Why Nvidia Changes Everything - Seeking Alpha"
+   },
+   "live_tags": [
+    "היום: מדד המחירים לצרכן (אינפלציה) — תנודתיות צפויה"
+   ],
+   "forecast": {
+    "lines": [
+     "אנליסטים: 10 ממליצים לקנות, 1 להחזיק, 0 למכור — קונצנזוס קנייה",
+     "מחיר יעד ממוצע $203.82 (טווח $105–$280) — +92.0% מהמחיר הנוכחי",
+     "ב-4 השבועות האחרונים: 6 אנליסטים העלו תחזית רווח, 0 הורידו",
+     "דוחות: הרווח עקף את התחזית ב-3 מתוך 3 הדוחות האחרונים (האחרון: +200.0%)"
+    ],
+    "tags": [
+     "analysts_buy",
+     "target_up20",
+     "revisions_up",
+     "last_beat_big"
+    ],
+    "analysts": 11,
+    "buy": 10,
+    "hold": 1,
+    "sell": 0,
+    "buy_pct": 91,
+    "consensus": "קנייה",
+    "target": 203.82,
+    "target_low": 105.0,
+    "target_high": 280.0,
+    "upside_pct": 92.0,
+    "revisions_up": 6,
+    "revisions_down": 0,
+    "surprises": [
+     200.0,
+     80.95,
+     71.43
+    ],
+    "beats": 3,
+    "last_surprise": 200.0,
+    "last_report": "11/12/2026",
+    "summary": "👍 רוב האנליסטים ממליצים לקנות · 👍 מחיר היעד גבוה ב-92.0% · 👍 תחזיות הרווח עולות · 👍 מכה את התחזיות באופן עקבי"
+   }
+  },
+  {
+   "symbol": "NXPI",
+   "strategy": "bb_squeeze",
+   "strategy_he": "פריצה מכיווץ בולינגר",
+   "tag": "bb_squeeze",
+   "signal_time": "2026-12-11T18:05:00+00:00",
+   "ref_price": 257.06,
+   "stop": 255.45,
+   "target": 260.29,
+   "risk_per_share": 1.61,
    "reward_r": 2.0,
    "suggested_qty": 5,
    "trailing": false,
@@ -668,209 +868,97 @@
    "synthetic": false,
    "source": "yahoo",
    "tags": [
-    "מתחת לממוצע 200"
-   ],
-   "agree": [
-    "ema_pullback",
-    "orb"
-   ],
-   "agree_n": 2,
-   "small_cap": null,
-   "score": 48.9,
-   "evidence_grade": "negative",
-   "evidence_label": "שלילי בבדיקות — לא מומלץ",
-   "proven": false,
-   "evidence_n": 275,
-   "evidence_mean_r": -0.4618,
-   "evidence_ci_low": -0.561,
-   "symbol_history": {
-    "n": 3,
-    "mean_r": 0.297
-   },
-   "components": {
-    "evidence": 0.0,
-    "setup": 0.914,
-    "liquidity": 1.0,
-    "news": 1.0
-   },
-   "confluence_bonus": 6.0,
-   "ai_prob": 0.259,
-   "ai_active": false,
-   "ai_analogs": {
-    "n": 40,
-    "win_pct": 27.5,
-    "mean_r": -0.41
-   },
-   "news_24h": {
-    "n": 8,
-    "sentiment": 0.0,
-    "top": "VIX Today: What Wall Street’s Fear Gauge Is Telling Investors This Morning"
-   },
-   "live_tags": [
-    "היום: מדד המחירים לצרכן (אינפלציה) — תנודתיות צפויה"
-   ],
-   "forecast": {
-    "lines": [
-     "אין כיסוי אנליסטים למניה הזו (נפוץ במניות קטנות) — אין תחזיות לבדוק"
-    ],
-    "tags": [
-     "no_coverage"
-    ],
-    "summary": "תמונה ניטרלית / חסרה"
-   }
-  },
-  {
-   "symbol": "DIA",
-   "strategy": "ema_pullback",
-   "strategy_he": "תיקון לממוצע נע במגמה",
-   "tag": "ema_pullback",
-   "signal_time": "2026-12-11T17:00:00+00:00",
-   "ref_price": 494.44,
-   "stop": 493.55,
-   "target": 496.22,
-   "risk_per_share": 0.89,
-   "reward_r": 2.0,
-   "suggested_qty": 2,
-   "trailing": false,
-   "time_stop": null,
-   "news_level": "low",
-   "news_summary": "לא זוהו אירועי סיכון בדיווחים/כותרות",
-   "earnings_date": null,
-   "synthetic": false,
-   "source": "yahoo",
-   "tags": [
-    "מתחת לממוצע 200"
+    "תנודתית מאוד"
    ],
    "agree": [
     "bb_squeeze",
     "ema_pullback",
-    "orb"
+    "vwap_reclaim"
    ],
    "agree_n": 3,
    "small_cap": null,
-   "score": 46.0,
+   "score": 44.5,
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 275,
-   "evidence_mean_r": -0.4618,
-   "evidence_ci_low": -0.561,
-   "symbol_history": {
-    "n": 4,
-    "mean_r": -0.806
-   },
-   "components": {
-    "evidence": 0.0,
-    "setup": 0.558,
-    "liquidity": 1.0,
-    "news": 1.0
-   },
-   "confluence_bonus": 12.0,
-   "ai_prob": 0.255,
-   "ai_active": false,
-   "ai_analogs": {
-    "n": 40,
-    "win_pct": 25.0,
-    "mean_r": -0.454
-   },
-   "news_24h": {
-    "n": 11,
-    "sentiment": -0.04,
-    "top": "Pre-Markets Fight for Gains After Big Thursday Selloff"
-   },
-   "live_tags": [
-    "היום: מדד המחירים לצרכן (אינפלציה) — תנודתיות צפויה"
-   ],
-   "forecast": {
-    "lines": [
-     "אין כיסוי אנליסטים למניה הזו (נפוץ במניות קטנות) — אין תחזיות לבדוק"
-    ],
-    "tags": [
-     "no_coverage"
-    ],
-    "summary": "תמונה ניטרלית / חסרה"
-   }
-  },
-  {
-   "symbol": "XLY",
-   "strategy": "ema_pullback",
-   "strategy_he": "תיקון לממוצע נע במגמה",
-   "tag": "ema_pullback",
-   "signal_time": "2026-12-11T17:00:00+00:00",
-   "ref_price": 116.34,
-   "stop": 115.98,
-   "target": 117.05,
-   "risk_per_share": 0.36,
-   "reward_r": 2.0,
-   "suggested_qty": 12,
-   "trailing": false,
-   "time_stop": null,
-   "news_level": "low",
-   "news_summary": "לא זוהו אירועי סיכון בדיווחים/כותרות",
-   "earnings_date": null,
-   "synthetic": false,
-   "source": "yahoo",
-   "tags": [
-    "מתחת לממוצע 200"
-   ],
-   "agree": [
-    "bb_squeeze",
-    "ema_pullback",
-    "orb",
-    "vwap_bounce"
-   ],
-   "agree_n": 4,
-   "small_cap": null,
-   "score": 45.7,
-   "evidence_grade": "negative",
-   "evidence_label": "שלילי בבדיקות — לא מומלץ",
-   "proven": false,
-   "evidence_n": 275,
-   "evidence_mean_r": -0.4618,
-   "evidence_ci_low": -0.561,
+   "evidence_n": 306,
+   "evidence_mean_r": -0.2207,
+   "evidence_ci_low": -0.373,
    "symbol_history": {
     "n": 1,
     "mean_r": -1.0
    },
    "components": {
     "evidence": 0.0,
-    "setup": 0.549,
-    "liquidity": 0.998,
+    "setup": 0.5,
+    "liquidity": 1.0,
     "news": 1.0
    },
    "confluence_bonus": 12.0,
-   "ai_prob": 0.238,
+   "ai_prob": 0.328,
    "ai_active": false,
    "ai_analogs": {
     "n": 40,
-    "win_pct": 20.0,
-    "mean_r": -0.569
+    "win_pct": 37.5,
+    "mean_r": -0.279
+   },
+   "news_24h": {
+    "n": 9,
+    "sentiment": 0.11,
+    "top": "NXP Semiconductors (NXPI) Stock Looks Fairly Priced On Current Cash Flow"
    },
    "live_tags": [
     "היום: מדד המחירים לצרכן (אינפלציה) — תנודתיות צפויה"
    ],
    "forecast": {
     "lines": [
-     "אין כיסוי אנליסטים למניה הזו (נפוץ במניות קטנות) — אין תחזיות לבדוק"
+     "אנליסטים: 9 ממליצים לקנות, 8 להחזיק, 1 למכור — קונצנזוס החזקה",
+     "מחיר יעד ממוצע $289.88 (טווח $175–$400) — +12.8% מהמחיר הנוכחי",
+     "דוחות: הרווח עקף את התחזית ב-3 מתוך 4 הדוחות האחרונים (האחרון: -0.79%)"
     ],
     "tags": [
-     "no_coverage"
+     "analysts_hold",
+     "target_mid",
+     "revisions_flat",
+     "last_inline"
     ],
-    "summary": "תמונה ניטרלית / חסרה"
+    "analysts": 18,
+    "buy": 9,
+    "hold": 8,
+    "sell": 1,
+    "buy_pct": 50,
+    "consensus": "החזקה",
+    "target": 289.88,
+    "target_low": 175.0,
+    "target_high": 400.0,
+    "upside_pct": 12.8,
+    "revisions_up": 0,
+    "revisions_down": 0,
+    "eps_change_1m_pct": 0.0,
+    "surprises": [
+     -0.79,
+     1.25,
+     0.38,
+     2.73
+    ],
+    "beats": 3,
+    "last_surprise": -0.79,
+    "last_report": "10/27/2026",
+    "summary": "👍 מכה את התחזיות באופן עקבי"
    }
   },
   {
-   "symbol": "LLY",
-   "strategy": "ema_pullback",
-   "strategy_he": "תיקון לממוצע נע במגמה",
-   "tag": "ema_pullback",
-   "signal_time": "2026-12-11T17:05:00+00:00",
-   "ref_price": 1385.65,
-   "stop": 1382.13,
-   "target": 1392.68,
-   "risk_per_share": 3.52,
+   "symbol": "TTWO",
+   "strategy": "bb_squeeze",
+   "strategy_he": "פריצה מכיווץ בולינגר",
+   "tag": "bb_squeeze",
+   "signal_time": "2026-12-11T18:05:00+00:00",
+   "ref_price": 233.41,
+   "stop": 232.26,
+   "target": 235.73,
+   "risk_per_share": 1.16,
    "reward_r": 2.0,
-   "suggested_qty": 1,
+   "suggested_qty": 6,
    "trailing": false,
    "time_stop": null,
    "news_level": "low",
@@ -879,6 +967,104 @@
    "synthetic": false,
    "source": "yahoo",
    "tags": [],
+   "agree": [
+    "bb_squeeze",
+    "ema_pullback",
+    "orb"
+   ],
+   "agree_n": 3,
+   "small_cap": null,
+   "score": 44.5,
+   "evidence_grade": "negative",
+   "evidence_label": "שלילי בבדיקות — לא מומלץ",
+   "proven": false,
+   "evidence_n": 306,
+   "evidence_mean_r": -0.2207,
+   "evidence_ci_low": -0.373,
+   "symbol_history": null,
+   "components": {
+    "evidence": 0.0,
+    "setup": 0.5,
+    "liquidity": 1.0,
+    "news": 1.0
+   },
+   "confluence_bonus": 12.0,
+   "ai_prob": 0.313,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 32.5,
+    "mean_r": -0.329
+   },
+   "news_24h": {
+    "n": 21,
+    "sentiment": 0.02,
+    "top": "Market Jitters Ahead of GTA VI Release Pressured  Take-Two Interactive Software (TTWO) in Q3"
+   },
+   "live_tags": [
+    "היום: מדד המחירים לצרכן (אינפלציה) — תנודתיות צפויה"
+   ],
+   "forecast": {
+    "lines": [
+     "אנליסטים: 17 ממליצים לקנות, 0 להחזיק, 0 למכור — קונצנזוס קנייה",
+     "מחיר יעד ממוצע $293.88 (טווח $262–$350) — +25.9% מהמחיר הנוכחי",
+     "ב-4 השבועות האחרונים: 5 אנליסטים העלו תחזית רווח, 1 הורידו",
+     "תחזית הרווח לרבעון עלתה ב-22.3% בחודש האחרון",
+     "דוחות: הרווח עקף את התחזית ב-3 מתוך 4 הדוחות האחרונים (האחרון: +24.49%)"
+    ],
+    "tags": [
+     "analysts_buy",
+     "target_up20",
+     "revisions_up",
+     "last_beat_big"
+    ],
+    "analysts": 17,
+    "buy": 17,
+    "hold": 0,
+    "sell": 0,
+    "buy_pct": 100,
+    "consensus": "קנייה",
+    "target": 293.88,
+    "target_low": 262.0,
+    "target_high": 350.0,
+    "upside_pct": 25.9,
+    "revisions_up": 5,
+    "revisions_down": 1,
+    "eps_change_1m_pct": 22.3,
+    "surprises": [
+     24.49,
+     -112.5,
+     142.11,
+     107.5
+    ],
+    "beats": 3,
+    "last_surprise": 24.49,
+    "last_report": "11/9/2026",
+    "summary": "👍 רוב האנליסטים ממליצים לקנות · 👍 מחיר היעד גבוה ב-25.9% · 👍 תחזיות הרווח עולות · 👍 מכה את התחזיות באופן עקבי"
+   }
+  },
+  {
+   "symbol": "T",
+   "strategy": "vwap_bounce",
+   "strategy_he": "קפיצה מ-VWAP במגמה",
+   "tag": "vwap_bounce",
+   "signal_time": "2026-12-11T18:05:00+00:00",
+   "ref_price": 22.68,
+   "stop": 22.63,
+   "target": 22.8,
+   "risk_per_share": 0.06,
+   "reward_r": 2.0,
+   "suggested_qty": 64,
+   "trailing": false,
+   "time_stop": null,
+   "news_level": "low",
+   "news_summary": "לא זוהו אירועי סיכון בדיווחים/כותרות",
+   "earnings_date": null,
+   "synthetic": false,
+   "source": "yahoo",
+   "tags": [
+    "מתחת לממוצע 200"
+   ],
    "agree": [
     "bb_squeeze",
     "ema_pullback",
@@ -891,84 +1077,863 @@
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 275,
-   "evidence_mean_r": -0.4618,
-   "evidence_ci_low": -0.561,
-   "symbol_history": {
-    "n": 2,
-    "mean_r": -1.0
-   },
+   "evidence_n": 255,
+   "evidence_mean_r": -0.3843,
+   "evidence_ci_low": -0.4769,
+   "symbol_history": null,
    "components": {
     "evidence": 0.0,
-    "setup": 0.501,
+    "setup": 0.5,
     "liquidity": 1.0,
     "news": 1.0
    },
    "confluence_bonus": 12.0,
-   "ai_prob": 0.221,
+   "ai_prob": 0.251,
    "ai_active": false,
    "ai_analogs": {
     "n": 40,
-    "win_pct": 22.5,
-    "mean_r": -0.5
+    "win_pct": 20.0,
+    "mean_r": -0.55
    },
    "news_24h": {
-    "n": 20,
-    "sentiment": -0.01,
-    "top": "Funds Sink Their Teeth Into Apple, But The Big Gusher Is Here"
+    "n": 25,
+    "sentiment": 0.0,
+    "top": "Analyst predicts AI stock sell-off won’t end until mid-2027. Here’s why - Investing.com"
    },
    "live_tags": [
     "היום: מדד המחירים לצרכן (אינפלציה) — תנודתיות צפויה"
    ],
    "forecast": {
     "lines": [
-     "אנליסטים: 22 ממליצים לקנות, 1 להחזיק, 1 למכור — קונצנזוס קנייה",
-     "מחיר יעד ממוצע $1,571.23 (טווח $1,100–$1,750) — +13.4% מהמחיר הנוכחי",
-     "ב-4 השבועות האחרונים: 4 אנליסטים העלו תחזית רווח, 0 הורידו",
-     "תחזית הרווח לרבעון עלתה ב-1.0% בחודש האחרון",
-     "דוחות: הרווח עקף את התחזית ב-4 מתוך 4 הדוחות האחרונים (האחרון: +39.03%)"
+     "אנליסטים: 9 ממליצים לקנות, 7 להחזיק, 1 למכור — קונצנזוס החזקה",
+     "מחיר יעד ממוצע $27.47 (טווח $19–$34) — +21.1% מהמחיר הנוכחי",
+     "דוחות: הרווח עקף את התחזית ב-4 מתוך 4 הדוחות האחרונים (האחרון: +6.56%)"
     ],
     "tags": [
-     "analysts_buy",
-     "target_mid",
-     "revisions_up",
-     "last_beat_big"
+     "analysts_hold",
+     "target_up20",
+     "revisions_flat",
+     "last_beat"
     ],
-    "analysts": 24,
-    "buy": 22,
-    "hold": 1,
+    "analysts": 17,
+    "buy": 9,
+    "hold": 7,
     "sell": 1,
-    "buy_pct": 92,
-    "consensus": "קנייה",
-    "target": 1571.23,
-    "target_low": 1100.0,
-    "target_high": 1750.0,
-    "upside_pct": 13.4,
-    "revisions_up": 4,
+    "buy_pct": 53,
+    "consensus": "החזקה",
+    "target": 27.47,
+    "target_low": 19.0,
+    "target_high": 34.0,
+    "upside_pct": 21.1,
+    "revisions_up": 0,
     "revisions_down": 0,
-    "eps_change_1m_pct": 1.0,
+    "eps_change_1m_pct": 0.0,
     "surprises": [
-     39.03,
-     39.43,
-     21.1,
-     7.87
+     6.56,
+     10.17,
+     3.64,
+     13.04
     ],
     "beats": 4,
-    "last_surprise": 39.03,
-    "last_report": "10/29/2026",
-    "summary": "👍 רוב האנליסטים ממליצים לקנות · 👍 תחזיות הרווח עולות · 👍 מכה את התחזיות באופן עקבי"
+    "last_surprise": 6.56,
+    "last_report": "10/21/2026",
+    "summary": "👍 מחיר היעד גבוה ב-21.1% · 👍 מכה את התחזיות באופן עקבי"
    }
   },
   {
+   "symbol": "ARM",
+   "strategy": "bb_squeeze",
+   "strategy_he": "פריצה מכיווץ בולינגר",
+   "tag": "bb_squeeze",
+   "signal_time": "2026-12-11T18:10:00+00:00",
+   "ref_price": 157.71,
+   "stop": 156.65,
+   "target": 159.83,
+   "risk_per_share": 1.06,
+   "reward_r": 2.0,
+   "suggested_qty": 9,
+   "trailing": false,
+   "time_stop": null,
+   "news_level": "low",
+   "news_summary": "לא זוהו אירועי סיכון בדיווחים/כותרות",
+   "earnings_date": null,
+   "synthetic": false,
+   "source": "yahoo",
+   "tags": [
+    "גאפ -2.1%",
+    "מתחת לממוצע 200",
+    "תנודתית מאוד"
+   ],
+   "agree": [
+    "bb_squeeze",
+    "ema_pullback",
+    "orb"
+   ],
+   "agree_n": 3,
+   "small_cap": null,
+   "score": 44.5,
+   "evidence_grade": "negative",
+   "evidence_label": "שלילי בבדיקות — לא מומלץ",
+   "proven": false,
+   "evidence_n": 306,
+   "evidence_mean_r": -0.2207,
+   "evidence_ci_low": -0.373,
+   "symbol_history": {
+    "n": 3,
+    "mean_r": 0.623
+   },
+   "components": {
+    "evidence": 0.0,
+    "setup": 0.5,
+    "liquidity": 1.0,
+    "news": 1.0
+   },
+   "confluence_bonus": 12.0,
+   "ai_prob": 0.347,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 40.0,
+    "mean_r": -0.229
+   },
+   "live_tags": [
+    "היום: מדד המחירים לצרכן (אינפלציה) — תנודתיות צפויה"
+   ]
+  },
+  {
+   "symbol": "ADBE",
+   "strategy": "bb_squeeze",
+   "strategy_he": "פריצה מכיווץ בולינגר",
+   "tag": "bb_squeeze",
+   "signal_time": "2026-12-11T18:10:00+00:00",
+   "ref_price": 206.89,
+   "stop": 205.31,
+   "target": 210.05,
+   "risk_per_share": 1.58,
+   "reward_r": 2.0,
+   "suggested_qty": 7,
+   "trailing": false,
+   "time_stop": null,
+   "news_level": "low",
+   "news_summary": "לא זוהו אירועי סיכון בדיווחים/כותרות",
+   "earnings_date": null,
+   "synthetic": false,
+   "source": "yahoo",
+   "tags": [
+    "נפח חריג",
+    "גאפ -5.0%",
+    "מתחת לממוצע 200"
+   ],
+   "agree": [
+    "bb_squeeze",
+    "ema_pullback",
+    "orb",
+    "red_to_green",
+    "vwap_bounce"
+   ],
+   "agree_n": 5,
+   "small_cap": null,
+   "score": 44.4,
+   "evidence_grade": "negative",
+   "evidence_label": "שלילי בבדיקות — לא מומלץ",
+   "proven": false,
+   "evidence_n": 306,
+   "evidence_mean_r": -0.2207,
+   "evidence_ci_low": -0.373,
+   "symbol_history": null,
+   "components": {
+    "evidence": 0.0,
+    "setup": 0.5,
+    "liquidity": 0.997,
+    "news": 1.0
+   },
+   "confluence_bonus": 12.0,
+   "ai_prob": 0.349,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 37.5,
+    "mean_r": -0.26
+   },
+   "live_tags": [
+    "היום: מדד המחירים לצרכן (אינפלציה) — תנודתיות צפויה"
+   ]
+  },
+  {
+   "symbol": "CAT",
+   "strategy": "vwap_reclaim",
+   "strategy_he": "חזרה מעל VWAP",
+   "tag": "vwap_reclaim",
+   "signal_time": "2026-12-11T18:00:00+00:00",
+   "ref_price": 532.43,
+   "stop": 530.11,
+   "target": 537.07,
+   "risk_per_share": 2.32,
+   "reward_r": 2.0,
+   "suggested_qty": 2,
+   "trailing": false,
+   "time_stop": null,
+   "news_level": "low",
+   "news_summary": "לא זוהו אירועי סיכון בדיווחים/כותרות",
+   "earnings_date": null,
+   "synthetic": false,
+   "source": "yahoo",
+   "tags": [
+    "גאפ -4.1%",
+    "מתחת לממוצע 200"
+   ],
+   "agree": [
+    "bb_squeeze",
+    "ema_pullback",
+    "vwap_bounce",
+    "vwap_reclaim"
+   ],
+   "agree_n": 4,
+   "small_cap": null,
+   "score": 42.8,
+   "evidence_grade": "negative",
+   "evidence_label": "שלילי בבדיקות — לא מומלץ",
+   "proven": false,
+   "evidence_n": 256,
+   "evidence_mean_r": -0.3447,
+   "evidence_ci_low": -0.4314,
+   "symbol_history": {
+    "n": 2,
+    "mean_r": 1.003
+   },
+   "components": {
+    "evidence": 0.0,
+    "setup": 0.432,
+    "liquidity": 1.0,
+    "news": 1.0
+   },
+   "confluence_bonus": 12.0,
+   "ai_prob": 0.302,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 35.0,
+    "mean_r": -0.259
+   },
+   "news_24h": {
+    "n": 25,
+    "sentiment": -0.06,
+    "top": "Caterpillar Stocks Fall 7.77% as Nscale Halts the Campus Behind a 2-Gigawatt Order - GuruFocus"
+   },
+   "live_tags": [
+    "היום: מדד המחירים לצרכן (אינפלציה) — תנודתיות צפויה"
+   ]
+  },
+  {
+   "symbol": "COIN",
+   "strategy": "vwap_reclaim",
+   "strategy_he": "חזרה מעל VWAP",
+   "tag": "vwap_reclaim",
+   "signal_time": "2026-12-11T17:55:00+00:00",
+   "ref_price": 98.8,
+   "stop": 97.82,
+   "target": 100.76,
+   "risk_per_share": 0.98,
+   "reward_r": 2.0,
+   "suggested_qty": 14,
+   "trailing": false,
+   "time_stop": null,
+   "news_level": "low",
+   "news_summary": "לא זוהו אירועי סיכון בדיווחים/כותרות",
+   "earnings_date": null,
+   "synthetic": false,
+   "source": "yahoo",
+   "tags": [
+    "גאפ -2.5%",
+    "מתחת לממוצע 200",
+    "תנודתית מאוד"
+   ],
+   "agree": [
+    "ema_pullback",
+    "orb",
+    "vwap_reclaim"
+   ],
+   "agree_n": 3,
+   "small_cap": null,
+   "score": 42.7,
+   "evidence_grade": "negative",
+   "evidence_label": "שלילי בבדיקות — לא מומלץ",
+   "proven": false,
+   "evidence_n": 256,
+   "evidence_mean_r": -0.3447,
+   "evidence_ci_low": -0.4314,
+   "symbol_history": {
+    "n": 4,
+    "mean_r": -0.734
+   },
+   "components": {
+    "evidence": 0.0,
+    "setup": 0.429,
+    "liquidity": 1.0,
+    "news": 1.0
+   },
+   "confluence_bonus": 12.0,
+   "ai_prob": 0.26,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 27.5,
+    "mean_r": -0.364
+   },
+   "live_tags": [
+    "היום: מדד המחירים לצרכן (אינפלציה) — תנודתיות צפויה"
+   ]
+  },
+  {
+   "symbol": "GS",
+   "strategy": "ema_pullback",
+   "strategy_he": "תיקון לממוצע נע במגמה",
+   "tag": "ema_pullback",
+   "signal_time": "2026-12-11T17:55:00+00:00",
+   "ref_price": 803.21,
+   "stop": 800.49,
+   "target": 808.65,
+   "risk_per_share": 2.72,
+   "reward_r": 2.0,
+   "suggested_qty": 1,
+   "trailing": false,
+   "time_stop": null,
+   "news_level": "low",
+   "news_summary": "לא זוהו אירועי סיכון בדיווחים/כותרות",
+   "earnings_date": null,
+   "synthetic": false,
+   "source": "yahoo",
+   "tags": [
+    "מתחת לממוצע 200"
+   ],
+   "agree": [
+    "ema_pullback",
+    "orb",
+    "vwap_bounce"
+   ],
+   "agree_n": 3,
+   "small_cap": null,
+   "score": 42.5,
+   "evidence_grade": "negative",
+   "evidence_label": "שלילי בבדיקות — לא מומלץ",
+   "proven": false,
+   "evidence_n": 275,
+   "evidence_mean_r": -0.4618,
+   "evidence_ci_low": -0.561,
+   "symbol_history": null,
+   "components": {
+    "evidence": 0.0,
+    "setup": 0.421,
+    "liquidity": 1.0,
+    "news": 1.0
+   },
+   "confluence_bonus": 12.0,
+   "ai_prob": 0.252,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 30.0,
+    "mean_r": -0.356
+   },
+   "news_24h": {
+    "n": 25,
+    "sentiment": -0.01,
+    "top": "Goldman Sachs hits $750B sustainable finance goal early"
+   },
+   "live_tags": [
+    "היום: מדד המחירים לצרכן (אינפלציה) — תנודתיות צפויה"
+   ]
+  },
+  {
+   "symbol": "SPY",
+   "strategy": "ema_pullback",
+   "strategy_he": "תיקון לממוצע נע במגמה",
+   "tag": "ema_pullback",
+   "signal_time": "2026-12-11T18:10:00+00:00",
+   "ref_price": 709.96,
+   "stop": 708.67,
+   "target": 712.53,
+   "risk_per_share": 1.29,
+   "reward_r": 2.0,
+   "suggested_qty": 2,
+   "trailing": false,
+   "time_stop": null,
+   "news_level": "low",
+   "news_summary": "לא זוהו אירועי סיכון בדיווחים/כותרות",
+   "earnings_date": null,
+   "synthetic": false,
+   "source": "yahoo",
+   "tags": [
+    "מתחת לממוצע 200"
+   ],
+   "agree": [
+    "ema_pullback",
+    "orb",
+    "vwap_bounce",
+    "vwap_reclaim"
+   ],
+   "agree_n": 4,
+   "small_cap": null,
+   "score": 42.0,
+   "evidence_grade": "negative",
+   "evidence_label": "שלילי בבדיקות — לא מומלץ",
+   "proven": false,
+   "evidence_n": 275,
+   "evidence_mean_r": -0.4618,
+   "evidence_ci_low": -0.561,
+   "symbol_history": {
+    "n": 2,
+    "mean_r": -0.774
+   },
+   "components": {
+    "evidence": 0.0,
+    "setup": 0.4,
+    "liquidity": 1.0,
+    "news": 1.0
+   },
+   "confluence_bonus": 12.0,
+   "ai_prob": 0.217,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 22.5,
+    "mean_r": -0.514
+   },
+   "news_24h": {
+    "n": 22,
+    "sentiment": 0.01,
+    "top": "VIX Today: What Wall Street’s Fear Gauge Is Telling Investors This Morning"
+   },
+   "live_tags": [
+    "היום: מדד המחירים לצרכן (אינפלציה) — תנודתיות צפויה"
+   ]
+  },
+  {
+   "symbol": "COST",
+   "strategy": "ema_pullback",
+   "strategy_he": "תיקון לממוצע נע במגמה",
+   "tag": "ema_pullback",
+   "signal_time": "2026-12-11T17:55:00+00:00",
+   "ref_price": 1063.99,
+   "stop": 1060.73,
+   "target": 1070.52,
+   "risk_per_share": 3.26,
+   "reward_r": 2.0,
+   "suggested_qty": 1,
+   "trailing": false,
+   "time_stop": null,
+   "news_level": "low",
+   "news_summary": "לא זוהו אירועי סיכון בדיווחים/כותרות",
+   "earnings_date": null,
+   "synthetic": false,
+   "source": "yahoo",
+   "tags": [],
+   "agree": [
+    "ema_pullback",
+    "vwap_bounce"
+   ],
+   "agree_n": 2,
+   "small_cap": null,
+   "score": 41.7,
+   "evidence_grade": "negative",
+   "evidence_label": "שלילי בבדיקות — לא מומלץ",
+   "proven": false,
+   "evidence_n": 275,
+   "evidence_mean_r": -0.4618,
+   "evidence_ci_low": -0.561,
+   "symbol_history": {
+    "n": 3,
+    "mean_r": 0.188
+   },
+   "components": {
+    "evidence": 0.0,
+    "setup": 0.426,
+    "liquidity": 1.0,
+    "news": 1.0
+   },
+   "confluence_bonus": 6.0,
+   "ai_prob": 0.252,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 27.5,
+    "mean_r": -0.416
+   },
+   "live_catalyst": "earnings",
+   "live_tags": [
+    "דיווח רבעוני היום — יש סיבה לתנועה",
+    "היום: מדד המחירים לצרכן (אינפלציה) — תנודתיות צפויה"
+   ],
+   "live_adj": 5.0
+  },
+  {
+   "symbol": "MSFT",
+   "strategy": "ema_pullback",
+   "strategy_he": "תיקון לממוצע נע במגמה",
+   "tag": "ema_pullback",
+   "signal_time": "2026-12-11T18:05:00+00:00",
+   "ref_price": 441.96,
+   "stop": 441.09,
+   "target": 443.7,
+   "risk_per_share": 0.87,
+   "reward_r": 2.0,
+   "suggested_qty": 3,
+   "trailing": false,
+   "time_stop": null,
+   "news_level": "low",
+   "news_summary": "לא זוהו אירועי סיכון בדיווחים/כותרות",
+   "earnings_date": null,
+   "synthetic": false,
+   "source": "yahoo",
+   "tags": [
+    "מתחת לממוצע 200"
+   ],
+   "agree": [
+    "ema_pullback",
+    "orb",
+    "red_to_green",
+    "vwap_bounce"
+   ],
+   "agree_n": 4,
+   "small_cap": null,
+   "score": 39.6,
+   "evidence_grade": "negative",
+   "evidence_label": "שלילי בבדיקות — לא מומלץ",
+   "proven": false,
+   "evidence_n": 275,
+   "evidence_mean_r": -0.4618,
+   "evidence_ci_low": -0.561,
+   "symbol_history": {
+    "n": 1,
+    "mean_r": -1.0
+   },
+   "components": {
+    "evidence": 0.0,
+    "setup": 0.305,
+    "liquidity": 1.0,
+    "news": 1.0
+   },
+   "confluence_bonus": 12.0,
+   "ai_prob": 0.232,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 25.0,
+    "mean_r": -0.463
+   },
+   "news_24h": {
+    "n": 25,
+    "sentiment": -0.03,
+    "top": "Stock Market Today: Dow, S&P 500, and Nasdaq in Focus Heading Into Noon Trading"
+   },
+   "live_tags": [
+    "היום: מדד המחירים לצרכן (אינפלציה) — תנודתיות צפויה"
+   ]
+  },
+  {
+   "symbol": "GLD",
+   "strategy": "bb_squeeze",
+   "strategy_he": "פריצה מכיווץ בולינגר",
+   "tag": "bb_squeeze",
+   "signal_time": "2026-12-11T18:00:00+00:00",
+   "ref_price": 341.19,
+   "stop": 340.28,
+   "target": 343.0,
+   "risk_per_share": 0.91,
+   "reward_r": 2.0,
+   "suggested_qty": 4,
+   "trailing": false,
+   "time_stop": null,
+   "news_level": "low",
+   "news_summary": "לא זוהו אירועי סיכון בדיווחים/כותרות",
+   "earnings_date": null,
+   "synthetic": false,
+   "source": "yahoo",
+   "tags": [
+    "מתחת לממוצע 200"
+   ],
+   "agree": [
+    "bb_squeeze",
+    "ema_pullback"
+   ],
+   "agree_n": 2,
+   "small_cap": null,
+   "score": 38.5,
+   "evidence_grade": "negative",
+   "evidence_label": "שלילי בבדיקות — לא מומלץ",
+   "proven": false,
+   "evidence_n": 306,
+   "evidence_mean_r": -0.2207,
+   "evidence_ci_low": -0.373,
+   "symbol_history": {
+    "n": 2,
+    "mean_r": -0.627
+   },
+   "components": {
+    "evidence": 0.0,
+    "setup": 0.5,
+    "liquidity": 1.0,
+    "news": 1.0
+   },
+   "confluence_bonus": 6.0,
+   "ai_prob": 0.332,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 37.5,
+    "mean_r": -0.281
+   },
+   "live_tags": [
+    "היום: מדד המחירים לצרכן (אינפלציה) — תנודתיות צפויה"
+   ]
+  },
+  {
+   "symbol": "WMT",
+   "strategy": "ema_pullback",
+   "strategy_he": "תיקון לממוצע נע במגמה",
+   "tag": "ema_pullback",
+   "signal_time": "2026-12-11T18:10:00+00:00",
+   "ref_price": 125.52,
+   "stop": 125.21,
+   "target": 126.13,
+   "risk_per_share": 0.31,
+   "reward_r": 2.0,
+   "suggested_qty": 11,
+   "trailing": false,
+   "time_stop": null,
+   "news_level": "low",
+   "news_summary": "לא זוהו אירועי סיכון בדיווחים/כותרות",
+   "earnings_date": null,
+   "synthetic": false,
+   "source": "yahoo",
+   "tags": [],
+   "agree": [
+    "bb_squeeze",
+    "ema_pullback",
+    "orb"
+   ],
+   "agree_n": 3,
+   "small_cap": null,
+   "score": 38.4,
+   "evidence_grade": "negative",
+   "evidence_label": "שלילי בבדיקות — לא מומלץ",
+   "proven": false,
+   "evidence_n": 275,
+   "evidence_mean_r": -0.4618,
+   "evidence_ci_low": -0.561,
+   "symbol_history": {
+    "n": 4,
+    "mean_r": -0.874
+   },
+   "components": {
+    "evidence": 0.0,
+    "setup": 0.255,
+    "liquidity": 1.0,
+    "news": 1.0
+   },
+   "confluence_bonus": 12.0,
+   "ai_prob": 0.217,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 20.0,
+    "mean_r": -0.567
+   },
+   "news_24h": {
+    "n": 14,
+    "sentiment": 0.13,
+    "top": "Costco Beat Estimates as Holiday Demand Held Up. Is the Stock Still a Buy After a 28% Run This Year?"
+   },
+   "live_tags": [
+    "היום: מדד המחירים לצרכן (אינפלציה) — תנודתיות צפויה"
+   ]
+  },
+  {
+   "symbol": "SMCI",
+   "strategy": "ema_pullback",
+   "strategy_he": "תיקון לממוצע נע במגמה",
+   "tag": "ema_pullback",
+   "signal_time": "2026-12-11T18:05:00+00:00",
+   "ref_price": 22.02,
+   "stop": 21.91,
+   "target": 22.26,
+   "risk_per_share": 0.12,
+   "reward_r": 2.0,
+   "suggested_qty": 66,
+   "trailing": false,
+   "time_stop": null,
+   "news_level": "low",
+   "news_summary": "לא זוהו אירועי סיכון בדיווחים/כותרות",
+   "earnings_date": null,
+   "synthetic": false,
+   "source": "yahoo",
+   "tags": [
+    "גאפ -2.2%",
+    "מתחת לממוצע 200",
+    "תנודתית מאוד"
+   ],
+   "agree": [
+    "ema_pullback",
+    "vwap_revert"
+   ],
+   "agree_n": 2,
+   "small_cap": null,
+   "score": 36.4,
+   "evidence_grade": "negative",
+   "evidence_label": "שלילי בבדיקות — לא מומלץ",
+   "proven": false,
+   "evidence_n": 275,
+   "evidence_mean_r": -0.4618,
+   "evidence_ci_low": -0.561,
+   "symbol_history": {
+    "n": 9,
+    "mean_r": -1.0
+   },
+   "components": {
+    "evidence": 0.0,
+    "setup": 0.417,
+    "liquidity": 1.0,
+    "news": 1.0
+   },
+   "confluence_bonus": 6.0,
+   "ai_prob": 0.221,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 25.0,
+    "mean_r": -0.449
+   },
+   "news_24h": {
+    "n": 1,
+    "sentiment": 0.0,
+    "top": "Michael Dell’s Stake in Dell Has Lost $62 Billion Since September. He Had Already Halved His Class C Shares"
+   },
+   "live_tags": [
+    "היום: מדד המחירים לצרכן (אינפלציה) — תנודתיות צפויה"
+   ]
+  },
+  {
+   "symbol": "DIS",
+   "strategy": "ema_pullback",
+   "strategy_he": "תיקון לממוצע נע במגמה",
+   "tag": "ema_pullback",
+   "signal_time": "2026-12-11T18:05:00+00:00",
+   "ref_price": 133.34,
+   "stop": 133.08,
+   "target": 133.85,
+   "risk_per_share": 0.26,
+   "reward_r": 2.0,
+   "suggested_qty": 10,
+   "trailing": false,
+   "time_stop": null,
+   "news_level": "low",
+   "news_summary": "לא זוהו אירועי סיכון בדיווחים/כותרות",
+   "earnings_date": null,
+   "synthetic": false,
+   "source": "yahoo",
+   "tags": [],
+   "agree": [
+    "ema_pullback",
+    "orb"
+   ],
+   "agree_n": 2,
+   "small_cap": null,
+   "score": 36.2,
+   "evidence_grade": "negative",
+   "evidence_label": "שלילי בבדיקות — לא מומלץ",
+   "proven": false,
+   "evidence_n": 275,
+   "evidence_mean_r": -0.4618,
+   "evidence_ci_low": -0.561,
+   "symbol_history": {
+    "n": 2,
+    "mean_r": 0.788
+   },
+   "components": {
+    "evidence": 0.0,
+    "setup": 0.408,
+    "liquidity": 1.0,
+    "news": 1.0
+   },
+   "confluence_bonus": 6.0,
+   "ai_prob": 0.252,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 27.5,
+    "mean_r": -0.496
+   },
+   "news_24h": {
+    "n": 6,
+    "sentiment": 0.04,
+    "top": "Labor Noise, But Strong Fundamentals: Why Disney’s Strike Threat Doesn’t Derail the Bull Case for DIS Stock - Barchart.com"
+   },
+   "live_tags": [
+    "היום: מדד המחירים לצרכן (אינפלציה) — תנודתיות צפויה"
+   ]
+  },
+  {
+   "symbol": "PLTR",
+   "strategy": "ema_pullback",
+   "strategy_he": "תיקון לממוצע נע במגמה",
+   "tag": "ema_pullback",
+   "signal_time": "2026-12-11T18:10:00+00:00",
+   "ref_price": 180.17,
+   "stop": 179.17,
+   "target": 182.18,
+   "risk_per_share": 1.0,
+   "reward_r": 2.0,
+   "suggested_qty": 8,
+   "trailing": false,
+   "time_stop": null,
+   "news_level": "low",
+   "news_summary": "לא זוהו אירועי סיכון בדיווחים/כותרות",
+   "earnings_date": null,
+   "synthetic": false,
+   "source": "yahoo",
+   "tags": [],
+   "agree": [
+    "ema_pullback",
+    "orb"
+   ],
+   "agree_n": 2,
+   "small_cap": null,
+   "score": 33.5,
+   "evidence_grade": "negative",
+   "evidence_label": "שלילי בבדיקות — לא מומלץ",
+   "proven": false,
+   "evidence_n": 275,
+   "evidence_mean_r": -0.4618,
+   "evidence_ci_low": -0.561,
+   "symbol_history": null,
+   "components": {
+    "evidence": 0.0,
+    "setup": 0.3,
+    "liquidity": 1.0,
+    "news": 1.0
+   },
+   "confluence_bonus": 6.0,
+   "ai_prob": 0.231,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 25.0,
+    "mean_r": -0.449
+   },
+   "live_tags": [
+    "היום: מדד המחירים לצרכן (אינפלציה) — תנודתיות צפויה"
+   ]
+  },
+  {
    "symbol": "GEV",
-   "strategy": "vwap_bounce",
-   "strategy_he": "קפיצה מ-VWAP במגמה",
-   "tag": "vwap_bounce",
-   "signal_time": "2026-12-11T17:00:00+00:00",
-   "ref_price": 695.2,
-   "stop": 689.72,
-   "target": 706.16,
-   "risk_per_share": 5.48,
+   "strategy": "ema_pullback",
+   "strategy_he": "תיקון לממוצע נע במגמה",
+   "tag": "ema_pullback",
+   "signal_time": "2026-12-11T18:10:00+00:00",
+   "ref_price": 693.38,
+   "stop": 691.05,
+   "target": 698.04,
+   "risk_per_share": 2.33,
    "reward_r": 2.0,
    "suggested_qty": 2,
    "trailing": false,
@@ -990,377 +1955,32 @@
    ],
    "agree_n": 3,
    "small_cap": null,
-   "score": 44.5,
+   "score": 33.0,
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 255,
-   "evidence_mean_r": -0.3843,
-   "evidence_ci_low": -0.4769,
+   "evidence_n": 275,
+   "evidence_mean_r": -0.4618,
+   "evidence_ci_low": -0.561,
    "symbol_history": null,
    "components": {
     "evidence": 0.0,
-    "setup": 0.5,
+    "setup": 0.039,
     "liquidity": 1.0,
     "news": 1.0
    },
    "confluence_bonus": 12.0,
-   "ai_prob": 0.284,
+   "ai_prob": 0.261,
    "ai_active": false,
    "ai_analogs": {
     "n": 40,
     "win_pct": 30.0,
-    "mean_r": -0.322
-   },
-   "news_24h": {
-    "n": 1,
-    "sentiment": 0.0,
-    "top": "Ge Vernova Ord Shs Stock (GEV) Moved Down by 6.13% on Dec 10: A Full Analysis - TradingKey"
-   },
-   "live_tags": [
-    "היום: מדד המחירים לצרכן (אינפלציה) — תנודתיות צפויה"
-   ],
-   "forecast": {
-    "lines": [
-     "אנליסטים: 14 ממליצים לקנות, 5 להחזיק, 1 למכור — קונצנזוס קנייה",
-     "מחיר יעד ממוצע $1,115.06 (טווח $540–$1,400) — +60.4% מהמחיר הנוכחי",
-     "ב-4 השבועות האחרונים: 2 אנליסטים העלו תחזית רווח, 0 הורידו",
-     "דוחות: הרווח עקף את התחזית ב-3 מתוך 4 הדוחות האחרונים (האחרון: +19.35%)"
-    ],
-    "tags": [
-     "analysts_buy",
-     "target_up20",
-     "revisions_up",
-     "last_beat"
-    ],
-    "analysts": 20,
-    "buy": 14,
-    "hold": 5,
-    "sell": 1,
-    "buy_pct": 70,
-    "consensus": "קנייה",
-    "target": 1115.06,
-    "target_low": 540.0,
-    "target_high": 1400.0,
-    "upside_pct": 60.4,
-    "revisions_up": 2,
-    "revisions_down": 0,
-    "eps_change_1m_pct": 0.6,
-    "surprises": [
-     19.35,
-     -22.08,
-     7.61,
-     339.02
-    ],
-    "beats": 3,
-    "last_surprise": 19.35,
-    "last_report": "10/28/2026",
-    "summary": "👍 רוב האנליסטים ממליצים לקנות · 👍 מחיר היעד גבוה ב-60.4% · 👍 תחזיות הרווח עולות · 👍 מכה את התחזיות באופן עקבי"
-   }
-  },
-  {
-   "symbol": "CAT",
-   "strategy": "vwap_bounce",
-   "strategy_he": "קפיצה מ-VWAP במגמה",
-   "tag": "vwap_bounce",
-   "signal_time": "2026-12-11T17:00:00+00:00",
-   "ref_price": 534.08,
-   "stop": 531.58,
-   "target": 539.09,
-   "risk_per_share": 2.5,
-   "reward_r": 2.0,
-   "suggested_qty": 2,
-   "trailing": false,
-   "time_stop": null,
-   "news_level": "low",
-   "news_summary": "לא זוהו אירועי סיכון בדיווחים/כותרות",
-   "earnings_date": null,
-   "synthetic": false,
-   "source": "yahoo",
-   "tags": [
-    "גאפ -4.1%",
-    "מתחת לממוצע 200"
-   ],
-   "agree": [
-    "bb_squeeze",
-    "ema_pullback",
-    "vwap_bounce"
-   ],
-   "agree_n": 3,
-   "small_cap": null,
-   "score": 44.5,
-   "evidence_grade": "negative",
-   "evidence_label": "שלילי בבדיקות — לא מומלץ",
-   "proven": false,
-   "evidence_n": 255,
-   "evidence_mean_r": -0.3843,
-   "evidence_ci_low": -0.4769,
-   "symbol_history": {
-    "n": 1,
-    "mean_r": -0.539
-   },
-   "components": {
-    "evidence": 0.0,
-    "setup": 0.5,
-    "liquidity": 1.0,
-    "news": 1.0
-   },
-   "confluence_bonus": 12.0,
-   "ai_prob": 0.281,
-   "ai_active": false,
-   "ai_analogs": {
-    "n": 40,
-    "win_pct": 27.5,
-    "mean_r": -0.369
+    "mean_r": -0.323
    },
    "news_24h": {
     "n": 25,
-    "sentiment": -0.08,
-    "top": "Caterpillar Stock Plunges 8% as an AI Data Center Hits Pause"
-   },
-   "live_tags": [
-    "היום: מדד המחירים לצרכן (אינפלציה) — תנודתיות צפויה"
-   ]
-  },
-  {
-   "symbol": "MA",
-   "strategy": "vwap_bounce",
-   "strategy_he": "קפיצה מ-VWAP במגמה",
-   "tag": "vwap_bounce",
-   "signal_time": "2026-12-11T17:15:00+00:00",
-   "ref_price": 664.64,
-   "stop": 663.57,
-   "target": 666.76,
-   "risk_per_share": 1.06,
-   "reward_r": 2.0,
-   "suggested_qty": 2,
-   "trailing": false,
-   "time_stop": null,
-   "news_level": "low",
-   "news_summary": "לא זוהו אירועי סיכון בדיווחים/כותרות",
-   "earnings_date": null,
-   "synthetic": false,
-   "source": "yahoo",
-   "tags": [],
-   "agree": [
-    "ema_pullback",
-    "orb",
-    "red_to_green",
-    "vwap_bounce"
-   ],
-   "agree_n": 4,
-   "small_cap": null,
-   "score": 44.5,
-   "evidence_grade": "negative",
-   "evidence_label": "שלילי בבדיקות — לא מומלץ",
-   "proven": false,
-   "evidence_n": 255,
-   "evidence_mean_r": -0.3843,
-   "evidence_ci_low": -0.4769,
-   "symbol_history": {
-    "n": 5,
-    "mean_r": -0.458
-   },
-   "components": {
-    "evidence": 0.0,
-    "setup": 0.5,
-    "liquidity": 1.0,
-    "news": 1.0
-   },
-   "confluence_bonus": 12.0,
-   "ai_prob": 0.229,
-   "ai_active": false,
-   "ai_analogs": {
-    "n": 40,
-    "win_pct": 17.5,
-    "mean_r": -0.584
-   },
-   "news_24h": {
-    "n": 7,
-    "sentiment": -0.19,
-    "top": "Should You Sell SPHQ After Its 10% Drop?"
-   },
-   "live_tags": [
-    "היום: מדד המחירים לצרכן (אינפלציה) — תנודתיות צפויה"
-   ]
-  },
-  {
-   "symbol": "GILD",
-   "strategy": "vwap_bounce",
-   "strategy_he": "קפיצה מ-VWAP במגמה",
-   "tag": "vwap_bounce",
-   "signal_time": "2026-12-11T17:00:00+00:00",
-   "ref_price": 169.76,
-   "stop": 169.3,
-   "target": 170.69,
-   "risk_per_share": 0.46,
-   "reward_r": 2.0,
-   "suggested_qty": 8,
-   "trailing": false,
-   "time_stop": null,
-   "news_level": "low",
-   "news_summary": "לא זוהו אירועי סיכון בדיווחים/כותרות",
-   "earnings_date": null,
-   "synthetic": false,
-   "source": "yahoo",
-   "tags": [],
-   "agree": [
-    "ema_pullback",
-    "orb",
-    "vwap_bounce"
-   ],
-   "agree_n": 3,
-   "small_cap": null,
-   "score": 44.5,
-   "evidence_grade": "negative",
-   "evidence_label": "שלילי בבדיקות — לא מומלץ",
-   "proven": false,
-   "evidence_n": 255,
-   "evidence_mean_r": -0.3843,
-   "evidence_ci_low": -0.4769,
-   "symbol_history": {
-    "n": 6,
-    "mean_r": -0.238
-   },
-   "components": {
-    "evidence": 0.0,
-    "setup": 0.5,
-    "liquidity": 1.0,
-    "news": 1.0
-   },
-   "confluence_bonus": 12.0,
-   "ai_prob": 0.273,
-   "ai_active": false,
-   "ai_analogs": {
-    "n": 40,
-    "win_pct": 25.0,
-    "mean_r": -0.438
-   },
-   "news_24h": {
-    "n": 1,
-    "sentiment": 0.0,
-    "top": "Montage Gold Corp. (MAU.TO) Stock Price, News, Quote & History - Yahoo! Finance Canada"
-   },
-   "live_tags": [
-    "היום: מדד המחירים לצרכן (אינפלציה) — תנודתיות צפויה"
-   ]
-  },
-  {
-   "symbol": "INTU",
-   "strategy": "vwap_bounce",
-   "strategy_he": "קפיצה מ-VWAP במגמה",
-   "tag": "vwap_bounce",
-   "signal_time": "2026-12-11T17:05:00+00:00",
-   "ref_price": 279.42,
-   "stop": 278.18,
-   "target": 281.91,
-   "risk_per_share": 1.24,
-   "reward_r": 2.0,
-   "suggested_qty": 5,
-   "trailing": false,
-   "time_stop": null,
-   "news_level": "low",
-   "news_summary": "לא זוהו אירועי סיכון בדיווחים/כותרות",
-   "earnings_date": null,
-   "synthetic": false,
-   "source": "yahoo",
-   "tags": [
-    "מתחת לממוצע 200"
-   ],
-   "agree": [
-    "ema_pullback",
-    "red_to_green",
-    "vwap_bounce"
-   ],
-   "agree_n": 3,
-   "small_cap": null,
-   "score": 44.5,
-   "evidence_grade": "negative",
-   "evidence_label": "שלילי בבדיקות — לא מומלץ",
-   "proven": false,
-   "evidence_n": 255,
-   "evidence_mean_r": -0.3843,
-   "evidence_ci_low": -0.4769,
-   "symbol_history": {
-    "n": 1,
-    "mean_r": -1.0
-   },
-   "components": {
-    "evidence": 0.0,
-    "setup": 0.5,
-    "liquidity": 1.0,
-    "news": 1.0
-   },
-   "confluence_bonus": 12.0,
-   "ai_prob": 0.297,
-   "ai_active": false,
-   "ai_analogs": {
-    "n": 40,
-    "win_pct": 27.5,
-    "mean_r": -0.379
-   },
-   "news_24h": {
-    "n": 1,
-    "sentiment": 0.0,
-    "top": "INTU falls as downward price move continues - Traders Union"
-   },
-   "live_tags": [
-    "היום: מדד המחירים לצרכן (אינפלציה) — תנודתיות צפויה"
-   ]
-  },
-  {
-   "symbol": "ADBE",
-   "strategy": "vwap_bounce",
-   "strategy_he": "קפיצה מ-VWAP במגמה",
-   "tag": "vwap_bounce",
-   "signal_time": "2026-12-11T17:05:00+00:00",
-   "ref_price": 205.0,
-   "stop": 203.96,
-   "target": 207.08,
-   "risk_per_share": 1.04,
-   "reward_r": 2.0,
-   "suggested_qty": 7,
-   "trailing": false,
-   "time_stop": null,
-   "news_level": "low",
-   "news_summary": "לא זוהו אירועי סיכון בדיווחים/כותרות",
-   "earnings_date": null,
-   "synthetic": false,
-   "source": "yahoo",
-   "tags": [
-    "נפח חריג",
-    "גאפ -5.0%",
-    "מתחת לממוצע 200"
-   ],
-   "agree": [
-    "ema_pullback",
-    "orb",
-    "red_to_green",
-    "vwap_bounce"
-   ],
-   "agree_n": 4,
-   "small_cap": null,
-   "score": 44.4,
-   "evidence_grade": "negative",
-   "evidence_label": "שלילי בבדיקות — לא מומלץ",
-   "proven": false,
-   "evidence_n": 255,
-   "evidence_mean_r": -0.3843,
-   "evidence_ci_low": -0.4769,
-   "symbol_history": null,
-   "components": {
-    "evidence": 0.0,
-    "setup": 0.5,
-    "liquidity": 0.997,
-    "news": 1.0
-   },
-   "confluence_bonus": 12.0,
-   "ai_prob": 0.299,
-   "ai_active": false,
-   "ai_analogs": {
-    "n": 40,
-    "win_pct": 30.0,
-    "mean_r": -0.356
+    "sentiment": 0.06,
+    "top": "Jim Cramer Buys GE Vernova Stock Below $700, 42% Off Its High - The Globe and Mail"
    },
    "live_tags": [
     "היום: מדד המחירים לצרכן (אינפלציה) — תנודתיות צפויה"
@@ -1371,11 +1991,11 @@
    "strategy": "ema_pullback",
    "strategy_he": "תיקון לממוצע נע במגמה",
    "tag": "ema_pullback",
-   "signal_time": "2026-12-11T17:00:00+00:00",
-   "ref_price": 163.71,
-   "stop": 163.09,
-   "target": 164.96,
-   "risk_per_share": 0.62,
+   "signal_time": "2026-12-11T17:55:00+00:00",
+   "ref_price": 163.43,
+   "stop": 163.14,
+   "target": 164.0,
+   "risk_per_share": 0.29,
    "reward_r": 2.0,
    "suggested_qty": 8,
    "trailing": false,
@@ -1391,11 +2011,12 @@
    "agree": [
     "ema_pullback",
     "orb",
-    "red_to_green"
+    "red_to_green",
+    "vwap_bounce"
    ],
-   "agree_n": 3,
+   "agree_n": 4,
    "small_cap": null,
-   "score": 44.3,
+   "score": 32.7,
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
@@ -1408,20 +2029,20 @@
    },
    "components": {
     "evidence": 0.0,
-    "setup": 0.49,
+    "setup": 0.028,
     "liquidity": 1.0,
     "news": 1.0
    },
    "confluence_bonus": 12.0,
-   "ai_prob": 0.277,
+   "ai_prob": 0.256,
    "ai_active": false,
    "ai_analogs": {
     "n": 40,
     "win_pct": 30.0,
-    "mean_r": -0.368
+    "mean_r": -0.363
    },
    "news_24h": {
-    "n": 12,
+    "n": 10,
     "sentiment": -0.03,
     "top": "5 Blue-Chip Stocks Smart Money Is Buying While Retail Investors Fall for This Market Trick"
    },
@@ -1430,15 +2051,15 @@
    ]
   },
   {
-   "symbol": "MCD",
+   "symbol": "GOOG",
    "strategy": "ema_pullback",
    "strategy_he": "תיקון לממוצע נע במגמה",
    "tag": "ema_pullback",
-   "signal_time": "2026-12-11T17:15:00+00:00",
-   "ref_price": 286.85,
-   "stop": 286.35,
-   "target": 287.86,
-   "risk_per_share": 0.5,
+   "signal_time": "2026-12-11T18:05:00+00:00",
+   "ref_price": 264.81,
+   "stop": 263.59,
+   "target": 267.24,
+   "risk_per_share": 1.22,
    "reward_r": 2.0,
    "suggested_qty": 5,
    "trailing": false,
@@ -1448,307 +2069,16 @@
    "earnings_date": null,
    "synthetic": false,
    "source": "yahoo",
-   "tags": [],
-   "agree": [
-    "bb_squeeze",
-    "ema_pullback",
-    "orb"
+   "tags": [
+    "מתחת לממוצע 200"
    ],
-   "agree_n": 3,
-   "small_cap": null,
-   "score": 44.0,
-   "evidence_grade": "negative",
-   "evidence_label": "שלילי בבדיקות — לא מומלץ",
-   "proven": false,
-   "evidence_n": 275,
-   "evidence_mean_r": -0.4618,
-   "evidence_ci_low": -0.561,
-   "symbol_history": {
-    "n": 2,
-    "mean_r": -1.0
-   },
-   "components": {
-    "evidence": 0.0,
-    "setup": 0.482,
-    "liquidity": 1.0,
-    "news": 1.0
-   },
-   "confluence_bonus": 12.0,
-   "ai_prob": 0.245,
-   "ai_active": false,
-   "ai_analogs": {
-    "n": 40,
-    "win_pct": 25.0,
-    "mean_r": -0.469
-   },
-   "news_24h": {
-    "n": 7,
-    "sentiment": 0.02,
-    "top": "McDonald's (MCD) Stock Looks 28% Overvalued On Its Cash Flow Outlook"
-   },
-   "live_tags": [
-    "היום: מדד המחירים לצרכן (אינפלציה) — תנודתיות צפויה"
-   ]
-  },
-  {
-   "symbol": "CVNA",
-   "strategy": "ema_pullback",
-   "strategy_he": "תיקון לממוצע נע במגמה",
-   "tag": "ema_pullback",
-   "signal_time": "2026-12-11T17:00:00+00:00",
-   "ref_price": 78.85,
-   "stop": 78.28,
-   "target": 79.98,
-   "risk_per_share": 0.57,
-   "reward_r": 2.0,
-   "suggested_qty": 18,
-   "trailing": false,
-   "time_stop": null,
-   "news_level": null,
-   "news_summary": null,
-   "earnings_date": null,
-   "synthetic": false,
-   "source": "yahoo",
-   "tags": [],
-   "agree": [
-    "bb_squeeze",
-    "ema_pullback",
-    "gap_go",
-    "orb",
-    "vwap_bounce"
-   ],
-   "agree_n": 5,
-   "small_cap": null,
-   "score": 38.8,
-   "evidence_grade": "negative",
-   "evidence_label": "שלילי בבדיקות — לא מומלץ",
-   "proven": false,
-   "evidence_n": 275,
-   "evidence_mean_r": -0.4618,
-   "evidence_ci_low": -0.561,
-   "symbol_history": null,
-   "components": {
-    "evidence": 0.0,
-    "setup": 0.953,
-    "liquidity": 0.3,
-    "news": 0.9
-   },
-   "confluence_bonus": 12.0,
-   "ai_prob": 0.274,
-   "ai_active": false,
-   "ai_analogs": {
-    "n": 40,
-    "win_pct": 25.0,
-    "mean_r": -0.472
-   },
-   "live_tags": [
-    "היום: מדד המחירים לצרכן (אינפלציה) — תנודתיות צפויה"
-   ]
-  },
-  {
-   "symbol": "TMO",
-   "strategy": "vwap_bounce",
-   "strategy_he": "קפיצה מ-VWAP במגמה",
-   "tag": "vwap_bounce",
-   "signal_time": "2026-12-11T17:10:00+00:00",
-   "ref_price": 674.33,
-   "stop": 671.23,
-   "target": 680.52,
-   "risk_per_share": 3.1,
-   "reward_r": 2.0,
-   "suggested_qty": 2,
-   "trailing": false,
-   "time_stop": null,
-   "news_level": "low",
-   "news_summary": "לא זוהו אירועי סיכון בדיווחים/כותרות",
-   "earnings_date": null,
-   "synthetic": false,
-   "source": "yahoo",
-   "tags": [],
    "agree": [
     "ema_pullback",
-    "vwap_bounce"
+    "gap_reversal"
    ],
    "agree_n": 2,
    "small_cap": null,
-   "score": 38.5,
-   "evidence_grade": "negative",
-   "evidence_label": "שלילי בבדיקות — לא מומלץ",
-   "proven": false,
-   "evidence_n": 255,
-   "evidence_mean_r": -0.3843,
-   "evidence_ci_low": -0.4769,
-   "symbol_history": null,
-   "components": {
-    "evidence": 0.0,
-    "setup": 0.5,
-    "liquidity": 1.0,
-    "news": 1.0
-   },
-   "confluence_bonus": 6.0,
-   "ai_prob": 0.21,
-   "ai_active": false,
-   "ai_analogs": {
-    "n": 40,
-    "win_pct": 15.0,
-    "mean_r": -0.576
-   },
-   "live_tags": [
-    "היום: מדד המחירים לצרכן (אינפלציה) — תנודתיות צפויה"
-   ]
-  },
-  {
-   "symbol": "MRK",
-   "strategy": "ema_pullback",
-   "strategy_he": "תיקון לממוצע נע במגמה",
-   "tag": "ema_pullback",
-   "signal_time": "2026-12-11T17:15:00+00:00",
-   "ref_price": 140.64,
-   "stop": 140.3,
-   "target": 141.31,
-   "risk_per_share": 0.34,
-   "reward_r": 2.0,
-   "suggested_qty": 10,
-   "trailing": false,
-   "time_stop": null,
-   "news_level": "low",
-   "news_summary": "לא זוהו אירועי סיכון בדיווחים/כותרות",
-   "earnings_date": null,
-   "synthetic": false,
-   "source": "yahoo",
-   "tags": [],
-   "agree": [
-    "ema_pullback",
-    "orb"
-   ],
-   "agree_n": 2,
-   "small_cap": null,
-   "score": 37.9,
-   "evidence_grade": "negative",
-   "evidence_label": "שלילי בבדיקות — לא מומלץ",
-   "proven": false,
-   "evidence_n": 275,
-   "evidence_mean_r": -0.4618,
-   "evidence_ci_low": -0.561,
-   "symbol_history": {
-    "n": 4,
-    "mean_r": -0.147
-   },
-   "components": {
-    "evidence": 0.0,
-    "setup": 0.475,
-    "liquidity": 1.0,
-    "news": 1.0
-   },
-   "confluence_bonus": 6.0,
-   "ai_prob": 0.264,
-   "ai_active": false,
-   "ai_analogs": {
-    "n": 40,
-    "win_pct": 30.0,
-    "mean_r": -0.36
-   },
-   "live_tags": [
-    "היום: מדד המחירים לצרכן (אינפלציה) — תנודתיות צפויה"
-   ]
-  },
-  {
-   "symbol": "ORCL",
-   "strategy": "ema_pullback",
-   "strategy_he": "תיקון לממוצע נע במגמה",
-   "tag": "ema_pullback",
-   "signal_time": "2026-12-11T16:55:00+00:00",
-   "ref_price": 98.15,
-   "stop": 97.71,
-   "target": 99.02,
-   "risk_per_share": 0.44,
-   "reward_r": 2.0,
-   "suggested_qty": 14,
-   "trailing": false,
-   "time_stop": null,
-   "news_level": "low",
-   "news_summary": "לא זוהו אירועי סיכון בדיווחים/כותרות",
-   "earnings_date": null,
-   "synthetic": false,
-   "source": "yahoo",
-   "tags": [
-    "מתחת לממוצע 200",
-    "תנודתית מאוד"
-   ],
-   "agree": [
-    "bb_squeeze",
-    "ema_pullback",
-    "orb",
-    "red_to_green"
-   ],
-   "agree_n": 4,
-   "small_cap": null,
-   "score": 37.3,
-   "evidence_grade": "negative",
-   "evidence_label": "שלילי בבדיקות — לא מומלץ",
-   "proven": false,
-   "evidence_n": 275,
-   "evidence_mean_r": -0.4618,
-   "evidence_ci_low": -0.561,
-   "symbol_history": {
-    "n": 2,
-    "mean_r": -1.0
-   },
-   "components": {
-    "evidence": 0.0,
-    "setup": 0.214,
-    "liquidity": 1.0,
-    "news": 1.0
-   },
-   "confluence_bonus": 12.0,
-   "ai_prob": 0.254,
-   "ai_active": false,
-   "ai_analogs": {
-    "n": 40,
-    "win_pct": 22.5,
-    "mean_r": -0.509
-   },
-   "earnings_in": 1,
-   "news_24h": {
-    "n": 25,
-    "sentiment": 0.03,
-    "top": "Oracle Stock Has Fallen 35% in Three Months. Here’s Why Wall Street Is Bullish - TipRanks"
-   },
-   "live_tags": [
-    "דוחות בעוד 1 ימי מסחר",
-    "היום: מדד המחירים לצרכן (אינפלציה) — תנודתיות צפויה"
-   ]
-  },
-  {
-   "symbol": "SPCX",
-   "strategy": "ema_pullback",
-   "strategy_he": "תיקון לממוצע נע במגמה",
-   "tag": "ema_pullback",
-   "signal_time": "2026-12-11T17:00:00+00:00",
-   "ref_price": 141.35,
-   "stop": 140.34,
-   "target": 143.38,
-   "risk_per_share": 1.01,
-   "reward_r": 2.0,
-   "suggested_qty": 10,
-   "trailing": false,
-   "time_stop": null,
-   "news_level": "low",
-   "news_summary": "לא זוהו אירועי סיכון בדיווחים/כותרות",
-   "earnings_date": null,
-   "synthetic": false,
-   "source": "yahoo",
-   "tags": [
-    "תנודתית מאוד"
-   ],
-   "agree": [
-    "ema_pullback",
-    "orb",
-    "red_to_green"
-   ],
-   "agree_n": 3,
-   "small_cap": null,
-   "score": 37.1,
+   "score": 31.2,
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
@@ -1765,151 +2095,30 @@
     "liquidity": 1.0,
     "news": 1.0
    },
-   "confluence_bonus": 12.0,
-   "ai_prob": 0.25,
+   "confluence_bonus": 6.0,
+   "ai_prob": 0.244,
    "ai_active": false,
    "ai_analogs": {
     "n": 40,
-    "win_pct": 25.0,
-    "mean_r": -0.459
-   },
-   "news_24h": {
-    "n": 25,
-    "sentiment": 0.01,
-    "top": "Why SpaceX Stock Is Behaving Like a Haven"
+    "win_pct": 27.5,
+    "mean_r": -0.407
    },
    "live_tags": [
     "היום: מדד המחירים לצרכן (אינפלציה) — תנודתיות צפויה"
    ]
   },
   {
-   "symbol": "ETN",
-   "strategy": "ema_pullback",
-   "strategy_he": "תיקון לממוצע נע במגמה",
-   "tag": "ema_pullback",
-   "signal_time": "2026-12-11T16:55:00+00:00",
-   "ref_price": 322.6,
-   "stop": 321.44,
-   "target": 324.93,
-   "risk_per_share": 1.16,
+   "symbol": "SOFI",
+   "strategy": "bb_squeeze",
+   "strategy_he": "פריצה מכיווץ בולינגר",
+   "tag": "bb_squeeze",
+   "signal_time": "2026-12-11T18:15:00+00:00",
+   "ref_price": 12.97,
+   "stop": 12.9,
+   "target": 13.12,
+   "risk_per_share": 0.07,
    "reward_r": 2.0,
-   "suggested_qty": 4,
-   "trailing": false,
-   "time_stop": null,
-   "news_level": "low",
-   "news_summary": "לא זוהו אירועי סיכון בדיווחים/כותרות",
-   "earnings_date": null,
-   "synthetic": false,
-   "source": "yahoo",
-   "tags": [
-    "מתחת לממוצע 200"
-   ],
-   "agree": [
-    "bb_squeeze",
-    "ema_pullback",
-    "orb"
-   ],
-   "agree_n": 3,
-   "small_cap": null,
-   "score": 36.4,
-   "evidence_grade": "negative",
-   "evidence_label": "שלילי בבדיקות — לא מומלץ",
-   "proven": false,
-   "evidence_n": 275,
-   "evidence_mean_r": -0.4618,
-   "evidence_ci_low": -0.561,
-   "symbol_history": {
-    "n": 3,
-    "mean_r": 0.103
-   },
-   "components": {
-    "evidence": 0.0,
-    "setup": 0.182,
-    "liquidity": 0.993,
-    "news": 1.0
-   },
-   "confluence_bonus": 12.0,
-   "ai_prob": 0.273,
-   "ai_active": false,
-   "ai_analogs": {
-    "n": 40,
-    "win_pct": 30.0,
-    "mean_r": -0.368
-   },
-   "live_tags": [
-    "היום: מדד המחירים לצרכן (אינפלציה) — תנודתיות צפויה"
-   ]
-  },
-  {
-   "symbol": "NFLX",
-   "strategy": "ema_pullback",
-   "strategy_he": "תיקון לממוצע נע במגמה",
-   "tag": "ema_pullback",
-   "signal_time": "2026-12-11T17:15:00+00:00",
-   "ref_price": 60.69,
-   "stop": 60.4,
-   "target": 61.29,
-   "risk_per_share": 0.3,
-   "reward_r": 2.0,
-   "suggested_qty": 24,
-   "trailing": false,
-   "time_stop": null,
-   "news_level": "low",
-   "news_summary": "לא זוהו אירועי סיכון בדיווחים/כותרות",
-   "earnings_date": null,
-   "synthetic": false,
-   "source": "yahoo",
-   "tags": [
-    "מתחת לממוצע 200"
-   ],
-   "agree": [
-    "ema_pullback",
-    "orb",
-    "red_to_green"
-   ],
-   "agree_n": 3,
-   "small_cap": null,
-   "score": 34.8,
-   "evidence_grade": "negative",
-   "evidence_label": "שלילי בבדיקות — לא מומלץ",
-   "proven": false,
-   "evidence_n": 275,
-   "evidence_mean_r": -0.4618,
-   "evidence_ci_low": -0.561,
-   "symbol_history": {
-    "n": 4,
-    "mean_r": -0.424
-   },
-   "components": {
-    "evidence": 0.0,
-    "setup": 0.113,
-    "liquidity": 1.0,
-    "news": 1.0
-   },
-   "confluence_bonus": 12.0,
-   "ai_prob": 0.291,
-   "ai_active": false,
-   "ai_analogs": {
-    "n": 40,
-    "win_pct": 32.5,
-    "mean_r": -0.362
-   },
-   "live_tags": [
-    "היום: מדד המחירים לצרכן (אינפלציה) — תנודתיות צפויה"
-   ]
-  },
-  {
-   "symbol": "ABBV",
-   "strategy": "ema_pullback",
-   "strategy_he": "תיקון לממוצע נע במגמה",
-   "tag": "ema_pullback",
-   "signal_time": "2026-12-11T17:05:00+00:00",
-   "ref_price": 293.79,
-   "stop": 293.04,
-   "target": 295.28,
-   "risk_per_share": 0.75,
-   "reward_r": 2.0,
-   "suggested_qty": 4,
+   "suggested_qty": 112,
    "trailing": false,
    "time_stop": null,
    "news_level": "low",
@@ -1926,7 +2135,335 @@
    ],
    "agree_n": 4,
    "small_cap": null,
-   "score": 34.6,
+   "score": 30.5,
+   "evidence_grade": "negative",
+   "evidence_label": "שלילי בבדיקות — לא מומלץ",
+   "proven": false,
+   "evidence_n": 306,
+   "evidence_mean_r": -0.2207,
+   "evidence_ci_low": -0.373,
+   "symbol_history": null,
+   "components": {
+    "evidence": 0.0,
+    "setup": 0.5,
+    "liquidity": 0.3,
+    "news": 1.0
+   },
+   "confluence_bonus": 12.0,
+   "ai_prob": 0.319,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 35.0,
+    "mean_r": -0.305
+   },
+   "live_tags": [
+    "היום: מדד המחירים לצרכן (אינפלציה) — תנודתיות צפויה"
+   ]
+  },
+  {
+   "symbol": "AFRM",
+   "strategy": "ema_pullback",
+   "strategy_he": "תיקון לממוצע נע במגמה",
+   "tag": "ema_pullback",
+   "signal_time": "2026-12-11T18:10:00+00:00",
+   "ref_price": 66.39,
+   "stop": 65.97,
+   "target": 67.24,
+   "risk_per_share": 0.42,
+   "reward_r": 2.0,
+   "suggested_qty": 22,
+   "trailing": false,
+   "time_stop": null,
+   "news_level": null,
+   "news_summary": null,
+   "earnings_date": null,
+   "synthetic": false,
+   "source": "yahoo",
+   "tags": [],
+   "agree": [
+    "bb_squeeze",
+    "ema_pullback",
+    "gap_pullback",
+    "orb"
+   ],
+   "agree_n": 4,
+   "small_cap": null,
+   "score": 30.4,
+   "evidence_grade": "negative",
+   "evidence_label": "שלילי בבדיקות — לא מומלץ",
+   "proven": false,
+   "evidence_n": 275,
+   "evidence_mean_r": -0.4618,
+   "evidence_ci_low": -0.561,
+   "symbol_history": null,
+   "components": {
+    "evidence": 0.0,
+    "setup": 0.578,
+    "liquidity": 0.3,
+    "news": 0.9
+   },
+   "confluence_bonus": 12.0,
+   "ai_prob": 0.243,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 22.5,
+    "mean_r": -0.582
+   },
+   "live_tags": [
+    "היום: מדד המחירים לצרכן (אינפלציה) — תנודתיות צפויה"
+   ]
+  },
+  {
+   "symbol": "PL",
+   "strategy": "ema_pullback",
+   "strategy_he": "תיקון לממוצע נע במגמה",
+   "tag": "ema_pullback",
+   "signal_time": "2026-12-11T18:15:00+00:00",
+   "ref_price": 11.69,
+   "stop": 11.39,
+   "target": 12.29,
+   "risk_per_share": 0.3,
+   "reward_r": 2.0,
+   "suggested_qty": 97,
+   "trailing": false,
+   "time_stop": null,
+   "news_level": null,
+   "news_summary": null,
+   "earnings_date": null,
+   "synthetic": false,
+   "source": "yahoo",
+   "tags": [],
+   "agree": [
+    "ema_pullback",
+    "gap_reversal",
+    "vwap_bounce"
+   ],
+   "agree_n": 3,
+   "small_cap": null,
+   "score": 29.7,
+   "evidence_grade": "negative",
+   "evidence_label": "שלילי בבדיקות — לא מומלץ",
+   "proven": false,
+   "evidence_n": 275,
+   "evidence_mean_r": -0.4618,
+   "evidence_ci_low": -0.561,
+   "symbol_history": null,
+   "components": {
+    "evidence": 0.0,
+    "setup": 0.324,
+    "liquidity": 0.3,
+    "news": 0.9
+   },
+   "confluence_bonus": 12.0,
+   "ai_prob": 0.237,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 22.5,
+    "mean_r": -0.464
+   },
+   "live_catalyst": "earnings",
+   "live_tags": [
+    "דיווח רבעוני היום — יש סיבה לתנועה",
+    "היום: מדד המחירים לצרכן (אינפלציה) — תנודתיות צפויה"
+   ],
+   "live_adj": 5.0
+  },
+  {
+   "symbol": "SCHW",
+   "strategy": "bb_squeeze",
+   "strategy_he": "פריצה מכיווץ בולינגר",
+   "tag": "bb_squeeze",
+   "signal_time": "2026-12-11T18:00:00+00:00",
+   "ref_price": 91.46,
+   "stop": 91.17,
+   "target": 92.04,
+   "risk_per_share": 0.29,
+   "reward_r": 2.0,
+   "suggested_qty": 16,
+   "trailing": false,
+   "time_stop": null,
+   "news_level": null,
+   "news_summary": null,
+   "earnings_date": null,
+   "synthetic": false,
+   "source": "yahoo",
+   "tags": [
+    "מתחת לממוצע 200"
+   ],
+   "agree": [
+    "bb_squeeze"
+   ],
+   "agree_n": 1,
+   "small_cap": null,
+   "score": 29.1,
+   "evidence_grade": "negative",
+   "evidence_label": "שלילי בבדיקות — לא מומלץ",
+   "proven": false,
+   "evidence_n": 306,
+   "evidence_mean_r": -0.2207,
+   "evidence_ci_low": -0.373,
+   "symbol_history": null,
+   "components": {
+    "evidence": 0.0,
+    "setup": 0.5,
+    "liquidity": 0.99,
+    "news": 0.9
+   },
+   "ai_prob": 0.323,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 37.5,
+    "mean_r": -0.251
+   },
+   "live_tags": [
+    "היום: מדד המחירים לצרכן (אינפלציה) — תנודתיות צפויה"
+   ]
+  },
+  {
+   "symbol": "NU",
+   "strategy": "vwap_bounce",
+   "strategy_he": "קפיצה מ-VWAP במגמה",
+   "tag": "vwap_bounce",
+   "signal_time": "2026-12-11T18:05:00+00:00",
+   "ref_price": 12.74,
+   "stop": 12.71,
+   "target": 12.8,
+   "risk_per_share": 0.03,
+   "reward_r": 2.0,
+   "suggested_qty": 115,
+   "trailing": false,
+   "time_stop": null,
+   "news_level": null,
+   "news_summary": null,
+   "earnings_date": null,
+   "synthetic": false,
+   "source": "yahoo",
+   "tags": [],
+   "agree": [
+    "bb_squeeze",
+    "ema_pullback",
+    "orb",
+    "vwap_bounce"
+   ],
+   "agree_n": 4,
+   "small_cap": null,
+   "score": 28.7,
+   "evidence_grade": "negative",
+   "evidence_label": "שלילי בבדיקות — לא מומלץ",
+   "proven": false,
+   "evidence_n": 255,
+   "evidence_mean_r": -0.3843,
+   "evidence_ci_low": -0.4769,
+   "symbol_history": null,
+   "components": {
+    "evidence": 0.0,
+    "setup": 0.5,
+    "liquidity": 0.3,
+    "news": 0.9
+   },
+   "confluence_bonus": 12.0,
+   "ai_prob": 0.254,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 22.5,
+    "mean_r": -0.508
+   },
+   "live_tags": [
+    "היום: מדד המחירים לצרכן (אינפלציה) — תנודתיות צפויה"
+   ]
+  },
+  {
+   "symbol": "NKE",
+   "strategy": "vwap_bounce",
+   "strategy_he": "קפיצה מ-VWAP במגמה",
+   "tag": "vwap_bounce",
+   "signal_time": "2026-12-11T18:10:00+00:00",
+   "ref_price": 34.67,
+   "stop": 34.6,
+   "target": 34.83,
+   "risk_per_share": 0.08,
+   "reward_r": 2.0,
+   "suggested_qty": 42,
+   "trailing": false,
+   "time_stop": null,
+   "news_level": null,
+   "news_summary": null,
+   "earnings_date": null,
+   "synthetic": false,
+   "source": "yahoo",
+   "tags": [],
+   "agree": [
+    "bb_squeeze",
+    "ema_pullback",
+    "orb",
+    "vwap_bounce"
+   ],
+   "agree_n": 4,
+   "small_cap": null,
+   "score": 28.7,
+   "evidence_grade": "negative",
+   "evidence_label": "שלילי בבדיקות — לא מומלץ",
+   "proven": false,
+   "evidence_n": 255,
+   "evidence_mean_r": -0.3843,
+   "evidence_ci_low": -0.4769,
+   "symbol_history": null,
+   "components": {
+    "evidence": 0.0,
+    "setup": 0.5,
+    "liquidity": 0.3,
+    "news": 0.9
+   },
+   "confluence_bonus": 12.0,
+   "ai_prob": 0.252,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 22.5,
+    "mean_r": -0.441
+   },
+   "earnings_in": 4,
+   "live_tags": [
+    "דוחות בעוד 4 ימי מסחר",
+    "היום: מדד המחירים לצרכן (אינפלציה) — תנודתיות צפויה"
+   ]
+  },
+  {
+   "symbol": "WDC",
+   "strategy": "ema_pullback",
+   "strategy_he": "תיקון לממוצע נע במגמה",
+   "tag": "ema_pullback",
+   "signal_time": "2026-12-11T18:10:00+00:00",
+   "ref_price": 302.88,
+   "stop": 301.94,
+   "target": 304.75,
+   "risk_per_share": 0.94,
+   "reward_r": 2.0,
+   "suggested_qty": 4,
+   "trailing": false,
+   "time_stop": null,
+   "news_level": "low",
+   "news_summary": "לא זוהו אירועי סיכון בדיווחים/כותרות",
+   "earnings_date": null,
+   "synthetic": false,
+   "source": "yahoo",
+   "tags": [
+    "גאפ -2.4%",
+    "מתחת לממוצע 200",
+    "תנודתית מאוד"
+   ],
+   "agree": [
+    "ema_pullback",
+    "orb"
+   ],
+   "agree_n": 2,
+   "small_cap": null,
+   "score": 27.5,
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
@@ -1935,71 +2472,7 @@
    "evidence_ci_low": -0.561,
    "symbol_history": {
     "n": 2,
-    "mean_r": -1.0
-   },
-   "components": {
-    "evidence": 0.0,
-    "setup": 0.104,
-    "liquidity": 1.0,
-    "news": 1.0
-   },
-   "confluence_bonus": 12.0,
-   "ai_prob": 0.238,
-   "ai_active": false,
-   "ai_analogs": {
-    "n": 40,
-    "win_pct": 22.5,
-    "mean_r": -0.523
-   },
-   "news_24h": {
-    "n": 13,
-    "sentiment": 0.06,
-    "top": "International Biotechnology Trust’s Apogee agrees to AbbVie buyout"
-   },
-   "live_tags": [
-    "היום: מדד המחירים לצרכן (אינפלציה) — תנודתיות צפויה"
-   ]
-  },
-  {
-   "symbol": "MSFT",
-   "strategy": "ema_pullback",
-   "strategy_he": "תיקון לממוצע נע במגמה",
-   "tag": "ema_pullback",
-   "signal_time": "2026-12-11T17:05:00+00:00",
-   "ref_price": 441.61,
-   "stop": 439.71,
-   "target": 445.41,
-   "risk_per_share": 1.9,
-   "reward_r": 2.0,
-   "suggested_qty": 3,
-   "trailing": false,
-   "time_stop": null,
-   "news_level": "low",
-   "news_summary": "לא זוהו אירועי סיכון בדיווחים/כותרות",
-   "earnings_date": null,
-   "synthetic": false,
-   "source": "yahoo",
-   "tags": [
-    "מתחת לממוצע 200"
-   ],
-   "agree": [
-    "ema_pullback",
-    "orb",
-    "red_to_green",
-    "vwap_bounce"
-   ],
-   "agree_n": 4,
-   "small_cap": null,
-   "score": 33.5,
-   "evidence_grade": "negative",
-   "evidence_label": "שלילי בבדיקות — לא מומלץ",
-   "proven": false,
-   "evidence_n": 275,
-   "evidence_mean_r": -0.4618,
-   "evidence_ci_low": -0.561,
-   "symbol_history": {
-    "n": 1,
-    "mean_r": -1.0
+    "mean_r": -0.378
    },
    "components": {
     "evidence": 0.0,
@@ -2007,359 +2480,18 @@
     "liquidity": 1.0,
     "news": 1.0
    },
-   "confluence_bonus": 12.0,
-   "ai_prob": 0.26,
+   "confluence_bonus": 6.0,
+   "ai_prob": 0.22,
    "ai_active": false,
    "ai_analogs": {
     "n": 40,
-    "win_pct": 27.5,
-    "mean_r": -0.419
+    "win_pct": 20.0,
+    "mean_r": -0.562
    },
    "news_24h": {
-    "n": 25,
-    "sentiment": -0.03,
-    "top": "Stock Market Today: Dow, S&P 500, and Nasdaq in Focus Heading Into Noon Trading"
-   },
-   "live_tags": [
-    "היום: מדד המחירים לצרכן (אינפלציה) — תנודתיות צפויה"
-   ]
-  },
-  {
-   "symbol": "STX",
-   "strategy": "ema_pullback",
-   "strategy_he": "תיקון לממוצע נע במגמה",
-   "tag": "ema_pullback",
-   "signal_time": "2026-12-11T17:00:00+00:00",
-   "ref_price": 507.91,
-   "stop": 501.94,
-   "target": 519.85,
-   "risk_per_share": 5.97,
-   "reward_r": 2.0,
-   "suggested_qty": 2,
-   "trailing": false,
-   "time_stop": null,
-   "news_level": "low",
-   "news_summary": "לא זוהו אירועי סיכון בדיווחים/כותרות",
-   "earnings_date": null,
-   "synthetic": false,
-   "source": "yahoo",
-   "tags": [
-    "גאפ -2.7%",
-    "מתחת לממוצע 200",
-    "תנודתית מאוד"
-   ],
-   "agree": [
-    "ema_pullback",
-    "orb",
-    "vwap_reclaim"
-   ],
-   "agree_n": 3,
-   "small_cap": null,
-   "score": 33.0,
-   "evidence_grade": "negative",
-   "evidence_label": "שלילי בבדיקות — לא מומלץ",
-   "proven": false,
-   "evidence_n": 275,
-   "evidence_mean_r": -0.4618,
-   "evidence_ci_low": -0.561,
-   "symbol_history": {
-    "n": 1,
-    "mean_r": -1.0
-   },
-   "components": {
-    "evidence": 0.0,
-    "setup": 0.042,
-    "liquidity": 1.0,
-    "news": 1.0
-   },
-   "confluence_bonus": 12.0,
-   "ai_prob": 0.233,
-   "ai_active": false,
-   "ai_analogs": {
-    "n": 40,
-    "win_pct": 22.5,
-    "mean_r": -0.522
-   },
-   "news_24h": {
-    "n": 25,
-    "sentiment": 0.01,
+    "n": 11,
+    "sentiment": 0.06,
     "top": "Nvidia stock stabilizes as chip sector attempts to rebound"
-   },
-   "live_tags": [
-    "היום: מדד המחירים לצרכן (אינפלציה) — תנודתיות צפויה"
-   ]
-  },
-  {
-   "symbol": "CRM",
-   "strategy": "ema_pullback",
-   "strategy_he": "תיקון לממוצע נע במגמה",
-   "tag": "ema_pullback",
-   "signal_time": "2026-12-11T17:05:00+00:00",
-   "ref_price": 168.05,
-   "stop": 167.29,
-   "target": 169.58,
-   "risk_per_share": 0.76,
-   "reward_r": 2.0,
-   "suggested_qty": 8,
-   "trailing": false,
-   "time_stop": null,
-   "news_level": "low",
-   "news_summary": "לא זוהו אירועי סיכון בדיווחים/כותרות",
-   "earnings_date": null,
-   "synthetic": false,
-   "source": "yahoo",
-   "tags": [
-    "מתחת לממוצע 200",
-    "תנודתית מאוד"
-   ],
-   "agree": [
-    "ema_pullback",
-    "orb"
-   ],
-   "agree_n": 2,
-   "small_cap": null,
-   "score": 32.6,
-   "evidence_grade": "negative",
-   "evidence_label": "שלילי בבדיקות — לא מומלץ",
-   "proven": false,
-   "evidence_n": 275,
-   "evidence_mean_r": -0.4618,
-   "evidence_ci_low": -0.561,
-   "symbol_history": {
-    "n": 6,
-    "mean_r": -0.779
-   },
-   "components": {
-    "evidence": 0.0,
-    "setup": 0.262,
-    "liquidity": 1.0,
-    "news": 1.0
-   },
-   "confluence_bonus": 6.0,
-   "ai_prob": 0.276,
-   "ai_active": false,
-   "ai_analogs": {
-    "n": 40,
-    "win_pct": 30.0,
-    "mean_r": -0.368
-   },
-   "news_24h": {
-    "n": 1,
-    "sentiment": 0.0,
-    "top": "SA analyst upgrades/downgrades: TSLA, SOFI, CHWY, CRM - Seeking Alpha"
-   },
-   "live_tags": [
-    "היום: מדד המחירים לצרכן (אינפלציה) — תנודתיות צפויה"
-   ]
-  },
-  {
-   "symbol": "LIN",
-   "strategy": "ema_pullback",
-   "strategy_he": "תיקון לממוצע נע במגמה",
-   "tag": "ema_pullback",
-   "signal_time": "2026-12-11T17:05:00+00:00",
-   "ref_price": 510.52,
-   "stop": 509.12,
-   "target": 513.31,
-   "risk_per_share": 1.4,
-   "reward_r": 2.0,
-   "suggested_qty": 2,
-   "trailing": false,
-   "time_stop": null,
-   "news_level": "low",
-   "news_summary": "לא זוהו אירועי סיכון בדיווחים/כותרות",
-   "earnings_date": null,
-   "synthetic": false,
-   "source": "yahoo",
-   "tags": [],
-   "agree": [
-    "ema_pullback",
-    "vwap_bounce"
-   ],
-   "agree_n": 2,
-   "small_cap": null,
-   "score": 31.2,
-   "evidence_grade": "negative",
-   "evidence_label": "שלילי בבדיקות — לא מומלץ",
-   "proven": false,
-   "evidence_n": 275,
-   "evidence_mean_r": -0.4618,
-   "evidence_ci_low": -0.561,
-   "symbol_history": {
-    "n": 3,
-    "mean_r": 0.319
-   },
-   "components": {
-    "evidence": 0.0,
-    "setup": 0.209,
-    "liquidity": 1.0,
-    "news": 1.0
-   },
-   "confluence_bonus": 6.0,
-   "ai_prob": 0.25,
-   "ai_active": false,
-   "ai_analogs": {
-    "n": 40,
-    "win_pct": 25.0,
-    "mean_r": -0.467
-   },
-   "live_tags": [
-    "היום: מדד המחירים לצרכן (אינפלציה) — תנודתיות צפויה"
-   ]
-  },
-  {
-   "symbol": "VALE",
-   "strategy": "vwap_bounce",
-   "strategy_he": "קפיצה מ-VWAP במגמה",
-   "tag": "vwap_bounce",
-   "signal_time": "2026-12-11T17:10:00+00:00",
-   "ref_price": 10.18,
-   "stop": 10.14,
-   "target": 10.25,
-   "risk_per_share": 0.04,
-   "reward_r": 2.0,
-   "suggested_qty": 143,
-   "trailing": false,
-   "time_stop": null,
-   "news_level": null,
-   "news_summary": null,
-   "earnings_date": null,
-   "synthetic": false,
-   "source": "yahoo",
-   "tags": [],
-   "agree": [
-    "ema_pullback",
-    "orb",
-    "vwap_bounce"
-   ],
-   "agree_n": 3,
-   "small_cap": null,
-   "score": 28.7,
-   "evidence_grade": "negative",
-   "evidence_label": "שלילי בבדיקות — לא מומלץ",
-   "proven": false,
-   "evidence_n": 255,
-   "evidence_mean_r": -0.3843,
-   "evidence_ci_low": -0.4769,
-   "symbol_history": null,
-   "components": {
-    "evidence": 0.0,
-    "setup": 0.5,
-    "liquidity": 0.3,
-    "news": 0.9
-   },
-   "confluence_bonus": 12.0,
-   "ai_prob": 0.277,
-   "ai_active": false,
-   "ai_analogs": {
-    "n": 40,
-    "win_pct": 25.0,
-    "mean_r": -0.457
-   },
-   "live_tags": [
-    "היום: מדד המחירים לצרכן (אינפלציה) — תנודתיות צפויה"
-   ]
-  },
-  {
-   "symbol": "PFE",
-   "strategy": "vwap_bounce",
-   "strategy_he": "קפיצה מ-VWAP במגמה",
-   "tag": "vwap_bounce",
-   "signal_time": "2026-12-11T17:15:00+00:00",
-   "ref_price": 28.12,
-   "stop": 28.07,
-   "target": 28.24,
-   "risk_per_share": 0.06,
-   "reward_r": 2.0,
-   "suggested_qty": 52,
-   "trailing": false,
-   "time_stop": null,
-   "news_level": null,
-   "news_summary": null,
-   "earnings_date": null,
-   "synthetic": false,
-   "source": "yahoo",
-   "tags": [],
-   "agree": [
-    "ema_pullback",
-    "orb",
-    "vwap_bounce"
-   ],
-   "agree_n": 3,
-   "small_cap": null,
-   "score": 28.7,
-   "evidence_grade": "negative",
-   "evidence_label": "שלילי בבדיקות — לא מומלץ",
-   "proven": false,
-   "evidence_n": 255,
-   "evidence_mean_r": -0.3843,
-   "evidence_ci_low": -0.4769,
-   "symbol_history": null,
-   "components": {
-    "evidence": 0.0,
-    "setup": 0.5,
-    "liquidity": 0.3,
-    "news": 0.9
-   },
-   "confluence_bonus": 12.0,
-   "ai_prob": 0.226,
-   "ai_active": false,
-   "ai_analogs": {
-    "n": 40,
-    "win_pct": 15.0,
-    "mean_r": -0.594
-   },
-   "live_tags": [
-    "היום: מדד המחירים לצרכן (אינפלציה) — תנודתיות צפויה"
-   ]
-  },
-  {
-   "symbol": "HL",
-   "strategy": "ema_pullback",
-   "strategy_he": "תיקון לממוצע נע במגמה",
-   "tag": "ema_pullback",
-   "signal_time": "2026-12-11T17:00:00+00:00",
-   "ref_price": 12.39,
-   "stop": 12.29,
-   "target": 12.6,
-   "risk_per_share": 0.1,
-   "reward_r": 2.0,
-   "suggested_qty": 118,
-   "trailing": false,
-   "time_stop": null,
-   "news_level": null,
-   "news_summary": null,
-   "earnings_date": null,
-   "synthetic": false,
-   "source": "yahoo",
-   "tags": [],
-   "agree": [
-    "ema_pullback",
-    "vwap_revert"
-   ],
-   "agree_n": 2,
-   "small_cap": null,
-   "score": 26.9,
-   "evidence_grade": "negative",
-   "evidence_label": "שלילי בבדיקות — לא מומלץ",
-   "proven": false,
-   "evidence_n": 275,
-   "evidence_mean_r": -0.4618,
-   "evidence_ci_low": -0.561,
-   "symbol_history": null,
-   "components": {
-    "evidence": 0.0,
-    "setup": 0.69,
-    "liquidity": 0.3,
-    "news": 0.9
-   },
-   "confluence_bonus": 6.0,
-   "ai_prob": 0.272,
-   "ai_active": false,
-   "ai_analogs": {
-    "n": 40,
-    "win_pct": 30.0,
-    "mean_r": -0.368
    },
    "live_tags": [
     "היום: מדד המחירים לצרכן (אינפלציה) — תנודתיות צפויה"
@@ -2370,11 +2502,11 @@
    "strategy": "ema_pullback",
    "strategy_he": "תיקון לממוצע נע במגמה",
    "tag": "ema_pullback",
-   "signal_time": "2026-12-11T17:05:00+00:00",
-   "ref_price": 347.98,
-   "stop": 345.31,
-   "target": 353.32,
-   "risk_per_share": 2.67,
+   "signal_time": "2026-12-11T18:15:00+00:00",
+   "ref_price": 346.94,
+   "stop": 345.55,
+   "target": 349.72,
+   "risk_per_share": 1.39,
    "reward_r": 2.0,
    "suggested_qty": 4,
    "trailing": false,
@@ -2394,7 +2526,7 @@
    ],
    "agree_n": 2,
    "small_cap": null,
-   "score": 26.3,
+   "score": 26.2,
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
@@ -2407,17 +2539,17 @@
    },
    "components": {
     "evidence": 0.0,
-    "setup": 0.012,
+    "setup": 0.008,
     "liquidity": 1.0,
     "news": 1.0
    },
    "confluence_bonus": 6.0,
-   "ai_prob": 0.231,
+   "ai_prob": 0.263,
    "ai_active": false,
    "ai_analogs": {
     "n": 40,
-    "win_pct": 22.5,
-    "mean_r": -0.52
+    "win_pct": 32.5,
+    "mean_r": -0.349
    },
    "news_24h": {
     "n": 25,
@@ -2429,17 +2561,17 @@
    ]
   },
   {
-   "symbol": "HPE",
+   "symbol": "CVNA",
    "strategy": "ema_pullback",
    "strategy_he": "תיקון לממוצע נע במגמה",
    "tag": "ema_pullback",
-   "signal_time": "2026-12-11T17:00:00+00:00",
-   "ref_price": 42.8,
-   "stop": 42.44,
-   "target": 43.52,
-   "risk_per_share": 0.36,
+   "signal_time": "2026-12-11T18:10:00+00:00",
+   "ref_price": 78.79,
+   "stop": 78.52,
+   "target": 79.34,
+   "risk_per_share": 0.27,
    "reward_r": 2.0,
-   "suggested_qty": 34,
+   "suggested_qty": 18,
    "trailing": false,
    "time_stop": null,
    "news_level": null,
@@ -2449,13 +2581,15 @@
    "source": "yahoo",
    "tags": [],
    "agree": [
+    "bb_squeeze",
     "ema_pullback",
-    "gap_reversal",
-    "orb"
+    "gap_go",
+    "orb",
+    "vwap_bounce"
    ],
-   "agree_n": 3,
+   "agree_n": 5,
    "small_cap": null,
-   "score": 18.9,
+   "score": 24.8,
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
@@ -2465,69 +2599,17 @@
    "symbol_history": null,
    "components": {
     "evidence": 0.0,
-    "setup": 0.068,
+    "setup": 0.329,
     "liquidity": 0.3,
     "news": 0.9
    },
    "confluence_bonus": 12.0,
-   "ai_prob": 0.226,
+   "ai_prob": 0.227,
    "ai_active": false,
    "ai_analogs": {
     "n": 40,
-    "win_pct": 22.5,
-    "mean_r": -0.507
-   },
-   "live_tags": [
-    "היום: מדד המחירים לצרכן (אינפלציה) — תנודתיות צפויה"
-   ]
-  },
-  {
-   "symbol": "NOK",
-   "strategy": "ema_pullback",
-   "strategy_he": "תיקון לממוצע נע במגמה",
-   "tag": "ema_pullback",
-   "signal_time": "2026-12-11T17:00:00+00:00",
-   "ref_price": 7.53,
-   "stop": 7.47,
-   "target": 7.65,
-   "risk_per_share": 0.06,
-   "reward_r": 2.0,
-   "suggested_qty": 194,
-   "trailing": false,
-   "time_stop": null,
-   "news_level": null,
-   "news_summary": null,
-   "earnings_date": null,
-   "synthetic": false,
-   "source": "yahoo",
-   "tags": [],
-   "agree": [
-    "ema_pullback",
-    "orb"
-   ],
-   "agree_n": 2,
-   "small_cap": null,
-   "score": 13.6,
-   "evidence_grade": "negative",
-   "evidence_label": "שלילי בבדיקות — לא מומלץ",
-   "proven": false,
-   "evidence_n": 275,
-   "evidence_mean_r": -0.4618,
-   "evidence_ci_low": -0.561,
-   "symbol_history": null,
-   "components": {
-    "evidence": 0.0,
-    "setup": 0.096,
-    "liquidity": 0.3,
-    "news": 0.9
-   },
-   "confluence_bonus": 6.0,
-   "ai_prob": 0.264,
-   "ai_active": false,
-   "ai_analogs": {
-    "n": 40,
-    "win_pct": 30.0,
-    "mean_r": -0.368
+    "win_pct": 20.0,
+    "mean_r": -0.614
    },
    "live_tags": [
     "היום: מדד המחירים לצרכן (אינפלציה) — תנודתיות צפויה"
@@ -2535,14 +2617,14 @@
   },
   {
    "symbol": "AAPL",
-   "strategy": "ema_pullback",
-   "strategy_he": "תיקון לממוצע נע במגמה",
-   "tag": "ema_pullback",
-   "signal_time": "2026-12-11T17:05:00+00:00",
-   "ref_price": 340.76,
-   "stop": 339.66,
-   "target": 342.96,
-   "risk_per_share": 1.1,
+   "strategy": "bb_squeeze",
+   "strategy_he": "פריצה מכיווץ בולינגר",
+   "tag": "bb_squeeze",
+   "signal_time": "2026-12-11T17:55:00+00:00",
+   "ref_price": 341.55,
+   "stop": 340.64,
+   "target": 343.36,
+   "risk_per_share": 0.91,
    "reward_r": 2.0,
    "suggested_qty": 4,
    "trailing": false,
@@ -2554,67 +2636,69 @@
    "source": "yahoo",
    "tags": [],
    "agree": [
+    "bb_squeeze",
     "ema_pullback",
     "vwap_revert"
    ],
-   "agree_n": 2,
+   "agree_n": 3,
    "small_cap": null,
-   "score": 12.8,
+   "score": 21.8,
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
-   "evidence_n": 275,
-   "evidence_mean_r": -0.4618,
-   "evidence_ci_low": -0.561,
+   "evidence_n": 306,
+   "evidence_mean_r": -0.2207,
+   "evidence_ci_low": -0.373,
    "symbol_history": {
-    "n": 2,
-    "mean_r": -0.106
+    "n": 6,
+    "mean_r": -0.361
    },
    "components": {
     "evidence": 0.0,
-    "setup": 0.104,
+    "setup": 0.5,
     "liquidity": 1.0,
     "news": 0.3
    },
-   "confluence_bonus": 6.0,
-   "ai_prob": 0.262,
+   "confluence_bonus": 12.0,
+   "ai_prob": 0.343,
    "ai_active": false,
    "ai_analogs": {
     "n": 40,
-    "win_pct": 30.0,
-    "mean_r": -0.388
+    "win_pct": 40.0,
+    "mean_r": -0.201
    },
    "live_tags": [
     "היום: מדד המחירים לצרכן (אינפלציה) — תנודתיות צפויה"
    ]
   },
   {
-   "symbol": "DVN",
+   "symbol": "RKT",
    "strategy": "ema_pullback",
    "strategy_he": "תיקון לממוצע נע במגמה",
    "tag": "ema_pullback",
-   "signal_time": "2026-12-11T17:10:00+00:00",
-   "ref_price": 41.47,
-   "stop": 41.33,
-   "target": 41.73,
-   "risk_per_share": 0.13,
+   "signal_time": "2026-12-11T17:55:00+00:00",
+   "ref_price": 15.76,
+   "stop": 15.69,
+   "target": 15.9,
+   "risk_per_share": 0.07,
    "reward_r": 2.0,
-   "suggested_qty": 35,
+   "suggested_qty": 92,
    "trailing": false,
    "time_stop": null,
-   "news_level": null,
-   "news_summary": null,
+   "news_level": "low",
+   "news_summary": "לא זוהו אירועי סיכון בדיווחים/כותרות",
    "earnings_date": null,
    "synthetic": false,
    "source": "yahoo",
    "tags": [],
    "agree": [
     "ema_pullback",
-    "gap_reversal"
+    "gap_go",
+    "orb"
    ],
-   "agree_n": 2,
+   "agree_n": 3,
    "small_cap": null,
-   "score": 11.8,
+   "score": 21.1,
    "evidence_grade": "negative",
    "evidence_label": "שלילי בבדיקות — לא מומלץ",
    "proven": false,
@@ -2624,17 +2708,17 @@
    "symbol_history": null,
    "components": {
     "evidence": 0.0,
-    "setup": 0.017,
+    "setup": 0.126,
     "liquidity": 0.3,
-    "news": 0.9
+    "news": 1.0
    },
-   "confluence_bonus": 6.0,
-   "ai_prob": 0.27,
+   "confluence_bonus": 12.0,
+   "ai_prob": 0.236,
    "ai_active": false,
    "ai_analogs": {
     "n": 40,
-    "win_pct": 32.5,
-    "mean_r": -0.283
+    "win_pct": 20.0,
+    "mean_r": -0.586
    },
    "live_tags": [
     "היום: מדד המחירים לצרכן (אינפלציה) — תנודתיות צפויה"
@@ -2644,14 +2728,14 @@
  "metrics": [
   {
    "symbol": "AAL",
-   "close": 12.98270034790039,
+   "close": 13.015000343322754,
    "avg_dollar_volume": null,
    "atr_pct": null,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 12.98270034790039,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 4.28,
+   "intraday_last": 13.015000343322754,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 4.54,
    "passed": true
   },
   {
@@ -2669,9 +2753,9 @@
    "from_52w_high_pct": -5.38,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 340.4700012207031,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": -0.19,
+   "intraday_last": 341.2200012207031,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 0.03,
    "passed": true
   },
   {
@@ -2689,9 +2773,9 @@
    "from_52w_high_pct": -3.28,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 293.4949951171875,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 0.18,
+   "intraday_last": 292.8999938964844,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": -0.03,
    "passed": true
   },
   {
@@ -2709,9 +2793,9 @@
    "from_52w_high_pct": -15.16,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 237.7100067138672,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": -1.4,
+   "intraday_last": 239.4199981689453,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": -0.69,
    "passed": true
   },
   {
@@ -2729,9 +2813,9 @@
    "from_52w_high_pct": -43.75,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 204.81500244140625,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 1.4,
+   "intraday_last": 207.3695068359375,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 2.66,
    "passed": true
   },
   {
@@ -2749,21 +2833,21 @@
    "from_52w_high_pct": -26.01,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 338.3399963378906,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 2.35,
+   "intraday_last": 338.5799865722656,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 2.42,
    "passed": true
   },
   {
    "symbol": "AFRM",
-   "close": 66.44999694824219,
+   "close": 66.44000244140625,
    "avg_dollar_volume": null,
    "atr_pct": null,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 66.44999694824219,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 4.32,
+   "intraday_last": 66.44000244140625,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 4.3,
    "passed": true
   },
   {
@@ -2781,9 +2865,9 @@
    "from_52w_high_pct": -64.06,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 185.5399932861328,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 2.19,
+   "intraday_last": 186.34500122070312,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 2.63,
    "passed": false
   },
   {
@@ -2801,9 +2885,9 @@
    "from_52w_high_pct": -59.76,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 309.5400085449219,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 2.6,
+   "intraday_last": 311.2001037597656,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 3.15,
    "passed": true
   },
   {
@@ -2821,9 +2905,9 @@
    "from_52w_high_pct": -38.13,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 421.4649963378906,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 3.41,
+   "intraday_last": 421.0450134277344,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 3.31,
    "passed": true
   },
   {
@@ -2841,9 +2925,9 @@
    "from_52w_high_pct": -3.45,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 477.57000732421875,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 1.26,
+   "intraday_last": 475.20001220703125,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 0.76,
    "passed": true
   },
   {
@@ -2861,9 +2945,9 @@
    "from_52w_high_pct": -12.99,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 253.66000366210938,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 1.06,
+   "intraday_last": 252.68499755859375,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 0.67,
    "passed": true
   },
   {
@@ -2881,21 +2965,21 @@
    "from_52w_high_pct": -13.5,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 191.11500549316406,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 2.02,
+   "intraday_last": 190.81756591796875,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 1.86,
    "passed": true
   },
   {
    "symbol": "ANT",
-   "close": 118.06999969482422,
+   "close": 118.20999908447266,
    "avg_dollar_volume": null,
    "atr_pct": null,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 118.06999969482422,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 0.44,
+   "intraday_last": 118.20999908447266,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 0.56,
    "passed": true
   },
   {
@@ -2913,21 +2997,21 @@
    "from_52w_high_pct": -18.54,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 74.56999969482422,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 2.04,
+   "intraday_last": 74.48500061035156,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 1.92,
    "passed": true
   },
   {
    "symbol": "APLD",
-   "close": 10.939399719238281,
+   "close": 10.890000343322754,
    "avg_dollar_volume": null,
    "atr_pct": null,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 10.939399719238281,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": -6.66,
+   "intraday_last": 10.890000343322754,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": -7.08,
    "passed": true
   },
   {
@@ -2945,9 +3029,9 @@
    "from_52w_high_pct": -40.6,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 447.4649963378906,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": -1.05,
+   "intraday_last": 450.9800109863281,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": -0.27,
    "passed": true
   },
   {
@@ -2965,9 +3049,9 @@
    "from_52w_high_pct": -66.4,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 156.24000549316406,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 2.23,
+   "intraday_last": 157.2050018310547,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 2.86,
    "passed": true
   },
   {
@@ -2985,9 +3069,9 @@
    "from_52w_high_pct": -37.49,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 1307.989990234375,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 3.39,
+   "intraday_last": 1309.7750244140625,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 3.54,
    "passed": true
   },
   {
@@ -3005,9 +3089,9 @@
    "from_52w_high_pct": -34.59,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 345.7080078125,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 4.71,
+   "intraday_last": 350.69000244140625,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 6.22,
    "passed": true
   },
   {
@@ -3025,9 +3109,9 @@
    "from_52w_high_pct": -37.87,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 160.14500427246094,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 0.61,
+   "intraday_last": 160.0,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 0.52,
    "passed": true
   },
   {
@@ -3045,9 +3129,9 @@
    "from_52w_high_pct": -52.47,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 88.16000366210938,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 1.23,
+   "intraday_last": 87.41999816894531,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 0.38,
    "passed": true
   },
   {
@@ -3065,9 +3149,9 @@
    "from_52w_high_pct": -29.69,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 45.775001525878906,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 1.54,
+   "intraday_last": 45.6150016784668,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 1.19,
    "passed": true
   },
   {
@@ -3085,21 +3169,9 @@
    "from_52w_high_pct": -48.67,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 176.80499267578125,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": -1.78,
-   "passed": true
-  },
-  {
-   "symbol": "BIDU",
-   "close": 66.58000183105469,
-   "avg_dollar_volume": null,
-   "atr_pct": null,
-   "source": "yahoo",
-   "synthetic": false,
-   "intraday_last": 66.58000183105469,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 3.64,
+   "intraday_last": 176.4199981689453,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": -1.99,
    "passed": true
   },
   {
@@ -3117,9 +3189,9 @@
    "from_52w_high_pct": -5.59,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 562.1801147460938,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": -0.09,
+   "intraday_last": 562.239990234375,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": -0.08,
    "passed": true
   },
   {
@@ -3137,9 +3209,9 @@
    "from_52w_high_pct": -25.56,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 108.2699966430664,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 0.06,
+   "intraday_last": 108.08000183105469,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": -0.11,
    "passed": true
   },
   {
@@ -3157,9 +3229,9 @@
    "from_52w_high_pct": -50.4,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 532.0750122070312,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": -0.18,
+   "intraday_last": 532.6400146484375,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": -0.08,
    "passed": true
   },
   {
@@ -3177,69 +3249,69 @@
    "from_52w_high_pct": -73.94,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 105.30268859863281,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 3.2,
+   "intraday_last": 106.13500213623047,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 4.01,
    "passed": true
   },
   {
    "symbol": "CCL",
-   "close": 30.100000381469727,
+   "close": 29.989999771118164,
    "avg_dollar_volume": null,
    "atr_pct": null,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 30.100000381469727,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 0.07,
+   "intraday_last": 29.989999771118164,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": -0.3,
    "passed": true
   },
   {
    "symbol": "CHWY",
-   "close": 26.95359992980957,
+   "close": 26.90999984741211,
    "avg_dollar_volume": null,
    "atr_pct": null,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 26.95359992980957,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 7.26,
+   "intraday_last": 26.90999984741211,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 7.08,
    "passed": true
   },
   {
    "symbol": "CIFR",
-   "close": 6.960000038146973,
+   "close": 6.824999809265137,
    "avg_dollar_volume": null,
    "atr_pct": null,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 6.960000038146973,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": -10.02,
+   "intraday_last": 6.824999809265137,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": -11.76,
    "passed": true
   },
   {
    "symbol": "CMCSA",
-   "close": 26.75,
+   "close": 26.735000610351562,
    "avg_dollar_volume": null,
    "atr_pct": null,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 26.75,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 1.98,
+   "intraday_last": 26.735000610351562,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 1.93,
    "passed": true
   },
   {
    "symbol": "CMG",
-   "close": 40.42499923706055,
+   "close": 40.415000915527344,
    "avg_dollar_volume": null,
    "atr_pct": null,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 40.42499923706055,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 0.24,
+   "intraday_last": 40.415000915527344,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 0.21,
    "passed": true
   },
   {
@@ -3257,9 +3329,9 @@
    "from_52w_high_pct": -45.64,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 253.9499969482422,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 7.22,
+   "intraday_last": 252.4550018310547,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 6.58,
    "passed": true
   },
   {
@@ -3277,9 +3349,9 @@
    "from_52w_high_pct": -64.0,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 98.13999938964844,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": -1.42,
+   "intraday_last": 98.76100158691406,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": -0.79,
    "passed": true
   },
   {
@@ -3297,9 +3369,9 @@
    "from_52w_high_pct": -4.66,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 1060.300048828125,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": -1.09,
+   "intraday_last": 1062.719970703125,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": -0.87,
    "passed": true
   },
   {
@@ -3317,9 +3389,9 @@
    "from_52w_high_pct": -71.89,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 89.29000091552734,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 2.27,
+   "intraday_last": 89.67500305175781,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 2.72,
    "passed": false
   },
   {
@@ -3337,9 +3409,9 @@
    "from_52w_high_pct": -36.74,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 167.47999572753906,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 0.27,
+   "intraday_last": 167.27999877929688,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 0.15,
    "passed": true
   },
   {
@@ -3357,9 +3429,9 @@
    "from_52w_high_pct": -18.27,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 235.94000244140625,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 1.03,
+   "intraday_last": 233.1199951171875,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": -0.18,
    "passed": true
   },
   {
@@ -3377,9 +3449,9 @@
    "from_52w_high_pct": -68.22,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 41.3849983215332,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": -7.11,
+   "intraday_last": 42.160301208496094,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": -5.37,
    "passed": false
   },
   {
@@ -3397,33 +3469,33 @@
    "from_52w_high_pct": -10.28,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 119.88999938964844,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 4.03,
+   "intraday_last": 118.93000030517578,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 3.2,
    "passed": true
   },
   {
    "symbol": "CVE",
-   "close": 25.850000381469727,
+   "close": 25.875,
    "avg_dollar_volume": null,
    "atr_pct": null,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 25.850000381469727,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": -1.97,
+   "intraday_last": 25.875,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": -1.88,
    "passed": true
   },
   {
    "symbol": "CVNA",
-   "close": 78.58000183105469,
+   "close": 78.83000183105469,
    "avg_dollar_volume": null,
    "atr_pct": null,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 78.58000183105469,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 3.03,
+   "intraday_last": 78.83000183105469,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 3.36,
    "passed": true
   },
   {
@@ -3441,21 +3513,21 @@
    "from_52w_high_pct": -10.43,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 199.1999969482422,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": -1.04,
+   "intraday_last": 199.44000244140625,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": -0.92,
    "passed": true
   },
   {
    "symbol": "DAL",
-   "close": 86.7699966430664,
+   "close": 86.8949966430664,
    "avg_dollar_volume": null,
    "atr_pct": null,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 86.7699966430664,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 3.92,
+   "intraday_last": 86.8949966430664,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 4.07,
    "passed": true
   },
   {
@@ -3473,9 +3545,9 @@
    "from_52w_high_pct": -44.51,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 307.3999938964844,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 1.71,
+   "intraday_last": 304.34991455078125,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 0.7,
    "passed": true
   },
   {
@@ -3493,9 +3565,9 @@
    "from_52w_high_pct": -9.69,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 494.0400085449219,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 0.65,
+   "intraday_last": 493.4049987792969,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 0.52,
    "passed": true
   },
   {
@@ -3513,9 +3585,9 @@
    "from_52w_high_pct": -1.11,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 133.1649932861328,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 0.49,
+   "intraday_last": 133.44000244140625,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 0.7,
    "passed": true
   },
   {
@@ -3532,14 +3604,14 @@
   },
   {
    "symbol": "DVN",
-   "close": 41.47999954223633,
+   "close": 41.369998931884766,
    "avg_dollar_volume": null,
    "atr_pct": null,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 41.47999954223633,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 0.27,
+   "intraday_last": 41.369998931884766,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 0.0,
    "passed": true
   },
   {
@@ -3557,45 +3629,33 @@
    "from_52w_high_pct": -32.86,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 322.1679992675781,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 0.45,
+   "intraday_last": 321.7300109863281,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 0.31,
    "passed": true
   },
   {
    "symbol": "F",
-   "close": 11.859999656677246,
+   "close": 11.845000267028809,
    "avg_dollar_volume": null,
    "atr_pct": null,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 11.859999656677246,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 2.91,
-   "passed": true
-  },
-  {
-   "symbol": "FFIV",
-   "close": 405.3599853515625,
-   "avg_dollar_volume": null,
-   "atr_pct": null,
-   "source": "yahoo",
-   "synthetic": false,
-   "intraday_last": 405.3599853515625,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 4.98,
+   "intraday_last": 11.845000267028809,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 2.78,
    "passed": true
   },
   {
    "symbol": "FTNT",
-   "close": 181.1999969482422,
+   "close": 179.24099731445312,
    "avg_dollar_volume": null,
    "atr_pct": null,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 181.1999969482422,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 6.83,
+   "intraday_last": 179.24099731445312,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 5.67,
    "passed": true
   },
   {
@@ -3613,9 +3673,9 @@
    "from_52w_high_pct": -13.72,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 347.5150146484375,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 1.91,
+   "intraday_last": 347.3800048828125,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 1.87,
    "passed": true
   },
   {
@@ -3633,9 +3693,9 @@
    "from_52w_high_pct": -42.12,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 694.469970703125,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 0.45,
+   "intraday_last": 692.9349975585938,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 0.22,
    "passed": true
   },
   {
@@ -3653,9 +3713,9 @@
    "from_52w_high_pct": -5.73,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 169.4600067138672,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 0.43,
+   "intraday_last": 168.27999877929688,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": -0.27,
    "passed": true
   },
   {
@@ -3673,21 +3733,21 @@
    "from_52w_high_pct": -33.66,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 340.1351013183594,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": -0.37,
+   "intraday_last": 340.89190673828125,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": -0.15,
    "passed": true
   },
   {
    "symbol": "GME",
-   "close": 22.139999389648438,
+   "close": 21.375,
    "avg_dollar_volume": null,
    "atr_pct": null,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 22.139999389648438,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 2.17,
+   "intraday_last": 21.375,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": -1.36,
    "passed": true
   },
   {
@@ -3705,9 +3765,9 @@
    "from_52w_high_pct": -33.52,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 264.4800109863281,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 0.58,
+   "intraday_last": 264.1400146484375,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 0.45,
    "passed": true
   },
   {
@@ -3725,9 +3785,9 @@
    "from_52w_high_pct": -33.3,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 268.29998779296875,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 0.44,
+   "intraday_last": 268.0150146484375,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 0.33,
    "passed": true
   },
   {
@@ -3745,21 +3805,33 @@
    "from_52w_high_pct": -30.74,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 801.5999755859375,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 1.73,
+   "intraday_last": 802.4000244140625,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 1.83,
    "passed": true
   },
   {
-   "symbol": "HBAN",
-   "close": 13.119999885559082,
+   "symbol": "HAL",
+   "close": 28.19499969482422,
    "avg_dollar_volume": null,
    "atr_pct": null,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 13.119999885559082,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 0.69,
+   "intraday_last": 28.19499969482422,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": -2.88,
+   "passed": true
+  },
+  {
+   "symbol": "HBAN",
+   "close": 13.130000114440918,
+   "avg_dollar_volume": null,
+   "atr_pct": null,
+   "source": "yahoo",
+   "synthetic": false,
+   "intraday_last": 13.130000114440918,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 0.77,
    "passed": true
   },
   {
@@ -3777,21 +3849,21 @@
    "from_52w_high_pct": -10.73,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 350.57000732421875,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 0.78,
+   "intraday_last": 348.67999267578125,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 0.24,
    "passed": true
   },
   {
    "symbol": "HL",
-   "close": 12.319899559020996,
+   "close": 12.36050033569336,
    "avg_dollar_volume": null,
    "atr_pct": null,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 12.319899559020996,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": -1.68,
+   "intraday_last": 12.36050033569336,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": -1.35,
    "passed": true
   },
   {
@@ -3809,33 +3881,33 @@
    "from_52w_high_pct": -49.66,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 67.44999694824219,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": -0.35,
+   "intraday_last": 67.69999694824219,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 0.01,
    "passed": true
   },
   {
    "symbol": "HPE",
-   "close": 42.61000061035156,
+   "close": 42.39500045776367,
    "avg_dollar_volume": null,
    "atr_pct": null,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 42.61000061035156,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 0.76,
+   "intraday_last": 42.39500045776367,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 0.25,
    "passed": true
   },
   {
    "symbol": "HWM",
-   "close": 234.7100067138672,
+   "close": 235.23500061035156,
    "avg_dollar_volume": null,
    "atr_pct": null,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 234.7100067138672,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 3.73,
+   "intraday_last": 235.23500061035156,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 3.96,
    "passed": true
   },
   {
@@ -3853,9 +3925,9 @@
    "from_52w_high_pct": -15.08,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 274.5799865722656,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": -2.04,
+   "intraday_last": 275.2799987792969,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": -1.79,
    "passed": true
   },
   {
@@ -3873,8 +3945,8 @@
    "from_52w_high_pct": -16.97,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 170.42999267578125,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
+   "intraday_last": 170.43499755859375,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
    "day_change_pct": -0.11,
    "passed": true
   },
@@ -3893,9 +3965,9 @@
    "from_52w_high_pct": -62.57,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 54.79999923706055,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 2.11,
+   "intraday_last": 55.029998779296875,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 2.53,
    "passed": true
   },
   {
@@ -3913,21 +3985,21 @@
    "from_52w_high_pct": -58.42,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 277.7799987792969,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 1.01,
+   "intraday_last": 280.5,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 2.0,
    "passed": true
   },
   {
    "symbol": "IONQ",
-   "close": 29.09000015258789,
+   "close": 29.006500244140625,
    "avg_dollar_volume": null,
    "atr_pct": null,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 29.09000015258789,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": -1.69,
+   "intraday_last": 29.006500244140625,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": -1.97,
    "passed": true
   },
   {
@@ -3945,9 +4017,9 @@
    "from_52w_high_pct": -80.57,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 12.449999809265137,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": -10.82,
+   "intraday_last": 12.505000114440918,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": -10.42,
    "passed": false
   },
   {
@@ -3965,9 +4037,9 @@
    "from_52w_high_pct": -13.23,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 265.760009765625,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 0.72,
+   "intraday_last": 265.2900085449219,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 0.54,
    "passed": true
   },
   {
@@ -3985,9 +4057,9 @@
    "from_52w_high_pct": -10.95,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 261.5899963378906,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 1.56,
+   "intraday_last": 260.6300048828125,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 1.18,
    "passed": true
   },
   {
@@ -4005,21 +4077,9 @@
    "from_52w_high_pct": -16.86,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 304.8699951171875,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 1.17,
-   "passed": true
-  },
-  {
-   "symbol": "KDP",
-   "close": 33.439998626708984,
-   "avg_dollar_volume": null,
-   "atr_pct": null,
-   "source": "yahoo",
-   "synthetic": false,
-   "intraday_last": 33.439998626708984,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 1.0,
+   "intraday_last": 303.67999267578125,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 0.77,
    "passed": true
   },
   {
@@ -4037,9 +4097,9 @@
    "from_52w_high_pct": -55.56,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 142.07000732421875,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 2.39,
+   "intraday_last": 142.6699981689453,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 2.83,
    "passed": true
   },
   {
@@ -4057,9 +4117,9 @@
    "from_52w_high_pct": -4.82,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 94.77999877929688,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": -0.16,
+   "intraday_last": 94.58499908447266,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": -0.36,
    "passed": true
   },
   {
@@ -4077,9 +4137,9 @@
    "from_52w_high_pct": -6.75,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 510.4800109863281,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 0.36,
+   "intraday_last": 510.260009765625,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 0.31,
    "passed": true
   },
   {
@@ -4097,9 +4157,9 @@
    "from_52w_high_pct": -51.65,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 569.3150024414062,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 3.58,
+   "intraday_last": 567.1400146484375,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 3.19,
    "passed": true
   },
   {
@@ -4117,9 +4177,9 @@
    "from_52w_high_pct": -7.14,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 1385.5550537109375,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 1.28,
+   "intraday_last": 1378.2099609375,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 0.75,
    "passed": true
   },
   {
@@ -4137,33 +4197,21 @@
    "from_52w_high_pct": -59.33,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 181.5500030517578,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 0.99,
+   "intraday_last": 182.94500732421875,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 1.76,
    "passed": true
   },
   {
    "symbol": "LSCC",
-   "close": 150.4499969482422,
+   "close": 149.0850067138672,
    "avg_dollar_volume": null,
    "atr_pct": null,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 150.4499969482422,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 8.63,
-   "passed": true
-  },
-  {
-   "symbol": "LULU",
-   "close": 99.63999938964844,
-   "avg_dollar_volume": null,
-   "atr_pct": null,
-   "source": "yahoo",
-   "synthetic": false,
-   "intraday_last": 99.63999938964844,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 5.13,
+   "intraday_last": 149.0850067138672,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 7.64,
    "passed": true
   },
   {
@@ -4181,9 +4229,9 @@
    "from_52w_high_pct": -2.76,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 664.635009765625,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 0.9,
+   "intraday_last": 663.510009765625,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 0.73,
    "passed": true
   },
   {
@@ -4201,9 +4249,9 @@
    "from_52w_high_pct": -14.88,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 286.8500061035156,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 0.55,
+   "intraday_last": 286.8999938964844,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 0.56,
    "passed": true
   },
   {
@@ -4221,9 +4269,9 @@
    "from_52w_high_pct": -16.73,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 683.25,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 2.41,
+   "intraday_last": 685.0999755859375,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 2.69,
    "passed": true
   },
   {
@@ -4241,9 +4289,9 @@
    "from_52w_high_pct": -24.55,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 1356.6932373046875,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 4.1,
+   "intraday_last": 1365.0699462890625,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 4.74,
    "passed": true
   },
   {
@@ -4261,9 +4309,9 @@
    "from_52w_high_pct": -10.59,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 140.63999938964844,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 0.46,
+   "intraday_last": 139.97500610351562,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": -0.02,
    "passed": true
   },
   {
@@ -4281,9 +4329,9 @@
    "from_52w_high_pct": -14.99,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 243.8350067138672,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 1.64,
+   "intraday_last": 243.3800048828125,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 1.45,
    "passed": true
   },
   {
@@ -4301,9 +4349,9 @@
    "from_52w_high_pct": -55.97,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 148.97000122070312,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 3.17,
+   "intraday_last": 148.4600067138672,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 2.82,
    "passed": true
   },
   {
@@ -4321,9 +4369,9 @@
    "from_52w_high_pct": -29.28,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 163.40499877929688,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 1.19,
+   "intraday_last": 163.3350067138672,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 1.14,
    "passed": true
   },
   {
@@ -4341,9 +4389,9 @@
    "from_52w_high_pct": -20.87,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 441.04998779296875,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 1.07,
+   "intraday_last": 441.30999755859375,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 1.13,
    "passed": true
   },
   {
@@ -4361,9 +4409,9 @@
    "from_52w_high_pct": -67.35,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 61.31999969482422,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": -4.1,
+   "intraday_last": 61.3473014831543,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": -4.05,
    "passed": false
   },
   {
@@ -4381,9 +4429,9 @@
    "from_52w_high_pct": -43.43,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 757.051025390625,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 4.01,
+   "intraday_last": 759.0499877929688,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 4.29,
    "passed": true
   },
   {
@@ -4401,9 +4449,9 @@
    "from_52w_high_pct": -69.91,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 84.8499984741211,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": -6.77,
+   "intraday_last": 85.7750015258789,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": -5.76,
    "passed": false
   },
   {
@@ -4421,9 +4469,9 @@
    "from_52w_high_pct": -14.94,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 324.70001220703125,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": -4.91,
+   "intraday_last": 323.2099914550781,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": -5.35,
    "passed": true
   },
   {
@@ -4441,33 +4489,33 @@
    "from_52w_high_pct": -44.94,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 60.69499969482422,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 2.39,
+   "intraday_last": 62.1349983215332,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 4.82,
    "passed": true
   },
   {
    "symbol": "NKE",
-   "close": 34.650001525878906,
+   "close": 34.68009948730469,
    "avg_dollar_volume": null,
    "atr_pct": null,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 34.650001525878906,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 1.05,
+   "intraday_last": 34.68009948730469,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 1.14,
    "passed": true
   },
   {
    "symbol": "NOK",
-   "close": 7.510000228881836,
+   "close": 7.465000152587891,
    "avg_dollar_volume": null,
    "atr_pct": null,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 7.510000228881836,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": -0.13,
+   "intraday_last": 7.465000152587891,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": -0.73,
    "passed": true
   },
   {
@@ -4485,21 +4533,21 @@
    "from_52w_high_pct": -54.31,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 77.08000183105469,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": -2.65,
+   "intraday_last": 76.81800079345703,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": -2.98,
    "passed": true
   },
   {
    "symbol": "NU",
-   "close": 12.795000076293945,
+   "close": 12.741900444030762,
    "avg_dollar_volume": null,
    "atr_pct": null,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 12.795000076293945,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 3.94,
+   "intraday_last": 12.741900444030762,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 3.51,
    "passed": true
   },
   {
@@ -4517,9 +4565,9 @@
    "from_52w_high_pct": -48.32,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 126.45500183105469,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 0.58,
+   "intraday_last": 127.87049865722656,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 1.71,
    "passed": true
   },
   {
@@ -4537,9 +4585,9 @@
    "from_52w_high_pct": -25.21,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 255.2100067138672,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 0.48,
+   "intraday_last": 256.80999755859375,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 1.11,
    "passed": true
   },
   {
@@ -4557,9 +4605,9 @@
    "from_52w_high_pct": -61.06,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 97.77999877929688,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 1.84,
+   "intraday_last": 98.23999786376953,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 2.32,
    "passed": true
   },
   {
@@ -4577,33 +4625,21 @@
    "from_52w_high_pct": -8.75,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 455.9750061035156,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 4.32,
-   "passed": true
-  },
-  {
-   "symbol": "PBR",
-   "close": 15.664999961853027,
-   "avg_dollar_volume": null,
-   "atr_pct": null,
-   "source": "yahoo",
-   "synthetic": false,
-   "intraday_last": 15.664999961853027,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": -0.41,
+   "intraday_last": 449.3299865722656,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 2.8,
    "passed": true
   },
   {
    "symbol": "PDD",
-   "close": 92.77999877929688,
+   "close": 92.31999969482422,
    "avg_dollar_volume": null,
    "atr_pct": null,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 92.77999877929688,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 3.75,
+   "intraday_last": 92.31999969482422,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 3.23,
    "passed": true
   },
   {
@@ -4621,21 +4657,21 @@
    "from_52w_high_pct": -18.51,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 135.22000122070312,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 0.51,
+   "intraday_last": 135.01919555664062,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 0.36,
    "passed": true
   },
   {
    "symbol": "PFE",
-   "close": 28.125,
+   "close": 27.94499969482422,
    "avg_dollar_volume": null,
    "atr_pct": null,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 28.125,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 0.23,
+   "intraday_last": 27.94499969482422,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": -0.41,
    "passed": true
   },
   {
@@ -4653,21 +4689,21 @@
    "from_52w_high_pct": -2.53,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 174.66000366210938,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 0.34,
+   "intraday_last": 174.5198974609375,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 0.26,
    "passed": true
   },
   {
    "symbol": "PL",
-   "close": 11.744999885559082,
+   "close": 11.6899995803833,
    "avg_dollar_volume": null,
    "atr_pct": null,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 11.744999885559082,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 5.91,
+   "intraday_last": 11.6899995803833,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 5.41,
    "passed": true
   },
   {
@@ -4685,9 +4721,9 @@
    "from_52w_high_pct": -15.06,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 179.02999877929688,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 0.42,
+   "intraday_last": 179.7100067138672,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 0.8,
    "passed": true
   },
   {
@@ -4705,9 +4741,21 @@
    "from_52w_high_pct": -15.13,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 181.97000122070312,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": -0.26,
+   "intraday_last": 182.0,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": -0.24,
+   "passed": true
+  },
+  {
+   "symbol": "PR",
+   "close": 19.934999465942383,
+   "avg_dollar_volume": null,
+   "atr_pct": null,
+   "source": "yahoo",
+   "synthetic": false,
+   "intraday_last": 19.934999465942383,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": -1.07,
    "passed": true
   },
   {
@@ -4725,9 +4773,9 @@
    "from_52w_high_pct": -40.67,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 156.57000732421875,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 2.21,
+   "intraday_last": 156.7449951171875,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 2.32,
    "passed": true
   },
   {
@@ -4745,45 +4793,33 @@
    "from_52w_high_pct": -17.08,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 642.430419921875,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 1.39,
-   "passed": true
-  },
-  {
-   "symbol": "RBLX",
-   "close": 72.49500274658203,
-   "avg_dollar_volume": null,
-   "atr_pct": null,
-   "source": "yahoo",
-   "synthetic": false,
-   "intraday_last": 72.49500274658203,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 0.36,
+   "intraday_last": 643.1900024414062,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 1.51,
    "passed": true
   },
   {
    "symbol": "RIVN",
-   "close": 11.755000114440918,
+   "close": 11.739999771118164,
    "avg_dollar_volume": null,
    "atr_pct": null,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 11.755000114440918,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 6.52,
+   "intraday_last": 11.739999771118164,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 6.39,
    "passed": true
   },
   {
    "symbol": "RKT",
-   "close": 15.755000114440918,
+   "close": 15.744999885559082,
    "avg_dollar_volume": null,
    "atr_pct": null,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 15.755000114440918,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 3.86,
+   "intraday_last": 15.744999885559082,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 3.79,
    "passed": true
   },
   {
@@ -4801,21 +4837,21 @@
    "from_52w_high_pct": -18.99,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 91.05999755859375,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": -0.59,
+   "intraday_last": 91.47000122070312,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": -0.14,
    "passed": true
   },
   {
    "symbol": "SE",
-   "close": 73.43000030517578,
+   "close": 73.6050033569336,
    "avg_dollar_volume": null,
    "atr_pct": null,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 73.43000030517578,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 7.94,
+   "intraday_last": 73.6050033569336,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 8.19,
    "passed": true
   },
   {
@@ -4833,9 +4869,9 @@
    "from_52w_high_pct": -19.17,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 156.0850067138672,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 6.37,
+   "intraday_last": 156.46499633789062,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 6.63,
    "passed": true
   },
   {
@@ -4853,9 +4889,9 @@
    "from_52w_high_pct": -37.65,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 127.94000244140625,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 2.78,
+   "intraday_last": 128.5,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 3.23,
    "passed": true
   },
   {
@@ -4873,9 +4909,9 @@
    "from_52w_high_pct": -56.48,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 21.915000915527344,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": -1.81,
+   "intraday_last": 21.959999084472656,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": -1.61,
    "passed": true
   },
   {
@@ -4893,9 +4929,9 @@
    "from_52w_high_pct": -38.45,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 426.510009765625,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 2.27,
+   "intraday_last": 428.6499938964844,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 2.78,
    "passed": true
   },
   {
@@ -4913,9 +4949,9 @@
    "from_52w_high_pct": -70.97,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 85.83000183105469,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": -0.88,
+   "intraday_last": 85.66999816894531,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": -1.06,
    "passed": false
   },
   {
@@ -4933,21 +4969,21 @@
    "from_52w_high_pct": -27.35,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 262.8900146484375,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": -4.75,
+   "intraday_last": 265.2300109863281,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": -3.9,
    "passed": true
   },
   {
    "symbol": "SOFI",
-   "close": 12.854999542236328,
+   "close": 12.970100402832031,
    "avg_dollar_volume": null,
    "atr_pct": null,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 12.854999542236328,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 1.22,
+   "intraday_last": 12.970100402832031,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 2.13,
    "passed": true
   },
   {
@@ -4965,9 +5001,9 @@
    "from_52w_high_pct": -38.3,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 141.0500030517578,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 1.94,
+   "intraday_last": 140.8699951171875,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 1.81,
    "passed": true
   },
   {
@@ -4985,9 +5021,9 @@
    "from_52w_high_pct": -9.99,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 709.1799926757812,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 0.9,
+   "intraday_last": 709.3699951171875,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 0.93,
    "passed": true
   },
   {
@@ -5005,9 +5041,9 @@
    "from_52w_high_pct": -55.87,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 505.71600341796875,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": -0.06,
+   "intraday_last": 505.6600036621094,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": -0.07,
    "passed": true
   },
   {
@@ -5025,21 +5061,21 @@
    "from_52w_high_pct": -20.96,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 22.678699493408203,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 1.38,
+   "intraday_last": 22.655000686645508,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 1.27,
    "passed": true
   },
   {
    "symbol": "TER",
-   "close": 223.94000244140625,
+   "close": 224.72000122070312,
    "avg_dollar_volume": null,
    "atr_pct": null,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 223.94000244140625,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 4.13,
+   "intraday_last": 224.72000122070312,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 4.49,
    "passed": true
   },
   {
@@ -5057,9 +5093,9 @@
    "from_52w_high_pct": -21.23,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 137.05499267578125,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 2.09,
+   "intraday_last": 136.9199981689453,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 1.99,
    "passed": true
   },
   {
@@ -5077,9 +5113,9 @@
    "from_52w_high_pct": -6.71,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 81.99500274658203,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 0.16,
+   "intraday_last": 81.90499877929688,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 0.05,
    "passed": true
   },
   {
@@ -5097,9 +5133,9 @@
    "from_52w_high_pct": -7.38,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 674.7951049804688,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 0.57,
+   "intraday_last": 673.5700073242188,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 0.38,
    "passed": true
   },
   {
@@ -5117,9 +5153,9 @@
    "from_52w_high_pct": -30.26,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 347.0190124511719,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": -0.14,
+   "intraday_last": 346.94000244140625,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": -0.17,
    "passed": true
   },
   {
@@ -5137,9 +5173,9 @@
    "from_52w_high_pct": -33.27,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 329.9700012207031,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 2.09,
+   "intraday_last": 331.1099853515625,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 2.44,
    "passed": true
   },
   {
@@ -5157,9 +5193,9 @@
    "from_52w_high_pct": -15.09,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 232.0800018310547,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 2.58,
+   "intraday_last": 233.22000122070312,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 3.08,
    "passed": true
   },
   {
@@ -5177,21 +5213,21 @@
    "from_52w_high_pct": -18.42,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 278.75,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 2.2,
+   "intraday_last": 278.92999267578125,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 2.27,
    "passed": true
   },
   {
    "symbol": "UAL",
-   "close": 113.5919189453125,
+   "close": 113.0999984741211,
    "avg_dollar_volume": null,
    "atr_pct": null,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 113.5919189453125,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 5.9,
+   "intraday_last": 113.0999984741211,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 5.44,
    "passed": true
   },
   {
@@ -5209,9 +5245,9 @@
    "from_52w_high_pct": -31.77,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 60.334999084472656,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 0.69,
+   "intraday_last": 60.42499923706055,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 0.84,
    "passed": true
   },
   {
@@ -5229,9 +5265,9 @@
    "from_52w_high_pct": -24.09,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 342.1050109863281,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": -0.98,
+   "intraday_last": 341.364990234375,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": -1.2,
    "passed": true
   },
   {
@@ -5249,21 +5285,21 @@
    "from_52w_high_pct": -2.49,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 431.5450134277344,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 1.35,
+   "intraday_last": 431.4525146484375,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 1.33,
    "passed": true
   },
   {
    "symbol": "VALE",
-   "close": 10.15999984741211,
+   "close": 10.163200378417969,
    "avg_dollar_volume": null,
    "atr_pct": null,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 10.15999984741211,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 1.5,
+   "intraday_last": 10.163200378417969,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 1.53,
    "passed": true
   },
   {
@@ -5281,9 +5317,9 @@
    "from_52w_high_pct": -55.09,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 171.17999267578125,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": -0.02,
+   "intraday_last": 171.15499877929688,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": -0.04,
    "passed": true
   },
   {
@@ -5301,9 +5337,9 @@
    "from_52w_high_pct": -62.87,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 302.8900146484375,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 2.26,
+   "intraday_last": 301.5799865722656,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 1.82,
    "passed": true
   },
   {
@@ -5321,21 +5357,21 @@
    "from_52w_high_pct": -7.58,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 125.18000030517578,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 0.14,
+   "intraday_last": 125.44999694824219,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 0.36,
    "passed": true
   },
   {
    "symbol": "WULF",
-   "close": 9.515000343322754,
+   "close": 9.470000267028809,
    "avg_dollar_volume": null,
    "atr_pct": null,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 9.515000343322754,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": -7.08,
+   "intraday_last": 9.470000267028809,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": -7.52,
    "passed": true
   },
   {
@@ -5353,9 +5389,9 @@
    "from_52w_high_pct": -11.92,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 59.19499969482422,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": -0.75,
+   "intraday_last": 59.1349983215332,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": -0.85,
    "passed": true
   },
   {
@@ -5373,9 +5409,9 @@
    "from_52w_high_pct": -8.94,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 54.70500183105469,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 0.58,
+   "intraday_last": 54.654998779296875,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 0.49,
    "passed": true
   },
   {
@@ -5393,9 +5429,9 @@
    "from_52w_high_pct": -13.44,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 164.77000427246094,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 1.12,
+   "intraday_last": 164.5500030517578,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 0.98,
    "passed": true
   },
   {
@@ -5413,9 +5449,9 @@
    "from_52w_high_pct": -24.13,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 156.52000427246094,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 1.49,
+   "intraday_last": 156.84500122070312,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 1.7,
    "passed": true
   },
   {
@@ -5433,9 +5469,9 @@
    "from_52w_high_pct": -4.1,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 90.30999755859375,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 0.23,
+   "intraday_last": 90.23500061035156,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 0.15,
    "passed": true
   },
   {
@@ -5453,9 +5489,9 @@
    "from_52w_high_pct": -8.88,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 42.52290725708008,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": -1.41,
+   "intraday_last": 42.36029815673828,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": -1.78,
    "passed": true
   },
   {
@@ -5473,9 +5509,9 @@
    "from_52w_high_pct": -6.59,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 181.30999755859375,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 0.86,
+   "intraday_last": 180.6300048828125,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 0.48,
    "passed": true
   },
   {
@@ -5493,9 +5529,9 @@
    "from_52w_high_pct": -7.95,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 116.23999786376953,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 1.02,
+   "intraday_last": 115.93000030517578,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": 0.75,
    "passed": true
   },
   {
@@ -5513,9 +5549,9 @@
    "from_52w_high_pct": -14.04,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 152.58999633789062,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": -1.24,
+   "intraday_last": 153.32000732421875,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": -0.76,
    "passed": true
   },
   {
@@ -5533,9 +5569,9 @@
    "from_52w_high_pct": -15.26,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 262.8599853515625,
-   "intraday_time": "2026-12-11T17:15:00+00:00",
-   "day_change_pct": 1.08,
+   "intraday_last": 259.7900085449219,
+   "intraday_time": "2026-12-11T18:15:00+00:00",
+   "day_change_pct": -0.1,
    "passed": true
   }
  ],
