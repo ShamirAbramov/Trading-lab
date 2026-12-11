@@ -248,6 +248,11 @@ class YahooProvider(Provider):
             raise ProviderError(f"yahoo: no data for {symbol}")
         q = res["indicators"]["quote"][0]
         adj = (res["indicators"].get("adjclose") or [{}])[0].get("adjclose")
+        # The NYSE session filter is for US listings only. A Tel Aviv (.TA) or other foreign listing trades on its
+        # own clock: filtering it by NYSE hours dropped every Tel Aviv bar before 16:30 Israel time, so the
+        # Tel Aviv robot "saw" the open only at 16:30 and alerted hours late on the wrong stocks.
+        tz = (res.get("meta") or {}).get("exchangeTimezoneName")
+        us_hours = (tz in (None, "", "America/New_York")) and not symbol.upper().endswith(".TA")
         bars = []
         for i, ts in enumerate(res["timestamp"]):
             t = datetime.fromtimestamp(ts, UTC)
@@ -260,7 +265,7 @@ class YahooProvider(Provider):
                 if adj and adj[i] and c:
                     f = adj[i] / c
                     o, h, l, c = (None if x is None else x * f for x in (o, h, l, c))
-            else:
+            elif us_hours:
                 et = t.astimezone(cal.ET)
                 s = cal.session(et.date())
                 if not s or not (s[0] <= et < s[1]):

@@ -97,6 +97,21 @@ class TestProviders(unittest.TestCase):
         self.assertEqual(len(s), 2)
         self.assertEqual(s.bars[0].time.astimezone(cal.ET).strftime("%H:%M"), "09:30")
 
+    def test_yahoo_intraday_tel_aviv_keeps_its_own_hours(self):
+        # Tel Aviv trades 10:00-17:25 Israel time: its morning bars must not be cut by the NYSE session filter
+        from datetime import datetime, timezone
+        ts = [int(datetime(2026, 12, 10, h, m, tzinfo=timezone.utc).timestamp()) for h, m in ((8, 0), (8, 5), (14, 30))]
+        js = {"chart": {"result": [{"meta": {"exchangeTimezoneName": "Asia/Jerusalem"}, "timestamp": ts,
+                                    "indicators": {"quote": [{"open": [100.0, 101.0, 105.0], "high": [102.0, 102.0, 106.0],
+                                                              "low": [99.0, 100.0, 104.0], "close": [101.0, 101.5, 105.5],
+                                                              "volume": [1000, 900, 800]}]}}], "error": None}}
+        s = YahooProvider.parse("CAMT.TA", js, "5m")
+        self.assertEqual(len(s), 3)
+        self.assertEqual(s.bars[0].time.hour, 8)          # the real Tel Aviv open, not 14:30 UTC
+        self.assertEqual(s.bars[0].open, 100.0)
+        js["chart"]["result"][0]["meta"] = {}             # no meta: the .TA suffix alone is enough
+        self.assertEqual(len(YahooProvider.parse("CAMT.TA", js, "5m")), 3)
+
     def test_yahoo_error(self):
         c, _ = client({"yahoo": fx("yahoo_err.json")})
         with self.assertRaises(ProviderError):
