@@ -6,6 +6,7 @@ import hashlib
 import time
 import json
 import os
+import sys
 from datetime import datetime, timezone
 from typing import Callable, List, Optional
 
@@ -81,12 +82,15 @@ class FileNotifier(Notifier):
     def __init__(self, path: str):
         self.path = path
         self.phone = None          # set by AlertHub: did this alert also go to the phone?
+        self.error = None          # set by AlertHub: why a phone channel failed (None = no failure)
 
     def send(self, title, body, priority=3, tags=None, extras=None):
         os.makedirs(os.path.dirname(os.path.abspath(self.path)), exist_ok=True)
         rec = dict(time=datetime.now(timezone.utc).isoformat(timespec="seconds"), title=title, body=body, priority=priority)
         if self.phone is not None:
             rec["phone"] = self.phone
+        if self.error:
+            rec["phone_error"] = self.error
         with open(self.path, "a", encoding="utf-8") as f:
             f.write(json.dumps(rec, ensure_ascii=False) + "\n")
 
@@ -122,10 +126,14 @@ class AlertHub:
         phone_ok = bool(wanted) and pr >= self.min_priority and not (self._quiet() and pr < 4)
         ok = phone_sent = False
         phones = [n for n in self.notifiers if not isinstance(n, FileNotifier)]
-        for n in self.notifiers:
+        failed = []
+        # phone channels first, the local log last: the log (and the app's "sent to phone" list) records whether
+        # the phone really got it, instead of only that it was meant to (a failed ntfy call used to look "sent").
+        for n in phones + [n for n in self.notifiers if isinstance(n, FileNotifier)]:
             if isinstance(n, FileNotifier):
-                n.phone = bool(phone_ok and phones)
-            if not phone_ok and not isinstance(n, FileNotifier):
+                n.phone = bool(phone_ok and phones and phone_sent)
+                n.error = "; ".join(failed) if failed else None
+            elif not phone_ok:
                 continue   # quiet hours / low priority: local log only
             try:
                 n.send(title, body, pr, tags or TAGS.get(kind), extras)
@@ -133,6 +141,9 @@ class AlertHub:
                 phone_sent |= not isinstance(n, FileNotifier)
             except (HttpError, OSError) as e:
                 self.errors.append(f"{n.name}: {e}")
+                if not isinstance(n, FileNotifier):
+                    failed.append(f"{n.name}: {str(e)[:160]}")
+                    print(f"ALERT NOT DELIVERED ({n.name}): {title} | {e}", file=sys.stderr)
         if phone_sent or not phones or not phone_ok:
             self.sent[k] = time.time()   # delivered, deliberately suppressed, or no phone channel configured
             self._save()

@@ -183,6 +183,11 @@ class TestAlertsDelivery(unittest.TestCase):
             self.assertTrue(mk().notify("entry", "A", "B", key="k1", phone=True))
             self.assertFalse(mk().notify("entry", "A", "B", key="k1", phone=True))   # delivered once, then deduped
             self.assertIsInstance(read_json(os.path.join(d, "s.json")), dict)
+            recs = [json.loads(x) for x in open(os.path.join(d, "a.log"), encoding="utf-8")]
+            self.assertFalse(recs[0]["phone"])                 # the failed try is not shown as "sent to phone"
+            self.assertIn("ntfy", recs[0]["phone_error"])
+            self.assertTrue(recs[1]["phone"])                  # the retry that got through is
+            self.assertNotIn("phone_error", recs[1])
 
 
 class TestCloudHealth(unittest.TestCase):
