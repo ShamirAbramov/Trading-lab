@@ -1,4 +1,4 @@
-# WATCHDOG (read-only): every 30 min, independently of the live chain, check that the system is alive:
+# WATCHDOG (read-only): every 30 min (dispatched by the live loop; cron as backup), independently of the live chain, check that the system is alive:
 # a live run is active, the app was published recently, scans succeed. On a problem it
 #   - opens (or updates) a GitHub issue "Trading Lab watchdog"  -> GitHub emails / app-notifies the owner,
 #     so this works even before a phone alert channel (NTFY_TOPIC) is configured,
@@ -8,7 +8,7 @@
 name: watchdog
 on:
   schedule:
-    - cron: "17,47 * * * *"
+    - cron: "2,17,32,47 * * * *"    # backup only: GitHub runs few of these; the live loop dispatches this every 30 min
   workflow_dispatch:
 permissions:
   contents: read

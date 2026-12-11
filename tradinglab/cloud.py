@@ -110,7 +110,7 @@ class Cloud:
                         symbols=keep), indent=None)
         return dict(listed=len(names), tradable=len(keep))
 
-    def _pick_day_universe(self, daily, n: int = 120):
+    def _pick_day_universe(self, daily, n: int = 250):
         """Top-n by 20-day average dollar volume (+ index ETFs), from the swing scan's daily data."""
         from .core.io import write_json
         adv = {}
@@ -234,7 +234,7 @@ class Cloud:
             from .core.parallel import pmap
             try:                                       # what is moving today across the WHOLE market
                 from .data.market_universe import movers
-                mv = movers(self.http)
+                mv = movers(self.http, cap=80)
                 from .core.io import write_json
                 write_json(os.path.join(self.ws.home, "market", "movers.json"), dict(updated=self.now.isoformat(), movers=mv))
                 syms = list(dict.fromkeys(list(syms) + [m["symbol"] for m in mv] + self.watchlist()))
@@ -244,7 +244,7 @@ class Cloud:
                     syms = list(dict.fromkeys(list(syms) + list(ow.get("symbols") or {})))
             except Exception as e:
                 _log(f"movers failed: {type(e).__name__}: {e}")
-            for s, (ok, r) in pmap(lambda x: completed(self.provider.intraday(x, "5m", 3), self.now), syms).items():
+            for s, (ok, r) in pmap(lambda x: completed(self.provider.intraday(x, "5m", 3), self.now), syms, workers=10).items():
                 if ok:
                     intra[s] = r
                 elif isinstance(r, ProviderError):

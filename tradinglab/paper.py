@@ -73,6 +73,9 @@ def news_hooks(ws: Workspace, max_age_days: int = 3):
     return blackout, risk
 
 
+DROP_AFTER_RUNS = 48     # ~2 days of hourly swing steps / a few hours of day steps without any data
+
+
 class PaperBook:
     def __init__(self, ws: Workspace, mode: str):
         self.ws, self.mode = ws, mode
@@ -285,6 +288,20 @@ class PaperBook:
                     lasts[sym] = e.last_time      # hold the book back for this run
                 else:
                     stale.append(sym)
+        # A symbol that has failed for a long time (delisted / acquired, e.g. ROKU) is dropped from the book so it
+        # stops showing as stale forever; never one the book holds or is about to enter. It comes back by itself
+        # (add_symbols) if a source returns bars for it again.
+        held = set(e.portfolio.positions) if e.portfolio else set()
+        gone = [s for s in stale if lag.get(s, 0) >= DROP_AFTER_RUNS and s not in held
+                and getattr(e.state.get(s), "pend_entry", None) is None]
+        for s in gone:
+            e.state.pop(s, None)
+            lag.pop(s, None)
+        if gone:
+            stale = [s for s in stale if s not in gone]
+            self.meta["symbols"] = sorted(e.state)
+            self.meta.setdefault("dropped", {}).update({s: now.isoformat() for s in gone})
+            log(f"dropped {len(gone)} symbol(s) with no data for {DROP_AFTER_RUNS}+ runs: {', '.join(gone)}")
         self.meta["stale_symbols"] = stale
         until = min((t for t in lasts.values() if t is not None), default=None)
         n = e.feed(series, until=until) if until is not None else 0

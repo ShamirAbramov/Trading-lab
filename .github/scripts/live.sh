@@ -14,7 +14,8 @@ OFF_SEC=${OFF_SEC:-3600}
 PUBLISH_SEC=${PUBLISH_SEC:-420}
 COMMIT_SEC=${COMMIT_SEC:-3600}
 MAX_MIN=${MAX_MIN:-340}
-start=$(date +%s); last_pub=0; last_commit=$start; last_off=0; scans=0; prev=""; next_scan=0; last_watch=0; last_pre=0; last_post=0; last_tase=0
+WATCHDOG_SEC=${WATCHDOG_SEC:-1800}
+start=$(date +%s); last_pub=0; last_commit=$start; last_off=0; scans=0; prev=""; next_scan=0; last_watch=0; last_pre=0; last_post=0; last_tase=0; last_wd=0
 log() { echo "$(date -u +%H:%M:%S) $*"; }
 near_open() {   # the swing scan takes ~15 min: don't start it in the last 40 min before the bell (it delayed the open)
   python - <<'PY' 2>/dev/null
@@ -49,9 +50,20 @@ sync_kill() {   # kill switch is set from the phone via control.yml (a commit to
   fi
 }
 run() { sync_kill; python -m tradinglab cloud run --mode "$1" > /tmp/run.log 2>&1 || log "$1 scan failed: $(tail -1 /tmp/run.log | cut -c1-160)"; scans=$((scans + 1)); log "$1 scan #$scans: $(tail -1 /tmp/run.log | cut -c1-140)"; }
+# GitHub runs scheduled workflows late or skips them (the half-hourly watchdog ran ~2x a day), so while this
+# chain is alive it starts the watchdog itself every 30 min. The watchdog stays a separate job: it still sees
+# this run from outside, and its own cron remains the backup for when the chain is dead.
+kick_watchdog() {
+  [ -n "${GITHUB_TOKEN:-}" ] && [ -n "${GITHUB_REPOSITORY:-}" ] || return 0
+  code=$(curl -s -o /dev/null -w "%{http_code}" -X POST -H "Authorization: Bearer ${GITHUB_TOKEN}" \
+    -H "Accept: application/vnd.github+json" \
+    "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/workflows/watchdog.yml/dispatches" -d '{"ref":"main"}')
+  log "watchdog dispatched (HTTP $code)"
+}
 while :; do
   now=$(date +%s)
   [ $(( (now - start) / 60 )) -ge "$MAX_MIN" ] && { log "time budget reached"; break; }
+  if [ $((now - last_wd)) -ge "$WATCHDOG_SEC" ] && [ $(( (now - start) / 60 )) -ge 10 ]; then last_wd=$now; kick_watchdog; fi
   # never hand over to the next run during the first 2.5 hours of the US session (9.12: a restart at 16:54 Israel
   # blinded the radar for ~12 min while MU ran +9%): if the open is <= 60 min away and this run would end before
   # open + 150 min, hand over NOW so a fresh run covers the whole opening.

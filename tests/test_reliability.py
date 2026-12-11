@@ -71,6 +71,27 @@ class TestWatermark(unittest.TestCase):
             self.assertIn("XOM", b.meta["stale_symbols"])
             self.assertEqual(cal.to_et(b.engine.last_time).date(), days[-1])   # the book kept moving
 
+    def test_long_dead_symbol_leaves_the_book(self):
+        # a delisted name (ROKU: no data from any source for days) must not stay "stale" forever,
+        # but a symbol the book still holds is never dropped
+        import tradinglab.paper as paper
+        days = list(cal.trading_days(date(2025, 10, 1), date(2025, 10, 20)))
+        old, paper.DROP_AFTER_RUNS = paper.DROP_AFTER_RUNS, 5
+        try:
+            with tempfile.TemporaryDirectory() as d:
+                b = self.run_days(Flaky({("JPM", dd) for dd in days[3:]}, seed=2), days, d)
+                self.assertNotIn("JPM", b.engine.state)
+                self.assertNotIn("JPM", b.meta["stale_symbols"])
+                self.assertIn("JPM", b.meta["dropped"])
+                self.assertIn("AAPL", b.engine.state)
+                self.assertEqual(cal.to_et(b.engine.last_time).date(), days[-1])
+            with tempfile.TemporaryDirectory() as d:        # seed 2 holds XOM: it stays, reported as stale
+                b = self.run_days(Flaky({("XOM", dd) for dd in days[3:]}, seed=2), days, d)
+                self.assertIn("XOM", b.engine.portfolio.positions)
+                self.assertIn("XOM", b.engine.state)
+                self.assertIn("XOM", b.meta["stale_symbols"])
+        finally:
+            paper.DROP_AFTER_RUNS = old
 
 class TestSplitsAndConfig(unittest.TestCase):
     def test_split_ratio(self):

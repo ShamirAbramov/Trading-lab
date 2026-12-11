@@ -42,7 +42,7 @@ from .sp500 import SP500
 
 ETFS = ["SPY", "QQQ", "IWM", "DIA", "XLK", "XLF", "XLE", "XLV", "XLI", "XLY", "XLP", "XLU", "SMH", "ARKK", "GLD", "TLT"]
 # popular, liquid US listings outside the S&P 500 (growth, crypto-related, ADRs, Israeli)
-EXTRAS = ["SHOP", "SNOW", "MSTR", "SOFI", "RIVN", "ARM", "TSM", "BABA", "MARA", "RBLX", "AFRM", "ROKU", "NET", "MDB",
+EXTRAS = ["SHOP", "SNOW", "MSTR", "SOFI", "RIVN", "ARM", "TSM", "BABA", "MARA", "RBLX", "AFRM", "NET", "MDB",
           "TEAM", "DKNG", "U", "PATH", "CVNA", "SMCI", "NU", "SE", "MELI", "TEVA", "CHKP", "NICE", "WIX", "MNDY", "CYBR",
           "ESLT", "GLBE", "INMD", "ZIM"]
 
