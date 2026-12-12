@@ -371,3 +371,14 @@ Long only: +0.26% (2nd half +0.12%). Intraday Tel Aviv data from Yahoo only cove
 Live: tradinglab/tase.py — morning plan ~09:20 IL (phone: "buy below ₪X"), evening scoring after 17:40 IL (paper,
 ₪10,000 per trade), app card. tradinglab/manager.py — daily Bayesian grading of each engine vs its backtest;
 size multiplier 0.5..1.5 after 10 live trades; pause when >=30 trades and significantly negative; robot/Tel Aviv obey it.
+
+---
+
+## Health check and fixes (2026-12-11/12)
+
+- Tel Aviv live alerts: Yahoo intraday bars were cut to NYSE hours, so the Tel Aviv robot saw the "open" at 16:30 Israel time and alerted late on the wrong stocks. Fixed (also daily .TA bars on US holidays).
+- Watchdog: GitHub ran the half-hourly cron ~2x a day. The live loop now dispatches it every 30 min (cron kept as a backup); the weekly research is also dispatched from the loop on weekends if GitHub skipped it.
+- ROKU (no longer listed) removed; paper books drop a symbol after 48 runs with no data unless held or pending.
+- Day scan: top 250 by dollar volume (was 120) + up to 80 whole-market movers; 281 symbols fetch in ~70 s on the runner.
+- Alerts log records whether the phone really got each alert (`phone_error` on failure).
+- No paper daily summary on weekends/holidays.
