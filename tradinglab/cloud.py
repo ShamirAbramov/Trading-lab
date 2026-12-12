@@ -197,7 +197,7 @@ class Cloud:
                            f"{out['fetch_errors']} מתוך {n_sym} מניות לא התקבלו מספק הנתונים בהרצה האחרונה.",
                            key=f"fetchfail-{mode}-{self.now:%Y%m%d%H}")
         out["scan"] = self.scan(mode, hub)
-        if mode == "swing" and state in ("post", "closed_day"):
+        if mode == "swing" and state == "post":          # trading days only (weekends sent a "+₪0" summary)
             self.daily_summary(hub)
         return out
 

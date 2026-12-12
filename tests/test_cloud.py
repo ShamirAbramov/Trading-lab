@@ -85,6 +85,15 @@ class TestCloud(unittest.TestCase):
             self.assertEqual(out["session"], "closed_day")
             self.assertNotIn("scan", out)
 
+    def test_no_daily_summary_on_weekends(self):
+        with tempfile.TemporaryDirectory() as d:
+            sat = datetime(2025, 10, 4, 15, 0, tzinfo=UTC)
+            c = Cloud(os.path.join(d, "lab"), now=sat, provider=StandIn(), http=offline_http())
+            called = []
+            c.daily_summary = lambda hub: called.append(1)
+            c.run("swing")
+            self.assertEqual(called, [])
+
     def test_workflows_present(self):
         root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         for w in ("swing.yml", "day.yml", "research.yml", "control.yml"):
