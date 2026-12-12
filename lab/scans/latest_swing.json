@@ -1,6 +1,6 @@
 {
  "mode": "swing",
- "created": "2026-12-12T14:33:58+00:00",
+ "created": "2026-12-12T15:43:46+00:00",
  "universe": 1525,
  "fetched": 1524,
  "passed": 1474,
@@ -60,6 +60,11 @@
     "n": 40,
     "win_pct": 27.5,
     "mean_r": -0.44
+   },
+   "news_24h": {
+    "n": 1,
+    "sentiment": 0.0,
+    "top": "TME Dec 2026 7.000 call (TME261218C00007000) Interactive Stock Chart - Yahoo Finance - Yahoo! Finance Canada"
    },
    "forecast": {
     "lines": [
@@ -151,9 +156,9 @@
     "mean_r": -0.664
    },
    "news_24h": {
-    "n": 1,
+    "n": 2,
     "sentiment": 0.0,
-    "top": "SPHR Dec 2026 165.000 call (SPHR261218C00165000) Stock Historical Prices & Data - Yahoo Finance - Yahoo! Finance Canada"
+    "top": "SPHR Dec 2026 145.000 put (SPHR261218P00145000) Stock Historical Prices & Data - Yahoo Finance - Yahoo! Finance Canada"
    },
    "forecast": {
     "lines": [
@@ -246,8 +251,8 @@
    },
    "news_24h": {
     "n": 10,
-    "sentiment": 0.06,
-    "top": "Is Copa Holdings SA (CPA) Overvalued After 7.4% Rally? GF Value Says Overvalued - GuruFocus"
+    "sentiment": 0.04,
+    "top": "Copa Holdings: Lower Fuel Prices, But Limited Upside At $158/Share (NYSE:CPA) - Seeking Alpha"
    },
    "forecast": {
     "lines": [
@@ -434,9 +439,9 @@
     "mean_r": 0.149
    },
    "news_24h": {
-    "n": 8,
+    "n": 9,
     "sentiment": 0.03,
-    "top": "RCL Jan 2027 290.000 put (RCL270122P00290000) stock historical prices and data - Yahoo Finance UK"
+    "top": "RCL Jan 2027 290.000 put (RCL270122P00290000) interactive stock chart - Yahoo Finance UK"
    },
    "forecast": {
     "lines": [
@@ -573,106 +578,6 @@
    }
   },
   {
-   "symbol": "WMT",
-   "strategy": "ibs_reversion",
-   "strategy_he": "קניית חולשה (3 ימי ירידה)",
-   "tag": "ibs",
-   "signal_time": "2026-12-11T09:30:00-05:00",
-   "ref_price": 124.17,
-   "stop": 116.14,
-   "target": null,
-   "risk_per_share": 8.03,
-   "reward_r": null,
-   "suggested_qty": 3,
-   "trailing": false,
-   "time_stop": 7,
-   "news_level": "low",
-   "news_summary": "לא זוהו אירועי סיכון בדיווחים/כותרות",
-   "earnings_date": null,
-   "synthetic": false,
-   "source": "yahoo",
-   "tags": [
-    "חזקה מהשוק"
-   ],
-   "agree": [
-    "ibs_reversion",
-    "rsi2"
-   ],
-   "agree_n": 2,
-   "small_cap": null,
-   "score": 48.0,
-   "evidence_grade": "negative",
-   "evidence_label": "שלילי בבדיקות — לא מומלץ",
-   "proven": false,
-   "evidence_n": 4163,
-   "evidence_mean_r": -0.1774,
-   "evidence_ci_low": -0.1936,
-   "symbol_history": {
-    "n": 3,
-    "mean_r": -0.223
-   },
-   "components": {
-    "evidence": 0.0,
-    "setup": 1.0,
-    "liquidity": 1.0,
-    "news": 1.0
-   },
-   "ai_prob": 0.274,
-   "ai_active": false,
-   "ai_analogs": {
-    "n": 40,
-    "win_pct": 27.5,
-    "mean_r": -0.163
-   },
-   "news_24h": {
-    "n": 1,
-    "sentiment": 0.5,
-    "top": "Costco Beat Estimates as Holiday Demand Held Up. Is the Stock Still a Buy After a 28% Run This Year?"
-   },
-   "live_tags": [
-    "חדשות חיוביות היום"
-   ],
-   "live_adj": 3.0,
-   "forecast": {
-    "lines": [
-     "אנליסטים: 28 ממליצים לקנות, 1 להחזיק, 0 למכור — קונצנזוס קנייה",
-     "מחיר יעד ממוצע $140.48 (טווח $130–$160) — +13.1% מהמחיר הנוכחי",
-     "ב-4 השבועות האחרונים: 13 אנליסטים העלו תחזית רווח, 7 הורידו",
-     "תחזית הרווח לרבעון ירדה ב-1.3% בחודש האחרון",
-     "דוחות: הרווח עקף את התחזית ב-4 מתוך 4 הדוחות האחרונים (האחרון: +1.56%)"
-    ],
-    "tags": [
-     "analysts_buy",
-     "target_mid",
-     "revisions_up",
-     "last_inline"
-    ],
-    "analysts": 29,
-    "buy": 28,
-    "hold": 1,
-    "sell": 0,
-    "buy_pct": 97,
-    "consensus": "קנייה",
-    "target": 140.48,
-    "target_low": 130.0,
-    "target_high": 160.0,
-    "upside_pct": 13.1,
-    "revisions_up": 13,
-    "revisions_down": 7,
-    "eps_change_1m_pct": -1.3,
-    "surprises": [
-     1.56,
-     10.96,
-     1.54,
-     1.37
-    ],
-    "beats": 4,
-    "last_surprise": 1.56,
-    "last_report": "11/19/2026",
-    "summary": "👍 רוב האנליסטים ממליצים לקנות · 👍 תחזיות הרווח עולות · 👍 מכה את התחזיות באופן עקבי"
-   }
-  },
-  {
    "symbol": "XLF",
    "strategy": "ibs_reversion",
    "strategy_he": "קניית חולשה (3 ימי ירידה)",
@@ -723,9 +628,9 @@
     "mean_r": -0.19
    },
    "news_24h": {
-    "n": 11,
-    "sentiment": -0.03,
-    "top": "XLF Dec 2026 52.500 call (XLF261211C00052500) stock price, news, quote and history - Yahoo Finance Australia"
+    "n": 14,
+    "sentiment": -0.02,
+    "top": "Large banks, Principal Financial, IREN, Brighthouse lead losers: week's financials wrap (XLF:NYSEARCA) - Seeking Alpha"
    },
    "forecast": {
     "lines": [
@@ -790,9 +695,9 @@
     "mean_r": -0.152
    },
    "news_24h": {
-    "n": 15,
+    "n": 11,
     "sentiment": 0.0,
-    "top": "XLV Dec 2026 100.000 call (XLV261231C00100000) stock price, news, quote and history - Yahoo Finance Australia"
+    "top": "XLV Dec 2026 152.500 put (XLV261211P00152500) stock price, news, quote and history - Yahoo Finance UK"
    },
    "forecast": {
     "lines": [
@@ -858,7 +763,7 @@
     "mean_r": -0.192
    },
    "news_24h": {
-    "n": 3,
+    "n": 18,
     "sentiment": 0.0,
     "top": "The Staples Rotation Is Peaking (NYSEARCA:XLP) - Seeking Alpha"
    },
@@ -926,7 +831,7 @@
     "mean_r": -0.093
    },
    "news_24h": {
-    "n": 3,
+    "n": 2,
     "sentiment": 0.0,
     "top": "Want $5,800 In Passive Income? Invest $100,000 In Each of These 4 Healthcare Stocks"
    },
@@ -1115,6 +1020,44 @@
     "n": 40,
     "win_pct": 27.5,
     "mean_r": -0.179
+   },
+   "forecast": {
+    "lines": [
+     "אנליסטים: 18 ממליצים לקנות, 6 להחזיק, 0 למכור — קונצנזוס קנייה",
+     "מחיר יעד ממוצע $177.32 (טווח $131–$200) — +6.7% מהמחיר הנוכחי",
+     "ב-4 השבועות האחרונים: 0 אנליסטים העלו תחזית רווח, 3 הורידו",
+     "תחזית הרווח לרבעון ירדה ב-21.4% בחודש האחרון",
+     "דוחות: הרווח עקף את התחזית ב-4 מתוך 4 הדוחות האחרונים (האחרון: +17.51%)"
+    ],
+    "tags": [
+     "analysts_buy",
+     "target_mid",
+     "revisions_down",
+     "last_beat"
+    ],
+    "analysts": 24,
+    "buy": 18,
+    "hold": 6,
+    "sell": 0,
+    "buy_pct": 75,
+    "consensus": "קנייה",
+    "target": 177.32,
+    "target_low": 131.0,
+    "target_high": 200.0,
+    "upside_pct": 6.7,
+    "revisions_up": 0,
+    "revisions_down": 3,
+    "eps_change_1m_pct": -21.4,
+    "surprises": [
+     17.51,
+     4.53,
+     7.41,
+     1.64
+    ],
+    "beats": 4,
+    "last_surprise": 17.51,
+    "last_report": "10/29/2026",
+    "summary": "👍 רוב האנליסטים ממליצים לקנות · 👍 מכה את התחזיות באופן עקבי · 👎 תחזיות הרווח יורדות"
    }
   },
   {
@@ -1279,9 +1222,62 @@
     "mean_r": -0.263
    },
    "news_24h": {
-    "n": 5,
+    "n": 3,
     "sentiment": 0.0,
     "top": "Coca-Cola, Costco, Colgate-Palmolive, and Procter & Gamble Are Up Over 23% in 2026. Here's My Top Buy for 2027. - The Globe and Mail"
+   }
+  },
+  {
+   "symbol": "WMT",
+   "strategy": "ibs_reversion",
+   "strategy_he": "קניית חולשה (3 ימי ירידה)",
+   "tag": "ibs",
+   "signal_time": "2026-12-11T09:30:00-05:00",
+   "ref_price": 124.17,
+   "stop": 116.14,
+   "target": null,
+   "risk_per_share": 8.03,
+   "reward_r": null,
+   "suggested_qty": 3,
+   "trailing": false,
+   "time_stop": 7,
+   "news_level": "low",
+   "news_summary": "לא זוהו אירועי סיכון בדיווחים/כותרות",
+   "earnings_date": null,
+   "synthetic": false,
+   "source": "yahoo",
+   "tags": [
+    "חזקה מהשוק"
+   ],
+   "agree": [
+    "ibs_reversion",
+    "rsi2"
+   ],
+   "agree_n": 2,
+   "small_cap": null,
+   "score": 45.0,
+   "evidence_grade": "negative",
+   "evidence_label": "שלילי בבדיקות — לא מומלץ",
+   "proven": false,
+   "evidence_n": 4163,
+   "evidence_mean_r": -0.1774,
+   "evidence_ci_low": -0.1936,
+   "symbol_history": {
+    "n": 3,
+    "mean_r": -0.223
+   },
+   "components": {
+    "evidence": 0.0,
+    "setup": 1.0,
+    "liquidity": 1.0,
+    "news": 1.0
+   },
+   "ai_prob": 0.274,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 27.5,
+    "mean_r": -0.163
    }
   },
   {
@@ -1336,8 +1332,8 @@
     "mean_r": -0.126
    },
    "news_24h": {
-    "n": 9,
-    "sentiment": 0.07,
+    "n": 7,
+    "sentiment": 0.09,
     "top": "Meta Soars 5% on JPMorgan’s Top 2027 Pick: Analyst Expects 2027 to Mark “Peak Burn”"
    }
   },
@@ -1494,7 +1490,7 @@
     "mean_r": -0.203
    },
    "news_24h": {
-    "n": 22,
+    "n": 17,
     "sentiment": -0.01,
     "top": "Delta Soars 7% as Oil Falls to Four-Month Lows on Easing Middle East Tensions"
    }
@@ -1913,8 +1909,8 @@
     "mean_r": -0.179
    },
    "news_24h": {
-    "n": 11,
-    "sentiment": 0.03,
+    "n": 8,
+    "sentiment": 0.02,
     "top": "Cloudflare Inc Stock (NET) Moved Down by 4.76% on Dec 11: Drivers Behind the Movement - TradingKey"
    }
   },
@@ -11401,11 +11397,6 @@
     "n": 40,
     "win_pct": 22.5,
     "mean_r": -0.312
-   },
-   "news_24h": {
-    "n": 3,
-    "sentiment": 0.05,
-    "top": "Mark Lin Plans to Sell 939 Semtech Shares via Rule 144 - kalkine.com"
    }
   },
   {
