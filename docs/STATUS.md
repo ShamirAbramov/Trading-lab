@@ -422,3 +422,9 @@ size multiplier 0.5..1.5 after 10 live trades; pause when >=30 trades and signif
   Even the top half loses -> NOT active; the judge gets it as a weak hint for US signals.
 - Longer free history needs a free Alpaca data account (5-minute bars since 2016, 200 calls/min, last 15 minutes
   excluded) = owner's signup + key. Not done.
+- Alpaca back-fill (prepared 13.12, owner said yes): `tradinglab/data/alpaca.py` is a READ-ONLY market-data client
+  (data.alpaca.markets, GET bars only; no order code; falls back to the free IEX feed if SIP history is refused).
+  `python -m tradinglab cloud ml-train` (kicked by live.sh every 30 min, only weekends / 21:00-07:00 UTC, max ~40 min)
+  replays the radar one quarter at a time back to 2016 into lab/ml_us/rows-YYYYQn.json.gz and retrains when the archive
+  grows by half. Turns on by itself once the secrets ALPACA_API_KEY_ID and ALPACA_API_SECRET_KEY exist.
+  Note: the symbol list is today's liquid stocks, so old years miss delisted names (survivorship bias).

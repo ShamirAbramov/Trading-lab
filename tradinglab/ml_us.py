@@ -16,6 +16,7 @@ Honest test, walk-forward by week: train only on earlier weeks, score the next o
 """
 from __future__ import annotations
 
+import json
 import math
 import os
 from collections import defaultdict
@@ -32,7 +33,7 @@ FEATS = ["score", "rvol", "change_pct", "above_vwap_pct", "risk_pct", "minutes",
 SLIP = 0.02
 MIN_TRAIN = 500
 AUC_MIN = 0.55
-KEEP_ROWS = 30000            # ~1 year of replays; older rows drop off
+KEEP_ROWS = 150000           # ~10 years of replays (Alpaca back-fill since 2016)
 RETRAIN_DAYS = 7
 INDEXES = ("SPY", "QQQ", "IWM", "DIA")
 
@@ -41,8 +42,51 @@ def _path(home):
     return os.path.join(home, "ml_us.json")
 
 
-def _rows_path(home):
-    return os.path.join(home, "ml_us_rows.json")
+def _shard_dir(home):
+    return os.path.join(home, "ml_us")
+
+
+def _quarter(day: str) -> str:
+    return f"{day[:4]}Q{(int(day[5:7]) - 1) // 3 + 1}"
+
+
+def load_rows(home: str) -> List[dict]:
+    """The replay archive: one gzip file per quarter (an old quarter's file never changes, so git stays small)."""
+    import gzip
+    rows = []
+    d = _shard_dir(home)
+    for f in sorted(os.listdir(d)) if os.path.isdir(d) else []:
+        if f.startswith("rows-") and f.endswith(".json.gz"):
+            try:
+                with gzip.open(os.path.join(d, f), "rt", encoding="utf-8") as fh:
+                    rows += json.load(fh)
+            except (OSError, ValueError):
+                continue
+    rows.sort(key=lambda r: r["t"])
+    return rows
+
+
+def save_rows(home: str, rows: List[dict]) -> None:
+    """Write only the quarters whose rows changed."""
+    import gzip
+    d = _shard_dir(home)
+    os.makedirs(d, exist_ok=True)
+    by = defaultdict(list)
+    for r in rows:
+        by[_quarter(r["day"])].append(r)
+    for q, rs in by.items():
+        path = os.path.join(d, f"rows-{q}.json.gz")
+        txt = json.dumps(sorted(rs, key=lambda r: (r["t"], r["symbol"])), separators=(",", ":"))
+        try:
+            with gzip.open(path, "rt", encoding="utf-8") as fh:
+                if fh.read() == txt:
+                    continue
+        except OSError:
+            pass
+        tmp = path + ".tmp"
+        with gzip.GzipFile(tmp, "wb", mtime=0) as fh:           # mtime 0: same rows -> same bytes
+            fh.write(txt.encode("utf-8"))
+        os.replace(tmp, path)                                  # never a half-written file
 
 
 def daily_feats(prior) -> Optional[dict]:
@@ -101,9 +145,7 @@ def replay_day(bars, df: dict, spy_weak_at: Dict[datetime, bool]) -> List[dict]:
                  risk_pct=e["risk_pct"], minutes=mins, spy_weak=1.0 if weak else 0.0,
                  gap_open_pct=100 * (bars[0].open / df["prev_close"] - 1) if df["prev_close"] else 0.0,
                  prev_ret=df["prev_ret"], vol20=df["vol20"], log_dollar_vol=df["log_dollar_vol"], nth_today=float(len(used) - 1))
-        out.append(dict(t=b.time.isoformat(), x={k: round(v, 4) for k, v in x.items()}, R=round(R, 4),
-                        ret=round(100 * (exit_px - entry - SLIP) / entry, 4), y=1 if R > 0 else 0,
-                        grade_time=mins <= radar.A_LAST_MINUTE))
+        out.append(dict(t=b.time.isoformat(), x={k: round(v, 3) for k, v in x.items()}, R=round(R, 3), y=1 if R > 0 else 0))
     return out
 
 
@@ -121,6 +163,27 @@ def spy_weak_map(spy_bars) -> Dict[datetime, bool]:
     return out
 
 
+def replay_symbol(daily, intra, weak, skip_day=None) -> List[dict]:
+    """All radar breakouts for one stock: daily bars (for the day's context) + 5-minute bars, regular hours only."""
+    by = defaultdict(list)
+    for b in intra:
+        et = cal.to_et(b.time)
+        s = cal.session(et.date())
+        if s and s[0] <= b.time < s[1]:
+            by[et.date()].append(b)
+    rows = []
+    for d, bars in sorted(by.items()):
+        if skip_day and d >= skip_day:
+            continue
+        df = daily_feats([b for b in daily if cal.to_et(b.time).date() < d])
+        if not df or len(bars) < 30:
+            continue
+        for r in replay_day(bars, df, weak):
+            r["day"] = d.isoformat()
+            rows.append(r)
+    return rows
+
+
 def collect(provider, symbols: List[str], end: date, days: int = 59, log=print, workers: int = 8) -> List[dict]:
     """Replay the radar on the last `days` of 5-minute bars for `symbols`."""
     from .core.parallel import pmap
@@ -136,18 +199,10 @@ def collect(provider, symbols: List[str], end: date, days: int = 59, log=print, 
         oki, intra = ri.get(s, (False, None))
         if not okd or not oki or not daily or not intra:
             continue
-        by = defaultdict(list)
-        for b in intra:
-            by[cal.to_et(b.time).date()].append(b)
-        for d, bars in sorted(by.items()):
-            if d >= end and cal.to_et(datetime.now(timezone.utc)).date() == d:
-                continue                                        # today's session is not finished
-            df = daily_feats([b for b in daily if cal.to_et(b.time).date() < d])
-            if not df or len(bars) < 30:
-                continue
-            for r in replay_day(bars, df, weak):
-                r.update(symbol=s, day=d.isoformat())
-                rows.append(r)
+        today = cal.to_et(datetime.now(timezone.utc)).date()
+        for r in replay_symbol(daily, intra, weak, skip_day=today):  # today's session is not finished
+            r["symbol"] = s
+            rows.append(r)
     log(f"ml_us: replayed {len(symbols)} symbols, {len(rows)} breakouts")
     return rows
 
@@ -172,12 +227,23 @@ def _r(v, n=3):
     return None if v is None else round(v, n)
 
 
+MAX_TRAIN = 15000            # most recent rows per fit (pure-Python model: keeps a retrain to minutes)
+
+
+def _period(rows: List[dict]):
+    """Test by week while the archive is short, by month once it spans more than a year."""
+    days = sorted({r["day"] for r in rows})
+    long_ = len(days) > 250
+    return (lambda d: d[:7]) if long_ else _week
+
+
 def walk_forward(rows: List[dict], min_train: int = MIN_TRAIN, epochs: int = 150) -> dict:
-    ws = sorted({_week(r["day"]) for r in rows})
+    per = _period(rows)
+    ws = sorted({per(r["day"]) for r in rows})
     preds, folds = [], []
     for w in ws:
-        train = [r for r in rows if _week(r["day"]) < w]
-        test = [r for r in rows if _week(r["day"]) == w]
+        train = [r for r in rows if per(r["day"]) < w][-MAX_TRAIN:]
+        test = [r for r in rows if per(r["day"]) == w]
         if len(train) < min_train or len(test) < 20:
             continue
         m = ml.fit([_vec(r["x"]) for r in train], [r["y"] for r in train], l2=2.0, epochs=epochs)
@@ -207,11 +273,13 @@ def build(rows: List[dict], now: datetime) -> dict:
     wf = walk_forward(rows)
     active = bool(wf.get("auc") and wf["auc"] >= AUC_MIN and wf.get("weeks")
                   and wf["weeks_top_beat"] > wf["weeks"] / 2 and wf["top_half_R"] > wf["all_R"])
-    model = ml.fit([_vec(r["x"]) for r in rows], [r["y"] for r in rows], l2=2.0, epochs=150) if len(rows) >= MIN_TRAIN else None
+    recent = rows[-MAX_TRAIN:]
+    model = ml.fit([_vec(r["x"]) for r in recent], [r["y"] for r in recent], l2=2.0, epochs=150) if len(rows) >= MIN_TRAIN else None
     return dict(updated=now.isoformat(), features=FEATS, n_samples=len(rows),
                 n_symbols=len({r["symbol"] for r in rows}), n_days=len({r["day"] for r in rows}),
                 first_day=min(r["day"] for r in rows) if rows else None, last_day=max(r["day"] for r in rows) if rows else None,
                 walk_forward=wf, active=active, model=model, mode="shadow",
+                sources=sorted({r.get("src", "yahoo") for r in rows}),
                 rule=f"active only if out-of-sample AUC >= {AUC_MIN} and the top half beats the bottom half in most weeks")
 
 
@@ -224,20 +292,84 @@ def liquid_symbols(provider, end: date, n: int = 600, http=None) -> List[str]:
     return [s for s, v in sorted(dv.items(), key=lambda kv: -kv[1]) if v >= 5e6 and s not in INDEXES][:n]
 
 
+def _meta_path(home):
+    return os.path.join(_shard_dir(home), "meta.json")
+
+
 def update(home: str, provider, now: Optional[datetime] = None, log=print, n_symbols: int = 600, force: bool = False):
-    """Weekly: replay the last ~60 days, add them to the archive, retrain and re-test."""
+    """Weekly: replay the last ~60 days from Yahoo, add them to the archive, retrain and re-test."""
     now = now or datetime.now(timezone.utc)
     doc = read_json(_path(home))
     if doc and not force and (now - datetime.fromisoformat(doc["updated"])).days < RETRAIN_DAYS:
         return doc
     syms = liquid_symbols(provider, now.date(), n_symbols)
-    rows = merge((read_json(_rows_path(home)) or {}).get("rows") or [], collect(provider, syms, now.date(), log=log))
-    write_json(_rows_path(home), dict(updated=now.isoformat(), rows=rows), indent=None)
+    meta = read_json(_meta_path(home)) or {}
+    if not meta.get("symbols"):
+        os.makedirs(_shard_dir(home), exist_ok=True)
+        meta["symbols"] = syms                       # the back-fill keeps one fixed list
+        write_json(_meta_path(home), meta)
+    new = collect(provider, syms, now.date(), log=log)
+    for r in new:
+        r["src"] = "yahoo"
+    rows = merge(load_rows(home), new)
+    save_rows(home, rows)
+    return train(home, now, log, rows)
+
+
+def train(home: str, now: datetime, log=print, rows: Optional[List[dict]] = None) -> dict:
+    rows = rows if rows is not None else load_rows(home)
     doc = build(rows, now)
     write_json(_path(home), doc)
     wf = doc["walk_forward"]
     log(f"ml_us: {doc['n_samples']} breakouts over {doc['n_days']} days, walk-forward AUC {wf.get('auc')}, active={doc['active']}")
     return doc
+
+
+BACKFILL_FROM = date(2016, 1, 4)
+CHUNK_DAYS = 91
+BATCH = 20                   # symbols per request
+
+
+def backfill(home: str, data, now: Optional[datetime] = None, log=print, chunks: int = 1) -> dict:
+    """Alpaca (free account, data only): add older quarters to the archive, newest first, back to 2016.
+    Each call adds `chunks` quarters for the fixed symbol list and returns how far back the archive now goes."""
+    now = now or datetime.now(timezone.utc)
+    meta = read_json(_meta_path(home)) or {}
+    syms = [s for s in (meta.get("symbols") or []) if s not in INDEXES]
+    if not syms or not data.available:
+        return dict(done=False, note="no symbols yet" if not syms else "no Alpaca keys")
+    rows = load_rows(home)
+    added = 0
+    for _ in range(chunks):
+        to = date.fromisoformat(meta["backfilled_to"]) if meta.get("backfilled_to") else (
+            date.fromisoformat(min(r["day"] for r in rows)) if rows else now.date())
+        if to <= BACKFILL_FROM:
+            meta["complete"] = True
+            break
+        frm = max(BACKFILL_FROM, to - timedelta(days=CHUNK_DAYS))
+        t0 = datetime(frm.year, frm.month, frm.day, tzinfo=timezone.utc)
+        t1 = datetime(to.year, to.month, to.day, tzinfo=timezone.utc)
+        spy = data.bars(["SPY"], "5Min", t0, t1).get("SPY") or []
+        weak = spy_weak_map(spy)
+        new = []
+        for i in range(0, len(syms), BATCH):
+            grp = syms[i:i + BATCH]
+            daily = data.bars(grp, "1Day", t0 - timedelta(days=45), t1)
+            intra = data.bars(grp, "5Min", t0, t1)
+            for s in grp:
+                for r in replay_symbol(daily.get(s) or [], intra.get(s) or [], weak):
+                    r.update(symbol=s, src="alpaca")
+                    new.append(r)
+        rows = merge(rows, new)
+        added += len(new)
+        meta["backfilled_to"] = frm.isoformat()
+        save_rows(home, rows)
+        write_json(_meta_path(home), meta)
+        log(f"ml_us: back-fill {frm}..{to}: {len(new)} breakouts (archive {len(rows)})")
+    trained = (read_json(_path(home)) or {}).get("n_samples") or 0
+    if added and len(rows) >= max(MIN_TRAIN, int(trained * 1.5)):  # retrain when the archive grew by half
+        train(home, now, log, rows)
+    return dict(done=bool(meta.get("complete")), backfilled_to=meta.get("backfilled_to"), rows=len(rows), added=added)
 
 
 def score_event(doc: Optional[dict], provider, symbol: str, setup: dict, signal_time: str) -> Optional[dict]:

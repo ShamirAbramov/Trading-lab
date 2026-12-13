@@ -441,6 +441,25 @@ def cmd_cloud(a):
         print(json.dumps(c.tase_evening(), ensure_ascii=False))
     elif a.action == "tase-live":
         print(json.dumps(c.tase_live(), ensure_ascii=False))
+    elif a.action == "ml-train":                     # research only: New York ML archive (Yahoo weekly + Alpaca back-fill)
+        import time as _t
+        from . import ml_us
+        from .data.alpaca import AlpacaData
+        out = {}
+        doc = ml_us.update(c.ws.home, c.provider)
+        out["yahoo_rows"] = doc.get("n_samples") if doc else None
+        data = AlpacaData()
+        t0 = _t.time()
+        while data.available and _t.time() - t0 < 40 * 60:  # at most ~40 minutes per run, one quarter at a time
+            try:
+                r = ml_us.backfill(c.ws.home, data)
+            except Exception as e:
+                out["backfill_error"] = f"{type(e).__name__}: {str(e)[:100]}"
+                break
+            out["backfill"] = {k: v for k, v in r.items() if k != "note"}
+            if r.get("done") or not r.get("added") and r.get("backfilled_to") is None:
+                break
+        print(json.dumps(out, ensure_ascii=False))
     elif a.action == "agents":                       # AI review desk, shadow mode (changes no trade)
         from . import agents
         print(json.dumps(agents.run(c.ws.home, news_fn=c.news.report, provider=c.provider), ensure_ascii=False))
@@ -523,7 +542,7 @@ def main(argv=None):
     p.add_argument("--port", type=int); p.add_argument("--host", default="0.0.0.0"); p.set_defaults(fn=cmd_ui)
     p = sub.add_parser("alert-test", help="send a test notification"); common(p, False, False); p.set_defaults(fn=cmd_alert_test)
     p = sub.add_parser("cloud", help="GitHub Actions jobs: run | research | site | kill | test-alert"); common(p, True, False)
-    p.add_argument("action", choices=["run", "research", "site", "kill", "test-alert", "demo-signal", "session", "watch", "premarket", "afterhours", "tase-morning", "tase-evening", "tase-live", "universe", "agents"])
+    p.add_argument("action", choices=["run", "research", "site", "kill", "test-alert", "demo-signal", "session", "watch", "premarket", "afterhours", "tase-morning", "tase-evening", "tase-live", "universe", "agents", "ml-train"])
     p.add_argument("--out", default="site"); p.add_argument("--on", action="store_true")
     p.set_defaults(fn=cmd_cloud)
     p = sub.add_parser("demo", help="full end-to-end demo on SYNTHETIC data (separate workspace)"); common(p, False, False)

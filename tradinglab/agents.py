@@ -362,9 +362,7 @@ def run(home: str, now: Optional[datetime] = None, llm: Optional[Gemini] = None,
     usdoc = None
     if provider is not None:
         try:
-            from . import ml_us
-            quiet = now.weekday() >= 5 or not (13 <= now.hour < 21)        # heavy replay only when New York is closed
-            usdoc = ml_us.update(home, provider, now, log=log) if quiet else read_json(os.path.join(home, "ml_us.json"))
+            usdoc = read_json(os.path.join(home, "ml_us.json"))   # trained by the separate `cloud ml-train` job
         except Exception as e:
             log(f"agents: ml_us failed: {type(e).__name__}: {str(e)[:120]}")
     if llm.available:

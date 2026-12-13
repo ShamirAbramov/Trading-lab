@@ -36,7 +36,19 @@ ok = s and timedelta(0) < s[0] - now <= timedelta(minutes=60) and now + left < s
 raise SystemExit(0 if ok else 1)
 PY
 }
-day_pid=0; scan_pending=0; ag_pid=0; last_ag=0
+day_pid=0; scan_pending=0; ag_pid=0; last_ag=0; ml_pid=0; last_ml=0
+# Research only: the New York ML archive (Yahoo replay weekly + Alpaca back-fill when the owner's free data keys are
+# set). Heavy, so only while both exchanges are closed (weekends, 21:00-07:00 UTC), in the background, every 30 min.
+kick_ml() {
+  [ "$ml_pid" -gt 0 ] && kill -0 "$ml_pid" 2>/dev/null && return 0
+  [ $(( $(date +%s) - last_ml )) -ge 1800 ] || return 0
+  [ $(( ($(date +%s) - start) / 60 )) -lt $(( MAX_MIN - 55 )) ] || return 0   # not when this run is about to hand off
+  local dow hr; dow=$(date -u +%u); hr=$(date -u +%H); hr=$((10#$hr))
+  [ "$dow" -ge 6 ] || [ "$hr" -ge 21 ] || [ "$hr" -lt 7 ] || return 0
+  last_ml=$(date +%s)
+  ( o=$(timeout 3000 python -m tradinglab cloud ml-train 2>&1 | tail -1); log "ml-train: $(echo "$o" | cut -c1-160)" ) &
+  ml_pid=$!
+}
 # AI review desk (shadow mode, agents.py): in the background every ~2 min, only when the owner's Gemini key is set.
 # It reads signals and writes lab/agents.json; it never touches a trade, an order or an alert.
 kick_agents() {
@@ -102,6 +114,7 @@ while :; do
   fi
   state=$(python -m tradinglab cloud session 2>/dev/null || echo error)
   kick_agents
+  kick_ml
   if [ $(( $(date +%s) - last_tase )) -ge 120 ]; then          # Tel Aviv: plan / live trades + alerts / scoring (self-gated)
     last_tase=$(date +%s)
     for act in tase-morning tase-live tase-evening; do

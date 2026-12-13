@@ -71,3 +71,83 @@ class MlUsTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class AlpacaTest(unittest.TestCase):
+    def _bar(self, t, p):
+        return {"t": t, "o": p, "h": p * 1.001, "l": p * 0.999, "c": p, "v": 1000}
+
+    def test_data_host_only_pages_and_key_in_header(self):
+        from tradinglab.data import alpaca
+        seen = []
+
+        def transport(url, headers):
+            seen.append((url, headers))
+            if "page_token" not in url:
+                return {"bars": {"AAA": [self._bar("2024-03-04T14:30:00Z", 10.0)]}, "next_page_token": "x1"}
+            return {"bars": {"AAA": [self._bar("2024-03-04T14:35:00Z", 10.1)], "BBB": [self._bar("2024-03-04T14:30:00Z", 5.0)]},
+                    "next_page_token": None}
+        a = alpaca.AlpacaData("kid", "sec", transport=transport, sleep=lambda s: None)
+        out = a.bars(["AAA", "BBB"], "5Min", datetime(2024, 3, 4, tzinfo=UTC), datetime(2024, 3, 5, tzinfo=UTC))
+        self.assertEqual([b.close for b in out["AAA"]], [10.0, 10.1])
+        self.assertEqual(len(out["BBB"]), 1)
+        for url, h in seen:
+            self.assertTrue(url.startswith("https://data.alpaca.markets/v2/stocks/bars?"))   # market data, never trading
+            self.assertNotIn("sec", url)
+            self.assertEqual(h["APCA-API-SECRET-KEY"], "sec")
+        self.assertFalse(alpaca.AlpacaData("", "", transport=transport).available)
+
+    def test_falls_back_to_iex_without_sip(self):
+        from tradinglab.data import alpaca
+        feeds = []
+
+        def transport(url, headers):
+            feeds.append("sip" if "feed=sip" in url else "iex")
+            if "feed=sip" in url:
+                raise alpaca.AlpacaError("HTTP 403")
+            return {"bars": {"AAA": [self._bar("2024-03-04T14:30:00Z", 10.0)]}}
+        out = alpaca.AlpacaData("k", "s", transport=transport, sleep=lambda s: None).bars(
+            ["AAA"], "5Min", datetime(2024, 3, 4, tzinfo=UTC), datetime(2024, 3, 5, tzinfo=UTC))
+        self.assertEqual(feeds, ["sip", "iex"])
+        self.assertEqual(len(out["AAA"]), 1)
+
+
+class BackfillTest(unittest.TestCase):
+    def test_backfill_quarters_into_shards(self):
+        import tempfile
+        from tradinglab.core.io import write_json
+
+        class FakeData:
+            available = True
+
+            def bars(self, symbols, tf, start, end):
+                out = {}
+                for s in symbols:
+                    bars, d = [], start
+                    while d < end:
+                        if d.weekday() < 5:
+                            if tf == "1Day":
+                                bars.append(Bar(d.replace(hour=5), 97.0, 98, 96, 97.0, 2_000_000))
+                            else:
+                                o = d.replace(hour=14, minute=30)
+                                p = 100.0
+                                for i in range(78):
+                                    q = p * 1.002
+                                    bars.append(Bar(o + timedelta(minutes=5 * i), p, q * 1.001, p * 0.999, q, 300_000))
+                                    p = q
+                        d += timedelta(days=1)
+                    out[s] = bars
+                return out
+        with tempfile.TemporaryDirectory() as h:
+            os = __import__("os")
+            os.makedirs(os.path.join(h, "ml_us"))
+            write_json(os.path.join(h, "ml_us", "meta.json"), {"symbols": ["AAA"], "backfilled_to": "2016-07-01"})
+            r = ml_us.backfill(h, FakeData(), now=datetime(2026, 12, 13, tzinfo=UTC), log=lambda *a: None, chunks=3)
+            self.assertTrue(r["done"])                                   # stops at 2016-01-04
+            self.assertEqual(r["backfilled_to"], "2016-01-04")
+            rows = ml_us.load_rows(h)
+            self.assertEqual(len(rows), r["rows"])
+            self.assertTrue(rows and all(x["src"] == "alpaca" for x in rows))
+            self.assertTrue(os.path.exists(os.path.join(h, "ml_us", "rows-2016Q1.json.gz")))
+            ml_us.save_rows(h, rows)                                     # unchanged rows: files stay as they are
+            self.assertEqual(len(ml_us.load_rows(h)), len(rows))

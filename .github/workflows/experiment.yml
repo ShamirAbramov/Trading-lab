@@ -32,6 +32,8 @@ jobs:
           ARGS: ${{ inputs.args }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          ALPACA_API_KEY_ID: ${{ secrets.ALPACA_API_KEY_ID }}
+          ALPACA_API_SECRET_KEY: ${{ secrets.ALPACA_API_SECRET_KEY }}
         run: |
           mkdir -p out
           python "$SCRIPT" $ARGS 2>&1 | tee out/log.txt
