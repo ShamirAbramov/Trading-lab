@@ -14,9 +14,9 @@ try:
     print("RESULT models", [n for n in names if "flash" in n or "pro" in n][:30], flush=True)
 except urllib.error.HTTPError as e:
     print("RESULT models_error", e.code, e.read().decode()[:300], flush=True)
-for model in ("gemini-2.5-flash-lite", "gemini-2.5-flash"):
+for model in ("gemini-flash-lite-latest", "gemini-flash-latest", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"):
     body = json.dumps({"contents": [{"role": "user", "parts": [{"text": "Answer in Hebrew, one short sentence: is 'Teva shares jump after FDA approval' good news?"}]}],
-                       "generationConfig": {"maxOutputTokens": 60}}).encode()
+                       "generationConfig": {"maxOutputTokens": 200}}).encode()
     try:
         with urllib.request.urlopen(urllib.request.Request(f"{base}/models/{model}:generateContent", data=body, headers=H, method="POST"), timeout=60) as r:
             js = json.load(r)
