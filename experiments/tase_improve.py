@@ -100,6 +100,11 @@ def main():
     for r in rows:
         by[r["sym"]].append(r["tp50"])
     print("RESULT per stock tp50", {k: (len(v), round(mean(v), 3)) for k, v in sorted(by.items())}, flush=True)
+    for ex in ("close", "tp75", "tp100"):
+        c = dict(base, max_gap=6.0, skip_bad=True, exit=ex)
+        n, a, t = stats(rows, c)
+        per = {y: (stats([r for r in rows if r["day"][:4] == y], c)[0], round(stats([r for r in rows if r["day"][:4] == y], c)[1], 3)) for y in years}
+        print("RESULT fixed max6+skipbad", ex, f"n={n} avg={a:+.3f}%", per, flush=True)
     # honest selection: pick the best combo on earlier years (enough trades), use it the next year
     combos = [dict(zip(GRID, v)) for v in itertools.product(*GRID.values())]
     wf = []
