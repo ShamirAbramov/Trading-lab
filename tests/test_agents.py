@@ -92,5 +92,30 @@ class AgentsTest(unittest.TestCase):
             self.assertEqual(sm["approve"]["n"], 0)
 
 
+
+class WeeklySummaryTest(unittest.TestCase):
+    def test_weekly_message_has_the_week_in_numbers(self):
+        from datetime import date
+        from tradinglab.alerts import AlertHub, FileNotifier
+        from tradinglab.cloud import Cloud
+        from test_cloud import StandIn, offline_http
+        with tempfile.TemporaryDirectory() as d:
+            home = os.path.join(d, "lab")
+            c = Cloud(home, now=datetime(2026, 12, 11, 22, 0, tzinfo=UTC), provider=StandIn(), http=offline_http())
+            write_json(os.path.join(home, "robot.json"), {"summary": {"equity_ils": 19838.36, "ret_pct": -0.81, "by_day": [
+                {"day": "2026-12-11", "us_ils": 0.0, "tase_ils": 226.92, "trades": 7, "wins": 7},
+                {"day": "2026-12-09", "us_ils": -344.99, "tase_ils": 0.0, "trades": 3, "wins": 1},
+                {"day": "2026-12-04", "us_ils": 500.0, "tase_ils": 0.0, "trades": 1, "wins": 1}]}})
+            write_json(os.path.join(home, "agents.json"), {"reviews": {
+                "a": {"day": "2026-12-11", "verdict": "approve", "ret_pct": 3.4},
+                "b": {"day": "2026-12-11", "verdict": "reject", "ret_pct": 1.0}}})
+            hub = AlertHub([FileNotifier(os.path.join(d, "a.log"))], quiet_hours=None)
+            self.assertTrue(c.weekly_summary(hub, week_end=date(2026, 12, 11)))
+            body = json.loads(open(os.path.join(d, "a.log"), encoding="utf-8").readline())["body"]
+            self.assertIn("-₪118", body)                    # 226.92 - 344.99, last week's +500 left out
+            self.assertIn("10 עסקאות, 8 ברווח", body)
+            self.assertIn("אישרו 1 (ממוצע +3.40%)", body)
+
+
 if __name__ == "__main__":
     unittest.main()

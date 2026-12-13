@@ -392,3 +392,7 @@ size multiplier 0.5..1.5 after 10 live trades; pause when >=30 trades and signif
   trade and US A breakout (+ best 6 B) once, only with facts known at signal time; writes approve/reject to
   lab/agents.json and later the real paper result; changes no trade. Cap 150 calls/day. App card compares approved vs
   rejected. Dry run on 11.12 (Tel Aviv): it works; the record needs weeks before it means anything.
+- 2026-12-13: weekly phone summary on the last trading day of each week (account by market, value, New York breakouts
+  tracked, AI desk approved vs rejected); the daily summary also says how many signals the AI desk approved/rejected.
+  New York radar check (144 closed signals, 7–11.12): holding to the close instead of the stop changes nothing
+  (-0.28% vs -0.31% a trade); signals 2–4 h after the open were worst (2 of 29), after 4 h 10 of 16 — too few to act on.

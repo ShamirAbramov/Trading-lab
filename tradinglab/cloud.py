@@ -199,6 +199,9 @@ class Cloud:
         out["scan"] = self.scan(mode, hub)
         if mode == "swing" and state == "post":          # trading days only (weekends sent a "+₪0" summary)
             self.daily_summary(hub)
+            et_day = self.now.astimezone(cal.ET).date()
+            if cal.next_trading_day(et_day).isocalendar()[1] != et_day.isocalendar()[1]:   # last trading day of the week
+                self.weekly_summary(hub)
         return out
 
     def scan(self, mode: str, hub=None) -> int:
@@ -865,6 +868,42 @@ class Cloud:
                                             key=f"after-{et.date().isoformat()}", priority=4, phone=True, extras=dict(click="https://shamirabramov.github.io/Trading-lab/"))
         return dict(checked=len(snap), movers=len(rows), in_play=sum(r["in_play"] for r in rows), brief_sent=bool(sent))
 
+    def weekly_summary(self, hub, week_end=None):
+        """Last trading day of the week: one short phone message with the week in numbers (paper only)."""
+        from .core.io import read_json
+        from . import radar as _rd
+        end = week_end or self.now.astimezone(cal.ET).date()
+        start = end - timedelta(days=end.weekday())                 # Monday of this week
+        days = {(start + timedelta(days=k)).isoformat() for k in range(7)}
+        lines = []
+        rb = read_json(os.path.join(self.ws.home, "robot.json")) or {}
+        rows = [r for r in ((rb.get("summary") or {}).get("by_day") or []) if r["day"] in days]
+        if rows:
+            us, ta = sum(r["us_ils"] for r in rows), sum(r["tase_ils"] for r in rows)
+            n, w = sum(r["trades"] for r in rows), sum(r["wins"] for r in rows)
+            sg = lambda v: f"{'+' if v >= 0 else '-'}₪{abs(v):,.0f}"      # noqa: E731
+            lines.append(f"🤖 החשבון השבוע: {sg(us + ta)} · {n} עסקאות, {w} ברווח")
+            lines.append(f"🇮🇱 תל אביב {sg(ta)} · 🇺🇸 ניו יורק {sg(us)}")
+        sm = (rb.get("summary") or {})
+        if sm.get("equity_ils"):
+            lines.append(f"שווי החשבון: ₪{sm['equity_ils']:,.0f} ({sm.get('ret_pct', 0):+.2f}% מההתחלה)")
+        tr = [s for s in (read_json(os.path.join(self.ws.home, "signals", "track_radar.json")) or {}).get("signals") or []
+              if (s.get("signal_time") or "")[:10] in days and s.get("status") == "closed"]
+        rs = [x for x in (_rd.r_multiple(s) for s in tr) if x is not None]
+        if rs:
+            lines.append(f"📡 פריצות ניו יורק (מעקב בלבד): {len(rs)}, {sum(x > 0 for x in rs)} ברווח")
+        ag = read_json(os.path.join(self.ws.home, "agents.json")) or {}
+        av = [r for r in (ag.get("reviews") or {}).values() if r.get("day") in days and r.get("ret_pct") is not None]
+        if av:
+            ok = [r for r in av if r["verdict"] == "approve"]
+            no = [r for r in av if r["verdict"] == "reject"]
+            avg = lambda xs: f"{sum(r['ret_pct'] for r in xs) / len(xs):+.2f}%" if xs else "—"   # noqa: E731
+            lines.append(f"🧠 סוכני AI: אישרו {len(ok)} (ממוצע {avg(ok)}) · דחו {len(no)} (ממוצע {avg(no)})")
+        if not lines:
+            return False
+        lines.append("כסף וירטואלי בלבד.")
+        return hub.notify("summary", "📅 סיכום שבוע", "\n".join(lines), key=f"weekly-{start.isoformat()}", priority=4, phone=True)
+
     def daily_summary(self, hub):
         lines = []
         try:                                              # today's breakouts-only book first: the main strategy
@@ -878,6 +917,12 @@ class Cloud:
                              f"{'+' if tot >= 0 else '-'}₪{abs(tot)}")
             else:
                 lines.append("⚡ פריצות היום: לא הייתה פריצה A — יום בלי מסחר (זה בסדר)")
+            from .core.io import read_json as _rj
+            _ag = [r for r in ((_rj(os.path.join(self.ws.home, "agents.json")) or {}).get("reviews") or {}).values()
+                   if r.get("day") == d0 or (r.get("market") == "tase" and (r.get("signal_time") or "")[:10] == d0)]
+            if _ag:
+                lines.append(f"🧠 סוכני AI היום: אישרו {sum(r['verdict'] == 'approve' for r in _ag)}, "
+                             f"דחו {sum(r['verdict'] == 'reject' for r in _ag)} (ניסוי, לא משנה עסקאות)")
             from . import manager
             mdoc = manager.decide(self.ws.home, self.now)       # the manager re-grades every engine once a day
             lines.extend(manager.summary_lines(mdoc))
