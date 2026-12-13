@@ -186,10 +186,13 @@ def build(D: Dict[str, list], now: datetime) -> dict:
     model = ml.model_fit(kind, [_vec(r["x"]) for r in rows], [r["y"] for r in rows]) if len(rows) >= MIN_TRAIN else None
     stocks = {}
     for r in rows:
-        s = stocks.setdefault(r["symbol"], dict(n=0, wins=0, last=[]))
+        s = stocks.setdefault(r["symbol"], dict(n=0, wins=0, last=[], sum_pct=0.0))
         s["n"] += 1
         s["wins"] += r["y"]
+        s["sum_pct"] += r["ret"]
         s["last"] = (s["last"] + [r["y"]])[-RECENT_N:]
+    for s in stocks.values():
+        s["avg_pct"] = round(s.pop("sum_pct") / s["n"], 3) if s["n"] else None
     compare = {k: {x: v.get(x) for x in ("auc", "top_half_avg", "bottom_half_avg", "quarters_top_beat", "quarters")}
                for k, v in tests.items()}
     return dict(updated=now.isoformat(), features=FEATS, n_samples=len(rows),
@@ -204,6 +207,7 @@ def ensure(home: str, provider, now: Optional[datetime] = None, log=print, force
     now = now or datetime.now(timezone.utc)
     doc = read_json(_path(home))
     fresh = (doc and doc.get("updated") and doc.get("features") == FEATS
+             and all("avg_pct" in v for v in (doc.get("stocks") or {}).values())
              and (now - datetime.fromisoformat(doc["updated"])).days < RETRAIN_DAYS)
     if fresh and not force or provider is None:
         return doc

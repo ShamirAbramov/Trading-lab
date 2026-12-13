@@ -133,6 +133,9 @@ def evaluate(provider, day: str, p: List[dict], mult: float = 1.0, position: flo
         ret = (100 * (b.close / b.open - 1) if diff > 0 else -100 * (b.close / b.open - 1)) - COST
         t = dict(symbol=r["symbol"], name=r["name"], side=side, open=round(b.open / unit, 2), close=round(b.close / unit, 2),
                  implied=r["implied"], gap_diff=round(diff, 2), ret_pct=round(ret, 3))
+        tgt_hit = b.high >= r["implied_raw"] if diff > 0 else b.low <= r["implied_raw"]
+        full = (100 * (r["implied_raw"] / b.open - 1) * (1 if diff > 0 else -1)) if tgt_hit else ret + COST
+        t["full_gap_pct"] = round(full - COST, 3)   # shadow: sell when it reaches the New York price, else at the close
         alt = half_gap_exit(provider, r["ta"], d, b.open, r["implied_raw"], diff > 0)
         if alt is not None:
             t["half_gap_pct"] = round(alt - COST, 3)          # shadow only: what "take profit at half the gap" would have made
@@ -198,7 +201,25 @@ def live_rows(provider, il_day, plan_rows, budget, cap, mult=1.0):
     return trig
 
 
+IMPROVED_MAX_GAP = 6.0      # 5-year test (experiments/tase_improve.py, 13.12): gaps over 6% are news, they rarely close
+BAD_MIN_SIGNALS = 20        # a stock is "bad" when its own past open->close record (>= 20 signals) is negative
+
+
+def bad_stocks(home) -> set:
+    """Stocks whose own 5-year record on this signal is negative (from lab/ml_tase.json, earlier days only)."""
+    st = (read_json(os.path.join(home, "ml_tase.json")) or {}).get("stocks") or {}
+    return {k for k, v in st.items() if (v.get("n") or 0) >= BAD_MIN_SIGNALS and v.get("avg_pct") is not None and v["avg_pct"] < 0}
+
+
+def improved_ok(t: dict, bad: set) -> bool:
+    """Shadow 'improved rule': the same trade, but skip gaps over 6% and stocks with a negative own record."""
+    return abs(t.get("gap_diff") or 0) < IMPROVED_MAX_GAP and t.get("symbol") not in bad
+
+
 def save_trades(home, day, trades, now):
+    bad = bad_stocks(home)
+    for t in trades:
+        t["improved_ok"] = improved_ok(t, bad)
     doc = read_json(_path(home)) or dict(days={})
     dd = doc["days"].setdefault(day, {})
     dd["trades"] = trades
@@ -225,6 +246,21 @@ def _finish(home, doc):
                           account_pnl_ils=round(sum(t["pnl_ils"] for t in acct), 2),
                           tracking_trades=len(before), tracking_wins=sum(t["ret_pct"] > 0 for t in before),
                           tracking_pnl_ils=round(sum(t["pnl_ils"] for t in before), 2))
+    imp = [t for t in allt if t.get("improved_ok") is not None]
+    if imp:                                               # shadow: the improved rule on the same days
+        kept = [t for t in imp if t["improved_ok"]]
+        doc["summary"].update(improved_n=len(kept), improved_of=len(imp),
+                              improved_avg_pct=round(sum(t["ret_pct"] for t in kept) / len(kept), 3) if kept else None,
+                              improved_skipped_avg_pct=round(sum(t["ret_pct"] for t in imp if not t["improved_ok"])
+                                                             / max(1, len(imp) - len(kept)), 3) if len(imp) > len(kept) else None,
+                              all_avg_pct=round(sum(t["ret_pct"] for t in imp) / len(imp), 3))
+        kf = [t for t in kept if t.get("full_gap_pct") is not None]
+        if kf:                                            # the full improved rule: filters + sell at the New York price
+            doc["summary"]["improved_full_gap_avg_pct"] = round(sum(t["full_gap_pct"] for t in kf) / len(kf), 3)
+    fg = [t for t in allt if t.get("full_gap_pct") is not None]
+    if fg:
+        doc["summary"].update(full_gap_n=len(fg), full_gap_avg_pct=round(sum(t["full_gap_pct"] for t in fg) / len(fg), 3),
+                              full_gap_close_avg_pct=round(sum(t["ret_pct"] for t in fg) / len(fg), 3))
     alt = [t for t in allt if t.get("half_gap_pct") is not None]
     if alt:                                               # shadow exit vs the real one, on the same trades
         doc["summary"].update(half_gap_n=len(alt), half_gap_avg_pct=round(sum(t["half_gap_pct"] for t in alt) / len(alt), 3),

@@ -538,7 +538,8 @@ function taseCard() {
       + (sm.tracking_trades ? `<br>לפני כן, מעקב בלבד (לא בחשבון): ${sm.tracking_trades} עסקאות · ${sm.tracking_wins} ברווח · ${sgn(sm.tracking_pnl_ils)}` : "")
       + (sm.half_gap_n ? `<br>🧪 ניסוי יציאה (רק נרשם): מכירה בחצי הפער ${pctTxt(sm.half_gap_avg_pct)} לעסקה, מול ${pctTxt(sm.close_avg_pct)} במכירה בסגירה (${sm.half_gap_n} עסקאות)` : "")
     : sm.trades ? `מאז ההתחלה: ${sm.trades} עסקאות וירטואליות · ${sm.win_rate_pct}% ברווח · ${sgn(sm.pnl_ils)}`
-    : "בבדיקה על 5 שנים: +0.31% לעסקה אחרי עלויות, 56% ברווח. עכשיו נמדד בזמן אמת."}</div></div>`;
+    : "בבדיקה על 5 שנים (13.12): בערך אפס לעסקה אחרי עלויות. עכשיו נמדד בזמן אמת."}</div>`
+    + (sm.improved_of ? `<div class="mut" style="font-size:12.5px;margin-top:4px">🧪 כלל משופר (רק במעקב): מדלג על פערים מעל 6% ועל מניות עם עבר שלילי, ומוכר כשהמחיר מגיע למחיר של ניו יורק. ${sm.improved_n} מתוך ${sm.improved_of} עסקאות${sm.improved_full_gap_avg_pct != null ? ` · ממוצע ${pctTxt(sm.improved_full_gap_avg_pct)} לעסקה מול ${pctTxt(sm.all_avg_pct)} בכלל הרגיל` : ""}</div>` : "") + `</div>`;
   return h;
 }
 

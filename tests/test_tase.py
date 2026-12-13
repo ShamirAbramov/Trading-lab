@@ -55,6 +55,26 @@ class TaseTest(unittest.TestCase):
         self.assertEqual(read_json(os.path.join(home, "tase.json"))["summary"]["trades"], 1)
 
 
+    def test_improved_rule_and_full_gap_exit_are_shadow_only(self):
+        import json
+        import os
+        d = datetime(2026, 3, 3, tzinfo=timezone.utc).date()
+        p = tase.plan(FakeProv(None, 0, 0), datetime(2026, 3, 3, 7, tzinfo=timezone.utc), 3.5)[:1]
+        tr = tase.evaluate(FakeProv(d, 3400, 3500), d.isoformat(), p)       # reached the New York price (3,500)
+        t = tr[0]
+        self.assertAlmostEqual(t["full_gap_pct"], 100 * (3500 / 3400 - 1) - tase.COST, places=2)
+        self.assertAlmostEqual(t["ret_pct"], t["full_gap_pct"], places=2)   # same as the close here
+        with tempfile.TemporaryDirectory() as h:
+            with open(os.path.join(h, "ml_tase.json"), "w") as f:
+                json.dump({"stocks": {t["symbol"]: {"n": 30, "avg_pct": -0.2}, "OK": {"n": 5, "avg_pct": -1}}}, f)
+            self.assertEqual(tase.bad_stocks(h), {t["symbol"]})              # 5 signals are too few to judge
+            tase.save_trades(h, d.isoformat(), tr, datetime(2026, 3, 3, 16, tzinfo=timezone.utc))
+            doc = json.load(open(os.path.join(h, "tase.json")))
+            self.assertFalse(doc["days"][d.isoformat()]["trades"][0]["improved_ok"])
+            self.assertEqual(doc["summary"]["improved_n"], 0)
+            self.assertEqual(doc["summary"]["trades"], 1)                    # the real trade is still booked
+        self.assertFalse(tase.improved_ok(dict(symbol="X", gap_diff=7.0), set()))   # gaps over 6%: skip
+
     def test_half_gap_exit_is_recorded_as_shadow_only(self):
         from datetime import date
         d = date(2026, 3, 2)

@@ -457,3 +457,18 @@ size multiplier 0.5..1.5 after 10 live trades; pause when >=30 trades and signif
   5 buys per day; rejects and New York (tracking only) cost no call. No answer / cap reached -> rule by the judge's
   confidence, one step down if the risk analyst is bearish. Places nothing: writes review["buy"] and doc["purchasing"]
   (its paper P&L next to the robot's fixed ₪3,000 on the same signals). App shows both.
+
+## 2026-12-13 night: Tel Aviv — what really helps (experiments/tase_improve.py, 2,268 signals 12.2021-12.2026, daily bars)
+- Live rule (open -> close, 0.2% cost): -0.012%/trade, 51% win; 2022 and 2026 negative.
+- Exits (take profit only, exact on daily bars): half the gap -0.049% (worse; the 60-day intraday +0.06% did not hold
+  over 5 years); 75% +0.003%; the full gap (sell at the New York price, else the close) +0.025%.
+- Bigger gaps are WORSE (min 3%: -0.245%/trade): big gaps are news, not mispricing. ICL (635 signals) and Tower are
+  the weakest stocks.
+- Improved rule = skip gaps >= 6% + skip stocks whose own earlier record is negative + sell at the New York price:
+  +0.130%/trade over 1,241 trades; every year positive except 2026 (-0.059% vs -0.130% for the live rule). Parts were
+  picked after seeing the data; the honest yearly walk-forward selection gave +0.085%/trade (1,034 trades) vs +0.023%.
+- Built as SHADOW only: each Tel Aviv trade records full_gap_pct and improved_ok (tase.bad_stocks from lab/ml_tase.json,
+  stocks with >= 20 signals and a negative average); summary improved_* ; app line under the Tel Aviv card. The robot
+  is unchanged until the owner chooses.
+- New York: day breakouts lose in every test (5m, 1m, replay). Only the monthly long-term book (momentum + calm stocks)
+  passed 10-year tests (+17.4%/yr vs SPY +14.6%, smaller drawdown); live since 7.12: -5.4% vs SPY -3.1% (one week).
