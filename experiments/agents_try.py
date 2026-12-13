@@ -14,7 +14,8 @@ d = tempfile.mkdtemp()
 home = os.path.join(d, "lab")
 shutil.copytree("lab", home, ignore=shutil.ignore_patterns("cache"))
 now = datetime(2026, 12, 11, 9, 0, tzinfo=timezone.utc)
-print("RESULT run", json.dumps(agents.run(home, now=now), ensure_ascii=False), flush=True)
+from tradinglab.cloud import Cloud  # noqa: E402
+print("RESULT run", json.dumps(agents.run(home, now=now, news_fn=Cloud(home).news.report), ensure_ascii=False), flush=True)
 doc = json.load(open(os.path.join(home, "agents.json"), encoding="utf-8"))
 for k, r in doc["reviews"].items():
     print("RESULT", k, r["verdict"], r.get("confidence"), r.get("ret_pct"), "|", r.get("reason_he"), flush=True)

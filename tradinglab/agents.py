@@ -79,10 +79,10 @@ class Gemini:
     @staticmethod
     def _post(url, headers, body):
         req = urllib.request.Request(url, data=json.dumps(body).encode(), headers=headers, method="POST")
-        with urllib.request.urlopen(req, timeout=90) as r:
+        with urllib.request.urlopen(req, timeout=150) as r:
             return json.load(r)
 
-    def ask(self, model: str, system: str, user: str, max_tokens: int = 400) -> str:
+    def ask(self, model: str, system: str, user: str, max_tokens: int = 1000) -> str:
         if not self.key:
             raise QuotaError("no GEMINI_API_KEY")
         if self.calls_today() >= self.cap:
@@ -112,6 +112,11 @@ class Gemini:
                     self.sleep(5)
                     continue
                 raise QuotaError(f"HTTP {e.code}")
+            except (TimeoutError, OSError) as e:             # a slow answer: try again, then move on
+                if attempt < 2:
+                    self.sleep(5)
+                    continue
+                raise QuotaError(f"no answer ({type(e).__name__})")
         raise QuotaError("no answer")
 
 
@@ -129,6 +134,19 @@ def _clip(s, n=220) -> str:
 
 
 # ---------------------------------------------------------------- candidates (only what was known at signal time)
+def _tase_setup(r: dict) -> dict:
+    """Spell the gap out, so the model cannot read it backwards (11.12 dry run: it took 'opened 2% below New York'
+    for 'above' and argued against every buy)."""
+    o, imp = r.get("open"), r.get("implied")
+    pct = round(100 * (o / imp - 1), 2) if o and imp else None
+    where = None if pct is None else (f"opened {abs(pct)}% BELOW the price implied by New York (cheap vs New York)"
+                                      if pct < 0 else f"opened {pct}% ABOVE the price implied by New York (expensive vs New York)")
+    return dict(strategy="Tel Aviv gap fill: a dual-listed stock that opens in Tel Aviv far from the price implied by "
+                         "its New York close tends to move back toward it during the day. Buy when it opens below, sell "
+                         "short when it opens above; exit at the Tel Aviv close (17:25).",
+                tel_aviv_open_ils=o, implied_by_new_york_ils=imp, open_vs_implied_pct=pct, plain=where)
+
+
 def candidates(home: str, now: datetime) -> List[dict]:
     from zoneinfo import ZoneInfo
     out = []
@@ -138,9 +156,7 @@ def candidates(home: str, now: datetime) -> List[dict]:
     for sym, r in (dd.get("live") or {}).items():
         out.append(dict(key=f"tase-{il_day}-{sym}", market="tase", day=il_day, symbol=sym, name=r.get("name"),
                         side="long" if r.get("side") == "קנייה" else "short", signal_time=r.get("opened"),
-                        setup=dict(strategy="Tel Aviv open vs New York implied price (gap fill, open to close)",
-                                   ta_open_ils=r.get("open"), implied_from_new_york_ils=r.get("implied"),
-                                   gap_vs_implied_pct=r.get("gap_diff"))))
+                        setup=_tase_setup(r)))
     tr = (read_json(os.path.join(home, "signals", "track_radar.json")) or {}).get("signals") or []
     radar_now = {e["symbol"]: e for e in ((read_json(os.path.join(home, "market", "radar.json")) or {}).get("events") or [])}
     us_day = now.astimezone(UTC).date().isoformat()
@@ -160,11 +176,16 @@ def candidates(home: str, now: datetime) -> List[dict]:
     return out
 
 
-def facts(home: str, c: dict) -> Dict[str, dict]:
+def facts(home: str, c: dict, news_fn=None) -> Dict[str, dict]:
     """The slice of data each analyst gets. Never the result, never a price after the signal."""
     from .news.analyzer import load_cached
     sig_t = c.get("signal_time") or ""
     news = load_cached(os.path.join(home, "news"), c["symbol"])
+    if news is None and news_fn:                       # not scanned (e.g. Tel Aviv names): fetch it now (free sources)
+        try:
+            news = news_fn(c["symbol"])
+        except Exception:
+            news = None
     heads, filings, flags = [], [], []
     if news:
         heads = [_clip(h.get("title"), 160) for h in (news.headlines or []) if (h.get("time") or "") <= sig_t][:8]
@@ -185,14 +206,23 @@ def facts(home: str, c: dict) -> Dict[str, dict]:
 
 
 # ---------------------------------------------------------------- the desk
-def review(llm: Gemini, home: str, c: dict) -> dict:
+def _ask_json(llm: Gemini, model: str, system: str, user: str, need: str, max_tokens: int = 1000) -> dict:
+    """Ask, and ask once more if the answer was empty or not JSON (11.12 dry run: a few empty answers)."""
+    r = _json(llm.ask(model, system, user, max_tokens))
+    if not r.get(need):
+        r = _json(llm.ask(model, system, user, max_tokens)) or r
+    return r
+
+
+def review(llm: Gemini, home: str, c: dict, news_fn=None) -> dict:
     side = "buy (long)" if c["side"] == "long" else "sell short"
     head = (f"Signal: {side} {c['symbol']} ({c.get('name')}), market: "
             f"{'Tel Aviv Stock Exchange' if c['market'] == 'tase' else 'US'}. Trade is closed the same day.")
-    f = facts(home, c)
+    f = facts(home, c, news_fn)
     reports = {}
     for key, he, role in ANALYSTS:
-        r = _json(llm.ask(MODEL_FAST, role + " " + JSON_RULE, head + "\nData:\n" + json.dumps(f[key], ensure_ascii=False)))
+        r = _ask_json(llm, MODEL_FAST, role + " " + JSON_RULE, head + "\nData:\n" + json.dumps(f[key], ensure_ascii=False),
+                      "reason_he")
         reports[key] = dict(role_he=he, stance=r.get("stance", "neutral"), confidence=r.get("confidence"),
                             reason_he=_clip(r.get("reason_he")))
     rep_txt = json.dumps({k: {x: v[x] for x in ("stance", "confidence", "reason_he")} for k, v in reports.items()},
@@ -200,15 +230,15 @@ def review(llm: Gemini, home: str, c: dict) -> dict:
     debate = {}
     for who, brief in (("bull", "You are the bull researcher: make the strongest honest case FOR taking this trade today."),
                        ("bear", "You are the bear researcher: make the strongest honest case AGAINST taking this trade today.")):
-        r = _json(llm.ask(MODEL_FAST, brief + ' Reply with JSON only: {"argument_he": "two short sentences in simple Hebrew"}.',
-                          head + "\nAnalyst reports:\n" + rep_txt))
+        r = _ask_json(llm, MODEL_FAST, brief + ' Reply with JSON only: {"argument_he": "two short sentences in simple Hebrew"}.',
+                      head + "\nAnalyst reports:\n" + rep_txt, "argument_he")
         debate[who] = _clip(r.get("argument_he"), 300)
-    j = _json(llm.ask(MODEL_JUDGE,
+    j = _ask_json(llm, MODEL_JUDGE,
                       "You are the risk manager and final judge of a paper-trading desk. Weigh the analyst reports and "
                       "the debate. Approve only if the case for the trade is clearly stronger. Reply with JSON only: "
                       '{"verdict": "approve" | "reject", "confidence": 0-100, "reason_he": "one short sentence in simple Hebrew"}.',
                       head + "\nAnalyst reports:\n" + rep_txt + "\nDebate:\n" + json.dumps(debate, ensure_ascii=False),
-                      max_tokens=1500))
+                      "verdict", max_tokens=2000)
     verdict = j.get("verdict") if j.get("verdict") in ("approve", "reject") else "reject"
     return dict(key=c["key"], market=c["market"], day=c["day"], symbol=c["symbol"], name=c.get("name"), side=c["side"],
                 grade=c.get("grade"), signal_time=c.get("signal_time"), reports=reports, debate=debate,
@@ -246,7 +276,7 @@ def summarize(reviews: Dict[str, dict]) -> dict:
     return out
 
 
-def run(home: str, now: Optional[datetime] = None, llm: Optional[Gemini] = None, log=print) -> dict:
+def run(home: str, now: Optional[datetime] = None, llm: Optional[Gemini] = None, log=print, news_fn=None) -> dict:
     now = now or datetime.now(UTC)
     path = os.path.join(home, "agents.json")
     doc = read_json(path) or dict(reviews={}, usage={})
@@ -259,7 +289,7 @@ def run(home: str, now: Optional[datetime] = None, llm: Optional[Gemini] = None,
             if c["key"] in reviews or done >= MAX_PER_RUN:
                 continue
             try:
-                reviews[c["key"]] = dict(review(llm, home, c), reviewed_at=now.isoformat())
+                reviews[c["key"]] = dict(review(llm, home, c, news_fn), reviewed_at=now.isoformat())
                 done += 1
             except QuotaError as e:
                 note = f"stopped: {e}"
