@@ -66,8 +66,10 @@ class TaseTest(unittest.TestCase):
         self.assertAlmostEqual(t["ret_pct"], t["full_gap_pct"], places=2)   # same as the close here
         with tempfile.TemporaryDirectory() as h:
             with open(os.path.join(h, "ml_tase.json"), "w") as f:
-                json.dump({"stocks": {t["symbol"]: {"n": 30, "avg_pct": -0.2}, "OK": {"n": 5, "avg_pct": -1}}}, f)
-            self.assertEqual(tase.bad_stocks(h), {t["symbol"]})              # 5 signals are too few to judge
+                json.dump({"stocks": {t["symbol"]: {"n": 30, "avg_pct": -0.2}, "OK": {"n": 5, "avg_pct": -1},
+                           "UP": {"n": 300, "avg_pct": -0.3, "recent_n": 60, "recent_avg_pct": 0.2},
+                           "DOWN": {"n": 300, "avg_pct": 0.3, "recent_n": 60, "recent_avg_pct": -0.1}}}, f)
+            self.assertEqual(tase.bad_stocks(h), {t["symbol"], "DOWN"})      # recent record wins; 5 signals: too few
             tase.save_trades(h, d.isoformat(), tr, datetime(2026, 3, 3, 16, tzinfo=timezone.utc))
             doc = json.load(open(os.path.join(h, "tase.json")))
             self.assertFalse(doc["days"][d.isoformat()]["trades"][0]["improved_ok"])

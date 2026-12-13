@@ -476,3 +476,21 @@ size multiplier 0.5..1.5 after 10 live trades; pause when >=30 trades and signif
   gaps 1%-6% only, stocks with a negative own record marked skip in the plan (tase.mark_bad), sell when the price
   reaches the New York price (live: first 5-minute bar that touches it; evening: the day's high/low), else the close.
   close_pct keeps the old exit for comparison. Morning and live alerts say so. Days before 14.12 keep the old rule.
+
+## 2026-12-14 night research (owner: "keep working until morning, find a way to make more")
+All real data, 0.2% round-trip cost unless said. Scripts in experiments/ (branch exp/intraday, exp/more-pairs).
+- Tel Aviv edge by quarter (tase_decay.py, improved rule): strong 2023, weak 2024Q3-Q4, 2025Q2, 2026Q2 (-0.33%) and
+  2026Q3 (-0.12%), 2026Q4 +0.05%. It comes and goes.
+- Stock filter from the RECENT record (tase_rolling.py; last N signals, earlier days only): last 20 +0.222%/trade,
+  last 60 +0.182%, last 100 +0.175% - all positive in every year incl. 2026 (+0.22 / +0.11 / +0.11) vs the whole-history
+  record +0.130% (2026 -0.059%). Live now uses the last 60 (middle choice, not the best one) via
+  ml_tase stocks[...].recent_avg_pct -> tase.bad_stocks.
+- More dual-listed pairs (tase_more_pairs.py): most .TA tickers have no Yahoo data or are too thin; Formula Systems
+  (FORTY) 149 signals +0.077%, both halves positive -> added to PAIRS. (Perion strong: +0.75%, already in.)
+- Intraday Tel Aviv vs the LIVE New York quote (tase_intraday.py, 58 days): mid-day vs pre-market -0.10%..-0.23%/trade,
+  at the New York open -0.16%..-0.23%. No.
+- Waiting 5/15/30 min before entering (tase_entry_time.py, 58 days): worse every time (-0.42/-0.51/-0.60 vs -0.23 at
+  the open). Note: the last 58 days lose even at the open (-0.23%, 132 trades).
+- New York first 15 min -> Tel Aviv last half hour (tase_leadlag.py, 30 big stocks): gross ~0, net -0.21%. No.
+- Overnight-only index holding (overnight.py, 10y): only with a 0.02% cost (+5.6% SPY .. +11.8% IWM a year, less than
+  buy-and-hold except IWM); at a normal 0.10% it loses heavily. Not for this account.

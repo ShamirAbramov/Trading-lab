@@ -33,6 +33,7 @@ FEATS = ["gap_abs", "long", "us_ret1", "ta_ret1", "open_move", "vol20", "gap_vol
          "log_turnover", "hit_rate", "gap_z", "noise", "us_ret5", "ta_ret5", "recent_hit"]
 KINDS = ("logit", "gbm")     # straight-line model and boosted decision stumps; the walk-forward test picks one
 RECENT_N = 8
+RECENT_RECORD = 60          # a stock's recent record = its last 60 signals (experiments/tase_rolling.py, 13.12)
 HISTORY_DAYS = 1900          # ~5 years of daily bars
 MIN_TRAIN = 300              # examples before the first walk-forward test quarter
 RETRAIN_DAYS = 7
@@ -190,9 +191,15 @@ def build(D: Dict[str, list], now: datetime) -> dict:
         s["n"] += 1
         s["wins"] += r["y"]
         s["sum_pct"] += r["ret"]
+        if r["x"]["gap_abs"] < 6.0:                      # the robot's own gaps (1-6%) for the recent record
+            s.setdefault("recent", []).append(r["ret"])
+            s["recent"] = s["recent"][-RECENT_RECORD:]
         s["last"] = (s["last"] + [r["y"]])[-RECENT_N:]
     for s in stocks.values():
         s["avg_pct"] = round(s.pop("sum_pct") / s["n"], 3) if s["n"] else None
+        rec = s.pop("recent", [])
+        s["recent_n"] = len(rec)
+        s["recent_avg_pct"] = round(sum(rec) / len(rec), 3) if rec else None
     compare = {k: {x: v.get(x) for x in ("auc", "top_half_avg", "bottom_half_avg", "quarters_top_beat", "quarters")}
                for k, v in tests.items()}
     return dict(updated=now.isoformat(), features=FEATS, n_samples=len(rows),
@@ -207,7 +214,7 @@ def ensure(home: str, provider, now: Optional[datetime] = None, log=print, force
     now = now or datetime.now(timezone.utc)
     doc = read_json(_path(home))
     fresh = (doc and doc.get("updated") and doc.get("features") == FEATS
-             and all("avg_pct" in v for v in (doc.get("stocks") or {}).values())
+             and all("recent_avg_pct" in v for v in (doc.get("stocks") or {}).values())
              and (now - datetime.fromisoformat(doc["updated"])).days < RETRAIN_DAYS)
     if fresh and not force or provider is None:
         return doc

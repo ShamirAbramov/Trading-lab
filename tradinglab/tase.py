@@ -19,12 +19,12 @@ from typing import Dict, List, Optional
 
 from .core.io import read_json, write_json
 
-PAIRS = {"TEVA": "TEVA.TA", "NICE": "NICE.TA", "ESLT": "ESLT.TA", "ICL": "ICL.TA", "TSEM": "TSEM.TA",
+PAIRS = {"FORTY": "FORTY.TA", "TEVA": "TEVA.TA", "NICE": "NICE.TA", "ESLT": "ESLT.TA", "ICL": "ICL.TA", "TSEM": "TSEM.TA",
          "NVMI": "NVMI.TA", "CAMT": "CAMT.TA", "PERI": "PERI.TA", "ORA": "ORA.TA", "AUDC": "AUDC.TA",
          "ENLT": "ENLT.TA", "ALLT": "ALLT.TA", "GILT": "GILT.TA"}
 NAMES_HE = {"TEVA": "טבע", "NICE": "נייס", "ESLT": "אלביט מערכות", "ICL": "כיל", "TSEM": "טאואר", "NVMI": "נובה",
             "CAMT": "קמטק", "PERI": "פריון", "ORA": "אורמת", "AUDC": "אודיוקודס", "ENLT": "אנלייט", "ALLT": "אלוט",
-            "GILT": "גילת"}
+            "GILT": "גילת", "FORTY": "פורמולה מערכות"}
 THRESHOLD = 1.0          # % gap between the implied price and the open
 MAX_GAP = 15.0           # a bigger "gap" is a data error / corporate action, not a trade (live and evening alike)
 TRADE_ILS = 3000.0       # fixed paper amount per Tel Aviv trade (owner's choice 13.12, was "split the morning money":
@@ -223,9 +223,19 @@ BAD_MIN_SIGNALS = 20        # a stock is "bad" when its own past open->close rec
 
 
 def bad_stocks(home) -> set:
-    """Stocks whose own 5-year record on this signal is negative (from lab/ml_tase.json, earlier days only)."""
+    """Stocks whose RECENT record on this signal is negative: the average of their last 60 signals (from
+    lab/ml_tase.json, earlier days only), once they have at least 20. 5-year test (experiments/tase_rolling.py, 13.12):
+    the recent record adapts - +0.18%/trade and every year positive, 2026 included (+0.11%), vs +0.13% and 2026
+    -0.06% with the whole-history record. Falls back to the whole history if the model file is older."""
     st = (read_json(os.path.join(home, "ml_tase.json")) or {}).get("stocks") or {}
-    return {k for k, v in st.items() if (v.get("n") or 0) >= BAD_MIN_SIGNALS and v.get("avg_pct") is not None and v["avg_pct"] < 0}
+    out = set()
+    for k, v in st.items():
+        if v.get("recent_avg_pct") is not None:
+            if (v.get("recent_n") or 0) >= BAD_MIN_SIGNALS and v["recent_avg_pct"] < 0:
+                out.add(k)
+        elif (v.get("n") or 0) >= BAD_MIN_SIGNALS and v.get("avg_pct") is not None and v["avg_pct"] < 0:
+            out.add(k)
+    return out
 
 
 def improved_ok(t: dict, bad: set) -> bool:
