@@ -387,3 +387,8 @@ size multiplier 0.5..1.5 after 10 live trades; pause when >=30 trades and signif
   radar record continue; trades whose fees would eat >25% of their risk are skipped; the app shows one results table per
   day (New York / Tel Aviv / total) and splits Tel Aviv results into "in the account" vs "tracking only"; the morning
   Tel Aviv plan also shows the short level; evening scoring uses the same 1–15% gap window as the live check.
+- 2026-12-13: AI review desk (tradinglab/agents.py), TradingAgents style, SHADOW MODE: 4 analysts (technical, news,
+  fundamentals, market) -> bull/bear -> judge on Google Gemini (owner's free GEMINI_API_KEY secret), reviews each Tel Aviv
+  trade and US A breakout (+ best 6 B) once, only with facts known at signal time; writes approve/reject to
+  lab/agents.json and later the real paper result; changes no trade. Cap 150 calls/day. App card compares approved vs
+  rejected. Dry run on 11.12 (Tel Aviv): it works; the record needs weeks before it means anything.
