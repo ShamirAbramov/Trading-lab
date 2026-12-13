@@ -117,7 +117,10 @@ def evaluate(provider, day: str, p: List[dict], mult: float = 1.0, position: flo
     mult = the manager's size multiplier (0 = paused: trades are recorded at size 0 so the record keeps growing)."""
     trades = []
     d = date.fromisoformat(day)
+    improved = day >= IMPROVED_SINCE
     for r in p:
+        if improved and r.get("skip"):
+            continue
         try:
             bars = provider.daily(r["ta"], d - timedelta(days=5), d + timedelta(days=1)).bars
         except Exception:
@@ -127,7 +130,7 @@ def evaluate(provider, day: str, p: List[dict], mult: float = 1.0, position: flo
             continue
         diff = 100 * (r["implied_raw"] / b.open - 1)
         unit = r.get("unit", 1.0)
-        if not (THRESHOLD <= abs(diff) < MAX_GAP):
+        if not (THRESHOLD <= abs(diff) < (IMPROVED_MAX_GAP if improved else MAX_GAP)):
             continue
         side = "קנייה" if diff > 0 else "שורט"
         ret = (100 * (b.close / b.open - 1) if diff > 0 else -100 * (b.close / b.open - 1)) - COST
@@ -135,7 +138,9 @@ def evaluate(provider, day: str, p: List[dict], mult: float = 1.0, position: flo
                  implied=r["implied"], gap_diff=round(diff, 2), ret_pct=round(ret, 3))
         tgt_hit = b.high >= r["implied_raw"] if diff > 0 else b.low <= r["implied_raw"]
         full = (100 * (r["implied_raw"] / b.open - 1) * (1 if diff > 0 else -1)) if tgt_hit else ret + COST
-        t["full_gap_pct"] = round(full - COST, 3)   # shadow: sell when it reaches the New York price, else at the close
+        t["full_gap_pct"] = round(full - COST, 3)   # sell when it reaches the New York price, else at the close
+        if improved:                                 # from 14.12 this IS the robot's exit; the close is kept to compare
+            t["close_pct"], t["ret_pct"], t["exit"] = t["ret_pct"], t["full_gap_pct"], ("ny_price" if tgt_hit else "close")
         alt = half_gap_exit(provider, r["ta"], d, b.open, r["implied_raw"], diff > 0)
         if alt is not None:
             t["half_gap_pct"] = round(alt - COST, 3)          # shadow only: what "take profit at half the gap" would have made
@@ -172,7 +177,10 @@ def live_rows(provider, il_day, plan_rows, budget, cap, mult=1.0):
     from zoneinfo import ZoneInfo
     il = ZoneInfo("Asia/Jerusalem")
     trig = {}
+    improved = il_day >= IMPROVED_SINCE
     for r in plan_rows:
+        if improved and r.get("skip"):
+            continue                                       # a stock with a negative own record: not traded
         try:
             bars = provider.intraday(r["ta"], "5m", 2).bars
         except Exception:
@@ -185,14 +193,22 @@ def live_rows(provider, il_day, plan_rows, budget, cap, mult=1.0):
         if not o:
             continue
         diff = 100 * ((r.get("implied_raw") or r["implied"] * unit) / o - 1)
-        if not (THRESHOLD <= abs(diff) < MAX_GAP):
+        if not (THRESHOLD <= abs(diff) < (IMPROVED_MAX_GAP if improved else MAX_GAP)):
             continue
         long = diff > 0
         ret = 100 * (last / o - 1) * (1 if long else -1)
+        exited = None
+        if improved:                                       # sell when the price reaches the New York price
+            tgt = r.get("implied_raw") or r["implied"] * unit
+            hit = next((b for b in today if (long and b.high >= tgt) or (not long and b.low <= tgt)), None)
+            if hit:
+                ret = 100 * (tgt / o - 1) * (1 if long else -1)
+                exited = hit.time.isoformat()
         trig[r["symbol"]] = dict(symbol=r["symbol"], ta=r["ta"], name=r["name"], side="קנייה" if long else "שורט",
                                  open=round(o / unit, 2), last=round(last / unit, 2), implied=r["implied"],
                                  gap_diff=round(diff, 2), ret_pct=round(ret, 3),
-                                 opened=today[0].time.isoformat(), last_time=today[-1].time.isoformat())
+                                 opened=today[0].time.isoformat(), last_time=today[-1].time.isoformat(),
+                                 exited_at=exited)
     if trig:
         pos = trade_size(budget, len(trig), cap) * mult
         for t in trig.values():
@@ -201,6 +217,7 @@ def live_rows(provider, il_day, plan_rows, budget, cap, mult=1.0):
     return trig
 
 
+IMPROVED_SINCE = "2026-12-14"   # owner's yes 13.12: the robot trades the improved rule from this Tel Aviv day
 IMPROVED_MAX_GAP = 6.0      # 5-year test (experiments/tase_improve.py, 13.12): gaps over 6% are news, they rarely close
 BAD_MIN_SIGNALS = 20        # a stock is "bad" when its own past open->close record (>= 20 signals) is negative
 
@@ -268,12 +285,22 @@ def _finish(home, doc):
     write_json(_path(home), doc, indent=None)
 
 
+def mark_bad(rows: List[dict], bad: set) -> List[dict]:
+    """Improved rule: stocks with a negative own record stay in the plan (to watch) but are marked not to trade."""
+    for r in rows:
+        if r["symbol"] in bad:
+            r["skip"] = "עבר שלילי"
+    return rows
+
+
 def morning_alert(rows: List[dict]) -> Optional[tuple]:
+    rows = [r for r in rows if not r.get("skip")]
     big = [r for r in rows if abs(r["expected_gap_pct"]) >= THRESHOLD][:6]
     # both directions: the robot also sells short when a stock opens above New York (11.12: Gilat short, +2%)
     lines = [f"{r['name']}: מתחת ₪{r['buy_below']:,.2f} → קונים · מעל ₪{r['short_above']:,.2f} → שורט"
              if r.get("short_above") else f"{r['name']}: אם נפתחת מתחת ₪{r['buy_below']:,.2f} → קונים בפתיחה"
              for r in rows[:6]]
-    body = "\n".join(lines) + "\nסוגרים בסגירה (17:25). מחיר צפוי לפי ניו יורק אתמול בערב."
+    body = "\n".join(lines) + ("\nמוכרים כשהמחיר מגיע למחיר של ניו יורק, או בסגירה (17:25). פער מעל 6% → לא נכנסים."
+                                "\nמחיר צפוי לפי ניו יורק אתמול בערב.")
     title = "🇮🇱 תל אביב — תוכנית לפתיחה" + (f" · {len(big)} עם פער צפוי" if big else "")
     return title, body

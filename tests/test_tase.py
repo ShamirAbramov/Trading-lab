@@ -137,3 +137,21 @@ def test_live_rows_trigger_and_size():
     a = live["AAA"]
     assert a["side"] == "קנייה" and a["open"] == 97.0 and a["last"] == 97.97 and a["size_ils"] == 6667
     assert abs(a["ret_pct"] - 1.0) < 0.01 and abs(a["pnl_ils"] - 66.67) < 0.5
+
+
+class ImprovedRuleLiveTest(unittest.TestCase):
+    def test_from_14_12_the_robot_trades_the_improved_rule(self):
+        from datetime import date
+        d = date(2026, 12, 15)
+        p = tase.plan(FakeProv(None, 0, 0), datetime(2026, 12, 15, 7, tzinfo=timezone.utc), 3.5)[:2]
+        tase.mark_bad(p, {p[1]["symbol"]})
+        tr = tase.evaluate(FakeProv(d, 3400, 3450), d.isoformat(), p)        # high 3,450 < New York 3,500: out at the close
+        self.assertEqual([t["symbol"] for t in tr], [p[0]["symbol"]])        # the bad-record stock is not traded
+        self.assertEqual(tr[0]["exit"], "close")
+        self.assertAlmostEqual(tr[0]["ret_pct"], tr[0]["close_pct"], places=3)
+        tr = tase.evaluate(FakeProv(d, 3400, 3550), d.isoformat(), p[:1])     # reached 3,500: sold there, not at 3,550
+        self.assertEqual(tr[0]["exit"], "ny_price")
+        self.assertAlmostEqual(tr[0]["ret_pct"], 100 * (3500 / 3400 - 1) - tase.COST, places=2)
+        self.assertEqual(tase.evaluate(FakeProv(d, 3250, 3300), d.isoformat(), p[:1]), [])   # gap 7.7% >= 6%: skipped
+        self.assertEqual(len(tase.evaluate(FakeProv(date(2026, 12, 11), 3250, 3300), "2026-12-11", p[:1])), 1)  # old rule before
+        self.assertNotIn(p[1]["name"], tase.morning_alert([dict(p[1])])[1])  # no morning line for a skipped stock

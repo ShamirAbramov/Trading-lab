@@ -472,3 +472,7 @@ size multiplier 0.5..1.5 after 10 live trades; pause when >=30 trades and signif
   is unchanged until the owner chooses.
 - New York: day breakouts lose in every test (5m, 1m, replay). Only the monthly long-term book (momentum + calm stocks)
   passed 10-year tests (+17.4%/yr vs SPY +14.6%, smaller drawdown); live since 7.12: -5.4% vs SPY -3.1% (one week).
+- 13.12 owner said yes: from Tel Aviv day 2026-12-14 (tase.IMPROVED_SINCE) the robot TRADES the improved rule (paper):
+  gaps 1%-6% only, stocks with a negative own record marked skip in the plan (tase.mark_bad), sell when the price
+  reaches the New York price (live: first 5-minute bar that touches it; evening: the day's high/low), else the close.
+  close_pct keeps the old exit for comparison. Morning and live alerts say so. Days before 14.12 keep the old rule.

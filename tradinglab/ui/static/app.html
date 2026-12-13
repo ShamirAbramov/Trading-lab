@@ -472,7 +472,7 @@ function robotCard() {
     ${pos ? `<div class="mut" style="margin-top:10px;font-size:13px">${Object.keys(r.positions).length} פוזיציות פתוחות — מופיעות למעלה</div>` : ""}
     ${dayTable(sm.by_day)}
     ${ord ? `<div style="margin-top:10px;font-size:13px" class="mut">פעולות אחרונות</div>${ord}` : ""}
-    <details class="whyd"><summary>מה הרובוט עושה?</summary><div style="margin-top:6px;line-height:1.8">חשבון אחד של ₪20,000. תל אביב: כל מניה שנפתחת בפער של 1% ומעלה מהמחיר בניו יורק — ₪3,000 לעסקה (פחות רק אם אין מספיק כסף), רק מניות סחירות, מוכרים בסגירה (17:25). ניו יורק: כרגע במעקב בלבד, בלי כסף — הפריצות הפסידו במעקב. ההתראות והמעקב ממשיכים, והרובוט יחזור לקנות שם רק כשיהיה כלל שמרוויח. אף פעם לא מחזיק ללילה. עוצר להיום אחרי הפסד של ₪1,000. כסף וירטואלי בלבד — לא מחובר לברוקר.</div></details>
+    <details class="whyd"><summary>מה הרובוט עושה?</summary><div style="margin-top:6px;line-height:1.8">חשבון אחד של ₪20,000. תל אביב: כל מניה שנפתחת בפער של 1% עד 6% מהמחיר בניו יורק — ₪3,000 לעסקה (פחות רק אם אין מספיק כסף), רק מניות סחירות ובלי מניות שהעבר שלהן שלילי. מוכרים כשהמחיר מגיע למחיר של ניו יורק, או בסגירה (17:25). ניו יורק: כרגע במעקב בלבד, בלי כסף — הפריצות הפסידו במעקב. ההתראות והמעקב ממשיכים, והרובוט יחזור לקנות שם רק כשיהיה כלל שמרוויח. אף פעם לא מחזיק ללילה. עוצר להיום אחרי הפסד של ₪1,000. כסף וירטואלי בלבד — לא מחובר לברוקר.</div></details>
   </div>`;
 }
 function managerCard() {
@@ -529,7 +529,7 @@ function taseCard() {
       + `<div style="margin-top:6px;font-weight:700" class="${cls(dd.pnl_ils)}">סה"כ היום: ${dd.pnl_ils >= 0 ? "+" : ""}${ils(dd.pnl_ils)}</div>`
       : `<div class="mut" style="margin-top:8px">אף מניה לא נפתחה בפער של 1%+ — לא היו עסקאות.</div>`;
   } else if (plan.length) {
-    h += `<div class="mut" style="font-size:13px;margin-top:6px">מחיר צפוי לפי ניו יורק אתמול. נפתחת מתחת לסף → קונים בפתיחה, מוכרים בסגירה (17:25).</div>`
+    h += `<div class="mut" style="font-size:13px;margin-top:6px">מחיר צפוי לפי ניו יורק אתמול. נפתחת מתחת לסף → קונים בפתיחה, מוכרים כשהמחיר מגיע למחיר של ניו יורק, או בסגירה (17:25). מדלגים על פערים מעל 6% ועל מניות עם עבר שלילי.</div>`
       + plan.map(r => `<div style="display:flex;justify-content:space-between;padding:7px 0;border-top:1px solid var(--line);font-size:14px"><span><b>${esc(r.name)}</b> · צפוי ₪${r.implied}</span><span>קונים מתחת <b class="pos">₪${r.buy_below}</b></span></div>`).join("");
   }
   const sgn = v => (v >= 0 ? "+" : "") + ils(v);
@@ -596,7 +596,7 @@ function openPositions() {
   if (dd && dd.live && !dd.evaluated_at)
     for (const x of Object.values(dd.live))
       rows.push({mk: "🇮🇱", nm: x.name, sub: `${x.side === "קנייה" ? "קנייה" : "מכירה בחסר"} ₪${(x.size_ils || 0).toLocaleString()} · נפתחה ₪${x.open}`, now: "₪" + x.last,
-        pnl: x.pnl_ils, pct: x.ret_pct, note: "יוצאים לבד בסגירה 17:25"});
+        pnl: x.pnl_ils, pct: x.ret_pct, note: x.exited_at ? "נמכר במחיר של ניו יורק" : "יוצאים לבד במחיר של ניו יורק או בסגירה 17:25"});
   if (!rows.length) return "";
   const tot = rows.reduce((a, x) => a + (x.pnl || 0), 0);
   return `<div class="sec"><h2>📌 פוזיציות פתוחות (${rows.length})</h2><span class="num ${cls(tot)}" style="font-weight:800">${tot >= 0 ? "+" : ""}${ils(tot)}</span></div>` +
