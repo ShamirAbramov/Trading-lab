@@ -271,10 +271,18 @@ def walk_forward(rows: List[dict], min_train: int = MIN_TRAIN, kind: str = "logi
                 weeks=len(folds), weeks_top_beat=beat, first_test=folds[0]["week"], folds=folds)
 
 
+def _sort_quality(wf: dict, per: str, top: str, bot: str):
+    """How well a model sorted the trades it never saw: share of periods its top half beat its bottom half, then the gap
+    between the halves. That is what a trader would feel; AUC alone can prefer a model that ranks wins but not money."""
+    if not wf.get(per):
+        return (0.0, 0.0)
+    return (wf[per + "_top_beat"] / wf[per], (wf.get(top) or 0) - (wf.get(bot) or 0))
+
+
 def build(rows: List[dict], now: datetime) -> dict:
     rows = sorted(rows, key=lambda r: r["t"])
     tests = {k: walk_forward(rows, kind=k) for k in KINDS}
-    kind = max(KINDS, key=lambda k: tests[k].get("auc") or 0)
+    kind = max(KINDS, key=lambda k: _sort_quality(tests[k], "weeks", "top_half_R", "bottom_half_R"))   # better at sorting money, unseen data
     wf = tests[kind]
     active = bool(wf.get("auc") and wf["auc"] >= AUC_MIN and wf.get("weeks")
                   and wf["weeks_top_beat"] > wf["weeks"] / 2 and wf["top_half_R"] > wf["all_R"])

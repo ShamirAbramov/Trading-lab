@@ -428,3 +428,15 @@ size multiplier 0.5..1.5 after 10 live trades; pause when >=30 trades and signif
   replays the radar one quarter at a time back to 2016 into lab/ml_us/rows-YYYYQn.json.gz and retrains when the archive
   grows by half. Turns on by itself once the secrets ALPACA_API_KEY_ID and ALPACA_API_SECRET_KEY exist.
   Note: the symbol list is today's liquid stocks, so old years miss delisted names (survivorship bias).
+
+## 2026-12-13 night: AI v2 (shadow only)
+- ml.py: boosted decision stumps (gbm_fit) next to logistic regression. Each market tests both walk-forward and keeps
+  the one that sorted unseen trades better (share of periods top half > bottom half, then the gap between halves).
+- Tel Aviv features added: gap / the stock's normal drift from New York (gap_z), that drift, 5-day moves in both
+  markets, the stock's last 8 signals. Real data (2,268 signals, 1,903 unseen): logistic AUC 0.543, top +0.15% vs
+  bottom -0.11%, 9/16 quarters; boosted AUC 0.538, top +0.19% vs bottom -0.14%, 13/16 quarters -> boosted is used.
+  Still under the AUC 0.55 bar: weak hint only.
+- New York (1,854 replayed breakouts, 7 test weeks): logistic 5/7 weeks, boosted 6/7; both halves lose. Weak hint.
+- Agents: per-analyst scoreboard (bull right when the trade made money, bear when it did not), shown to the judge once
+  an analyst has 10+ calls with a result; desk memory: the history analyst sees the desk's last 5 calls on the same
+  stock and whether they were right. App shows "who was right more".

@@ -168,10 +168,18 @@ def fetch(provider, end: date, days: int = HISTORY_DAYS, log=print) -> Dict[str,
     return D
 
 
+def _sort_quality(wf: dict, per: str, top: str, bot: str):
+    """How well a model sorted the trades it never saw: share of periods its top half beat its bottom half, then the gap
+    between the halves. That is what a trader would feel; AUC alone can prefer a model that ranks wins but not money."""
+    if not wf.get(per):
+        return (0.0, 0.0)
+    return (wf[per + "_top_beat"] / wf[per], (wf.get(top) or 0) - (wf.get(bot) or 0))
+
+
 def build(D: Dict[str, list], now: datetime) -> dict:
     rows = samples(D)
     tests = {k: walk_forward(rows, kind=k) for k in KINDS}
-    kind = max(KINDS, key=lambda k: tests[k].get("auc") or 0)          # the better one on data it never saw
+    kind = max(KINDS, key=lambda k: _sort_quality(tests[k], "quarters", "top_half_avg", "bottom_half_avg"))   # better at sorting money, unseen data
     wf = tests[kind]
     active = bool(wf.get("auc") and wf["auc"] >= AUC_MIN and wf.get("quarters")
                   and wf["quarters_top_beat"] > wf["quarters"] / 2 and wf["top_half_avg"] > wf["all_avg"])

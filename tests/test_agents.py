@@ -79,6 +79,33 @@ class AgentsTest(unittest.TestCase):
             risk = next(b for _, _, b in calls if "risk analyst" in b)
             self.assertIn("2.1", risk)
 
+    def test_scoreboard_memory_and_judge_sees_records(self):
+        rv = {}
+        for i in range(12):
+            win = i % 3 != 0
+            rv[f"k{i}"] = dict(symbol="TSEM", market="tase", day=f"2026-12-0{1 + i % 9}", verdict="approve",
+                               ret_pct=1.0 if win else -1.0,
+                               reports={"technical": dict(role_he="אנליסט טכני", stance="bull"),
+                                        "news": dict(role_he="אנליסט חדשות", stance="bear"),
+                                        "market": dict(role_he="אנליסט שוק", stance="neutral")})
+        b = agents.scoreboard(rv)
+        self.assertEqual(b["technical"]["calls"], 12)
+        self.assertEqual(b["technical"]["right"], 8)                    # bull and the trade made money
+        self.assertEqual(b["news"]["right"], 4)                         # bear and it lost
+        self.assertNotIn("market", b)                                   # neutral calls are not scored
+        with tempfile.TemporaryDirectory() as d:
+            home_with_signals(d)
+            write_json(os.path.join(d, "agents.json"), {"reviews": rv})
+            calls = []
+            llm = agents.Gemini(key="k" * 30, usage={}, now=NOW, transport=fake(calls), sleep=lambda s: None)
+            c = next(x for x in agents.candidates(d, NOW) if x["market"] == "tase")
+            agents.review(llm, d, c, board=b)
+            self.assertIn("past record", calls[-1][2])                  # the judge sees who was right
+            self.assertIn("66.7", calls[-1][2])
+            hist = next(x for _, _, x in calls if "track-record analyst" in x)
+            self.assertIn("desk_was_right", hist)                       # the desk remembers its own calls
+        self.assertIsNone(agents.board_for_judge({"x": dict(calls=3, right_pct=100.0)}))   # too few calls: hidden
+
     def test_daily_cap_and_no_key(self):
         with tempfile.TemporaryDirectory() as d:
             home_with_signals(d)
