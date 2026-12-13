@@ -19,6 +19,8 @@ def fake(calls, verdict="approve"):
         sys_ = body["systemInstruction"]["parts"][0]["text"]
         if "final judge" in sys_:
             txt = json.dumps({"verdict": verdict, "confidence": 70, "reason_he": "הטיעון בעד חזק יותר"})
+        elif "purchasing officer" in sys_:
+            txt = json.dumps({"tier": "plus", "reason_he": "מקרה חזק"})
         elif "researcher" in sys_:
             txt = json.dumps({"argument_he": "טיעון קצר"})
         else:
@@ -44,7 +46,7 @@ class AgentsTest(unittest.TestCase):
             llm = agents.Gemini(key="test-key-123456789012345", usage={}, now=NOW, transport=fake(calls), sleep=lambda s: None)
             r = agents.run(d, now=NOW, llm=llm, log=lambda *a: None)
             self.assertEqual(r["reviewed"], 2)
-            self.assertEqual(len(calls), 18)                                   # 6 analysts + bull + bear + judge, x2
+            self.assertEqual(len(calls), 19)                                   # 6 analysts + bull + bear + judge, x2, + 1 buyer
             doc = read_json(os.path.join(d, "agents.json"))
             self.assertEqual(set(doc["reviews"]), {"tase-2026-12-14-TSEM", "us-2026-12-14-AVAV-radar_a"})
             rv = doc["reviews"]["tase-2026-12-14-TSEM"]
@@ -105,6 +107,26 @@ class AgentsTest(unittest.TestCase):
             hist = next(x for _, _, x in calls if "track-record analyst" in x)
             self.assertIn("desk_was_right", hist)                       # the desk remembers its own calls
         self.assertIsNone(agents.board_for_judge({"x": dict(calls=3, right_pct=100.0)}))   # too few calls: hidden
+
+    def test_purchasing_agent_limits(self):
+        rv = dict(market="tase", verdict="approve", confidence=80, symbol="TSEM", side="long",
+                  reports={"risk": dict(stance="bull", confidence=60)})
+        calls = []
+        llm = agents.Gemini(key="k" * 30, usage={}, now=NOW, transport=fake(calls), sleep=lambda s: None)
+        b = agents.buyer(llm, rv, 0, 0)
+        self.assertEqual((b["decision"], b["size_ils"], b["by"]), ("buy", 4500, "agent"))       # plus = 1.5 x 3,000
+        self.assertEqual(agents.buyer(llm, rv, 18000, 2)["size_ils"], 2000)                      # only what is left today
+        self.assertEqual(agents.buyer(llm, rv, 0, 5)["decision"], "skip")                        # 5 buys a day at most
+        self.assertEqual(agents.buyer(llm, dict(rv, verdict="reject"), 0, 0)["size_ils"], 0)
+        self.assertEqual(agents.buyer(llm, dict(rv, market="us"), 0, 0)["size_ils"], 0)          # New York: tracking only
+        n = len(calls)
+        agents.buyer(llm, dict(rv, verdict="reject"), 0, 0)
+        self.assertEqual(len(calls), n)                                                          # no call when rejected
+        rule = agents.buyer(None, dict(rv, reports={"risk": dict(stance="bear")}), 0, 0)
+        self.assertEqual((rule["tier"], rule["size_ils"], rule["by"]), ("full", 3000, "rule"))  # risk bear: one step down
+        rv2 = {"a": dict(rv, ret_pct=2.0, buy=dict(size_ils=4500)), "b": dict(rv, ret_pct=-1.0, buy=dict(size_ils=0))}
+        ps = agents.purchasing_summary(rv2)
+        self.assertEqual((ps["buys"], ps["agent_pnl_ils"], ps["robot_same_signals_pnl_ils"]), (1, 90.0, 30.0))
 
     def test_daily_cap_and_no_key(self):
         with tempfile.TemporaryDirectory() as d:

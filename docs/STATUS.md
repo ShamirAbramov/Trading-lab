@@ -450,3 +450,10 @@ size multiplier 0.5..1.5 after 10 live trades; pause when >=30 trades and signif
 - agents.stacker = meta-judge: a small logistic model from every voice (6 analysts, judge, ML, regime) to the real
   result; trains on the oldest 70% of reviews with a result and checks the newest 30%; waits for 60 results.
   Writes doc["meta"] and per-review meta_prob (shadow). App shows its status.
+
+## 2026-12-13 night: purchasing agent (owner's ask "סוכן אחראי רכש", shadow, paper money only)
+- agents.buyer: after the judge, for Tel Aviv approvals only, one more Gemini call picks the size: skip / half / full
+  (₪3,000, the robot's amount) / plus (1.5x). Hard limits in code whatever the model says: ₪6,000 per trade, ₪20,000 and
+  5 buys per day; rejects and New York (tracking only) cost no call. No answer / cap reached -> rule by the judge's
+  confidence, one step down if the risk analyst is bearish. Places nothing: writes review["buy"] and doc["purchasing"]
+  (its paper P&L next to the robot's fixed ₪3,000 on the same signals). App shows both.
