@@ -7,9 +7,11 @@ close, liquid names only) becomes one example. Label: the open -> close trade, a
 Features (all known at the Tel Aviv open, nothing from later in the day):
   gap size, buy or short, New York's last day move, Tel Aviv's last day move, how far the open already moved from
   yesterday's Tel Aviv close (in the trade's direction), 20-day volatility, gap / volatility, USD/ILS last move,
-  days since the New York close, turnover, and this stock's own past hit rate (only days before).
+  days since the New York close, turnover, this stock's own past hit rate and its last 8 signals (only days before),
+  how unusual today's gap is for this stock (gap / its normal drift from New York), and 5-day moves in both markets.
 
-Model: L2 logistic regression (ml.fit; pure Python, nothing paid).
+Models: L2 logistic regression and boosted decision stumps (ml.py; pure Python, nothing paid). Both are tested
+walk-forward; the one that did better on data it never saw is used.
 Honest test, walk-forward: for every quarter, train only on the days before it and score that quarter. The model is
 ACTIVE only if, out of sample, its AUC is >= 0.55 AND the signals it ranks in the top half beat the bottom half in
 most quarters. Otherwise it is published as "not active" and is only another, weak, voice.
@@ -28,7 +30,9 @@ from .core.io import read_json, write_json
 from .tase import COST, MAX_GAP, MIN_TURNOVER_ILS, PAIRS, THRESHOLD
 
 FEATS = ["gap_abs", "long", "us_ret1", "ta_ret1", "open_move", "vol20", "gap_vol", "fx_ret1", "days_since_us",
-         "log_turnover", "hit_rate"]
+         "log_turnover", "hit_rate", "gap_z", "noise", "us_ret5", "ta_ret5", "recent_hit"]
+KINDS = ("logit", "gbm")     # straight-line model and boosted decision stumps; the walk-forward test picks one
+RECENT_N = 8
 HISTORY_DAYS = 1900          # ~5 years of daily bars
 MIN_TRAIN = 300              # examples before the first walk-forward test quarter
 RETRAIN_DAYS = 7
@@ -47,7 +51,7 @@ def _hit(wins: int, n: int) -> float:
     return (wins + 1) / (n + 2)            # shrunk toward 50% when the stock has few past signals
 
 
-def feature_row(U, T, FX, d: date, open_raw: float, hit_rate: float) -> Optional[dict]:
+def feature_row(U, T, FX, d: date, open_raw: float, hit_rate: float, recent_hit: float = 0.5) -> Optional[dict]:
     """Features + implied price for Tel Aviv day d, from daily bars strictly before d (and d's open)."""
     pu_bars = [b for b in U if b.time.date() < d]
     pt = [b for b in T if b.time.date() < d]
@@ -63,6 +67,7 @@ def feature_row(U, T, FX, d: date, open_raw: float, hit_rate: float) -> Optional
     if len(ks) < 30:
         return None
     k = median(ks)
+    noise = pstdev([100 * (r / k - 1) for r in ks[-60:]]) or 1.0     # how far this stock usually drifts from New York
     unit = 100.0 if k > 20 else 1.0
     turnover = median(b.close * b.volume / unit for b in pt[-20:])
     implied = pu_bars[-1].close * k * fxd[pu]
@@ -78,7 +83,11 @@ def feature_row(U, T, FX, d: date, open_raw: float, hit_rate: float) -> Optional
              ta_ret1=s * 100 * (pt[-1].close / pt[-2].close - 1) if pt[-2].close else 0.0,
              open_move=s * 100 * (open_raw / pt[-1].close - 1) if pt[-1].close else 0.0,
              vol20=vol or 1.0, gap_vol=abs(diff) / (vol or 1.0), fx_ret1=s * fx1,
-             days_since_us=float((d - pu).days), log_turnover=math.log10(max(turnover, 1.0)), hit_rate=hit_rate)
+             days_since_us=float((d - pu).days), log_turnover=math.log10(max(turnover, 1.0)), hit_rate=hit_rate,
+             gap_z=abs(diff) / noise, noise=noise,
+             us_ret5=s * 100 * (pu_bars[-1].close / pu_bars[-6].close - 1) if len(pu_bars) > 6 and pu_bars[-6].close else 0.0,
+             ta_ret5=s * 100 * (pt[-1].close / pt[-6].close - 1) if len(pt) > 6 and pt[-6].close else 0.0,
+             recent_hit=recent_hit)
     return dict(x=x, diff=diff, long=long, turnover=turnover, implied_raw=implied)
 
 
@@ -91,17 +100,19 @@ def samples(D: Dict[str, list]) -> List[dict]:
         if not U or not T or not FX:
             continue
         wins = n = 0
+        last: List[int] = []
         for i in range(40, len(T)):
             b = T[i]
             d = b.time.date()
             if not b.open or not b.close:
                 continue
-            f = feature_row(U, T[:i], FX, d, b.open, _hit(wins, n))
+            f = feature_row(U, T[:i], FX, d, b.open, _hit(wins, n), _hit(sum(last), len(last)))
             if not f or f["turnover"] < MIN_TURNOVER_ILS or not (THRESHOLD <= abs(f["diff"]) < MAX_GAP):
                 continue
             ret = (1 if f["long"] else -1) * 100 * (b.close / b.open - 1) - COST
             out.append(dict(day=d.isoformat(), symbol=us, x=f["x"], ret=ret, y=1 if ret > 0 else 0))
             wins, n = wins + (ret > 0), n + 1
+            last = (last + [1 if ret > 0 else 0])[-RECENT_N:]
     out.sort(key=lambda r: (r["day"], r["symbol"]))
     return out
 
@@ -110,7 +121,7 @@ def _vec(x: dict) -> List[float]:
     return [float(x[k]) for k in FEATS]
 
 
-def walk_forward(rows: List[dict], min_train: int = MIN_TRAIN, epochs: int = 200) -> dict:
+def walk_forward(rows: List[dict], min_train: int = MIN_TRAIN, kind: str = "logit") -> dict:
     """Train on everything before each quarter, test on that quarter. Returns out-of-sample metrics."""
     qs = sorted({_quarter(r["day"]) for r in rows})
     preds, folds = [], []
@@ -119,8 +130,8 @@ def walk_forward(rows: List[dict], min_train: int = MIN_TRAIN, epochs: int = 200
         test = [r for r in rows if _quarter(r["day"]) == q]
         if len(train) < min_train or len(test) < 8:
             continue
-        m = ml.fit([_vec(r["x"]) for r in train], [r["y"] for r in train], l2=2.0, epochs=epochs)
-        p = [ml.predict(m, _vec(r["x"])) for r in test]
+        m = ml.model_fit(kind, [_vec(r["x"]) for r in train], [r["y"] for r in train])
+        p = [ml.model_predict(m, _vec(r["x"])) for r in test]
         cut = median(p)
         top = [r["ret"] for r, pp in zip(test, p) if pp > cut]
         bot = [r["ret"] for r, pp in zip(test, p) if pp <= cut]
@@ -159,18 +170,23 @@ def fetch(provider, end: date, days: int = HISTORY_DAYS, log=print) -> Dict[str,
 
 def build(D: Dict[str, list], now: datetime) -> dict:
     rows = samples(D)
-    wf = walk_forward(rows)
+    tests = {k: walk_forward(rows, kind=k) for k in KINDS}
+    kind = max(KINDS, key=lambda k: tests[k].get("auc") or 0)          # the better one on data it never saw
+    wf = tests[kind]
     active = bool(wf.get("auc") and wf["auc"] >= AUC_MIN and wf.get("quarters")
                   and wf["quarters_top_beat"] > wf["quarters"] / 2 and wf["top_half_avg"] > wf["all_avg"])
-    model = ml.fit([_vec(r["x"]) for r in rows], [r["y"] for r in rows], l2=2.0, epochs=200) if len(rows) >= MIN_TRAIN else None
+    model = ml.model_fit(kind, [_vec(r["x"]) for r in rows], [r["y"] for r in rows]) if len(rows) >= MIN_TRAIN else None
     stocks = {}
     for r in rows:
-        s = stocks.setdefault(r["symbol"], dict(n=0, wins=0))
+        s = stocks.setdefault(r["symbol"], dict(n=0, wins=0, last=[]))
         s["n"] += 1
         s["wins"] += r["y"]
+        s["last"] = (s["last"] + [r["y"]])[-RECENT_N:]
+    compare = {k: {x: v.get(x) for x in ("auc", "top_half_avg", "bottom_half_avg", "quarters_top_beat", "quarters")}
+               for k, v in tests.items()}
     return dict(updated=now.isoformat(), features=FEATS, n_samples=len(rows),
                 first_day=rows[0]["day"] if rows else None, last_day=rows[-1]["day"] if rows else None,
-                walk_forward=wf, active=active, model=model, stocks=stocks,
+                walk_forward=wf, active=active, model=model, stocks=stocks, kind=kind, compare=compare,
                 rule=f"active only if out-of-sample AUC >= {AUC_MIN} and the top half beats the bottom half in most quarters",
                 mode="shadow")
 
@@ -179,7 +195,8 @@ def ensure(home: str, provider, now: Optional[datetime] = None, log=print, force
     """Load the model; (re)train it from fresh data when missing or older than a week."""
     now = now or datetime.now(timezone.utc)
     doc = read_json(_path(home))
-    fresh = doc and doc.get("updated") and (now - datetime.fromisoformat(doc["updated"])).days < RETRAIN_DAYS
+    fresh = (doc and doc.get("updated") and doc.get("features") == FEATS
+             and (now - datetime.fromisoformat(doc["updated"])).days < RETRAIN_DAYS)
     if fresh and not force or provider is None:
         return doc
     D = fetch(provider, now.date(), log=log)
@@ -204,14 +221,17 @@ def score(doc: Optional[dict], provider, symbol: str, day: str, open_ils: float,
     T = [b for b in T if b.time.date() < d]
     if not T:
         return None
-    st = (doc.get("stocks") or {}).get(symbol) or dict(n=0, wins=0)
+    st = (doc.get("stocks") or {}).get(symbol) or dict(n=0, wins=0, last=[])
+    last = st.get("last") or []
     # the live row stores shekels; Yahoo quotes most .TA names in agorot: pick the unit that matches yesterday's close
     unit = unit_hint or (100.0 if T[-1].close > 20 * open_ils else 1.0)
-    f = feature_row(U, T, FX, d, open_ils * unit, _hit(st["wins"], st["n"]))
+    f = feature_row(U, T, FX, d, open_ils * unit, _hit(st["wins"], st["n"]), _hit(sum(last), len(last)))
     if not f:
         return None
-    p = ml.predict(doc["model"], _vec(f["x"]))
+    if doc.get("features") != FEATS:
+        return None                                        # trained on an older feature list: wait for the retrain
+    p = ml.model_predict(doc["model"], _vec(f["x"]))
     wf = doc.get("walk_forward") or {}
     return dict(prob=round(p, 3), n_samples=doc.get("n_samples"), auc=wf.get("auc"), active=bool(doc.get("active")),
-                stock_past=dict(n=st["n"], wins=st["wins"]),
+                stock_past=dict(n=st["n"], wins=st["wins"]), kind=doc.get("kind", "logit"),
                 x={k: round(v, 3) for k, v in f["x"].items()}, turnover_ils=round(f["turnover"]))

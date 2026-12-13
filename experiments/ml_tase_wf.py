@@ -19,12 +19,13 @@ def main():
     print("RESULT bars", {k: len(v) for k, v in D.items()}, flush=True)
     doc = ml_tase.build(D, now)
     wf = doc["walk_forward"]
-    print("RESULT samples", doc["n_samples"], doc["first_day"], doc["last_day"], "active", doc["active"], flush=True)
+    print("RESULT samples", doc["n_samples"], doc["first_day"], doc["last_day"], "active", doc["active"], "kind", doc.get("kind"), flush=True)
+    print("RESULT compare", doc.get("compare"), flush=True)
     print("RESULT wf", {k: v for k, v in wf.items() if k != "folds"}, flush=True)
     for f in wf.get("folds", []):
         print("RESULT fold", f, flush=True)
-    m = doc.get("model") or {}
-    print("RESULT weights", dict(zip(doc["features"], [round(w, 3) for w in m.get("w", [])])), flush=True)
+
+    
     print("RESULT stocks", doc["stocks"], flush=True)
     print("RESULT seconds", round(time.time() - t0), flush=True)
     os.makedirs("out", exist_ok=True)

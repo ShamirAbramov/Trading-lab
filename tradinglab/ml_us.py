@@ -237,7 +237,10 @@ def _period(rows: List[dict]):
     return (lambda d: d[:7]) if long_ else _week
 
 
-def walk_forward(rows: List[dict], min_train: int = MIN_TRAIN, epochs: int = 150) -> dict:
+KINDS = ("logit", "gbm")
+
+
+def walk_forward(rows: List[dict], min_train: int = MIN_TRAIN, kind: str = "logit") -> dict:
     per = _period(rows)
     ws = sorted({per(r["day"]) for r in rows})
     preds, folds = [], []
@@ -246,8 +249,8 @@ def walk_forward(rows: List[dict], min_train: int = MIN_TRAIN, epochs: int = 150
         test = [r for r in rows if per(r["day"]) == w]
         if len(train) < min_train or len(test) < 20:
             continue
-        m = ml.fit([_vec(r["x"]) for r in train], [r["y"] for r in train], l2=2.0, epochs=epochs)
-        p = [ml.predict(m, _vec(r["x"])) for r in test]
+        m = ml.model_fit(kind, [_vec(r["x"]) for r in train], [r["y"] for r in train])
+        p = [ml.model_predict(m, _vec(r["x"])) for r in test]
         cut = median(p)
         top = [r["R"] for r, q in zip(test, p) if q > cut]
         bot = [r["R"] for r, q in zip(test, p) if q <= cut]
@@ -270,15 +273,18 @@ def walk_forward(rows: List[dict], min_train: int = MIN_TRAIN, epochs: int = 150
 
 def build(rows: List[dict], now: datetime) -> dict:
     rows = sorted(rows, key=lambda r: r["t"])
-    wf = walk_forward(rows)
+    tests = {k: walk_forward(rows, kind=k) for k in KINDS}
+    kind = max(KINDS, key=lambda k: tests[k].get("auc") or 0)
+    wf = tests[kind]
     active = bool(wf.get("auc") and wf["auc"] >= AUC_MIN and wf.get("weeks")
                   and wf["weeks_top_beat"] > wf["weeks"] / 2 and wf["top_half_R"] > wf["all_R"])
     recent = rows[-MAX_TRAIN:]
-    model = ml.fit([_vec(r["x"]) for r in recent], [r["y"] for r in recent], l2=2.0, epochs=150) if len(rows) >= MIN_TRAIN else None
+    model = ml.model_fit(kind, [_vec(r["x"]) for r in recent], [r["y"] for r in recent]) if len(rows) >= MIN_TRAIN else None
+    compare = {k: {x: v.get(x) for x in ("auc", "top_half_R", "bottom_half_R", "weeks_top_beat", "weeks")} for k, v in tests.items()}
     return dict(updated=now.isoformat(), features=FEATS, n_samples=len(rows),
                 n_symbols=len({r["symbol"] for r in rows}), n_days=len({r["day"] for r in rows}),
                 first_day=min(r["day"] for r in rows) if rows else None, last_day=max(r["day"] for r in rows) if rows else None,
-                walk_forward=wf, active=active, model=model, mode="shadow",
+                walk_forward=wf, active=active, model=model, mode="shadow", kind=kind, compare=compare,
                 sources=sorted({r.get("src", "yahoo") for r in rows}),
                 rule=f"active only if out-of-sample AUC >= {AUC_MIN} and the top half beats the bottom half in most weeks")
 
@@ -395,5 +401,5 @@ def score_event(doc: Optional[dict], provider, symbol: str, setup: dict, signal_
              gap_open_pct=100 * (today[0].open / df["prev_close"] - 1), prev_ret=df["prev_ret"], vol20=df["vol20"],
              log_dollar_vol=df["log_dollar_vol"], nth_today=0.0)
     wf = doc.get("walk_forward") or {}
-    return dict(prob=round(ml.predict(doc["model"], _vec(x)), 3), n_samples=doc.get("n_samples"), auc=wf.get("auc"),
+    return dict(prob=round(ml.model_predict(doc["model"], _vec(x)), 3), kind=doc.get("kind", "logit"), n_samples=doc.get("n_samples"), auc=wf.get("auc"),
                 active=bool(doc.get("active")))

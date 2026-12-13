@@ -25,6 +25,13 @@ DF = dict(prev_close=97.0, prev_ret=1.0, vol20=2.0, log_dollar_vol=8.0, adv=2_00
 
 
 class MlUsTest(unittest.TestCase):
+    def setUp(self):
+        self._k = ml_us.KINDS
+        ml_us.KINDS = ("logit",)                      # speed: the boosted model is tested in test_ml_gbm
+
+    def tearDown(self):
+        ml_us.KINDS = self._k
+
     def test_replay_finds_breakouts_with_live_rules(self):
         rows = ml_us.replay_day(session(), DF, {})
         self.assertTrue(rows)
@@ -113,6 +120,8 @@ class AlpacaTest(unittest.TestCase):
 
 
 class BackfillTest(unittest.TestCase):
+    setUp, tearDown = MlUsTest.setUp, MlUsTest.tearDown
+
     def test_backfill_quarters_into_shards(self):
         import tempfile
         from tradinglab.core.io import write_json

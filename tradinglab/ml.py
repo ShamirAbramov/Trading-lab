@@ -281,3 +281,69 @@ FEATURE_HE = {"ret1": "תשואה יומית", "ret5": "תשואה שבועית"
               "rsi14": "RSI", "atr_pct": "תנודתיות", "rvol": "נפח יחסי", "range_pos": "מיקום בטווח 20",
               "d_hi252": "מרחק משיא שנתי", "gap": "גאפ פתיחה", "bar_pos": "סגירה בתוך הנר",
               "spy_ret20": "מגמת השוק בחודש", "spy_trend": "השוק מעל/מתחת לממוצע"}
+
+
+# ---------------------------------------------------------------- gradient-boosted stumps (non-linear, pure Python)
+def gbm_fit(X: List[List[float]], y: List[int], rounds: int = 150, lr: float = 0.05, bins: int = 16,
+            min_leaf: int = 30, l2: float = 1.0) -> dict:
+    """Logistic-loss gradient boosting with one-split trees on quantile bins. Catches thresholds and bends a straight
+    line misses (e.g. 'a gap is only good up to ~3x the stock's normal noise'). Small, slow learning rate = cautious."""
+    n, d = len(X), len(X[0])
+    cuts = []
+    for k in range(d):
+        col = sorted(r[k] for r in X)
+        cs = sorted({col[int(n * q / bins)] for q in range(1, bins)})
+        cuts.append(cs)
+    B = [[bisect.bisect_right(cuts[k], r[k]) for k in range(d)] for r in X]
+    p0 = (sum(y) + 1) / (n + 2)
+    base = math.log(p0 / (1 - p0))
+    F = [base] * n
+    trees = []
+    for _ in range(rounds):
+        g = [_sigmoid(f) - t for f, t in zip(F, y)]          # gradient
+        h = [max(1e-6, (_sigmoid(f)) * (1 - _sigmoid(f))) for f in F]
+        G, H = sum(g), sum(h)
+        best = None
+        for k in range(d):
+            nb = len(cuts[k]) + 1
+            gs, hs, cs = [0.0] * nb, [0.0] * nb, [0] * nb
+            for i in range(n):
+                b = B[i][k]
+                gs[b] += g[i]
+                hs[b] += h[i]
+                cs[b] += 1
+            gl = hl = 0.0
+            cl = 0
+            for b in range(nb - 1):
+                gl += gs[b]
+                hl += hs[b]
+                cl += cs[b]
+                if cl < min_leaf or n - cl < min_leaf:
+                    continue
+                gr, hr = G - gl, H - hl
+                gain = gl * gl / (hl + l2) + gr * gr / (hr + l2) - G * G / (H + l2)
+                if best is None or gain > best[0]:
+                    best = (gain, k, b, -gl / (hl + l2), -gr / (hr + l2))
+        if best is None:
+            break
+        _, k, b, wl, wr = best
+        thr = cuts[k][b]
+        trees.append((k, thr, lr * wl, lr * wr))
+        for i in range(n):
+            F[i] += lr * (wl if B[i][k] <= b else wr)
+    return dict(kind="gbm", base=base, trees=trees)
+
+
+def gbm_predict(m: dict, x: List[float]) -> float:
+    f = m["base"]
+    for k, thr, wl, wr in m["trees"]:
+        f += wl if x[k] <= thr else wr
+    return _sigmoid(f)
+
+
+def model_fit(kind: str, X, y):
+    return gbm_fit(X, y) if kind == "gbm" else dict(fit(X, y, l2=2.0, epochs=200), kind="logit")
+
+
+def model_predict(m: dict, x) -> float:
+    return gbm_predict(m, x) if m.get("kind") == "gbm" else predict(m, x)
