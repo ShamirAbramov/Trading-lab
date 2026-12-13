@@ -440,3 +440,13 @@ size multiplier 0.5..1.5 after 10 live trades; pause when >=30 trades and signif
 - Agents: per-analyst scoreboard (bull right when the trade made money, bear when it did not), shown to the judge once
   an analyst has 10+ calls with a result; desk memory: the history analyst sees the desk's last 5 calls on the same
   stock and whether they were right. App shows "who was right more".
+
+## 2026-12-13 night: one more AI layer — regime test + meta-judge (shadow only)
+- `tradinglab/ml_regime.py`: 6 market regimes known before the Tel Aviv open (VIX <15 / 15-22 / >22 x SPY above/below
+  its 50-day). Real test (experiments/ml_regime_wf.py, 2,265 signals, 16 quarters walk-forward): FAILED. In hindsight
+  "fear + falling" looks bad (-0.25%/trade over 419), but scores from past quarters picked the better half in only
+  2 of 16 quarters, and skipping low-scored regimes would have cut the average (+0.001% vs +0.023%). So the judge does
+  NOT get it (only a regime that passes its test is shown); the regime is still recorded on each review.
+- agents.stacker = meta-judge: a small logistic model from every voice (6 analysts, judge, ML, regime) to the real
+  result; trains on the oldest 70% of reviews with a result and checks the newest 30%; waits for 60 results.
+  Writes doc["meta"] and per-review meta_prob (shadow). App shows its status.

@@ -295,7 +295,8 @@ def board_for_judge(board: Optional[dict]) -> Optional[dict]:
     return out or None
 
 
-def review(llm: Gemini, home: str, c: dict, news_fn=None, mlr: Optional[dict] = None, board: Optional[dict] = None) -> dict:
+def review(llm: Gemini, home: str, c: dict, news_fn=None, mlr: Optional[dict] = None, board: Optional[dict] = None,
+           reg: Optional[dict] = None) -> dict:
     side = "buy (long)" if c["side"] == "long" else "sell short"
     head = (f"Signal: {side} {c['symbol']} ({c.get('name')}), market: "
             f"{'Tel Aviv Stock Exchange' if c['market'] == 'tase' else 'US'}. Trade is closed the same day.")
@@ -322,6 +323,9 @@ def review(llm: Gemini, home: str, c: dict, news_fn=None, mlr: Optional[dict] = 
                       '{"verdict": "approve" | "reject", "confidence": 0-100, "reason_he": "one short sentence in simple Hebrew"}.',
                       head + "\nAnalyst reports:\n" + rep_txt + "\nDebate:\n" + json.dumps(debate, ensure_ascii=False)
                       + ("\nMachine-learning model:\n" + json.dumps(mv) if mv else "")
+                      + ("\nMarket regime today and how this strategy did on similar days before (5 years, passed its "
+                         "walk-forward test):\n" + json.dumps({k: reg[k] for k in ("regime", "past_trades", "past_avg_pct")})
+                         if reg and reg.get("passed_its_test") else "")    # 13.12 test: regimes did NOT carry forward
                       + ("\nEach analyst's past record on signals with a known result (lean on the ones that were "
                          "right more often; small samples prove little):\n" + json.dumps(bj) if bj else ""),
                       "verdict", max_tokens=2000)
@@ -330,6 +334,7 @@ def review(llm: Gemini, home: str, c: dict, news_fn=None, mlr: Optional[dict] = 
                 grade=c.get("grade"), signal_time=c.get("signal_time"), reports=reports, debate=debate,
                 verdict=verdict, confidence=j.get("confidence"), reason_he=_clip(j.get("reason_he")),
                 ml=dict(prob=mlr["prob"], active=mlr.get("active"), auc=mlr.get("auc")) if mlr else None,
+                regime=dict(name=reg.get("regime"), he=reg.get("regime_he"), score=reg.get("score")) if reg else None,
                 models=[MODEL_FAST, MODEL_JUDGE])
 
 
@@ -351,6 +356,51 @@ def outcomes(home: str, reviews: Dict[str, dict]) -> None:
                       and r["key"].endswith(x.get("strategy", ""))), None)
             if s:
                 r["ret_pct"] = s["ret_final"]
+
+
+# ---------------------------------------------------------------- meta-judge: learns how to weigh the voices
+STACK_KEYS = ["technical", "news", "fundamental", "market", "risk", "history"]
+STACK_MIN = 60              # reviews with a known result before it even tries
+
+
+def _stack_x(r: dict) -> List[float]:
+    x = []
+    for k in STACK_KEYS:
+        rep = (r.get("reports") or {}).get(k) or {}
+        sgn = {"bull": 1.0, "bear": -1.0}.get(rep.get("stance"), 0.0)
+        x.append(sgn * min(100.0, float(rep.get("confidence") or 50)) / 100)
+    x.append((1.0 if r.get("verdict") == "approve" else -1.0) * min(100.0, float(r.get("confidence") or 50)) / 100)
+    x.append(((r.get("ml") or {}).get("prob") or 0.5) - 0.5)
+    x.append((r.get("regime") or {}).get("score") or 0.0)
+    return x
+
+
+def stacker(reviews: Dict[str, dict]) -> dict:
+    """A small model on top of the desk: from each voice (6 analysts, judge, machine learning, regime) to the real
+    result. It learns who to trust from the desk's own record. Honest test: train on the oldest 70%, check on the newest
+    30%. Until STACK_MIN results exist it only waits."""
+    from . import ml
+    rs = sorted((r for r in reviews.values() if r.get("ret_pct") is not None), key=lambda r: r.get("signal_time") or "")
+    out = dict(n=len(rs), need=STACK_MIN, active=False)
+    if len(rs) < STACK_MIN:
+        out["status"] = "waiting for results"
+        return out
+    cut = int(len(rs) * 0.7)
+    tr, te = rs[:cut], rs[cut:]
+    m = ml.fit([_stack_x(r) for r in tr], [1 if r["ret_pct"] > 0 else 0 for r in tr], l2=4.0, epochs=300)
+    p = [ml.predict(m, _stack_x(r)) for r in te]
+    a = ml.auc(p, [1 if r["ret_pct"] > 0 else 0 for r in te])
+    order = sorted(range(len(te)), key=lambda k: -p[k])
+    top = [te[k]["ret_pct"] for k in order[:len(te) // 2]]
+    bot = [te[k]["ret_pct"] for k in order[len(te) // 2:]]
+    out.update(status="tested", test_n=len(te), auc=round(a, 3) if a is not None else None,
+               top_avg_pct=round(sum(top) / len(top), 3) if top else None,
+               bottom_avg_pct=round(sum(bot) / len(bot), 3) if bot else None)
+    out["active"] = bool(a and a >= 0.55 and top and bot and out["top_avg_pct"] > out["bottom_avg_pct"])
+    full = ml.fit([_stack_x(r) for r in rs], [1 if r["ret_pct"] > 0 else 0 for r in rs], l2=4.0, epochs=300)
+    out["model"] = full
+    out["weights"] = dict(zip(STACK_KEYS + ["judge", "ml", "regime"], [round(w, 3) for w in full["w"]]))
+    return out
 
 
 def scoreboard(reviews: Dict[str, dict]) -> dict:
@@ -407,6 +457,14 @@ def run(home: str, now: Optional[datetime] = None, llm: Optional[Gemini] = None,
             mldoc = ml_tase.ensure(home, provider, now, log=log)      # weekly retrain; quick when fresh
         except Exception as e:
             log(f"agents: ml_tase failed: {type(e).__name__}: {str(e)[:120]}")
+    regdoc = None
+    if provider is not None:
+        try:
+            from . import ml_regime, ml_tase
+            regdoc = ml_regime.ensure(home, provider, lambda: ml_tase.samples(ml_tase.fetch(provider, now.date(), log=log)),
+                                      now, log=log)
+        except Exception as e:
+            log(f"agents: ml_regime failed: {type(e).__name__}: {str(e)[:120]}")
     usdoc = None
     if provider is not None:
         try:
@@ -432,8 +490,15 @@ def run(home: str, now: Optional[datetime] = None, llm: Optional[Gemini] = None,
                     mlr = ml_us.score_event(usdoc, provider, c["symbol"], c["setup"], c.get("signal_time") or now.isoformat())
                 except Exception:
                     mlr = None
+            reg = None
+            if c["market"] == "tase" and regdoc and provider is not None:
+                try:
+                    from . import ml_regime
+                    reg = ml_regime.today(regdoc, provider, c["day"])
+                except Exception:
+                    reg = None
             try:
-                reviews[c["key"]] = dict(review(llm, home, c, news_fn, mlr, board), reviewed_at=now.isoformat())
+                reviews[c["key"]] = dict(review(llm, home, c, news_fn, mlr, board, reg), reviewed_at=now.isoformat())
                 done += 1
             except QuotaError as e:
                 note = f"stopped: {e}"
@@ -447,6 +512,13 @@ def run(home: str, now: Optional[datetime] = None, llm: Optional[Gemini] = None,
     doc["usage"] = dict(sorted(usage.items())[-14:])
     doc["summary"] = summarize(doc["reviews"])
     doc["analysts"] = scoreboard(doc["reviews"])
+    st = stacker(doc["reviews"])
+    if st.get("model"):                                  # the meta-judge's view of each review (shadow)
+        from . import ml
+        for r in doc["reviews"].values():
+            r["meta_prob"] = round(ml.predict(st["model"], _stack_x(r)), 3)
+    st.pop("model", None)
+    doc["meta"] = st
     if mldoc:                                            # the model's honest test result, for the app
         wf = mldoc.get("walk_forward") or {}
         doc["ml"] = dict(n_samples=mldoc.get("n_samples"), first_day=mldoc.get("first_day"), last_day=mldoc.get("last_day"),
@@ -454,6 +526,11 @@ def run(home: str, now: Optional[datetime] = None, llm: Optional[Gemini] = None,
                          bottom_half_avg=wf.get("bottom_half_avg"), quarters=wf.get("quarters"),
                          quarters_top_beat=wf.get("quarters_top_beat"), active=mldoc.get("active"),
                          trained=mldoc.get("updated"))
+    if regdoc:
+        wf = regdoc.get("walk_forward") or {}
+        doc["regime"] = dict(regimes=regdoc.get("regimes"), active=regdoc.get("active"), n=regdoc.get("n"),
+                             quarters=wf.get("quarters"), quarters_top_beat=wf.get("quarters_top_beat"),
+                             all_avg=wf.get("all_avg"), kept_avg=wf.get("kept_avg"), skipped_n=wf.get("skipped_n"))
     if usdoc:
         wf = usdoc.get("walk_forward") or {}
         doc["ml_us"] = dict(n_samples=usdoc.get("n_samples"), n_days=usdoc.get("n_days"), n_symbols=usdoc.get("n_symbols"),
