@@ -36,7 +36,17 @@ ok = s and timedelta(0) < s[0] - now <= timedelta(minutes=60) and now + left < s
 raise SystemExit(0 if ok else 1)
 PY
 }
-day_pid=0; scan_pending=0
+day_pid=0; scan_pending=0; ag_pid=0; last_ag=0
+# AI review desk (shadow mode, agents.py): in the background every ~2 min, only when the owner's Gemini key is set.
+# It reads signals and writes lab/agents.json; it never touches a trade, an order or an alert.
+kick_agents() {
+  [ -n "${GEMINI_API_KEY:-}" ] || return 0
+  [ "$ag_pid" -gt 0 ] && kill -0 "$ag_pid" 2>/dev/null && return 0
+  [ $(( $(date +%s) - last_ag )) -ge 120 ] || return 0
+  last_ag=$(date +%s)
+  ( o=$(python -m tradinglab cloud agents 2>&1 | tail -1); case "$o" in *'"reviewed": 0'*) ;; *) log "agents: $(echo "$o" | cut -c1-120)" ;; esac ) &
+  ag_pid=$!
+}
 busy() { [ "$day_pid" -gt 0 ] && kill -0 "$day_pid" 2>/dev/null; }
 publish() { bash .github/scripts/publish_site.sh >/dev/null 2>&1 && log "published" || log "publish failed"; last_pub=$(date +%s); }
 commit() { bash .github/scripts/commit_state.sh "$1" >/dev/null 2>&1 && log "state saved" || log "state save failed"; last_commit=$(date +%s); }
@@ -91,6 +101,7 @@ while :; do
     log "handing over before the open (this run would end inside the opening hours)"; break
   fi
   state=$(python -m tradinglab cloud session 2>/dev/null || echo error)
+  kick_agents
   if [ $(( $(date +%s) - last_tase )) -ge 120 ]; then          # Tel Aviv: plan / live trades + alerts / scoring (self-gated)
     last_tase=$(date +%s)
     for act in tase-morning tase-live tase-evening; do

@@ -1130,6 +1130,10 @@ def build_site(home: str, out: str, repo: Optional[str] = None) -> str:
     ta_ = _read(os.path.join(ws.home, "tase.json"))
     if ta_:
         dump("tase.json", ta_)
+    ag_ = _read(os.path.join(ws.home, "agents.json"))
+    if ag_:
+        ag_.pop("usage", None)
+        dump("agents.json", ag_)
     cb = _read(os.path.join(ws.home, "combined_book.json"))
     if cb:
         cb["holdings_list"] = sorted(({"symbol": k, **v, "pnl_pct": round(100 * (v["last"] / v["entry"] - 1), 2),
