@@ -45,7 +45,7 @@ def main():
     D = {s: r for s, (ok, r) in daily.items() if ok}
     fx = {b.time.date(): b.close for b in D.get("ILS=X", [])}
     variants = {"open->close": {}, "TP at implied": {}, "TP half gap": {}, "stop 1.5%": {}, "TP implied + stop 1.5%": {},
-                "stop 3%": {}}
+                "stop 3%": {}, "daily open->close": {}}
     rows = []
     for us, ta in PAIRS.items():
         U, T = D.get(us), D.get(ta)
@@ -83,21 +83,30 @@ def main():
                  "TP half gap": sim(bars, o, long, target=half), "stop 1.5%": sim(bars, o, long, stop_pct=1.5),
                  "TP implied + stop 1.5%": sim(bars, o, long, target=implied, stop_pct=1.5),
                  "stop 3%": sim(bars, o, long, stop_pct=3.0)}
-            rows.append(dict(sym=us, day=d.isoformat(), long=long, gap=round(diff, 2), **{k_: round(v - COST, 3) for k_, v in r.items()}))
+            db = next((b for b in T if b.time.date() == d), None)          # the daily bar's open/close, as the evening scoring uses
+            if db and db.open:
+                dd = 100 * (implied / db.open - 1)
+                r["daily open->close"] = (1 if dd > 0 else -1) * 100 * (db.close / db.open - 1) if THRESHOLD <= abs(dd) < MAX_GAP else None
+            rows.append(dict(sym=us, day=d.isoformat(), long=long, gap=round(diff, 2),
+                             **{k_: (round(v - COST, 3) if v is not None else None) for k_, v in r.items()}))
     rows.sort(key=lambda x: x["day"])
     days = sorted({r["day"] for r in rows})
     mid = days[len(days) // 2] if days else ""
     out = {}
     print(f"RESULT signals={len(rows)} days={len(days)} {days[0] if days else ''}..{days[-1] if days else ''}", flush=True)
     for v in variants:
-        xs = [r[v] for r in rows]
-        a = [r[v] for r in rows if r["day"] < mid]
-        b = [r[v] for r in rows if r["day"] >= mid]
+        xs = [r[v] for r in rows if r.get(v) is not None]
+        a = [r[v] for r in rows if r.get(v) is not None and r["day"] < mid]
+        b = [r[v] for r in rows if r.get(v) is not None and r["day"] >= mid]
         if not xs:
             continue
         out[v] = dict(n=len(xs), avg=round(mean(xs), 3), win=round(100 * sum(x > 0 for x in xs) / len(xs), 1),
                       half1=round(mean(a), 3) if a else None, half2=round(mean(b), 3) if b else None)
         print("RESULT", v, out[v], flush=True)
+    for sym in sorted({r["sym"] for r in rows}):
+        xs = [r["open->close"] for r in rows if r["sym"] == sym]
+        hx = [r["TP half gap"] for r in rows if r["sym"] == sym]
+        print("RESULT sym", sym, len(xs), round(mean(xs), 3), "half-gap", round(mean(hx), 3), flush=True)
     for side in (True, False):
         xs = [r["open->close"] for r in rows if r["long"] == side]
         if xs:
