@@ -400,3 +400,15 @@ size multiplier 0.5..1.5 after 10 live trades; pause when >=30 trades and signif
   open->close -0.17% a trade (45% in profit; first half -0.53%, second +0.14%), daily open/close the same (-0.19%);
   take profit at half the gap +0.06% (76% in profit, both halves positive); stops make it worse. The recent 3 months
   are weaker than the 5-year study. The half-gap exit is now recorded next to each real trade (shadow only).
+
+## 2026-12-13: AI desk — 2 more analysts + Tel Aviv machine learning (shadow only)
+- New analysts: **risk** (move vs normal volatility, liquidity, stop, earnings close by) and **track record** (how the
+  same setup did before on this stock and overall; told that small samples prove little). 9 model calls per signal;
+  B breakouts reviewed per day cut 6 -> 4 to stay inside the free Gemini cap (150/day).
+- `tradinglab/ml_tase.py`: logistic regression on every past day the Tel Aviv rule fired (~5 years of daily data),
+  11 features known at the open. Walk-forward by quarter (train only on the past). Retrains weekly inside the agents run.
+- First real result (experiments/ml_tase_wf.py, run 13.12): 2,268 signals 12.2021-12.2026; tested on 1,903 it never saw
+  (2023Q1-2026Q4): AUC 0.546, top half +0.12%/trade vs bottom half -0.08%, top beat bottom in 12 of 16 quarters, but
+  not in 2026Q4. Below the 0.55 bar -> NOT active: the judge gets it labelled "weak hint only".
+- agents.json now carries `ml` (the honest test numbers) and per-review `ml.prob`; the summary keeps a separate record of
+  the model alone (ml_high / ml_low) so it can be judged on live signals too. Nothing changes a trade.

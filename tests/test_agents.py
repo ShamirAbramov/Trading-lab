@@ -44,7 +44,7 @@ class AgentsTest(unittest.TestCase):
             llm = agents.Gemini(key="test-key-123456789012345", usage={}, now=NOW, transport=fake(calls), sleep=lambda s: None)
             r = agents.run(d, now=NOW, llm=llm, log=lambda *a: None)
             self.assertEqual(r["reviewed"], 2)
-            self.assertEqual(len(calls), 14)                                   # 4 analysts + bull + bear + judge, x2
+            self.assertEqual(len(calls), 18)                                   # 6 analysts + bull + bear + judge, x2
             doc = read_json(os.path.join(d, "agents.json"))
             self.assertEqual(set(doc["reviews"]), {"tase-2026-12-14-TSEM", "us-2026-12-14-AVAV-radar_a"})
             rv = doc["reviews"]["tase-2026-12-14-TSEM"]
@@ -61,6 +61,23 @@ class AgentsTest(unittest.TestCase):
             calls.clear()
             self.assertEqual(agents.run(d, now=NOW, llm=llm, log=lambda *a: None)["reviewed"], 0)   # once only
             self.assertEqual(calls, [])
+
+    def test_new_analysts_and_ml_voice_reach_the_judge(self):
+        with tempfile.TemporaryDirectory() as d:
+            home_with_signals(d)
+            calls = []
+            llm = agents.Gemini(key="k" * 30, usage={}, now=NOW, transport=fake(calls), sleep=lambda s: None)
+            c = next(x for x in agents.candidates(d, NOW) if x["market"] == "tase")
+            mlr = dict(prob=0.61, n_samples=812, auc=0.52, active=False, stock_past=dict(n=40, wins=22),
+                       x=dict(vol20=2.1, gap_vol=0.97), turnover_ils=30000000)
+            rv = agents.review(llm, d, c, mlr=mlr)
+            self.assertEqual(set(rv["reports"]), {"technical", "news", "fundamental", "market", "risk", "history"})
+            self.assertEqual(rv["ml"], dict(prob=0.61, active=False, auc=0.52))
+            judge = calls[-1][2]
+            self.assertIn("did NOT pass", judge)                         # an untested model is labelled as weak
+            self.assertIn("812", judge)
+            risk = next(b for _, _, b in calls if "risk analyst" in b)
+            self.assertIn("2.1", risk)
 
     def test_daily_cap_and_no_key(self):
         with tempfile.TemporaryDirectory() as d:

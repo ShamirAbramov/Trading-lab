@@ -213,4 +213,5 @@ def score(doc: Optional[dict], provider, symbol: str, day: str, open_ils: float,
     p = ml.predict(doc["model"], _vec(f["x"]))
     wf = doc.get("walk_forward") or {}
     return dict(prob=round(p, 3), n_samples=doc.get("n_samples"), auc=wf.get("auc"), active=bool(doc.get("active")),
-                stock_past=dict(n=st["n"], wins=st["wins"]))
+                stock_past=dict(n=st["n"], wins=st["wins"]),
+                x={k: round(v, 3) for k, v in f["x"].items()}, turnover_ils=round(f["turnover"]))

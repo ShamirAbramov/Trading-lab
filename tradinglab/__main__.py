@@ -443,7 +443,7 @@ def cmd_cloud(a):
         print(json.dumps(c.tase_live(), ensure_ascii=False))
     elif a.action == "agents":                       # AI review desk, shadow mode (changes no trade)
         from . import agents
-        print(json.dumps(agents.run(c.ws.home, news_fn=c.news.report), ensure_ascii=False))
+        print(json.dumps(agents.run(c.ws.home, news_fn=c.news.report, provider=c.provider), ensure_ascii=False))
     elif a.action == "watch":
         r = c.watch()
         publish_if_alerted(c.ws.home)
