@@ -396,3 +396,7 @@ size multiplier 0.5..1.5 after 10 live trades; pause when >=30 trades and signif
   tracked, AI desk approved vs rejected); the daily summary also says how many signals the AI desk approved/rejected.
   New York radar check (144 closed signals, 7–11.12): holding to the close instead of the stop changes nothing
   (-0.28% vs -0.31% a trade); signals 2–4 h after the open were worst (2 of 29), after 4 h 10 of 16 — too few to act on.
+- 2026-12-13: experiments/tase_exits.py (5-minute bars, 205 Tel Aviv signals, 15.9–11.12, liquid names, 0.2% cost):
+  open->close -0.17% a trade (45% in profit; first half -0.53%, second +0.14%), daily open/close the same (-0.19%);
+  take profit at half the gap +0.06% (76% in profit, both halves positive); stops make it worse. The recent 3 months
+  are weaker than the 5-year study. The half-gap exit is now recorded next to each real trade (shadow only).

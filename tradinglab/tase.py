@@ -93,6 +93,24 @@ def trade_size(budget: float, n: int, cap: Optional[float] = None) -> float:
     return max(0.0, min(TRADE_ILS, budget / n, cap if cap else TRADE_ILS))
 
 
+def half_gap_exit(provider, ta: str, d: date, entry: float, implied_raw: float, long: bool) -> Optional[float]:
+    """Shadow test of another exit (experiments/tase_exits.py, 205 signals 15.9-11.12: open->close -0.17%/trade,
+    take profit at half the gap +0.06%, 76% in profit, both halves positive): sell when the price has covered half
+    the way to the New York implied price, else at the close. Returns % before cost, or None without 5-minute bars."""
+    from zoneinfo import ZoneInfo
+    try:
+        bars = [b for b in provider.intraday(ta, "5m", 3).bars if b.time.astimezone(ZoneInfo("Asia/Jerusalem")).date() == d]
+    except Exception:
+        return None
+    if not bars or not entry:
+        return None
+    tgt = entry + (implied_raw - entry) / 2
+    for b in bars:
+        if (long and b.high >= tgt) or (not long and b.low <= tgt):
+            return (1 if long else -1) * 100 * (tgt / entry - 1)
+    return (1 if long else -1) * 100 * (bars[-1].close / entry - 1)
+
+
 def evaluate(provider, day: str, p: List[dict], mult: float = 1.0, position: float = POSITION_ILS,
              budget: Optional[float] = None, cap: Optional[float] = None) -> List[dict]:
     """After the close: which plans triggered at the real open, and what the paper trade made.
@@ -113,8 +131,12 @@ def evaluate(provider, day: str, p: List[dict], mult: float = 1.0, position: flo
             continue
         side = "קנייה" if diff > 0 else "שורט"
         ret = (100 * (b.close / b.open - 1) if diff > 0 else -100 * (b.close / b.open - 1)) - COST
-        trades.append(dict(symbol=r["symbol"], name=r["name"], side=side, open=round(b.open / unit, 2), close=round(b.close / unit, 2),
-                           implied=r["implied"], gap_diff=round(diff, 2), ret_pct=round(ret, 3)))
+        t = dict(symbol=r["symbol"], name=r["name"], side=side, open=round(b.open / unit, 2), close=round(b.close / unit, 2),
+                 implied=r["implied"], gap_diff=round(diff, 2), ret_pct=round(ret, 3))
+        alt = half_gap_exit(provider, r["ta"], d, b.open, r["implied_raw"], diff > 0)
+        if alt is not None:
+            t["half_gap_pct"] = round(alt - COST, 3)          # shadow only: what "take profit at half the gap" would have made
+        trades.append(t)
     if budget is not None and trades:
         position = trade_size(budget, len(trades), cap)
     for t in trades:
@@ -203,6 +225,10 @@ def _finish(home, doc):
                           account_pnl_ils=round(sum(t["pnl_ils"] for t in acct), 2),
                           tracking_trades=len(before), tracking_wins=sum(t["ret_pct"] > 0 for t in before),
                           tracking_pnl_ils=round(sum(t["pnl_ils"] for t in before), 2))
+    alt = [t for t in allt if t.get("half_gap_pct") is not None]
+    if alt:                                               # shadow exit vs the real one, on the same trades
+        doc["summary"].update(half_gap_n=len(alt), half_gap_avg_pct=round(sum(t["half_gap_pct"] for t in alt) / len(alt), 3),
+                              close_avg_pct=round(sum(t["ret_pct"] for t in alt) / len(alt), 3))
     write_json(_path(home), doc, indent=None)
 
 

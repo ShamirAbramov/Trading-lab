@@ -55,6 +55,28 @@ class TaseTest(unittest.TestCase):
         self.assertEqual(read_json(os.path.join(home, "tase.json"))["summary"]["trades"], 1)
 
 
+    def test_half_gap_exit_is_recorded_as_shadow_only(self):
+        from datetime import date
+        d = date(2026, 3, 2)
+
+        class WithIntraday(FakeProv):
+            def intraday(self, sym, interval, days):          # opens 3400, reaches 3450 (half way to 3500), ends 3420
+                t0 = datetime(2026, 3, 2, 8, 0, tzinfo=timezone.utc)
+                px = [3400, 3430, 3455, 3420]
+                return S([Bar(t0 + timedelta(minutes=5 * i), p, p + 2, p - 2, p, 1000) for i, p in enumerate(px)])
+        p = tase.plan(FakeProv(None, 0, 0), datetime(2026, 3, 2, 7, tzinfo=timezone.utc), 3.5)[:1]
+        tr = tase.evaluate(WithIntraday(d, 3400, 3420), d.isoformat(), p)
+        self.assertAlmostEqual(tr[0]["ret_pct"], 100 * (3420 / 3400 - 1) - tase.COST, places=2)   # the real exit: close
+        self.assertAlmostEqual(tr[0]["half_gap_pct"], 100 * (3450 / 3400 - 1) - tase.COST, places=2)
+        home = tempfile.mkdtemp()
+        tase.save_trades(home, d.isoformat(), tr, datetime.now(timezone.utc))
+        from tradinglab.core.io import read_json
+        import os
+        sm = read_json(os.path.join(home, "tase.json"))["summary"]
+        self.assertEqual(sm["half_gap_n"], 1)
+        self.assertGreater(sm["half_gap_avg_pct"], sm["close_avg_pct"])
+
+
 if __name__ == "__main__":
     unittest.main()
 
