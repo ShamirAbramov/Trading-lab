@@ -32,7 +32,7 @@ FEATS = ["score", "rvol", "change_pct", "above_vwap_pct", "risk_pct", "minutes",
 SLIP = 0.02
 MIN_TRAIN = 500
 AUC_MIN = 0.55
-KEEP_ROWS = 60000
+KEEP_ROWS = 30000            # ~1 year of replays; older rows drop off
 RETRAIN_DAYS = 7
 INDEXES = ("SPY", "QQQ", "IWM", "DIA")
 
@@ -203,13 +203,14 @@ def walk_forward(rows: List[dict], min_train: int = MIN_TRAIN, epochs: int = 150
 
 
 def build(rows: List[dict], now: datetime) -> dict:
+    rows = sorted(rows, key=lambda r: r["t"])
     wf = walk_forward(rows)
     active = bool(wf.get("auc") and wf["auc"] >= AUC_MIN and wf.get("weeks")
                   and wf["weeks_top_beat"] > wf["weeks"] / 2 and wf["top_half_R"] > wf["all_R"])
     model = ml.fit([_vec(r["x"]) for r in rows], [r["y"] for r in rows], l2=2.0, epochs=150) if len(rows) >= MIN_TRAIN else None
     return dict(updated=now.isoformat(), features=FEATS, n_samples=len(rows),
                 n_symbols=len({r["symbol"] for r in rows}), n_days=len({r["day"] for r in rows}),
-                first_day=rows[0]["day"] if rows else None, last_day=rows[-1]["day"] if rows else None,
+                first_day=min(r["day"] for r in rows) if rows else None, last_day=max(r["day"] for r in rows) if rows else None,
                 walk_forward=wf, active=active, model=model, mode="shadow",
                 rule=f"active only if out-of-sample AUC >= {AUC_MIN} and the top half beats the bottom half in most weeks")
 

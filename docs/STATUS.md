@@ -412,3 +412,13 @@ size multiplier 0.5..1.5 after 10 live trades; pause when >=30 trades and signif
   not in 2026Q4. Below the 0.55 bar -> NOT active: the judge gets it labelled "weak hint only".
 - agents.json now carries `ml` (the honest test numbers) and per-review `ml.prob`; the summary keeps a separate record of
   the model alone (ml_high / ml_low) so it can be judged on live signals too. Nothing changes a trade.
+
+## 2026-12-13: New York ML from a radar replay (shadow only)
+- Live record has ~150 closed radar signals: too few. `tradinglab/ml_us.py` replays the LIVE radar rules on 5-minute
+  bars of the ~540 most liquid US stocks (Yahoo keeps 60 days) and keeps every replayed breakout in
+  lab/ml_us_rows.json, so the set grows each week. Retrain weekly inside the agents run, only while New York is closed.
+- First run (experiments/ml_us_wf.py, 13.12): 1,854 breakouts over 59 sessions (21.9-11.12), average -0.15R, 36% win.
+  Walk-forward by week on 1,287 unseen: AUC 0.547, top half -0.15R vs bottom half -0.32R, top beat bottom 5 of 7 weeks.
+  Even the top half loses -> NOT active; the judge gets it as a weak hint for US signals.
+- Longer free history needs a free Alpaca data account (5-minute bars since 2016, 200 calls/min, last 15 minutes
+  excluded) = owner's signup + key. Not done.

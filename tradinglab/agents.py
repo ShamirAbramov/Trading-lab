@@ -359,6 +359,14 @@ def run(home: str, now: Optional[datetime] = None, llm: Optional[Gemini] = None,
             mldoc = ml_tase.ensure(home, provider, now, log=log)      # weekly retrain; quick when fresh
         except Exception as e:
             log(f"agents: ml_tase failed: {type(e).__name__}: {str(e)[:120]}")
+    usdoc = None
+    if provider is not None:
+        try:
+            from . import ml_us
+            quiet = now.weekday() >= 5 or not (13 <= now.hour < 21)        # heavy replay only when New York is closed
+            usdoc = ml_us.update(home, provider, now, log=log) if quiet else read_json(os.path.join(home, "ml_us.json"))
+        except Exception as e:
+            log(f"agents: ml_us failed: {type(e).__name__}: {str(e)[:120]}")
     if llm.available:
         for c in candidates(home, now):
             if c["key"] in reviews or done >= MAX_PER_RUN:
@@ -368,6 +376,12 @@ def run(home: str, now: Optional[datetime] = None, llm: Optional[Gemini] = None,
                 try:
                     from . import ml_tase
                     mlr = ml_tase.score(mldoc, provider, c["symbol"], c["day"], c["setup"].get("tel_aviv_open_ils"))
+                except Exception:
+                    mlr = None
+            if c["market"] == "us" and usdoc and provider is not None:
+                try:
+                    from . import ml_us
+                    mlr = ml_us.score_event(usdoc, provider, c["symbol"], c["setup"], c.get("signal_time") or now.isoformat())
                 except Exception:
                     mlr = None
             try:
@@ -391,6 +405,13 @@ def run(home: str, now: Optional[datetime] = None, llm: Optional[Gemini] = None,
                          bottom_half_avg=wf.get("bottom_half_avg"), quarters=wf.get("quarters"),
                          quarters_top_beat=wf.get("quarters_top_beat"), active=mldoc.get("active"),
                          trained=mldoc.get("updated"))
+    if usdoc:
+        wf = usdoc.get("walk_forward") or {}
+        doc["ml_us"] = dict(n_samples=usdoc.get("n_samples"), n_days=usdoc.get("n_days"), n_symbols=usdoc.get("n_symbols"),
+                            first_day=usdoc.get("first_day"), last_day=usdoc.get("last_day"), n_test=wf.get("n_test"),
+                            auc=wf.get("auc"), top_half_R=wf.get("top_half_R"), bottom_half_R=wf.get("bottom_half_R"),
+                            weeks=wf.get("weeks"), weeks_top_beat=wf.get("weeks_top_beat"), active=usdoc.get("active"),
+                            trained=usdoc.get("updated"))
     doc["updated"] = now.isoformat()
     doc["mode"] = "shadow"
     write_json(path, doc)

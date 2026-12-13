@@ -488,8 +488,10 @@ function agentsCard() {   // AI review desk (TradingAgents style), shadow mode: 
   if (!g || !g.reviews) return "";
   const rv = Object.values(g.reviews).sort((a, b) => (b.signal_time || "").localeCompare(a.signal_time || ""));
   const M = g.ml;
-  if (!rv.length && !M) return "";
+  const MU = g.ml_us;
+  if (!rv.length && !M && !MU) return "";
   const mlTxt = M ? `<div style="font-size:13px;margin-top:8px;padding:8px;border-radius:8px;background:var(--line)">🤖 <b>למידת מכונה (תל אביב):</b> למדה מ-${(M.n_samples || 0).toLocaleString("he-IL")} איתותים של ${M.first_day ? M.first_day.slice(0, 4) : ""}–${M.last_day ? M.last_day.slice(0, 4) : ""}. בבדיקה על ${(M.n_test || 0).toLocaleString("he-IL")} איתותים שלא ראתה: החצי שהיא אהבה ${pctTxt(M.top_half_avg)} לעסקה, החצי השני ${pctTxt(M.bottom_half_avg)}${M.quarters ? ` (טוב יותר ב-${M.quarters_top_beat} מתוך ${M.quarters} רבעונים)` : ""}. ${M.active ? "עברה את הבדיקה." : "עוד לא עברה את הרף, אז השופט מקבל אותה רק כרמז חלש."}</div>` : "";
+  const mlUsTxt = MU ? `<div style="font-size:13px;margin-top:6px;padding:8px;border-radius:8px;background:var(--line)">🤖 <b>למידת מכונה (ניו יורק):</b> ${(MU.n_samples || 0).toLocaleString("he-IL")} פריצות ששוחזרו מ-${MU.n_days || 0} ימי מסחר של ${MU.n_symbols || 0} מניות (המאגר גדל כל שבוע). בבדיקה על ${(MU.n_test || 0).toLocaleString("he-IL")} שלא ראתה: החצי שהיא אהבה ${MU.top_half_R != null ? MU.top_half_R.toFixed(2) : "—"}R לעסקה, החצי השני ${MU.bottom_half_R != null ? MU.bottom_half_R.toFixed(2) : "—"}R. ${MU.active ? "עברה את הבדיקה." : "עוד לא עברה את הרף, אז השופט מקבל אותה רק כרמז חלש."}</div>` : "";
   const sm = g.summary || {}, A = sm.approve || {}, R = sm.reject || {};
   const st = {bull: "🟢", bear: "🔴", neutral: "⚪"};
   const line = x => `<details style="border-top:1px solid var(--line);padding:7px 0"><summary style="display:flex;justify-content:space-between;gap:8px;cursor:pointer;font-size:14px"><span>${x.market === "tase" ? "🇮🇱" : "🇺🇸"} <b>${esc(x.name || x.symbol)}</b> · ${x.side === "short" ? "שורט" : "קנייה"}${x.grade ? " · " + x.grade : ""}</span><span><b class="${x.verdict === "approve" ? "pos" : "neg"}">${x.verdict === "approve" ? "מאשר" : "דוחה"}</b>${x.ret_pct != null ? ` · <span class="${cls(x.ret_pct)}">${pctTxt(x.ret_pct)}</span>` : ""}</span></summary>
@@ -502,7 +504,7 @@ function agentsCard() {   // AI review desk (TradingAgents style), shadow mode: 
     : `<div class="mut" style="font-size:13px;margin-top:6px">עוד אין תוצאות לעסקאות שנבדקו.</div>`;
   return `<div class="card" style="border:1px solid var(--line)"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:18px">🧠 סוכני AI — ניסוי</b><span class="mut" style="font-size:12px">${ago(g.updated)}</span></div>
     <div class="mut" style="font-size:13px;margin-top:4px">6 אנליסטים (טכני, חדשות, דוחות, שוק, סיכון, היסטוריה), ויכוח שור מול דוב ושופט בודקים כל סיגנל ואומרים אם לאשר. רק רושמים, לא משנים אף עסקה. כך נראה אם זה משפר את התוצאות.</div>
-    ${mlTxt}${rv.length ? cmp : ""}${rv.slice(0, 8).map(line).join("")}</div>`;
+    ${mlTxt}${mlUsTxt}${rv.length ? cmp : ""}${rv.slice(0, 8).map(line).join("")}</div>`;
 }
 function taseCard() {
   const t = D.tase;
