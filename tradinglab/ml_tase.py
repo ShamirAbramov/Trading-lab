@@ -1,0 +1,216 @@
+"""Machine learning for the Tel Aviv gap trade: P(this morning's signal ends the day in profit).
+
+Data: about five years of daily bars for every pair in tase.PAIRS (New York + Tel Aviv) and USD/ILS. Every past day
+where the same rule as the live robot fired (Tel Aviv open 1%..15% away from the price implied by the last New York
+close, liquid names only) becomes one example. Label: the open -> close trade, after the 0.2% cost, was positive.
+
+Features (all known at the Tel Aviv open, nothing from later in the day):
+  gap size, buy or short, New York's last day move, Tel Aviv's last day move, how far the open already moved from
+  yesterday's Tel Aviv close (in the trade's direction), 20-day volatility, gap / volatility, USD/ILS last move,
+  days since the New York close, turnover, and this stock's own past hit rate (only days before).
+
+Model: L2 logistic regression (ml.fit; pure Python, nothing paid).
+Honest test, walk-forward: for every quarter, train only on the days before it and score that quarter. The model is
+ACTIVE only if, out of sample, its AUC is >= 0.55 AND the signals it ranks in the top half beat the bottom half in
+most quarters. Otherwise it is published as "not active" and is only another, weak, voice.
+Shadow only: nothing here changes a trade.
+"""
+from __future__ import annotations
+
+import math
+import os
+from datetime import date, datetime, timedelta, timezone
+from statistics import mean, median, pstdev
+from typing import Dict, List, Optional
+
+from . import ml
+from .core.io import read_json, write_json
+from .tase import COST, MAX_GAP, MIN_TURNOVER_ILS, PAIRS, THRESHOLD
+
+FEATS = ["gap_abs", "long", "us_ret1", "ta_ret1", "open_move", "vol20", "gap_vol", "fx_ret1", "days_since_us",
+         "log_turnover", "hit_rate"]
+HISTORY_DAYS = 1900          # ~5 years of daily bars
+MIN_TRAIN = 300              # examples before the first walk-forward test quarter
+RETRAIN_DAYS = 7
+AUC_MIN = 0.55
+
+
+def _path(home):
+    return os.path.join(home, "ml_tase.json")
+
+
+def _quarter(d: str) -> str:
+    return f"{d[:4]}Q{(int(d[5:7]) - 1) // 3 + 1}"
+
+
+def _hit(wins: int, n: int) -> float:
+    return (wins + 1) / (n + 2)            # shrunk toward 50% when the stock has few past signals
+
+
+def feature_row(U, T, FX, d: date, open_raw: float, hit_rate: float) -> Optional[dict]:
+    """Features + implied price for Tel Aviv day d, from daily bars strictly before d (and d's open)."""
+    pu_bars = [b for b in U if b.time.date() < d]
+    pt = [b for b in T if b.time.date() < d]
+    if len(pu_bars) < 2 or len(pt) < 30 or not open_raw:
+        return None
+    fxd = {b.time.date(): b.close for b in FX if b.time.date() < d}
+    pu = pu_bars[-1].time.date()
+    if (d - pu).days > 4 or pu not in fxd:
+        return None
+    U_ = {b.time.date(): b.close for b in pu_bars}
+    ks = [b.close / fxd[b.time.date()] / U_[b.time.date()] for b in pt[-250:]
+          if b.time.date() in U_ and b.time.date() in fxd and U_[b.time.date()] and fxd[b.time.date()]]
+    if len(ks) < 30:
+        return None
+    k = median(ks)
+    unit = 100.0 if k > 20 else 1.0
+    turnover = median(b.close * b.volume / unit for b in pt[-20:])
+    implied = pu_bars[-1].close * k * fxd[pu]
+    diff = 100 * (implied / open_raw - 1)
+    long = diff > 0
+    s = 1 if long else -1
+    rets = [100 * (pt[i].close / pt[i - 1].close - 1) for i in range(len(pt) - 20, len(pt)) if pt[i - 1].close]
+    vol = pstdev(rets) if len(rets) > 5 else 1.0
+    fx_days = sorted(x for x in fxd if x <= pu)
+    fx1 = 100 * (fxd[fx_days[-1]] / fxd[fx_days[-2]] - 1) if len(fx_days) >= 2 else 0.0
+    x = dict(gap_abs=abs(diff), long=1.0 if long else 0.0,
+             us_ret1=s * 100 * (pu_bars[-1].close / pu_bars[-2].close - 1) if pu_bars[-2].close else 0.0,
+             ta_ret1=s * 100 * (pt[-1].close / pt[-2].close - 1) if pt[-2].close else 0.0,
+             open_move=s * 100 * (open_raw / pt[-1].close - 1) if pt[-1].close else 0.0,
+             vol20=vol or 1.0, gap_vol=abs(diff) / (vol or 1.0), fx_ret1=s * fx1,
+             days_since_us=float((d - pu).days), log_turnover=math.log10(max(turnover, 1.0)), hit_rate=hit_rate)
+    return dict(x=x, diff=diff, long=long, turnover=turnover, implied_raw=implied)
+
+
+def samples(D: Dict[str, list]) -> List[dict]:
+    """Every past day the live rule would have fired, with features and the open->close result."""
+    FX = D.get("ILS=X") or []
+    out = []
+    for us, ta in PAIRS.items():
+        U, T = D.get(us) or [], D.get(ta) or []
+        if not U or not T or not FX:
+            continue
+        wins = n = 0
+        for i in range(40, len(T)):
+            b = T[i]
+            d = b.time.date()
+            if not b.open or not b.close:
+                continue
+            f = feature_row(U, T[:i], FX, d, b.open, _hit(wins, n))
+            if not f or f["turnover"] < MIN_TURNOVER_ILS or not (THRESHOLD <= abs(f["diff"]) < MAX_GAP):
+                continue
+            ret = (1 if f["long"] else -1) * 100 * (b.close / b.open - 1) - COST
+            out.append(dict(day=d.isoformat(), symbol=us, x=f["x"], ret=ret, y=1 if ret > 0 else 0))
+            wins, n = wins + (ret > 0), n + 1
+    out.sort(key=lambda r: (r["day"], r["symbol"]))
+    return out
+
+
+def _vec(x: dict) -> List[float]:
+    return [float(x[k]) for k in FEATS]
+
+
+def walk_forward(rows: List[dict], min_train: int = MIN_TRAIN, epochs: int = 200) -> dict:
+    """Train on everything before each quarter, test on that quarter. Returns out-of-sample metrics."""
+    qs = sorted({_quarter(r["day"]) for r in rows})
+    preds, folds = [], []
+    for q in qs:
+        train = [r for r in rows if _quarter(r["day"]) < q]
+        test = [r for r in rows if _quarter(r["day"]) == q]
+        if len(train) < min_train or len(test) < 8:
+            continue
+        m = ml.fit([_vec(r["x"]) for r in train], [r["y"] for r in train], l2=2.0, epochs=epochs)
+        p = [ml.predict(m, _vec(r["x"])) for r in test]
+        cut = median(p)
+        top = [r["ret"] for r, pp in zip(test, p) if pp > cut]
+        bot = [r["ret"] for r, pp in zip(test, p) if pp <= cut]
+        folds.append(dict(quarter=q, n=len(test), auc=_r(ml.auc(p, [r["y"] for r in test])),
+                          top_avg=_r(mean(top)) if top else None, bottom_avg=_r(mean(bot)) if bot else None))
+        preds += [(pp, r) for pp, r in zip(p, test)]
+    if not preds:
+        return dict(n_test=0, folds=[])
+    p = [x[0] for x in preds]
+    rs = [x[1] for x in preds]
+    a = ml.auc(p, [r["y"] for r in rs])
+    order = sorted(range(len(p)), key=lambda k: -p[k])
+    half = len(order) // 2
+    top = [rs[k]["ret"] for k in order[:half]]
+    bot = [rs[k]["ret"] for k in order[half:]]
+    beat = sum(1 for f in folds if f["top_avg"] is not None and f["bottom_avg"] is not None and f["top_avg"] > f["bottom_avg"])
+    return dict(n_test=len(rs), auc=_r(a), all_avg=_r(mean(r["ret"] for r in rs)), top_half_avg=_r(mean(top)),
+                bottom_half_avg=_r(mean(bot)), win_all=_r(100 * mean(r["y"] for r in rs), 1),
+                win_top=_r(100 * mean(rs[k]["y"] for k in order[:half]), 1), quarters=len(folds), quarters_top_beat=beat,
+                first_test=folds[0]["quarter"], folds=folds)
+
+
+def _r(v, n=3):
+    return None if v is None else round(v, n)
+
+
+def fetch(provider, end: date, days: int = HISTORY_DAYS, log=print) -> Dict[str, list]:
+    D = {}
+    for s in list(PAIRS) + list(PAIRS.values()) + ["ILS=X"]:
+        try:
+            D[s] = provider.daily(s, end - timedelta(days=days), end + timedelta(days=1)).bars
+        except Exception as e:
+            log(f"ml_tase: no data for {s}: {type(e).__name__}")
+    return D
+
+
+def build(D: Dict[str, list], now: datetime) -> dict:
+    rows = samples(D)
+    wf = walk_forward(rows)
+    active = bool(wf.get("auc") and wf["auc"] >= AUC_MIN and wf.get("quarters")
+                  and wf["quarters_top_beat"] > wf["quarters"] / 2 and wf["top_half_avg"] > wf["all_avg"])
+    model = ml.fit([_vec(r["x"]) for r in rows], [r["y"] for r in rows], l2=2.0, epochs=200) if len(rows) >= MIN_TRAIN else None
+    stocks = {}
+    for r in rows:
+        s = stocks.setdefault(r["symbol"], dict(n=0, wins=0))
+        s["n"] += 1
+        s["wins"] += r["y"]
+    return dict(updated=now.isoformat(), features=FEATS, n_samples=len(rows),
+                first_day=rows[0]["day"] if rows else None, last_day=rows[-1]["day"] if rows else None,
+                walk_forward=wf, active=active, model=model, stocks=stocks,
+                rule=f"active only if out-of-sample AUC >= {AUC_MIN} and the top half beats the bottom half in most quarters",
+                mode="shadow")
+
+
+def ensure(home: str, provider, now: Optional[datetime] = None, log=print, force: bool = False) -> Optional[dict]:
+    """Load the model; (re)train it from fresh data when missing or older than a week."""
+    now = now or datetime.now(timezone.utc)
+    doc = read_json(_path(home))
+    fresh = doc and doc.get("updated") and (now - datetime.fromisoformat(doc["updated"])).days < RETRAIN_DAYS
+    if fresh and not force or provider is None:
+        return doc
+    D = fetch(provider, now.date(), log=log)
+    doc = build(D, now)
+    write_json(_path(home), doc)
+    wf = doc["walk_forward"]
+    log(f"ml_tase: trained on {doc['n_samples']} signals, walk-forward AUC {wf.get('auc')}, active={doc['active']}")
+    return doc
+
+
+def score(doc: Optional[dict], provider, symbol: str, day: str, open_ils: float, unit_hint: Optional[float] = None) -> Optional[dict]:
+    """P(profit) for a live Tel Aviv signal. open_ils is the open in shekels (as the live row stores it)."""
+    if not doc or not doc.get("model") or symbol not in PAIRS:
+        return None
+    d = date.fromisoformat(day)
+    try:
+        U = provider.daily(symbol, d - timedelta(days=420), d).bars
+        T = provider.daily(PAIRS[symbol], d - timedelta(days=420), d).bars
+        FX = provider.daily("ILS=X", d - timedelta(days=420), d).bars
+    except Exception:
+        return None
+    T = [b for b in T if b.time.date() < d]
+    if not T:
+        return None
+    st = (doc.get("stocks") or {}).get(symbol) or dict(n=0, wins=0)
+    # the live row stores shekels; Yahoo quotes most .TA names in agorot: pick the unit that matches yesterday's close
+    unit = unit_hint or (100.0 if T[-1].close > 20 * open_ils else 1.0)
+    f = feature_row(U, T, FX, d, open_ils * unit, _hit(st["wins"], st["n"]))
+    if not f:
+        return None
+    p = ml.predict(doc["model"], _vec(f["x"]))
+    wf = doc.get("walk_forward") or {}
+    return dict(prob=round(p, 3), n_samples=doc.get("n_samples"), auc=wf.get("auc"), active=bool(doc.get("active")),
+                stock_past=dict(n=st["n"], wins=st["wins"]))
