@@ -443,6 +443,17 @@ function extSection() {
   h += `<div class="note" style="text-align:right">${kind === "pre" ? "מסחר לפני הפתיחה: 11:00–16:30 שעון ישראל." : "מסחר אחרי הסגירה: 23:00–03:00 שעון ישראל."} הנזילות דלילה והמרווחים רחבים — <b>לא נכנסים עכשיו</b>. "מועמד לפתיחה" = זזה 3%+ עם מחזור של $1M+; המערכת עוקבת אחריה מהדקה הראשונה, ונכנסים רק אם תהיה פריצה A.</div>`;
   return h;
 }
+function dayTable(rows) {   // one results table for the account: per day, New York + Tel Aviv
+  if (!rows || !rows.length) return "";
+  const c = v => v ? `<span class="${cls(v)}">${v > 0 ? "+" : ""}${ils(v)}</span>` : `<span class="mut">—</span>`;
+  const tot = rows.reduce((a, r) => a + r.total_ils, 0);
+  return `<div style="margin-top:10px;font-size:13px" class="mut">תוצאות לפי יום</div>
+    <div style="display:grid;grid-template-columns:1.2fr 1fr 1fr 1fr;gap:4px 8px;font-size:13.5px;margin-top:4px">
+      <span class="mut">יום</span><span class="mut">🇺🇸 ניו יורק</span><span class="mut">🇮🇱 תל אביב</span><span class="mut">סה"כ</span>
+      ${rows.slice(0, 10).map(r => `<span>${new Date(r.day).toLocaleDateString("he-IL", {weekday: "short", day: "numeric", month: "numeric"})}</span>${c(r.us_ils)}${c(r.tase_ils)}<b>${c(r.total_ils)}</b>`).join("")}
+      <span><b>הכול</b></span><span></span><span></span><b>${c(Math.round(tot * 100) / 100)}</b>
+    </div>`;
+}
 function robotCard() {
   const r = D.robot, sm = r?.summary || {};
   const m = market();
@@ -459,8 +470,9 @@ function robotCard() {
       <div style="flex:1"><div class="mut" style="font-size:12px">שווי החשבון</div><div class="num" style="font-size:22px;font-weight:800">${ils(sm.equity_ils ?? 20000)}</div><div class="${cls(sm.ret_pct)}" style="font-weight:700">${sm.ret_pct != null ? pctTxt(sm.ret_pct) : "מתחיל עכשיו"}</div></div>
       <div style="flex:1"><div class="mut" style="font-size:12px">היום</div><div class="num ${cls(sm.today_pnl_ils)}" style="font-size:22px;font-weight:800">${sm.today_pnl_ils ? (sm.today_pnl_ils > 0 ? "+" : "") + ils(sm.today_pnl_ils) : "₪0"}</div><div class="mut" style="font-size:12px">${sm.trades ? `${sm.trades} עסקאות · ${sm.win_rate_pct}% ברווח` : "עוד אין עסקאות"}</div></div></div>
     ${pos ? `<div class="mut" style="margin-top:10px;font-size:13px">${Object.keys(r.positions).length} פוזיציות פתוחות — מופיעות למעלה</div>` : ""}
+    ${dayTable(sm.by_day)}
     ${ord ? `<div style="margin-top:10px;font-size:13px" class="mut">פעולות אחרונות</div>${ord}` : ""}
-    <details class="whyd"><summary>מה הרובוט עושה?</summary><div style="margin-top:6px;line-height:1.8">חשבון אחד של ₪20,000 לכל המסחר: ניו יורק ותל אביב. כל עסקה מקבלת סכום אחר לפי הצורך — לפי המרחק לסטופ, ועד שליש מהחשבון לעסקה. בבוקר עד חצי מהכסף לתל אביב (רק מניות סחירות, עד שליש לכל מניה), השאר פנוי לניו יורק. בניו יורק: קונה לבד כל פריצה A (סיכון 2.5% משווי החשבון — גדל עם הרווחים, קטן עם ההפסדים), מוכר לבד בסטופ / ביעד / 5 דקות לפני הסגירה. אף פעם לא מחזיק ללילה. בלי הגבלה על מספר העסקאות ביום, עוצר להיום אחרי הפסד של ₪1,000. כסף וירטואלי בלבד — לא מחובר לברוקר.</div></details>
+    <details class="whyd"><summary>מה הרובוט עושה?</summary><div style="margin-top:6px;line-height:1.8">חשבון אחד של ₪20,000. תל אביב: כל מניה שנפתחת בפער של 1% ומעלה מהמחיר בניו יורק — ₪3,000 לעסקה (פחות רק אם אין מספיק כסף), רק מניות סחירות, מוכרים בסגירה (17:25). ניו יורק: כרגע במעקב בלבד, בלי כסף — הפריצות הפסידו במעקב. ההתראות והמעקב ממשיכים, והרובוט יחזור לקנות שם רק כשיהיה כלל שמרוויח. אף פעם לא מחזיק ללילה. עוצר להיום אחרי הפסד של ₪1,000. כסף וירטואלי בלבד — לא מחובר לברוקר.</div></details>
   </div>`;
 }
 function managerCard() {
@@ -490,7 +502,12 @@ function taseCard() {
     h += `<div class="mut" style="font-size:13px;margin-top:6px">מחיר צפוי לפי ניו יורק אתמול. נפתחת מתחת לסף → קונים בפתיחה, מוכרים בסגירה (17:25).</div>`
       + plan.map(r => `<div style="display:flex;justify-content:space-between;padding:7px 0;border-top:1px solid var(--line);font-size:14px"><span><b>${esc(r.name)}</b> · צפוי ₪${r.implied}</span><span>קונים מתחת <b class="pos">₪${r.buy_below}</b></span></div>`).join("");
   }
-  h += `<div class="mut" style="font-size:12.5px;margin-top:8px">${sm.trades ? `מאז ההתחלה: ${sm.trades} עסקאות וירטואליות · התיק ${ils(sm.equity_ils)} (מאז 10.12 מתוך אותו חשבון) · ${sm.win_rate_pct}% ברווח · ${sm.pnl_ils >= 0 ? "+" : ""}${ils(sm.pnl_ils)}` : "בבדיקה על 5 שנים: +0.31% לעסקה אחרי עלויות, 56% ברווח. עכשיו נמדד בזמן אמת."}</div></div>`;
+  const sgn = v => (v >= 0 ? "+" : "") + ils(v);
+  h += `<div class="mut" style="font-size:12.5px;margin-top:8px">${sm.account_trades != null && (sm.account_trades || sm.tracking_trades)
+    ? `בחשבון של הרובוט (מאז ${new Date(sm.account_since).toLocaleDateString("he-IL")}): ${sm.account_trades} עסקאות · ${sm.account_wins} ברווח · ${sgn(sm.account_pnl_ils)}`
+      + (sm.tracking_trades ? `<br>לפני כן, מעקב בלבד (לא בחשבון): ${sm.tracking_trades} עסקאות · ${sm.tracking_wins} ברווח · ${sgn(sm.tracking_pnl_ils)}` : "")
+    : sm.trades ? `מאז ההתחלה: ${sm.trades} עסקאות וירטואליות · ${sm.win_rate_pct}% ברווח · ${sgn(sm.pnl_ils)}`
+    : "בבדיקה על 5 שנים: +0.31% לעסקה אחרי עלויות, 56% ברווח. עכשיו נמדד בזמן אמת."}</div></div>`;
   return h;
 }
 

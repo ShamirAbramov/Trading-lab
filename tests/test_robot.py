@@ -23,10 +23,13 @@ class RobotTest(unittest.TestCase):
         import tradinglab.robot as rmod
         self._min = rmod.MIN_MINUTES_AFTER_OPEN
         rmod.MIN_MINUTES_AFTER_OPEN = 0            # most tests trade early; the first-hour rule has its own test
+        self._us = rmod.US_TRADING
+        rmod.US_TRADING = True                     # the New York rules stay tested while live trading is paused
 
     def tearDown(self):
         import tradinglab.robot as rmod
         rmod.MIN_MINUTES_AFTER_OPEN = self._min
+        rmod.US_TRADING = self._us
 
     def test_no_entries_in_first_hour(self):
         import tradinglab.robot as rmod
@@ -95,6 +98,29 @@ class RobotTest(unittest.TestCase):
         ok = [b.enter(ev(f"S{i}", price=50, stop=49.5, target=51), 3.5, at(0, 30 + i))["ok"] for i in range(4)]
         self.assertEqual(ok, [True, True, True, False])                    # tight stops: each capped at 1/3
         self.assertTrue(all(p["shares"] * 50 * 3.5 <= robot.START_ILS / 3 + 1 for p in b.s["positions"].values()))
+
+
+class ImprovementsTest(unittest.TestCase):
+    def test_new_york_paused_by_default(self):
+        import tradinglab.robot as rmod
+        self.assertFalse(rmod.US_TRADING)
+
+    def test_tase_fixed_amount_per_trade(self):
+        from tradinglab import tase
+        self.assertEqual(tase.trade_size(19800, 7, 6600), 2828.5714285714284)     # cash too short for 7 x 3,000
+        self.assertEqual(tase.trade_size(19800, 3, 6600), 3000.0)                 # 3 signals: the full amount each
+        self.assertEqual(tase.trade_size(19800, 1, 2000), 2000.0)                 # never above the cap
+        self.assertEqual(tase.trade_size(19800, 0, 6600), 0.0)
+
+    def test_results_by_day(self):
+        from tradinglab.robot import by_day
+        rows = by_day([dict(day="2026-12-09", pnl_ils=-340.0), dict(day="2026-12-09", pnl_ils=2.0),
+                       dict(day="2026-12-11", pnl_ils=73.25, market="תל אביב"), dict(day="2026-12-11", pnl_ils=-10.0, market="תל אביב")])
+        self.assertEqual([r["day"] for r in rows], ["2026-12-11", "2026-12-09"])
+        self.assertEqual(rows[0]["tase_ils"], 63.25)
+        self.assertEqual(rows[0]["us_ils"], 0.0)
+        self.assertEqual(rows[1]["us_ils"], -338.0)
+        self.assertEqual((rows[1]["trades"], rows[1]["wins"]), (2, 1))
 
 
 if __name__ == "__main__":

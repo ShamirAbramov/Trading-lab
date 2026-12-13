@@ -38,8 +38,14 @@ MIN_MINUTES_AFTER_OPEN = 60   # no entries in the first hour. experiments/win_fi
 TARGET_R = 1.0             # take profit at +1R (was 2R). experiments/exit_early.py, 186 confirmed breakouts / 58 sessions:
                            # 1R: +0.26%/trade, 61% win, halves +0.45% / +0.15%; 2R: +0.38% but halves +0.97% / +0.03%
                            # (the last month ~0). The radar's own record keeps 2R so the "breakout day" rule is unchanged.
-TASE_FRACTION = 0.5        # half the account to Tel Aviv each morning. (Was 1.0 for a few hours on 9.12: the +78% test
-                           # turned out to come from thin stocks whose prices are not tradeable — see tase.MIN_TURNOVER_ILS.)
+US_TRADING = False         # New York breakouts: tracking only, no paper money (owner's choice 13.12). Live record so far:
+                           # A breakouts 2 of 11 in profit (avg -0.76R), B 51 of 133 (avg -0.32R). The radar, its alerts
+                           # and its track record keep running, so the rule can be fixed and switched back on with proof.
+MAX_FEE_SHARE_OF_RISK = 0.25   # skip a trade whose round-trip fees would eat over a quarter of its risk (9.12: 1 share
+                               # of NU, ₪0.4 of risk and ₪6 of fees -> -16.8R)
+TASE_FRACTION = 1.0        # Tel Aviv may use the whole free cash (New York is tracking-only); each trade a fixed
+                           # tase.TRADE_ILS. (Was 0.5 while New York shared the cash. A 1.0 test on 9.12 looked great
+                           # only because of thin stocks, which tase.MIN_TURNOVER_ILS now filters out.)
 
 
 def _path(home):
@@ -122,6 +128,8 @@ class Robot:
         sym = ev["symbol"]
         if self.kill_switch and os.path.exists(self.kill_switch):
             return dict(ok=False, reason="מתג חירום פעיל")
+        if not US_TRADING:
+            return dict(ok=False, reason="ניו יורק במעקב בלבד, בלי כסף, עד שהפריצות יראו רווח במעקב")
         if d.get("halted"):
             return dict(ok=False, reason=d["halted"])
         sess = cal.session(now.astimezone(cal.ET).date())
@@ -144,6 +152,8 @@ class Robot:
         if n < 1 or n < want * MIN_FILL_FRACTION:
             return dict(ok=False, reason="אין מספיק מזומן פנוי (3 עסקאות פתוחות כבר)" if n < want * MIN_FILL_FRACTION and n >= 1
                         else "אין מזומן פנוי (פוזיציות אחרות פתוחות)")
+        if 2 * _fee(n) > MAX_FEE_SHARE_OF_RISK * n * (px - ev["stop"]):
+            return dict(ok=False, reason="עסקה קטנה מדי: העמלות היו אוכלות את רוב הסיכון")
         cost = n * px + _fee(n)
         self.s["cash_ils"] -= cost * fx
         target = round(ev["price"] + TARGET_R * (ev["price"] - ev["stop"]), 4)
@@ -208,9 +218,25 @@ class Robot:
         tr = self.s["trades"]
         wins = [t for t in tr if t["pnl_ils"] > 0]
         return dict(equity_ils=round(eq, 2), ret_pct=round(100 * (eq / self.s["start_ils"] - 1), 2),
-                    pnl_ils=round(eq - self.s["start_ils"], 2), trades=len(tr),
+                    pnl_ils=round(eq - self.s["start_ils"], 2), trades=len(tr), by_day=by_day(tr),
                     win_rate_pct=round(100 * len(wins) / len(tr), 1) if tr else None,
                     today_pnl_ils=self.today(now)["pnl_ils"], status=self.status(now))
+
+
+def by_day(trades: List[dict]) -> List[dict]:
+    """One results table for the account: per day, New York and Tel Aviv ₪, trades and wins (newest first)."""
+    days: Dict[str, dict] = {}
+    for t in trades:
+        d = days.setdefault(t["day"], dict(day=t["day"], us_ils=0.0, tase_ils=0.0, trades=0, wins=0))
+        d["tase_ils" if t.get("market") == "תל אביב" else "us_ils"] += t["pnl_ils"]
+        d["trades"] += 1
+        d["wins"] += t["pnl_ils"] > 0
+    out = []
+    for d in sorted(days.values(), key=lambda x: x["day"], reverse=True):
+        d["us_ils"], d["tase_ils"] = round(d["us_ils"], 2), round(d["tase_ils"], 2)
+        d["total_ils"] = round(d["us_ils"] + d["tase_ils"], 2)
+        out.append(d)
+    return out
 
 
 def exit_alert(t: dict) -> tuple:

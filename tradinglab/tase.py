@@ -26,11 +26,15 @@ NAMES_HE = {"TEVA": "טבע", "NICE": "נייס", "ESLT": "אלביט מערכו
             "CAMT": "קמטק", "PERI": "פריון", "ORA": "אורמת", "AUDC": "אודיוקודס", "ENLT": "אנלייט", "ALLT": "אלוט",
             "GILT": "גילת"}
 THRESHOLD = 1.0          # % gap between the implied price and the open
+MAX_GAP = 15.0           # a bigger "gap" is a data error / corporate action, not a trade (live and evening alike)
+TRADE_ILS = 3000.0       # fixed paper amount per Tel Aviv trade (owner's choice 13.12, was "split the morning money":
+                         # on the best day, 7 signals, each got only ₪1,401). Less only if the account lacks the cash.
 COST = 0.2               # % round trip
 POSITION_ILS = 10000.0   # starting paper position per trade
 MIN_TURNOVER_ILS = 5e6   # skip thin stocks: their Yahoo "open" is not a price we could really trade at.
                          # experiments/tase_stale.py (9.12): Perion ~₪9k/day, Allot ~₪5k/day, AudioCodes ~₪8k/day on
                          # the Tel Aviv board — their big paper wins are not tradeable; the liquid names alone ≈ 0.
+ACCOUNT_SINCE = "2026-12-10"   # first Tel Aviv day booked into the robot's one account (earlier days: tracking only)
 START_ILS = 20000.0      # the Tel Aviv book; each trade uses half of its CURRENT value (grows with profits)
 
 
@@ -81,6 +85,14 @@ def position_ils(home: str) -> float:
     return max(0.0, (START_ILS + ((doc.get("summary") or {}).get("pnl_ils") or 0.0)) / 2)
 
 
+def trade_size(budget: float, n: int, cap: Optional[float] = None) -> float:
+    """₪ per Tel Aviv trade: the fixed TRADE_ILS, less only when the morning's money can't cover n of them
+    (then split evenly), and never above `cap` (a third of the account)."""
+    if n <= 0:
+        return 0.0
+    return max(0.0, min(TRADE_ILS, budget / n, cap if cap else TRADE_ILS))
+
+
 def evaluate(provider, day: str, p: List[dict], mult: float = 1.0, position: float = POSITION_ILS,
              budget: Optional[float] = None, cap: Optional[float] = None) -> List[dict]:
     """After the close: which plans triggered at the real open, and what the paper trade made.
@@ -97,15 +109,14 @@ def evaluate(provider, day: str, p: List[dict], mult: float = 1.0, position: flo
             continue
         diff = 100 * (r["implied_raw"] / b.open - 1)
         unit = r.get("unit", 1.0)
-        if abs(diff) < THRESHOLD:
+        if not (THRESHOLD <= abs(diff) < MAX_GAP):
             continue
         side = "קנייה" if diff > 0 else "שורט"
         ret = (100 * (b.close / b.open - 1) if diff > 0 else -100 * (b.close / b.open - 1)) - COST
         trades.append(dict(symbol=r["symbol"], name=r["name"], side=side, open=round(b.open / unit, 2), close=round(b.close / unit, 2),
                            implied=r["implied"], gap_diff=round(diff, 2), ret_pct=round(ret, 3)))
     if budget is not None and trades:
-        # one account: the morning's Tel Aviv money is split between the trades that triggered, at most `cap` each
-        position = min(budget / len(trades), cap if cap else budget)
+        position = trade_size(budget, len(trades), cap)
     for t in trades:
         t["size_ils"] = round(position * mult)
         t["pnl_ils"] = round(position * mult * t["ret_pct"] / 100, 2)
@@ -149,7 +160,7 @@ def live_rows(provider, il_day, plan_rows, budget, cap, mult=1.0):
         if not o:
             continue
         diff = 100 * ((r.get("implied_raw") or r["implied"] * unit) / o - 1)
-        if not (THRESHOLD <= abs(diff) < 15):
+        if not (THRESHOLD <= abs(diff) < MAX_GAP):
             continue
         long = diff > 0
         ret = 100 * (last / o - 1) * (1 if long else -1)
@@ -158,7 +169,7 @@ def live_rows(provider, il_day, plan_rows, budget, cap, mult=1.0):
                                  gap_diff=round(diff, 2), ret_pct=round(ret, 3),
                                  opened=today[0].time.isoformat(), last_time=today[-1].time.isoformat())
     if trig:
-        pos = min(budget / len(trig), cap) * mult
+        pos = trade_size(budget, len(trig), cap) * mult
         for t in trig.values():
             t["size_ils"] = round(pos)
             t["pnl_ils"] = round(pos * t["ret_pct"] / 100, 2)
@@ -180,16 +191,27 @@ def _finish(home, doc):
     doc["days"] = days
     allt = [t for d in days.values() for t in d.get("trades", [])]
     longs = [t for t in allt if t["side"] == "קנייה"]
+    acct = [t for k, d in days.items() if k >= ACCOUNT_SINCE for t in d.get("trades", [])]
+    before = [t for k, d in days.items() if k < ACCOUNT_SINCE for t in d.get("trades", [])]
     doc["summary"] = dict(trades=len(allt), pnl_ils=round(sum(t["pnl_ils"] for t in allt), 2),
                           equity_ils=round(START_ILS + sum(t["pnl_ils"] for t in allt), 2),
                           win_rate_pct=round(100 * sum(t["ret_pct"] > 0 for t in allt) / len(allt), 1) if allt else None,
-                          long_trades=len(longs), long_pnl_ils=round(sum(t["pnl_ils"] for t in longs), 2))
+                          long_trades=len(longs), long_pnl_ils=round(sum(t["pnl_ils"] for t in longs), 2),
+                          # the same numbers split by where they count: in the robot's one account, or tracking only
+                          account_since=ACCOUNT_SINCE, account_trades=len(acct),
+                          account_wins=sum(t["ret_pct"] > 0 for t in acct),
+                          account_pnl_ils=round(sum(t["pnl_ils"] for t in acct), 2),
+                          tracking_trades=len(before), tracking_wins=sum(t["ret_pct"] > 0 for t in before),
+                          tracking_pnl_ils=round(sum(t["pnl_ils"] for t in before), 2))
     write_json(_path(home), doc, indent=None)
 
 
 def morning_alert(rows: List[dict]) -> Optional[tuple]:
     big = [r for r in rows if abs(r["expected_gap_pct"]) >= THRESHOLD][:6]
-    lines = [f"{r['name']}: אם נפתחת מתחת ₪{r['buy_below']:,.2f} → קונים בפתיחה" for r in rows[:6]]
-    body = "\n".join(lines) + "\nמוכרים בסגירה (17:25). מחיר צפוי לפי ניו יורק אתמול בערב."
+    # both directions: the robot also sells short when a stock opens above New York (11.12: Gilat short, +2%)
+    lines = [f"{r['name']}: מתחת ₪{r['buy_below']:,.2f} → קונים · מעל ₪{r['short_above']:,.2f} → שורט"
+             if r.get("short_above") else f"{r['name']}: אם נפתחת מתחת ₪{r['buy_below']:,.2f} → קונים בפתיחה"
+             for r in rows[:6]]
+    body = "\n".join(lines) + "\nסוגרים בסגירה (17:25). מחיר צפוי לפי ניו יורק אתמול בערב."
     title = "🇮🇱 תל אביב — תוכנית לפתיחה" + (f" · {len(big)} עם פער צפוי" if big else "")
     return title, body

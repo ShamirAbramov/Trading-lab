@@ -382,3 +382,8 @@ size multiplier 0.5..1.5 after 10 live trades; pause when >=30 trades and signif
 - Day scan: top 250 by dollar volume (was 120) + up to 80 whole-market movers; 281 symbols fetch in ~70 s on the runner.
 - Alerts log records whether the phone really got each alert (`phone_error` on failure).
 - No paper daily summary on weekends/holidays.
+- 2026-12-13 (owner's choices): Tel Aviv trades get a fixed ₪3,000 each (less only if cash is short), Tel Aviv may use the
+  whole free cash; New York breakouts are tracking-only (no paper money) until the record turns positive — alerts and the
+  radar record continue; trades whose fees would eat >25% of their risk are skipped; the app shows one results table per
+  day (New York / Tel Aviv / total) and splits Tel Aviv results into "in the account" vs "tracking only"; the morning
+  Tel Aviv plan also shows the short level; evening scoring uses the same 1–15% gap window as the live check.

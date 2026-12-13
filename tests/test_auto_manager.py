@@ -7,6 +7,14 @@ from tradinglab.core.io import write_json
 
 
 class ManagerTest(unittest.TestCase):
+    def setUp(self):
+        import tradinglab.robot as rmod
+        self._us, rmod.US_TRADING = rmod.US_TRADING, True
+
+    def tearDown(self):
+        import tradinglab.robot as rmod
+        rmod.US_TRADING = self._us
+
     def test_grades(self):
         self.assertEqual(manager.grade("robot", [0.5] * 5)["multiplier"], 1.0)          # too few: normal size
         up = manager.grade("robot", [1.0, 0.8, -0.2, 0.9, 0.7, 1.1, -0.1, 0.6, 0.9, 1.0, 0.8, 0.5])

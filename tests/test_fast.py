@@ -84,9 +84,13 @@ class TestWatch(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.home = os.path.join(self.tmp.name, "lab")
+        import tradinglab.robot as rmod
+        self._us, rmod.US_TRADING = rmod.US_TRADING, True
 
     def tearDown(self):
         self.tmp.cleanup()
+        import tradinglab.robot as rmod
+        rmod.US_TRADING = self._us
 
     def cloud(self, now, prices):
         y = FakeYahoo(prices)
