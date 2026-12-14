@@ -426,3 +426,61 @@ class Stage3DebriefTest(unittest.TestCase):
             self.assertEqual(m["mode"], "record_only")
             self.assertEqual(m["invalidation"], 135.6)
             self.assertTrue(m["expired"])                                # reviewed 20 min after a 09:10 signal
+
+
+class Stage4LevelsTest(unittest.TestCase):
+    def _cases(self, h, n, agent_fn, seed=5):
+        import random
+        rnd = random.Random(seed)
+        recs = []
+        for i in range(n):
+            t = T0 - timedelta(hours=12 * (n - i))
+            ret = rnd.choice([1.5, -1.0])
+            recs.append(dict(kind="review", key=f"L{i}", t_event=iso(t), market="us", symbol="X",
+                             agents={k: dict(stance=f(ret, rnd)) for k, f in agent_fn.items()}))
+            recs.append(out(f"L{i}", t, t + timedelta(hours=6), ret))
+        memory.append(h, recs)
+
+    def test_climbs_one_step_at_a_time_and_coin_stays_low(self):
+        from tradinglab.brain import levels
+        good = lambda r, rnd: "bull" if r > 0 else "bear"
+        coin = lambda r, rnd: rnd.choice(["bull", "bear"])
+        with tempfile.TemporaryDirectory() as h:
+            self._cases(h, 220, dict(good=good, coin=coin))
+            seen = []
+            for _ in range(4):
+                levels.update(h)
+                seen.append(levels.level(h, "good"))
+            self.assertEqual(seen, [2, 3, 4, 4])
+            self.assertLessEqual(levels.level(h, "coin"), 2)
+            doc = json.load(open(os.path.join(h, "brain_levels.json")))
+            self.assertFalse(doc["rules"]["real_money"])
+            self.assertEqual(len([c for c in doc["log"] if c["agent"] == "good"]), 3)
+
+    def test_thirty_good_trades_are_not_enough(self):
+        from tradinglab.brain import levels
+        with tempfile.TemporaryDirectory() as h:
+            self._cases(h, 30, dict(good=lambda r, rnd: "bull" if r > 0 else "bear"))
+            for _ in range(3):
+                levels.update(h)
+            self.assertEqual(levels.level(h, "good"), 2)
+
+    def test_harmful_drops_at_once_and_manual_revert_holds(self):
+        from tradinglab.brain import levels
+        with tempfile.TemporaryDirectory() as h:
+            self._cases(h, 220, dict(bad=lambda r, rnd: "bear" if r > 0 else "bull", good=lambda r, rnd: "bull" if r > 0 else "bear"))
+            doc = dict(agents=dict(bad=dict(level=4)), log=[])
+            write_json(os.path.join(h, "brain_levels.json"), doc)
+            ch = levels.update(h)
+            self.assertEqual(levels.level(h, "bad"), 1)
+            self.assertTrue(any(c["agent"] == "bad" and c["new"] == 1 for c in ch))
+            levels.update(h)
+            levels.revert(h, "good", 1, "owner asked")
+            levels.update(h)
+            self.assertEqual(levels.level(h, "good"), 1)                  # holds until new results arrive
+            self._cases(h, 5, dict(good=lambda r, rnd: "bull" if r > 0 else "bear"), seed=9)
+            memory.append(h, [dict(kind="review", key=f"N{i}", t_event=iso(T0 + timedelta(hours=i)), market="us",
+                                   agents=dict(good=dict(stance="bull"))) for i in range(3)]
+                          + [out(f"N{i}", T0 + timedelta(hours=i), T0 + timedelta(hours=i, minutes=30), 1.0) for i in range(3)])
+            levels.update(h)
+            self.assertEqual(levels.level(h, "good"), 2)                  # new evidence: climbs again, one step
