@@ -52,6 +52,10 @@ nav button.on{color:var(--acc);font-weight:700}
 .stat{background:var(--card);border:1px solid var(--line);box-shadow:var(--sh);border-radius:14px;padding:10px 12px}.stat .k{font-size:12px;color:var(--mut)}.stat .v{font-size:18px;font-weight:700}
 input.search{width:100%;background:var(--card);border:1px solid var(--line);color:var(--tx);border-radius:12px;padding:11px 14px;font:inherit;margin:6px 0}
 .btn{width:100%;padding:14px;border-radius:14px;font-weight:750;font-size:16px}
+.fld{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--mut);font-weight:600}
+.fld input{width:100%;border:1px solid var(--line);background:#fff;border-radius:12px;padding:10px 12px;font:inherit;font-size:16px;color:var(--tx);direction:ltr;text-align:right}
+.fld input:focus{outline:2px solid rgba(37,99,235,.25);border-color:var(--acc)}
+.xbtn{border:1px solid #fecaca;background:#fef2f2;color:#b91c1c;border-radius:10px;padding:7px 12px;font-weight:700;font-size:13px}
 .btn.buy{background:var(--pos);color:#fff}.btn.sell{background:var(--neg);color:#fff}.btn.ghost{background:var(--card2)}
 /* stock sheet */
 .sheet{position:fixed;inset:0;z-index:40;background:var(--bg);overflow-y:auto;transform:translateY(100%);transition:transform .25s ease;padding-bottom:calc(24px + env(safe-area-inset-bottom))}
@@ -266,11 +270,20 @@ function recordEquity(p) {
   if (last && last.d === today) last.v = v; else p.eq.push({d: today, v});
   store.set("tl_pf_v1", p);
 }
+function orderLevels(sig) {   // stop and target from the order form, if it is open; else the signal's
+  const st = parseFloat(document.getElementById("ostop")?.value), tg = parseFloat(document.getElementById("otgt")?.value);
+  return {stop: st > 0 ? st : sig?.stop ?? null, target: tg > 0 ? tg : sig?.target ?? null, strategy: sig?.strategy || "ידני"};
+}
 function buy(sym, qty, price, sig) {
   if (!D.fxKnown) return toast("אין חיבור לנתונים כרגע — לחץ רענון ונסה שוב");
   const p = myPf(), cost = qty * price + COMMISSION;
   if (!(qty > 0)) return toast("בחר כמות");
   if (cost > p.cash) return toast("אין מספיק מזומן בתיק הווירטואלי");
+  sig = orderLevels(sig);
+  if (sig.stop && sig.stop >= price) return toast("הסטופ חייב להיות מתחת למחיר הקנייה");
+  if (sig.target && sig.target <= price) return toast("היעד חייב להיות מעל מחיר הקנייה");
+  const risk = sig.stop ? ils((price - sig.stop) * qty * D.fx) : "בלי סטופ";
+  if (!confirm(`לאשר כניסה לפוזיציה (כסף וירטואלי)?\n\n${sym}: ${qty} מניות ב-${usd(price)} = ${ils(cost * D.fx)}\nסטופ: ${sig.stop ? usd(sig.stop) : "אין"} · יעד: ${sig.target ? usd(sig.target) : "אין"}\nהפסד מקסימלי בסטופ: ${risk}`)) return;
   p.cash -= cost;
   const x = p.pos[sym] || {qty: 0, avg: 0, opened: new Date().toISOString()};
   x.avg = (x.avg * x.qty + price * qty + COMMISSION) / (x.qty + qty); x.qty += qty;
@@ -284,6 +297,8 @@ function sell(sym, qty, price) {
   const p = myPf(), x = p.pos[sym];
   if (!x) return;
   qty = Math.min(qty, x.qty);
+  const est = (price - x.avg) * qty - COMMISSION;
+  if (!confirm(`לאשר יציאה מהפוזיציה (כסף וירטואלי)?\n\n${sym}: ${qty} מניות ב-${usd(price)}\n${est >= 0 ? "רווח" : "הפסד"} משוער: ${usd(Math.abs(est))} (${ils(Math.abs(est) * D.fx)})`)) return;
   const pnl = (price - x.avg) * qty - COMMISSION;
   p.cash += qty * price - COMMISSION; x.qty -= qty;
   if (x.qty <= 0) delete p.pos[sym];
@@ -675,6 +690,13 @@ function openPositions() {
     rows.push({mk: "🇺🇸", nm: name(sym), sub: `${p.shares} מניות · נכנס ${usd(p.entry)}`, now: usd(now), pnl: p.shares * (now - p.entry) * fx,
       pct: (now / p.entry - 1) * 100, stop: p.stop, tgt: p.target, e: p.entry, px: now, f: usd, click: `openStock('${sym}','day')`});
   }
+  for (const [sym, x] of Object.entries(myPf().pos || {})) {   // my own virtual positions: exit with one tap (and a confirmation)
+    const now = quote(sym)?.last ?? x.avg, fx = D.fx || 3.6;
+    rows.push({mk: "👤", nm: name(sym) + " · שלי", sub: `${x.qty} מניות · נכנסתי ${usd(x.avg)}`, now: usd(now), pnl: x.qty * (now - x.avg) * fx,
+      pct: (now / x.avg - 1) * 100, stop: x.stop, tgt: x.target, e: x.avg, px: now, f: usd,
+      click: `openStock('${sym}',null)`, act: `<button class="xbtn" onclick="event.stopPropagation();sell('${sym}',${x.qty},${now.toFixed(4)})">יציאה מהפוזיציה</button>`,
+      note: x.stop && now <= x.stop ? "🛑 המחיר מתחת לסטופ שקבעת" : x.target && now >= x.target ? "🎯 המחיר הגיע ליעד שקבעת" : ""});
+  }
   const t = D.tase, days = t?.days ? Object.keys(t.days).sort() : [], dd = days.length ? t.days[days[days.length - 1]] : null;
   if (dd && dd.live && !dd.evaluated_at)
     for (const [sym, x] of Object.entries(dd.live))
@@ -695,7 +717,7 @@ function openPositions() {
       return `<div class="card" style="border:1px solid var(--line);margin-bottom:8px" ${x.click ? `onclick="${x.click}"` : ""}>
         <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px"><div><b style="font-size:16px">${x.mk} ${esc(x.nm)}</b><div class="mut" style="font-size:12.5px">${x.sub}</div></div>
         <div style="text-align:left"><div class="num ${cls(x.pnl)}" style="font-size:19px;font-weight:800">${x.pnl >= 0 ? "+" : ""}${ils(x.pnl)}</div><div class="num ${cls(x.pct)}" style="font-size:12.5px">${pctTxt(x.pct)} · ${x.now}</div></div></div>
-        ${bar}${x.chart || ""}${x.note ? `<div class="mut" style="font-size:12px;margin-top:6px">${x.note}</div>` : ""}${x.click ? '<div class="mut" style="font-size:12px;margin-top:6px">לחץ לגרף ←</div>' : ""}</div>`;
+        ${bar}${x.chart || ""}${x.act ? `<div style="margin-top:8px;text-align:left">${x.act}</div>` : ""}${x.note ? `<div class="mut" style="font-size:12px;margin-top:6px">${x.note}</div>` : ""}${x.click ? '<div class="mut" style="font-size:12px;margin-top:6px">לחץ לגרף ←</div>' : ""}</div>`;
     }).join("");
 }
 function renderToday() {
@@ -1206,8 +1228,10 @@ function openStock(sym, mode, push = true) { $("#sheet").dataset.sym = sym;
   if (price) {
     h += `<div class="stepper"><button onclick="step(-1)">−</button><div class="q"><b id="qty">${suggested}</b><small id="qcost">${ils(suggested * price * D.fx)}</small></div><button onclick="step(1)">+</button></div>
       <div class="mut" style="font-size:12.5px;text-align:center;margin:-4px 0 8px">מזומן בתיק שלך: ${ils(p.cash * D.fx)} · אפשר לקנות עד ${shares(Math.max(0, Math.floor((p.cash - COMMISSION) / price)))}</div>
-      <div class="grid2"><button class="btn buy" onclick="buy('${sym}', +document.getElementById('qty').textContent, ${price}, ${sig ? `{stop:${sig.stop},target:${sig.target ?? "null"},strategy:'${sig.strategy}'}` : "null"})">קנה</button>
-      <button class="btn sell" ${held ? "" : "disabled style='opacity:.35'"} onclick="sell('${sym}', +document.getElementById('qty').textContent, ${price})">מכור</button></div>
+      ${held ? "" : `<div class="grid2" style="margin-bottom:8px"><label class="fld">🛑 סטופ ($)<input id="ostop" type="number" inputmode="decimal" step="0.01" value="${(sig?.stop ?? price * 0.97).toFixed(2)}"></label>
+        <label class="fld">🎯 יעד ($)<input id="otgt" type="number" inputmode="decimal" step="0.01" value="${(sig?.target ?? price * 1.06).toFixed(2)}"></label></div>`}
+      <div class="grid2"><button class="btn buy" onclick="buy('${sym}', +document.getElementById('qty').textContent, ${price}, ${sig ? `{stop:${sig.stop},target:${sig.target ?? "null"},strategy:'${sig.strategy}'}` : "null"})">כניסה (קנייה)</button>
+      <button class="btn sell" ${held ? "" : "disabled style='opacity:.35'"} onclick="sell('${sym}', +document.getElementById('qty').textContent, ${price})">יציאה (מכירה)</button></div>
       <div class="note">${held ? `בתיק שלך: ${shares(held.qty)} · ` : ""}קנייה ומכירה בתיק הווירטואלי שלך במחיר האחרון${sizeOk && !held ? ` · הכמות המוצעת מגבילה הפסד לכ-₪100` : ""}</div>`;
   }
   h += `</div>`;
