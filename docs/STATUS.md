@@ -610,3 +610,9 @@ All real data, 0.2% round-trip cost unless said. Scripts in experiments/ (branch
   no help. The +0.29R on 23 Yahoo trades (9-12.2026) did not hold.
 - 12 engine intraday strategies, 98 stocks, 2024-01..2026-08: all negative in all five half-years.
 - Experiments: exp/params experiments/hf_quality.py, hf_frd.py, hf_opening_oos.py, hf_day12_oos.py.
+
+## 14.12 — the 12 day strategies: record only
+- Owner: "לכבות, רישום בלבד". lab/config.json risk.day.max_trades_per_day = 0: the day paper book opens no new
+  trades (open ones are still managed to their exit); scans and the signal track record keep running, so the
+  strategies are still measured. Reason: all 12 lost in all five half-years of 2024-8.2026 (Hugging Face data).
+  The robot (radar A breakouts, Tel Aviv) and the opening-momentum accounts are not affected.
