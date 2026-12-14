@@ -8,23 +8,63 @@
   "yahoo"
  ],
  "created": "2026-12-01T22:34:53.870359+00:00",
- "last_step": "2026-12-14T14:35:21.201537+00:00",
- "last_bar": "2026-12-14T14:30:00+00:00",
+ "last_step": "2026-12-14T14:47:39.916887+00:00",
+ "last_bar": "2026-12-14T14:40:00+00:00",
  "fetch_errors": {},
  "portfolio": {
-  "cash_settled_usd": 5861.04,
+  "cash_settled_usd": 3653.15,
   "cash_unsettled_usd": 0,
   "unsettled": [],
-  "positions_value_usd": 0,
-  "equity_usd": 5861.04,
-  "fx_rate": 3.326,
+  "positions_value_usd": 2210.72,
+  "equity_usd": 5863.87,
+  "fx_rate": 3.314,
   "fx_source": "bank-of-israel",
-  "equity_ils": 19493.81,
-  "liquidation_ils": 19445.08,
-  "exposure_pct": 0.0,
-  "fees_usd": 58.99,
+  "equity_ils": 19432.85,
+  "liquidation_ils": 19371.95,
+  "exposure_pct": 37.7,
+  "fees_usd": 61.99,
   "fx_costs_usd": 15.35,
-  "positions": []
+  "positions": [
+   {
+    "symbol": "ANET",
+    "qty": 2.0,
+    "entry": 200.11,
+    "last": 200.63,
+    "stop": 189.5875,
+    "target": 221.155,
+    "strategy": "bb_squeeze",
+    "opened": "2026-12-14T14:35:00+00:00",
+    "bars_held": 2,
+    "unrealized_usd": 0.04,
+    "risk_usd": 23.36
+   },
+   {
+    "symbol": "BE",
+    "qty": 4.0,
+    "entry": 182.5047,
+    "last": 183.86,
+    "stop": 176.029,
+    "target": 195.4562,
+    "strategy": "bb_squeeze",
+    "opened": "2026-12-14T14:35:00+00:00",
+    "bars_held": 2,
+    "unrealized_usd": 4.42,
+    "risk_usd": 28.49
+   },
+   {
+    "symbol": "CAT",
+    "qty": 2.0,
+    "entry": 537.3261,
+    "last": 537.01,
+    "stop": 532.0527,
+    "target": 547.873,
+    "strategy": "bb_squeeze",
+    "opened": "2026-12-14T14:35:00+00:00",
+    "bars_held": 2,
+    "unrealized_usd": -1.63,
+    "risk_usd": 13.43
+   }
+  ]
  },
  "risk": {
   "halted": false,
@@ -33,7 +73,7 @@
   "week_pnl_usd": 0.0,
   "consecutive_losses": 2,
   "cooldown_until": "2026-12-11",
-  "trades_today": 0,
+  "trades_today": 3,
   "peak_equity_usd": 6176.18,
   "regime_ok": true,
   "shock_until": "2026-12-10",
@@ -50,7 +90,7 @@
    "start_equity_usd": 6125.27
   },
   "rejections": {
-   "max_positions": 3019,
+   "max_positions": 3031,
    "no_cash": 65,
    "max_trades": 3,
    "cooldown": 159,
@@ -58,26 +98,7 @@
    "weekly_loss": 296
   }
  },
- "pending": [
-  {
-   "symbol": "BE",
-   "strategy": "bb_squeeze",
-   "created": "2026-12-14T14:30:00+00:00",
-   "stop_hint": 176.0290054321289
-  },
-  {
-   "symbol": "CAT",
-   "strategy": "bb_squeeze",
-   "created": "2026-12-14T14:30:00+00:00",
-   "stop_hint": 532.0526763916016
-  },
-  {
-   "symbol": "ANET",
-   "strategy": "bb_squeeze",
-   "created": "2026-12-14T14:30:00+00:00",
-   "stop_hint": 189.5875030517578
-  }
- ],
+ "pending": [],
  "trades": [
   {
    "symbol": "ABBV",
@@ -719,35 +740,6 @@
   }
  ],
  "events": [
-  {
-   "seq": 948,
-   "time": "2026-12-11T17:10:00+00:00",
-   "kind": "rejected",
-   "symbol": "META",
-   "message": "META: כניסה נדחתה — הגעה לתקרת הפסד שבועי",
-   "strategy": "ema_pullback",
-   "reason": "weekly_loss"
-  },
-  {
-   "seq": 949,
-   "time": "2026-12-11T17:10:00+00:00",
-   "kind": "signal",
-   "symbol": "TMO",
-   "message": "איתות קנייה TMO — קפיצה מ-VWAP במגמה (vwap_bounce)",
-   "strategy": "vwap_bounce",
-   "price": 674.0599975585938,
-   "score": 0.5
-  },
-  {
-   "seq": 950,
-   "time": "2026-12-11T17:10:00+00:00",
-   "kind": "signal",
-   "symbol": "LIN",
-   "message": "איתות קנייה LIN — תיקון לממוצע נע במגמה (ema_pullback)",
-   "strategy": "ema_pullback",
-   "price": 510.45001220703125,
-   "score": 0.19
-  },
   {
    "seq": 951,
    "time": "2026-12-11T17:15:00+00:00",
@@ -2619,6 +2611,45 @@
    "strategy": "bb_squeeze",
    "price": 536.7100219726562,
    "score": 0.5
+  },
+  {
+   "seq": 1148,
+   "time": "2026-12-14T14:35:00+00:00",
+   "kind": "entry",
+   "symbol": "ANET",
+   "message": "נכנסנו ל-ANET: 2 מניות ב-$200.11, סטופ $189.59, יעד $221.16",
+   "strategy": "bb_squeeze",
+   "qty": 2.0,
+   "price": 200.11,
+   "stop": 189.5875,
+   "target": 221.155,
+   "risk_usd": 23.36
+  },
+  {
+   "seq": 1149,
+   "time": "2026-12-14T14:35:00+00:00",
+   "kind": "entry",
+   "symbol": "BE",
+   "message": "נכנסנו ל-BE: 4 מניות ב-$182.50, סטופ $176.03, יעד $195.46",
+   "strategy": "bb_squeeze",
+   "qty": 4.0,
+   "price": 182.5047,
+   "stop": 176.029,
+   "target": 195.4562,
+   "risk_usd": 28.49
+  },
+  {
+   "seq": 1150,
+   "time": "2026-12-14T14:35:00+00:00",
+   "kind": "entry",
+   "symbol": "CAT",
+   "message": "נכנסנו ל-CAT: 2 מניות ב-$537.33, סטופ $532.05, יעד $547.87",
+   "strategy": "bb_squeeze",
+   "qty": 2.0,
+   "price": 537.3261,
+   "stop": 532.0527,
+   "target": 547.873,
+   "risk_usd": 13.43
   }
  ],
  "daily_equity": {
@@ -2630,7 +2661,7 @@
   "2026-12-09": 19511.48,
   "2026-12-10": 19253.51,
   "2026-12-11": 19493.81,
-  "2026-12-14": 19493.81
+  "2026-12-14": 19432.85
  },
  "stats": {
   "synthetic": false,
@@ -2639,13 +2670,13 @@
   ],
   "mode": "day",
   "start": "2026-12-02T14:30:00+00:00",
-  "end": "2026-12-14T14:30:00+00:00",
+  "end": "2026-12-14T14:40:00+00:00",
   "trading_days": 9,
   "trades": 29,
   "start_ils": 20000,
-  "end_ils": 19493.81,
-  "net_pnl_ils": -506.19,
-  "return_pct": -2.53,
+  "end_ils": 19432.85,
+  "net_pnl_ils": -567.15,
+  "return_pct": -2.84,
   "cagr_pct": null,
   "realized_pnl_ils": -868.02,
   "win_rate_pct": 17.2,
@@ -2656,7 +2687,7 @@
   "max_drawdown_pct": 3.73,
   "sharpe": null,
   "sortino": null,
-  "fees_usd": 58.99,
+  "fees_usd": 61.99,
   "fx_costs_usd": 15.35,
   "avg_bars_held": 36.6,
   "max_consec_losses": 10,
@@ -2669,7 +2700,7 @@
    "session_flat": 9
   },
   "rejections": {
-   "max_positions": 3019,
+   "max_positions": 3031,
    "no_cash": 65,
    "max_trades": 3,
    "cooldown": 159,
