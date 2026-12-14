@@ -200,6 +200,59 @@ def account(df, mask, exit_="fixed2r"):
     return {k: v for k, v in a.items() if not k.startswith("_")}
 
 
+def lgbm_test(df, X, y, case, K):
+    """PRE-REGISTERED (14.12.2026, before the run): LightGBM regression of R (clipped to [-3, 3]) on the decision
+    features + strategy + side. Walk-forward by calendar quarter with an expanding window: a quarter is predicted by a
+    model trained only on decisions whose outcome was known before that quarter began (first test quarter 2024-Q3).
+    Take a decision if predicted R > 0. Parameters fixed: 300 trees, learning rate 0.05, 31 leaves, min 200 rows per
+    leaf, 80% row / feature sampling, seed 7. Reported for development quarters (2024-07..2025-06) and the hold-out
+    (2025-07..2026-10), against 'take all' and the experience filter on the SAME decisions."""
+    t0 = time.time()
+    try:
+        subprocess.run([sys.executable, "-m", "pip", "install", "-q", "lightgbm", "scikit-learn"], check=True)
+        import lightgbm as lgb
+        from sklearn.metrics import roc_auc_score
+    except Exception as e:  # noqa: BLE001
+        out("lgbm", dict(available=False, error=str(e)[:160]))
+        return
+    day64 = df["day"].to_numpy().astype("datetime64[D]")
+    qtr = pd.PeriodIndex(pd.to_datetime(day64), freq="Q")
+    Xf = np.column_stack([X, df["sid"].to_numpy().astype(np.float32), df["side"].to_numpy().astype(np.float32)])
+    yc = np.clip(y, -3, 3)
+    pred = np.full(len(df), np.nan)
+    params = dict(objective="regression", learning_rate=0.05, num_leaves=31, min_data_in_leaf=200, feature_fraction=0.8,
+                  bagging_fraction=0.8, bagging_freq=1, seed=7, verbose=-1)
+    qs = sorted(set(qtr[case & (day64 >= np.datetime64("2024-07-01"))]))
+    imp = np.zeros(Xf.shape[1])
+    for q in qs:
+        start = q.start_time.to_datetime64().astype("datetime64[D]")
+        tr = case & (day64 < start)
+        te = case & (qtr == q)
+        if tr.sum() < 5000 or not te.any():
+            continue
+        ds = lgb.Dataset(Xf[tr], yc[tr], categorical_feature=[Xf.shape[1] - 2])
+        m = lgb.train(params, ds, num_boost_round=300)
+        pred[te] = m.predict(Xf[te])
+        imp += m.feature_importance("gain")
+    L = case & np.isfinite(pred) & (pred > 0)
+    res = {}
+    for p_, lo, hi in (("dev", "2024-07-01", "2025-07-01"), ("hold", "2025-07-01", "2027-01-01")):
+        pm = case & np.isfinite(pred) & (day64 >= np.datetime64(lo)) & (day64 < np.datetime64(hi))
+        a, b, c = summ(df, pm), summ(df, pm & L), summ(df, pm & K)
+        try:
+            auc = float(roc_auc_score((y[pm] > 0).astype(int), pred[pm]))
+        except Exception:  # noqa: BLE001
+            auc = None
+        res[p_] = dict(decisions=a.get("n"), all=dict(exp_r=a.get("exp_r"), ci=[a.get("ci_lo"), a.get("ci_hi")]),
+                       lgbm_taken=dict(n=b.get("n"), exp_r=b.get("exp_r"), ci=[b.get("ci_lo"), b.get("ci_hi")], win=b.get("win")),
+                       knn_taken=dict(n=c.get("n"), exp_r=c.get("exp_r"), ci=[c.get("ci_lo"), c.get("ci_hi")]),
+                       auc_win=round(auc, 4) if auc else None, account_lgbm=account(df, pm & L), account_all=account(df, pm))
+    names = [n for n, _ in experience.SCALE] + ["strategy", "side"]
+    top = sorted(zip(names, imp), key=lambda z: -z[1])[:8]
+    out("lgbm", dict(rule="walk-forward by quarter, take if predicted R > 0", quarters=len(qs), seconds=round(time.time() - t0),
+                     top_features=[n for n, _ in top], **res))
+
+
 def main():
     syms = universe()
     spy, qqq = load("SPY"), load("QQQ")
@@ -317,7 +370,13 @@ def main():
     grp = df["sid"].to_numpy()
     case = okA
     t1 = time.time()
-    keep, nbm, nbn = experience.experience_filter(X[case], y[case], df["day"].to_numpy()[case], grp[case], k=50, min_n=30, thr=0.0)
+    try:
+        import faiss  # noqa: F401
+        backend = "faiss"
+    except Exception:  # noqa: BLE001
+        backend = "numpy"
+    keep, nbm, nbn = experience.experience_filter(X[case], y[case], df["day"].to_numpy()[case], grp[case], k=50, min_n=30,
+                                                  thr=0.0, backend=backend)
     t_np = time.time() - t1
     K = np.zeros(len(df), bool)
     K[np.where(case)[0][keep]] = True
@@ -333,7 +392,9 @@ def main():
                        skipped=dict(n=a_skip.get("n"), exp_r=a_skip.get("exp_r"), ci=[a_skip.get("ci_lo"), a_skip.get("ci_hi")]),
                        account_A=account(df, pm), account_B=account(df, pm & K))
     out("experience_filter", dict(rule="k=50 same strategy, >=30 neighbours known before the day, mean R > 0",
-                                  seconds_numpy=round(t_np, 1), **res))
+                                  backend=backend, seconds=round(t_np, 1), **res))
+    if os.environ.get("REPLAY_LGBM") == "1":
+        lgbm_test(df, X, y, case, K)
     # FAISS: same answers, timing (only if it installed)
     try:
         import faiss  # noqa: F401
