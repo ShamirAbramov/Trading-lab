@@ -6,7 +6,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from tradinglab.data.providers import YahooProvider  # noqa: E402
 
 yp = YahooProvider()
-for s in ["SPY", "QQQ", "RIVN", "AFRM", "AAL", "LUV", "SE", "DAL", "BIDU"]:
+for s in ["SPY", "QQQ", "RIVN", "AFRM", "AAL", "LUV", "SE"]:
     try:
         js = yp._get(f"{yp.BASE}{s}?range=1d&interval=1m", ttl=0)
         r = js["chart"]["result"][0]
