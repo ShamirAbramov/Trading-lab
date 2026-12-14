@@ -97,7 +97,7 @@ def _manage(bars, o: float, long: bool, stop: Optional[float], tgt: Optional[flo
         if tgt is not None and hi >= tgt:
             return tgt
         best = max(best, hi)
-        if best >= MANAGE_START:
+        if best >= MANAGE_START and kind != "plain":
             floor = max(floor, 0.0 if kind == "break_even" else best / 2)
     return 100 * (bars[-1].close / o - 1) * sign
 
@@ -118,7 +118,7 @@ def trade_manager(provider, day: str, plan: List[dict], live: Dict[str, dict]) -
         o, long = bars[0].open, t["side"] == "קנייה"
         tgt_raw = r.get("implied_raw")
         tgt = abs(100 * (tgt_raw / o - 1)) if tgt_raw else None
-        res = {k: _manage(bars, o, long, t.get("stop_pct"), tgt, k) for k in ("break_even", "trailing")}
+        res = {k: _manage(bars, o, long, t.get("stop_pct"), tgt, k) for k in ("plain", "break_even", "trailing")}
         out[sym] = dict(name=t.get("name"), robot_pct=t.get("ret_pct"),
                         **{k + "_pct": (round(v, 3) if v is not None else None) for k, v in res.items()})
     return out
@@ -198,8 +198,9 @@ def summary(doc: dict) -> dict:
     rows = [v for d in (doc.get("days") or {}).values() for v in (d.get("trade_manager") or {}).values()
             if v.get("robot_pct") is not None]
     out = dict(trades=len(rows))
-    for k in ("break_even", "trailing"):
-        xs = [v[k + "_pct"] - v["robot_pct"] for v in rows if v.get(k + "_pct") is not None]
+    for k in ("break_even", "trailing"):                 # vs the plain rule (stop + New York price), not the robot,
+        xs = [v[k + "_pct"] - v.get("plain_pct", v["robot_pct"]) for v in rows   # which may itself use a manager
+              if v.get(k + "_pct") is not None]
         out[k + "_vs_robot_pct"] = round(sum(xs) / len(xs), 3) if xs else None
     by = {}
     for d in (doc.get("days") or {}).values():

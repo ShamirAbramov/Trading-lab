@@ -161,7 +161,7 @@ class ImprovedRuleLiveTest(unittest.TestCase):
 
 class RiskEnforcedTest(unittest.TestCase):
     """Owner 14.12 "שיעצור באמת": from RISK_SINCE the stop, the size cap and the day's loss stop really act."""
-    t0 = datetime(2026, 12, 15, 8, 0, tzinfo=timezone.utc)
+    t0 = datetime(2026, 12, 14, 8, 0, tzinfo=timezone.utc)
 
     def _plan(self, *syms, vol=1.0):
         return [dict(symbol=s, ta=s + ".TA", name=s, implied=100.0, implied_raw=10000.0, unit=100.0, vol20=vol)
@@ -178,20 +178,20 @@ class RiskEnforcedTest(unittest.TestCase):
 
     def test_stop_closes_the_trade(self):
         p = self._prov({"AAA": [(9700, 9710, 9690, 9700), (9700, 9700, 9500, 9520), (9520, 9900, 9520, 9890)]})
-        a = tase.live_rows(p, "2026-12-15", self._plan("AAA"), budget=20000, cap=None, equity=20000)["AAA"]
+        a = tase.live_rows(p, "2026-12-14", self._plan("AAA"), budget=20000, cap=None, equity=20000)["AAA"]
         self.assertEqual((a["exit_reason"], a["stop_pct"], a["ret_pct"]), ("stop", 2.0, -2.0))   # 2 x 1% move
         self.assertEqual(a["size_ils"], 10000)                       # half the account; a 2% stop needs no cut
 
     def test_wide_stop_cuts_the_size(self):
         p = self._prov({"AAA": [(9700, 9710, 9690, 9700)]})
-        a = tase.live_rows(p, "2026-12-15", self._plan("AAA", vol=4.0), budget=20000, cap=None, equity=20000)["AAA"]
+        a = tase.live_rows(p, "2026-12-14", self._plan("AAA", vol=4.0), budget=20000, cap=None, equity=20000)["AAA"]
         self.assertEqual(a["stop_pct"], 8.0)
         self.assertEqual(a["size_ils"], 5000)                        # 8% of 5,000 = 400 = 2% of the account
 
     def test_day_loss_stop_closes_everything(self):
         down = [(9700, 9700, 9700, 9700), (9700, 9700, 9260, 9265), (9265, 9800, 9265, 9790)]
         p = self._prov({"AAA": down, "BBB": down})
-        live = tase.live_rows(p, "2026-12-15", self._plan("AAA", "BBB", vol=4.0), budget=20000, cap=None, equity=20000)
+        live = tase.live_rows(p, "2026-12-14", self._plan("AAA", "BBB", vol=4.0), budget=20000, cap=None, equity=20000)
         for t in live.values():                                      # each 5,000 at -4.5% = -450 together > 2% (400)
             self.assertEqual(t["exit_reason"], "day_stop")
             self.assertAlmostEqual(t["ret_pct"], -100 * (1 - 9265 / 9700) , places=2)
@@ -199,14 +199,14 @@ class RiskEnforcedTest(unittest.TestCase):
 
     def test_before_risk_day_nothing_changes(self):
         p = self._prov({"AAA": [(9700, 9710, 9690, 9700), (9700, 9700, 9500, 9520)]}, self.t0 - timedelta(days=5))
-        a = tase.live_rows(p, "2026-12-10", self._plan("AAA"), budget=20000, cap=6667, equity=20000)["AAA"]
+        a = tase.live_rows(p, "2026-12-09", self._plan("AAA"), budget=20000, cap=6667, equity=20000)["AAA"]
         self.assertIsNone(a["exit_reason"])
         self.assertIsNone(a["stop_pct"])
 
     def test_evening_uses_stop(self):
         from datetime import date
-        d = date(2026, 12, 15)
-        p = tase.plan(FakeProv(None, 0, 0), datetime(2026, 12, 15, 7, tzinfo=timezone.utc), 3.5)[:1]
+        d = date(2026, 12, 14)
+        p = tase.plan(FakeProv(None, 0, 0), datetime(2026, 12, 14, 7, tzinfo=timezone.utc), 3.5)[:1]
         tr = tase.evaluate(FakeProv(d, 3400, 3200), d.isoformat(), p, budget=20000, equity=20000)
         self.assertEqual(tr[0]["exit"], "stop")                      # low 3,200 went through the 5% stop
         self.assertAlmostEqual(tr[0]["ret_pct"], -tr[0]["stop_pct"] - tase.COST, places=3)
@@ -214,3 +214,18 @@ class RiskEnforcedTest(unittest.TestCase):
         tr = tase.evaluate(FakeProv(d, 3400, 3200), d.isoformat(), p, budget=20000, equity=20000, live=live)
         self.assertEqual(tr[0]["exit"], "day_stop")                  # the 5-minute record wins
         self.assertAlmostEqual(tr[0]["ret_pct"], -1.2 - tase.COST, places=3)
+
+
+class TunedTest(unittest.TestCase):
+    def test_from_15_12_gaps_075_to_4_and_stop_3x(self):
+        self.assertEqual(tase.gap_range("2026-12-15"), (0.75, 4.0))
+        self.assertEqual(tase.gap_range("2026-12-14"), (1.0, 6.0))
+        from datetime import date
+        r = dict(vol20=2.0)
+        self.assertEqual(tase.stop_pct(None, r, date(2026, 12, 15)), 6.0)
+        self.assertEqual(tase.stop_pct(None, r, date(2026, 12, 14)), 4.0)
+        d = date(2026, 12, 15)
+        p = tase.plan(FakeProv(None, 0, 0), datetime(2026, 12, 15, 7, tzinfo=timezone.utc), 3.5)[:1]
+        self.assertEqual(len(tase.evaluate(FakeProv(d, 3470, 3480), d.isoformat(), p)), 1)     # 0.86% gap now trades
+        self.assertEqual(tase.evaluate(FakeProv(d, 3340, 3400), d.isoformat(), p), [])         # 4.8% gap: not any more
+        self.assertIn("פער מעל 4%", tase.morning_alert(p, "2026-12-15")[1])

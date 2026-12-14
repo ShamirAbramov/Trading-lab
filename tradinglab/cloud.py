@@ -733,7 +733,7 @@ class Cloud:
         if rows:
             bot.reserve_tase(day)                          # one account: today's Tel Aviv money comes out of the same ₪20,000
             bot.save(self.now)
-        a = tase.morning_alert(rows)
+        a = tase.morning_alert(rows, day)
         sent = self.alerts().notify("summary", a[0], a[1], key=f"tase-{day}", priority=4, phone=True,
                                     extras=dict(click="https://shamirabramov.github.io/Trading-lab/"))
         return dict(planned=len(rows), sent=bool(sent))
@@ -759,8 +759,14 @@ class Cloud:
         bot = Robot(self.ws.home, self.ws.kill_switch)
         res = bot.s.get("tase_reserved") or {}
         budget = res["ils"] if res.get("day") == day else bot.free_cash() * 0.5
+        from . import authority
+        try:                                               # agents that earned authority on their own record
+            auth = dict(manage=authority.manager(self.ws.home), reviews=authority.desk_reviews(self.ws.home, day),
+                        desk_active=authority.active(self.ws.home, "desk"))
+        except Exception:
+            auth = {}
         live = tase.live_rows(yp, day, dd["plan"], budget, bot.equity({}, 3.6) / 3, manager.multiplier(self.ws.home, "tase"),
-                              equity=bot.equity({}, 3.6))
+                              equity=bot.equity({}, 3.6), **auth)
         old = dd.get("live") or {}
         tase.save_live(self.ws.home, day, live, self.now)
         try:                                               # record-only agent: concentration of today's trades
@@ -813,6 +819,17 @@ class Cloud:
         try:                                               # record-only agents: other trade managers + the day's lesson
             from . import agents, desk
             desk.run_evening(self.ws.home, yp, day, dd["plan"], dd.get("live") or {}, trades, agents.Gemini(usage={}, cap=3))
+        except Exception:
+            pass
+        try:                                               # who earned (or lost) authority: from tomorrow
+            from . import authority
+            for ch in authority.update(self.ws.home, self.now):
+                won = ch["status"] == "active"
+                self.alerts().notify("summary", f"🎓 {ch['name_he']} {'קיבל סמכות על הרובוט' if won else 'איבד את הסמכות'}",
+                                     (f"ב-{authority.GRAD_MIN} העסקאות האחרונות הוא היה טוב מהרובוט ב-{ch['edge_pct']:+.2f}% לעסקה. "
+                                      "מחר הוא מחליט (כסף וירטואלי, עם כל מגבלות הסיכון)." if won else
+                                      "הוא נהיה פחות טוב מהרובוט. מחר הוא חוזר רק לייעץ."),
+                                     key=f"authority-{day}-{ch['agent']}", priority=4, phone=True)
         except Exception:
             pass
         bot.book_tase(day, trades, self.now)
@@ -1197,6 +1214,9 @@ def build_site(home: str, out: str, repo: Optional[str] = None) -> str:
     ta_ = _read(os.path.join(ws.home, "tase.json"))
     if ta_:
         dump("tase.json", ta_)
+    au_ = _read(os.path.join(ws.home, "authority.json"))
+    if au_:
+        dump("authority.json", au_)
     dk_ = _read(os.path.join(ws.home, "desk.json"))
     if dk_:
         dump("desk.json", dk_)
