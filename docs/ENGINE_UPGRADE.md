@@ -70,13 +70,13 @@ simulator, lifecycle registry with versions and rollback, after-close forward tr
 Sanity: on a pure random walk every configuration loses about the slippage (no look-ahead artefact).
 
 Research run (Hugging Face 1-minute data, 2,382 stocks, 704k eligible stock-days, 2.9M signals; Actions run
-49333294812; costs 0.05%/side slippage + 0.15% fees):
+49340868435 after two timing fixes found by the replay thread: bull_flag earliest trigger, previous-day data quality; costs 0.05%/side slippage + 0.15% fees):
 - All 26 intraday strategies x 17 entry/exit configurations negative in development (2023-6.2025) AND in the
   independent hold-out (7.2025-10.2026). No configuration has a confidence interval above 0. Even with zero fees
   (slippage only) they lose: there is no gross edge to protect with exits.
 - Accounts (₪20,000 each, 0.5% risk, max 3 open), walk-forward 7.2023-6.2025 / hold-out: A (live opening rules)
-  -29.3% / -28.7%; B and C 0 trades (no strategy qualified on its training window); D (dynamic choice) -82% / -63%;
-  E (all on) -98.5% / -95%. The dynamic model chooses among losers, so it loses less than E but more than A.
+  -31.8% / -18.3%; B and C 0 trades (no strategy qualified on its training window); D (dynamic choice) -83% / -67%;
+  E (all on) -98.8% / -95.3%. The dynamic model chooses among losers, so it loses less than E but more than A.
 - Exits on opening-range entries (owner's question): trailing / hold-while-strong lose slightly less
   (orb5 hold-out -0.18R vs -0.20R fixed 2R); the stepped stop (break-even at 1R, then under the last 2 candles'
   lows) lifts the win rate to ~43% but not the average (-0.19R; worse in the in-play subset). Tel Aviv, 59 days
