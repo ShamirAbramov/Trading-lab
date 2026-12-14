@@ -113,7 +113,7 @@ def first_pullback(f: S, m1: S) -> S:
     sig = np.full(D, -1)
     stop = np.full(D, np.nan)
     level = np.full(D, np.nan)
-    cand = np.where(_ge(H5[:, :6].max(1), O0 * 1.02))[0]
+    cand = np.where(np.isfinite(O0))[0]                 # no look-ahead prefilter (works on partial days too)
     for d in cand:
         push_hi, dip, armed = None, None, False
         for j in range(0, 12):
