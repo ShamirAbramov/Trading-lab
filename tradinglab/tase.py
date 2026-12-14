@@ -102,6 +102,12 @@ WHOLE_ACCOUNT_SINCE = "2026-12-14"   # owner's yes 14.12: the whole account each
 WHOLE_MAX_STOCK = 0.5                # at most half the account in one stock (5 years: CAGR +24%, worst drop -13%)
 
 
+def eff_mult(day: str, mult: float) -> float:
+    """The manager's multiplier. From TUNED_SINCE it can only shrink a trade: with the whole account already split over
+    the day's trades, x1.5 would spend more than the account (found 14.12: x1.5 after 15 lucky trades)."""
+    return min(1.0, mult) if day >= TUNED_SINCE else mult
+
+
 def day_size(day: str, budget: float, n: int, cap: Optional[float], equity: Optional[float] = None) -> float:
     """₪ per Tel Aviv trade for that day: from WHOLE_ACCOUNT_SINCE the day's money split over its trades, at most half
     the account each; before it the fixed TRADE_ILS rule."""
@@ -193,7 +199,7 @@ def evaluate(provider, day: str, p: List[dict], mult: float = 1.0, position: flo
     if budget is not None and trades:
         position = day_size(day, budget, len(trades), cap, equity)
     for t in trades:
-        size = position * mult
+        size = position * eff_mult(day, mult)
         if t.get("stop_pct"):
             size = risk_size(size, t["stop_pct"], equity)
         t["size_ils"] = round(size)
@@ -325,7 +331,7 @@ def live_rows(provider, il_day, plan_rows, budget, cap, mult=1.0, equity=None, m
                 trig[r["symbol"]].update(review_at=sw.time.isoformat(), desk_mult=rv["mult"],
                                          ret_at_review=round(100 * (sw.open / o - 1) * sign, 3))
     if trig:
-        pos = day_size(il_day, budget, len(trig), cap, equity) * mult
+        pos = day_size(il_day, budget, len(trig), cap, equity) * eff_mult(il_day, mult)
         for t in trig.values():
             t["size_ils"] = round(risk_size(pos, t["stop_pct"], equity) if t["stop_pct"] else pos)
         if il_day >= RISK_SINCE and equity:

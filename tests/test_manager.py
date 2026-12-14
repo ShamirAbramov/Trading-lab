@@ -200,3 +200,15 @@ class WatchdogTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class DriftTest(unittest.TestCase):
+    def test_drift_warning_and_multiplier_cap(self):
+        from tradinglab import manager, tase
+        g = manager.grade("tase", [-0.5, 0.3] * 15)                 # mean -0.1 vs +0.13 expected, 30 trades
+        self.assertTrue(g["drift"])
+        self.assertIn("סוטה מהבדיקה", g["reason"])
+        self.assertFalse(manager.grade("tase", [0.2, 0.1] * 15)["drift"])
+        self.assertEqual(tase.eff_mult("2026-12-15", 1.5), 1.0)       # can't spend more than the account
+        self.assertEqual(tase.eff_mult("2026-12-15", 0.5), 0.5)
+        self.assertEqual(tase.eff_mult("2026-12-14", 1.5), 1.5)
