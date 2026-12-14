@@ -99,7 +99,16 @@ def stats(rets):
     rr = [r for _, r in rets]
     sh = mean(rr) / pstdev(rr) * math.sqrt(12) if pstdev(rr) > 0 else 0
     return (f"months={len(rr):3d} CAGR={100 * cagr:+6.1f}% maxDD={100 * mdd:6.1f}% Sharpe={sh:4.2f} "
-            f"pos_months={100 * sum(r > 0 for r in rr) / len(rr):4.1f}%")
+            f"pos_months={100 * sum(r > 0 for r in rr) / len(rr):4.1f}% worst_month={100 * min(rr):+.1f}% "
+            f"lose_streak={max_streak(rr)}m")
+
+
+def max_streak(rr):
+    best = cur = 0
+    for r in rr:
+        cur = cur + 1 if r < 0 else 0
+        best = max(best, cur)
+    return best
 
 
 def main():
@@ -142,9 +151,9 @@ def main():
     mid = bh[len(bh) // 2][0] if bh else None
     print("RESULT SPY buy&hold     ", stats(bh), "| 1st", stats([x for x in bh if x[0] < mid]), "| 2nd", stats([x for x in bh if x[0] >= mid]))
     for uni_name, members in (("S&P list", sp), ("whole liquid", liquid)):
-        for n in (10, 20, 30):
+        for n in (5, 10, 20):
             for regime in (False, True):
-                for voladj in (False, True):
+                for voladj in ((True,) if os.environ.get("ONLY_VOLADJ") else (False, True)):
                     r = run(px, spy, dates, n, regime, voladj, members)
                     lab = f"{uni_name:12s} top{n:<2d} {'regime' if regime else 'always'} {'voladj' if voladj else 'raw   '}"
                     print("RESULT", lab, stats(r), "| 1st", stats([x for x in r if x[0] < mid]), "| 2nd", stats([x for x in r if x[0] >= mid]), flush=True)
