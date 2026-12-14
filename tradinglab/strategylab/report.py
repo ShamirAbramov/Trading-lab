@@ -112,6 +112,75 @@ def build(res: Dict[str, object], home: str, now: str = None) -> dict:
     return doc
 
 
+def add_forward(home: str, now: str = None) -> dict:
+    """After each tracked day: forward record per strategy into strategy_lab.json, the registry's virtual stage for
+    strategies that passed the hold-out, and the forward virtual accounts B/C/D (lab/strategy_accounts.json).
+    B/C/D trade only strategies at stage 'virtual' or later, with the configuration chosen in research; until one
+    gets there they hold cash, which is the honest result ("no suitable strategy = no trade")."""
+    import glob
+    now = now or datetime.now(timezone.utc).isoformat(timespec="seconds")
+    lab_p = os.path.join(home, "strategy_lab.json")
+    lab = json.load(open(lab_p)) if os.path.exists(lab_p) else {}
+    rpath = os.path.join(home, "strategy_registry.json")
+    reg = json.load(open(rpath)) if os.path.exists(rpath) else rg.empty()
+    summ = json.load(open(os.path.join(home, "strategy_track.json"))) if os.path.exists(os.path.join(home, "strategy_track.json")) else {}
+    fwd = {}
+    for sid, cfgs in (summ.get("by_strategy") or {}).items():
+        x = cfgs.get("b:fixed2r") or {}
+        fwd[sid] = dict(n=x.get("n", 0), avg_r=round(x["sum_r"] / x["n"], 4) if x.get("n") else None,
+                        wins=x.get("wins", 0))
+    for sid in rg.active(reg, ("independent", "virtual", "evaluation", "approved")):
+        rs = [x["R"] for x in (((summ.get("by_strategy") or {}).get(sid) or {}).get(
+            (reg["strategies"][sid]["versions"][reg["strategies"][sid]["current"]].get("results") or {}).get("config") or "b:fixed2r") or {}).get("rs", [])]
+        rg.apply_virtual(reg, sid, rs, now=now)
+    acc_p = os.path.join(home, "strategy_accounts.json")
+    acc = json.load(open(acc_p)) if os.path.exists(acc_p) else dict(start_ils=20000.0, accounts={
+        k: dict(equity=20000.0, trades=[], days=[]) for k in "BCD"})
+    for path in sorted(glob.glob(os.path.join(home, "strategy_track", "*.json"))):
+        day = os.path.basename(path)[:-5]
+        doc = json.load(open(path))
+        for k, a in acc["accounts"].items():
+            if day in a["days"]:
+                continue
+            a["days"].append(day)
+            act = rg.active(reg)
+            picks = []
+            for r in doc.get("signals", []):
+                if r["strategy"] not in act:
+                    continue
+                cur = reg["strategies"][r["strategy"]]["versions"][act[r["strategy"]]]
+                cfg = (cur.get("results") or {}).get("config") or "b:fixed2r"
+                x = r["results"].get(cfg)
+                if x:
+                    picks.append((r, x))
+            picks.sort(key=lambda t: t[1].get("fill_min", 0))
+            open_, taken = [], set()
+            for r, x in picks:                       # 0.5% risk, max 3 open, one per stock, like the research accounts
+                open_ = [o for o in open_ if o > x.get("fill_min", 0)]
+                if len(open_) >= 3 or r["symbol"] in taken:
+                    continue
+                taken.add(r["symbol"])
+                open_.append(x.get("exit_min", 384))
+                pnl = round(0.005 * a["equity"] * x["R"], 2)
+                a["equity"] = round(a["equity"] + pnl, 2)
+                a["trades"].append(dict(day=day, symbol=r["symbol"], strategy=r["strategy"], R=x["R"], pnl_ils=pnl))
+            a["trades"] = a["trades"][-300:]
+    with open(rpath, "w", encoding="utf-8") as fh:
+        json.dump(clean(reg), fh, ensure_ascii=False, indent=1, allow_nan=False)
+    with open(acc_p, "w", encoding="utf-8") as fh:
+        json.dump(clean(acc), fh, ensure_ascii=False, indent=1, allow_nan=False)
+    if lab:
+        lab["forward"] = dict(days=len(summ.get("days") or []), by_strategy=fwd, updated=now,
+                              accounts={k: dict(equity=a["equity"], trades=len(a["trades"]),
+                                                last=a["trades"][-5:]) for k, a in acc["accounts"].items()})
+        lab["strategies"] = rg.summary_he(reg) if not lab.get("strategies") else [
+            dict(r, **{k: v for k, v in x.items() if k in ("stage", "stage_he", "reasons")})
+            for r in lab["strategies"] for x in rg.summary_he(reg) if x["id"] == r["id"]]
+        with open(lab_p, "w", encoding="utf-8") as fh:
+            json.dump(clean(lab), fh, ensure_ascii=False, indent=1, allow_nan=False)
+    return dict(forward_strategies=len(fwd))
+
+
 def conclusion(doc: dict) -> str:
     p = doc["passed"]
     if not p:
