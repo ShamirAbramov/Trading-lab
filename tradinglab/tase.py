@@ -304,7 +304,11 @@ def live_rows(provider, il_day, plan_rows, budget, cap, mult=1.0, equity=None, m
                 stop = stop_pct(provider, r, date.fromisoformat(il_day))
                 sp = o * (1 - sign * stop / 100)           # protective stop price
             floor, best = (-stop if risk else -1e9), 0.0     # % from the entry at which the trade is closed
-            for b in today:
+            vw_on = il_day >= VWAP_EXIT_SINCE
+            pv = vv = 0.0
+            for k, b in enumerate(today):
+                pv += (b.high + b.low + b.close) / 3 * (b.volume or 0)
+                vv += b.volume or 0
                 lo = 100 * ((b.low if long else b.high) / o - 1) * sign
                 if lo <= floor:                            # same bar as target: count the stop (pessimistic)
                     ret, exited = floor, b.time.isoformat()
@@ -312,6 +316,12 @@ def live_rows(provider, il_day, plan_rows, budget, cap, mult=1.0, equity=None, m
                     break
                 if (long and b.high >= tgt) or (not long and b.low <= tgt):
                     ret, exited, reason = 100 * (tgt / o - 1) * sign, b.time.isoformat(), "ny_price"
+                    break
+                if vw_on and k >= 3 and vv and (b.close - pv / vv) * sign < 0:
+                    # owner 14.12 "היינו צריכים לצאת הרבה לפני ולא לחכות לסטופ": out at the first 5-min close on
+                    # the wrong side of VWAP after the first 15 min (experiments/early_exit.py: the only early exit
+                    # that was better in both halves of 59 sessions, -0.10% -> 0.00% a trade at 0.2% cost)
+                    ret, exited, reason = 100 * (b.close / o - 1) * sign, (b.time + timedelta(minutes=5)).isoformat(), "vwap"
                     break
                 path.append((b.time.isoformat(), 100 * (b.close / o - 1) * sign))
                 if manage:
@@ -382,6 +392,7 @@ def _day_stop(trig: Dict[str, dict], equity: float) -> Optional[str]:
     return None
 
 
+VWAP_EXIT_SINCE = "2026-12-15"   # early exit when the price loses VWAP (see live_rows)
 IMPROVED_SINCE = "2026-12-14"   # owner's yes 13.12: the robot trades the improved rule from this Tel Aviv day
 IMPROVED_MAX_GAP = 6.0      # 5-year test (experiments/tase_improve.py, 13.12): gaps over 6% are news, they rarely close
 BAD_MIN_SIGNALS = 20        # a stock is "bad" when its own past open->close record (>= 20 signals) is negative

@@ -99,6 +99,31 @@ class TaseTest(unittest.TestCase):
         self.assertGreater(sm["half_gap_avg_pct"], sm["close_avg_pct"])
 
 
+class VwapExitTest(unittest.TestCase):
+    """Owner 14.12: get out early. From 15.12 a trade closes at the first 5-min close on the wrong side of VWAP."""
+    t0 = datetime(2026, 12, 15, 8, 0, tzinfo=timezone.utc)
+
+    def _run(self, day, t0):
+        # implied 100 shekels vs open 97: a long. Price drifts up for 15 min, then closes under VWAP at bar 4.
+        path = [(9700, 9720, 9690, 9710), (9710, 9740, 9700, 9730), (9730, 9760, 9720, 9750), (9750, 9760, 9740, 9745),
+                (9745, 9745, 9600, 9610), (9610, 9615, 9500, 9510)]
+
+        class P:
+            def intraday(self, sym, i, d):
+                return S([Bar(t0 + timedelta(minutes=5 * k), o, h, lo, c, 1000) for k, (o, h, lo, c) in enumerate(path)])
+        plan = [dict(symbol="AAA", ta="AAA.TA", name="AAA", implied=100.0, implied_raw=10000.0, unit=100.0, vol20=2.0)]
+        return tase.live_rows(P(), day, plan, budget=20000, cap=None, equity=20000)["AAA"]
+
+    def test_exit_on_vwap_loss(self):
+        a = self._run("2026-12-15", self.t0)
+        self.assertEqual(a["exit_reason"], "vwap")
+        self.assertAlmostEqual(a["ret_pct"], 100 * (9610 / 9700 - 1), places=2)
+
+    def test_not_before_15_12(self):
+        a = self._run("2026-12-14", self.t0 - timedelta(days=1))
+        self.assertNotEqual(a["exit_reason"], "vwap")
+
+
 if __name__ == "__main__":
     unittest.main()
 

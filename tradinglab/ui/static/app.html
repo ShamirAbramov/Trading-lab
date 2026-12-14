@@ -746,7 +746,7 @@ function openPositions() {
     for (const [sym, x] of Object.entries(dd.live))
       rows.push({closed: !!x.exited_at, mk: "🇮🇱", chart: taChart(x, D.desk?.days?.[days[days.length - 1]]?.mc?.[sym]), nm: x.name, sub: `${x.side === "קנייה" ? "קנייה" : "מכירה בחסר"} ₪${(x.size_ils || 0).toLocaleString()} · נפתחה ₪${x.open}`,
         pnl: x.pnl_ils, pct: x.ret_pct, now: x.exited_at ? "נסגרה ב-" + ilTime(x.exited_at) : "₪" + x.last,
-        note: x.exit_reason === "stop" ? `🛡️ נעצר בסטופ המגן (${x.stop_pct}%) · המחיר עכשיו ₪${x.last}` : x.exit_reason === "day_stop" ? `🛡️ הרובוט סגר: העסקאות של היום הגיעו ביחד להפסד של 2% מהחשבון · המחיר עכשיו ₪${x.last}` : x.exited_at ? "נמכר במחיר של ניו יורק" : `יוצאים לבד במחיר של ניו יורק או בסגירה 17:25${x.stop_pct ? ` · סטופ מגן ${x.stop_pct}%` : ""}`});
+        note: x.exit_reason === "stop" ? `🛡️ נעצר בסטופ המגן (${x.stop_pct}%) · המחיר עכשיו ₪${x.last}` : x.exit_reason === "day_stop" ? `🛡️ הרובוט סגר: העסקאות של היום הגיעו ביחד להפסד של 2% מהחשבון · המחיר עכשיו ₪${x.last}` : x.exit_reason === "vwap" ? `↩️ יצא מוקדם: המחיר עבר לצד הלא נכון של ה-VWAP · המחיר עכשיו ₪${x.last}` : x.exited_at ? "נמכר במחיר של ניו יורק" : `יוצאים לבד במחיר של ניו יורק או בסגירה 17:25${x.stop_pct ? ` · סטופ מגן ${x.stop_pct}%` : ""}`});
   if (!rows.length) return "";
   const tot = rows.reduce((a, x) => a + (x.pnl || 0), 0), nOpen = rows.filter(x => !x.closed).length;
   return `<div class="sec"><h2>📌 ${nOpen === rows.length ? `פוזיציות פתוחות (${rows.length})` : `העסקאות של היום · ${nOpen} פתוחות, ${rows.length - nOpen} נסגרו`}</h2><span class="num ${cls(tot)}" style="font-weight:800">${tot >= 0 ? "+" : ""}${ils(tot)}</span></div>` +
