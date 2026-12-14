@@ -68,6 +68,8 @@ def result(r, c):
 
 
 def keep(r, c):
+    if c.get("side") == "long" and not r["long"]:
+        return False
     if not (c["min_gap"] <= r["gap"] < c["max_gap"]):
         return False
     h = r["hist"][-c["window"]:]
@@ -107,10 +109,45 @@ def cagr(eq, days):
     return 100 * (eq ** (1 / yrs) - 1)
 
 
+def robust(rows, years):
+    """Costs 0.2 / 0.3 / 0.4% and buys only (shorts may not be available in Tel Aviv), per year, and the gap choice
+    re-made walk-forward at each cost."""
+    global COST
+    tuned = dict(LIVE, min_gap=0.75, max_gap=4.0, stop=3.0)
+    for cost in (0.2, 0.3, 0.4):
+        COST = cost
+        for name, c in (("live", LIVE), ("tuned", tuned), ("tuned_long", dict(tuned, side="long")),
+                        ("live_long", dict(LIVE, side="long"))):
+            per = {y: (lambda st: (st[0], round(st[1], 3), round(st[2], 1)))(stats([r for r in rows if r["day"][:4] == y], c))
+                   for y in years[2:]}
+            n, a, t = stats([r for r in rows if r["day"][:4] >= years[2]], c)
+            print("RESULT robust cost", cost, name, f"2023+: n={n} avg={a:+.3f} sum={t:+.1f}", per, flush=True)
+        for side in ("both", "long"):
+            tot = 0.0
+            picks = []
+            for y in years[2:]:
+                past = [r for r in rows if r["day"][:4] < y]
+                cur = [r for r in rows if r["day"][:4] == y]
+                g = max(((a, b) for a in GRID["min_gap"] for b in GRID["max_gap"]),
+                        key=lambda ab: stats(past, dict(tuned, min_gap=ab[0], max_gap=ab[1], side=side))[2])
+                picks.append(g)
+                tot += stats(cur, dict(tuned, min_gap=g[0], max_gap=g[1], side=side))[2]
+            print("RESULT robust walk-forward gaps cost", cost, side, picks, "OOS sum", round(tot, 1), flush=True)
+        for ms, rk in ((0.5, 0.02), (0.5, 0.03)):
+            for side in ("both", "long"):
+                eq, dd, _ = equity(rows, dict(tuned, side=side), ms, rk)
+                span = (datetime.fromisoformat(rows[-1]["day"]) - datetime.fromisoformat(rows[0]["day"])).days
+                print("RESULT robust sizing cost", cost, side, ms, rk, f"CAGR={cagr(eq, span):+.1f}% maxDD={100 * dd:.1f}%", flush=True)
+    COST = 0.2
+
+
 def main():
     now = datetime.now(timezone.utc)
     rows = signals(ml_tase.fetch(YahooProvider(HttpClient()), now.date()))
     years = sorted({r["day"][:4] for r in rows})
+    if "--robust" in sys.argv:
+        robust(rows, years)
+        return
     print("RESULT signals", len(rows), rows[0]["day"], rows[-1]["day"], years, flush=True)
     n, a, t = stats(rows, LIVE)
     print("RESULT live setting all years", f"n={n} avg={a:+.3f}% sum={t:+.1f}%", flush=True)
