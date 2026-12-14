@@ -138,7 +138,9 @@ def curve(daily, years=None):
     ds = sorted(d for d in daily if years is None or d.year in years)
     eq, peak, dd = 1.0, 1.0, 0.0
     for d in ds:
-        eq *= 1 + daily[d]
+        eq *= max(0.0, 1 + daily[d])
+        if eq <= 0:
+            return -100.0, -100.0, -100.0
         peak = max(peak, eq)
         dd = min(dd, eq / peak - 1)
     yrs = max(len(ds) / 252, 0.1)
@@ -189,6 +191,19 @@ def run(name, D, cost, ok=None, bench=None):
         print("RESULT", name, "benchmark same years", f"CAGR={c:+.1f}% maxDD={dd:.1f}%", flush=True)
 
 
+def clean(bars, jump=0.45):
+    """Yahoo's Tel Aviv history has unit switches (agorot/shekels) and bad prints that look like +600% days. Keep the
+    longest stretch with no daily close move above 45% and no zero prices."""
+    best, cur = [], []
+    for b in bars:
+        if not (b.close and b.open and b.low and b.high) or (cur and abs(b.close / cur[-1].close - 1) > jump):
+            best = max(best, cur, key=len)
+            cur = [b] if b.close and b.open and b.low and b.high else []
+        else:
+            cur.append(b)
+    return max(best, cur, key=len)
+
+
 def daily_rets(bars):
     return {b.time.date(): b.close / a.close - 1 for a, b in zip(bars, bars[1:]) if a.close}
 
@@ -201,6 +216,7 @@ def main():
     from experiments.tase_universe import tickers
     ta = [s + ".TA" for s in tickers(http)]
     D = {s: ser.bars for s, (ok, ser) in pmap(lambda s: prov.daily(s, start, end), ta, workers=6).items() if ok and ser.bars}
+    D = {s: c for s, c in ((s, clean(bs)) for s, bs in D.items()) if len(c) > 300}
     try:
         bench = daily_rets(prov.daily("^TA125.TA", start, end).bars)
     except Exception:
@@ -208,6 +224,7 @@ def main():
     run("TASE", D, 0.3, None, bench)
     us = sorted(set(SP500) | set(EXTRAS))
     D = {s: ser.bars for s, (ok, ser) in pmap(lambda s: prov.daily(s, start, end), us, workers=8).items() if ok and ser.bars}
+    D = {s: c for s, c in ((s, clean(bs)) for s, bs in D.items()) if len(c) > 300}
     ok = None
     try:
         from tradinglab.data.sp500_history import date_added
