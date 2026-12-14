@@ -546,7 +546,8 @@ class Cloud:
             if (_st.get("portfolio") or {}).get("fx_rate"):
                 fx_rate = _st["portfolio"]["fx_rate"]
                 break
-        today_on = radar.day_on(tracking.load(self.ws.home, "radar"), day, self.now.isoformat())
+        today_on = radar.day_on([r for r in tracking.load(self.ws.home, "radar") if r.get("strategy") != "radar_nv"],
+                                day, self.now.isoformat())
         spy_lv, spy_q = armed.get("SPY"), prices.get("SPY")
         market_weak = (spy_q["price"] < spy_lv["vwap"]) if (spy_lv and spy_q and spy_lv.get("vwap")
                                                              and spy_lv.get("day") == day) else None
@@ -557,6 +558,14 @@ class Cloud:
             if sym in ("SPY", "QQQ", "IWM", "DIA"):
                 continue
             ev = radar.check(sym, lv, q, mins, market_weak=market_weak, day_on=today_on)
+            if not ev:                                 # owner 14.12 ("עזוב את הנפח"): the same breakout without the
+                nv = radar.check(sym, lv, q, mins, market_weak=market_weak, day_on=today_on, min_rvol=0)
+                if nv and nv["minutes"] <= radar.A_LAST_MINUTE:          # volume rule, record-only, first 2 hours
+                    _eq = bot.equity({}, fx_rate)
+                    from .robot import RISK_FRACTION, MAX_POSITION_FRACTION
+                    nv.update(radar.size(nv["price"], nv["stop"], fx_rate, risk_ils=_eq * RISK_FRACTION,
+                                         max_pos_ils=_eq * MAX_POSITION_FRACTION), grade="N", time=self.now.isoformat())
+                    events.append(nv)
             if ev:
                 _eq = bot.equity({}, fx_rate)              # the alert shows the robot's real size (1/3 cap)
                 from .robot import RISK_FRACTION, MAX_POSITION_FRACTION
@@ -629,7 +638,7 @@ class Cloud:
         prev = read_json(os.path.join(self.ws.home, "market", "radar.json")) or {}
         seen = {(e["symbol"], round(e["level"], 2)) for e in prev.get("events", []) if e.get("time", "")[:10] == self.now.isoformat()[:10]}
         new = [e for e in events if (e["symbol"], round(e["level"], 2)) not in seen]
-        allev = (new + [e for e in prev.get("events", []) if e.get("time", "")[:10] == self.now.isoformat()[:10]])[:60]
+        allev = (new + [e for e in prev.get("events", []) if e.get("time", "")[:10] == self.now.isoformat()[:10]])[:200]
         for e in allev:                                   # live move since detection
             q = prices.get(e["symbol"])
             if q:
@@ -642,7 +651,7 @@ class Cloud:
             bot.save(self.now)
         except Exception as e:
             _log(f"robot save failed: {type(e).__name__}: {e}")
-        new_trades = [e for e in new if e.get("grade") in ("A", "B")]   # watchlist moves are not trades
+        new_trades = [e for e in new if e.get("grade") in ("A", "B", "N")]   # watchlist moves are not trades
         if new_trades:
             tracking.record(self.ws.home, "radar", [radar.as_opportunity(e, e["time"]) for e in new_trades], self.now)
         write_json(os.path.join(self.ws.home, "market", "live.json"),
@@ -1137,6 +1146,15 @@ class Cloud:
 
 
 # ---------------------------------------------------------------------- static site
+def _radar_first2h(r) -> bool:
+    """A radar record signalled within the first two hours of the New York session."""
+    try:
+        t = datetime.fromisoformat(r["signal_time"]).astimezone(cal.ET)
+    except Exception:
+        return False
+    return 0 <= (t.hour * 60 + t.minute) - (9 * 60 + 30) <= 120
+
+
 def _read(path):
     try:
         with open(path, encoding="utf-8") as f:
@@ -1353,7 +1371,13 @@ def build_site(home: str, out: str, repo: Optional[str] = None) -> str:
         from . import radar as _radar
         recs = tracking.load(ws.home, "radar")
         start = min([r["signal_time"][:10] for r in recs] + [RADAR_BOOK_START])
-        dump("radar_book.json", _radar.book(recs, start, datetime.now(timezone.utc).astimezone(cal.ET).date().isoformat()))
+        today_ = datetime.now(timezone.utc).astimezone(cal.ET).date().isoformat()
+        rb_ = _radar.book(recs, start, today_)
+        # every breakout of the first 2 hours, with or without the volume rule (owner 14.12), from 14.12
+        rb_["all_breakouts"] = _radar.book([r for r in recs if r.get("signal_time", "")[:10] >= "2026-12-14"
+                                            and _radar_first2h(r)], "2026-12-14", today_,
+                                           strategies=("radar_a", "radar_b", "radar_nv"))
+        dump("radar_book.json", rb_)
     except Exception as e:
         _log(f"radar book failed: {type(e).__name__}: {e}")
     sg = _read(os.path.join(md, "surges.json"))

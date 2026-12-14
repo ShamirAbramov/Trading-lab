@@ -56,7 +56,7 @@ def arm_levels(today_bars, prev_close: Optional[float], avg_daily_volume: Option
 
 
 def check(sym: str, lv: dict, q: dict, minutes_from_open: float, min_minutes: float = MIN_MINUTES,
-          market_weak: Optional[bool] = None, day_on: Optional[bool] = None) -> Optional[dict]:
+          market_weak: Optional[bool] = None, day_on: Optional[bool] = None, min_rvol: float = MIN_RVOL) -> Optional[dict]:
     """lv: armed levels; q: live quote {price, day_volume, prev_close}. Returns a breakout event or None."""
     price = q.get("price")
     if not price or minutes_from_open < min_minutes or minutes_from_open > 375:
@@ -74,8 +74,9 @@ def check(sym: str, lv: dict, q: dict, minutes_from_open: float, min_minutes: fl
     rvol = None
     if q.get("day_volume") and lv.get("adv"):
         rvol = q["day_volume"] / (lv["adv"] * expected_volume_fraction(minutes_from_open))
-    if rvol is None or rvol < MIN_RVOL:
+    if min_rvol > 0 and (rvol is None or rvol < min_rvol):
         return None
+    rvol = rvol or 0.0
     atr = lv.get("atr5") or price * 0.004
     # stop with room to breathe: 1.5 five-minute ATRs below the broken level (60-day replay with entry AT the
     # break: tighter 1-ATR/VWAP stops got shaken out; 1.5 ATR + 2R was the best of 9 stop/target combos)
@@ -150,7 +151,14 @@ def exit_alert(r: dict) -> Optional[tuple]:
     return f"{head}: {money}", f"מוכרים את כל המניות של {r['symbol']}."
 
 
+NOVOL_HE = "פריצה בלי סינון נפח (רק מעקב)"
+
+
 def as_opportunity(e: dict, time_iso: str) -> dict:
+    if e.get("grade") == "N":                 # owner 14.12: breakouts the volume rule rejected, measured on their own
+        return dict(symbol=e["symbol"], strategy="radar_nv", strategy_he=NOVOL_HE, signal_time=time_iso,
+                    ref_price=e["price"], stop=e["stop"], target=e["target"], proven=False, evidence_grade="untested",
+                    risk_ils=e.get("risk_ils"), shares=e.get("shares"), score=e["score"], agree_n=1)
     a = e.get("grade") == "A"
     return dict(symbol=e["symbol"], strategy="radar_a" if a else "radar_b",
                 strategy_he="פריצה A (נכנסים)" if a else "פריצה B (רק מעקב)", signal_time=time_iso,
@@ -159,7 +167,7 @@ def as_opportunity(e: dict, time_iso: str) -> dict:
                 score=e["score"], agree_n=1)
 
 
-def book(records, start_day: str, today: str) -> dict:
+def book(records, start_day: str, today: str, strategies=("radar_a",)) -> dict:
     """'Breakouts only' book: every A-grade breakout risks up to RISK_ILS (its real sized risk); days without one are no-trade days.
     P&L per trade = R multiple x the ILS at risk, R = net return / initial risk (from the live track record)."""
     from datetime import date, timedelta
@@ -171,7 +179,7 @@ def book(records, start_day: str, today: str) -> dict:
     per = {k: dict(day=k, trades=0, pnl_ils=0.0, open=0) for k in days}
     trades = []
     for r in records:
-        if r.get("strategy") != "radar_a":
+        if r.get("strategy") not in strategies:
             continue
         k = r["signal_time"][:10]
         risk_pct = 100 * (r["ref_price"] - r["stop"]) / r["ref_price"] if r.get("stop") and r.get("ref_price") else None
