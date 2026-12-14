@@ -117,7 +117,7 @@ while :; do
   kick_ml
   if [ $(( $(date +%s) - last_tase )) -ge 120 ]; then          # Tel Aviv: plan / live trades + alerts / scoring (self-gated)
     last_tase=$(date +%s)
-    for act in tase-morning tase-live tase-evening; do
+    for act in tase-morning tase-live tase-evening missed opening; do
       o=$(python -m tradinglab cloud $act 2>&1 | tail -1)
       case "$o" in
         *skipped*) ;;
