@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import json
 import os
+from collections import defaultdict
 from datetime import date, datetime, timedelta, timezone
 from typing import Dict, List, Optional
 
@@ -34,7 +35,7 @@ ROSTER = [
     ("budget", "סוכן רכש ותקציב", "כמה כסף לשים בעסקה, ופיזור בין סקטורים", "צובר סמכות לבד"),
     ("risk", "מנהל סיכונים", "סטופ לכל עסקה, עד 2% הפסד לעסקה ועצירה יומית ב-2%", "מחליט תמיד"),
     ("sim", "מכונת הדמיה", "מריצה כל עסקה 5,000 פעמים: מה הסיכוי ליעד לפני הסטופ", "רושם"),
-    ("timing", "מתזמן כניסה ויציאה", "בודק אם עדיף להיכנס מאוחר יותר, ומתי לשמור רווח", "צובר סמכות לבד"),
+    ("timing", "סוכן כניסה ויציאה", "בודק על נרות של דקה באיזה נר להיכנס, ומתי לשמור רווח", "רושם, צובר סמכות לבד"),
     ("execution", "סוכן ביצוע וסיכום", "שולח פקודות לחשבון הדמו, התראות לטלפון וסיכום יומי עם לקח", "מבצע"),
 ]
 MC_PATHS = 5000
@@ -312,6 +313,18 @@ def run_evening(home: str, provider, day: str, plan: List[dict], live: Dict[str,
     doc = _doc(home)
     dd = doc["days"].setdefault(day, {})
     dd["trade_manager"] = trade_manager(provider, day, plan, live or {})
+    try:                                                 # the entry agent: every entry rule on today's 1-minute bars
+        from . import entry
+        rows = {r["symbol"]: r for r in plan}
+        cmp_ = {}
+        for sym, t in (live or {}).items():
+            r = rows.get(sym) or {}
+            bars = entry.load_day(home, day, t["ta"])
+            if len(bars) >= 30 and r.get("implied_raw"):
+                cmp_[sym] = entry.compare(bars, t["side"] == "קנייה", r["implied_raw"], t.get("stop_pct") or 5.0)
+        dd["entry_1m"] = cmp_
+    except Exception:
+        pass
     dd["lessons"] = lessons(llm, day, trades, dd.get("market"), dd.get("portfolio") or {}, dd["trade_manager"])
     dd["result_ils"] = round(sum(t.get("pnl_ils") or 0 for t in trades), 2)
     for sym, m in (dd.get("mc") or {}).items():          # what really happened, next to the simulation's odds
@@ -340,6 +353,16 @@ def summary(doc: dict) -> dict:
     for k in ("at_1005", "at_1015"):                     # entering later vs at the open
         xs = [v[k + "_pct"] - v.get("plain_pct", v["robot_pct"]) for v in rows if v.get(k + "_pct") is not None]
         out[k + "_vs_open_pct"] = round(sum(xs) / len(xs), 3) if xs else None
+    ent = defaultdict(list)                              # entry rules vs entering at the open, every trade so far
+    for d in (doc.get("days") or {}).values():
+        for c in (d.get("entry_1m") or {}).values():
+            if c.get("open") is None:
+                continue
+            for k, v in c.items():
+                if k != "open" and v is not None:
+                    ent[k].append(v - c["open"])
+    if ent:
+        out["entry_vs_open"] = {k: dict(n=len(v), avg_pct=round(sum(v) / len(v), 3)) for k, v in sorted(ent.items())}
     mcs = [m for d in (doc.get("days") or {}).values() for m in (d.get("mc") or {}).values() if m.get("actual")]
     if mcs:                                              # is the simulation honest? predicted vs real target share
         out["mc_check"] = dict(trades=len(mcs), predicted_target_pct=round(sum(m["target_pct"] for m in mcs) / len(mcs), 1),
