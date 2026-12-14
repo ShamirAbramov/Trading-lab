@@ -172,7 +172,10 @@ def replay_stock(sd, spy, qqq, sids: Optional[Sequence[str]] = None, earn_pre: O
             R["mfe"] = r["mfe"].astype(np.float32)
             R["mae"] = r["mae"].astype(np.float32)
     for en in entries:                           # delayed entries (confirmation, retest ...) on the same decisions
-        fl = ex.entry_fill(g, tt, side * level, side * stop, en)
+        base, _, k = en.partition("_d")           # "<method>_d<k>": the same entry filled k minutes later
+        fl = ex.entry_fill(g, tt, side * level, side * stop, base)
+        if k:
+            fl = np.where((fl > 0) & (fl + int(k) <= ex.LAST_FILL), fl + int(k), -1)
         r = ex.simulate(g, fl, side * stop, side * level, "fixed2r")
         R["ret_e_" + en] = r["ret"].astype(np.float32)
         R["risk_e_" + en] = r["risk"].astype(np.float32)
@@ -186,3 +189,40 @@ def replay_stock(sd, spy, qqq, sids: Optional[Sequence[str]] = None, earn_pre: O
     res["missed"] = scenarios.missed_moves(ms, fs, sd.dates[rows_all], seen_t, sids)
     res["t_total_s"] = round(time.time() - T0, 1)
     return res
+
+
+def invariance_check(sd, spy, qqq, sids, n: int = 20, seed: int = 0, from_date=None) -> Dict:
+    """Look-ahead invariance on real data: for n random (day, minute) pairs, replace everything after that minute of
+    that day with random prices and volumes, drop later days, and replay that day again. Every decision made at or
+    before the minute must be identical (same strategy, moment, level, stop and features)."""
+    from ..strategylab.data import StockDays
+    rng = np.random.default_rng(seed)
+    days = np.where(sd.dates >= (from_date if from_date is not None else sd.dates[0]))[0]
+    checked = diff = 0
+    for d in rng.choice(days[30:], size=min(n, max(0, len(days) - 30)), replace=False):
+        m = int(rng.integers(10, 300))
+        cut = lambda a: np.array(a[:d + 1], copy=True)  # noqa: E731
+        clean = StockDays(sd.symbol, cut(sd.dates), *(cut(getattr(sd, k)) for k in "OHLCV"), cut(sd.pm_high),
+                          cut(sd.pm_vol), cut(sd.pm_last), cut(sd.quality))
+        bad = StockDays(sd.symbol, cut(sd.dates), *(cut(getattr(sd, k)) for k in "OHLCV"), cut(sd.pm_high),
+                        cut(sd.pm_vol), cut(sd.pm_last), cut(sd.quality))
+        for k in "OHLC":
+            a = getattr(bad, k)
+            a[d, m + 1:] = a[d, m] * (1 + rng.normal(0, 0.05, a.shape[1] - m - 1))
+        bad.H[d] = np.maximum.reduce([bad.H[d], bad.O[d], bad.C[d]])
+        bad.L[d] = np.minimum.reduce([bad.L[d], bad.O[d], bad.C[d]])
+        bad.V[d, m + 1:] = rng.integers(1, 10 ** 7, bad.V.shape[1] - m - 1)
+        ts = [t for t in clock.moments() if t <= m]
+        a = replay_stock(clean, spy, qqq, sids, from_date=sd.dates[d], ts=ts, audit=False)
+        b = replay_stock(bad, spy, qqq, sids, from_date=sd.dates[d], ts=ts, audit=False)
+        checked += 1
+
+        def key(r):
+            R = r.get("dec")
+            if not R:
+                return []
+            return sorted(zip(R["sid"].tolist(), R["t"].tolist(),
+                              *[np.round(np.nan_to_num(R["f_" + f].astype(float), nan=-999.0), 6).tolist() for f in FEAT_NAMES]))
+        if key(a) != key(b):
+            diff += 1
+    return dict(checked=checked, changed=diff)

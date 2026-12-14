@@ -151,3 +151,18 @@ class OrbSip(unittest.TestCase):
         r = policies.orb_sip_trade(sd, d, 1, 100.5, 2.0)
         self.assertEqual((r["fill"], r["exit"], r["why"]), (20, 20, "stop"))
         self.assertLess(r["ret"], 0)
+
+
+class Invariance(unittest.TestCase):
+    def test_future_noise_changes_nothing(self):
+        sd = synth("AAA", days=60, seed=21)
+        spy = synth("SPY", days=60, seed=22, spikes=False)
+        old = engine.eligible
+        engine.eligible = lambda f, pq, dates, fd=None: (np.isfinite(f["atr_d"]) & np.isfinite(f["atr5"])
+                                                          & np.isfinite(f["spy_trend"]) & (dates >= fd if fd is not None else True))
+        try:
+            r = engine.invariance_check(sd, spy, spy, ["orb5", "hod_break", "vol_break", "bull_flag"], n=6)
+        finally:
+            engine.eligible = old
+        self.assertEqual(r["checked"], 6)
+        self.assertEqual(r["changed"], 0)
