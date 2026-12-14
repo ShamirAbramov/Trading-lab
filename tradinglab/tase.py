@@ -219,6 +219,15 @@ def save_plan(home, day, rows, now):
     _finish(home, doc)
 
 
+def save_market(home, day, key, snap):
+    """The Tel Aviv indices next to the day (key 'market_morning' = yesterday's close, 'market' = today's). Record-only."""
+    if not (snap or {}).get("indices"):
+        return
+    doc = read_json(_path(home)) or dict(days={})
+    doc["days"].setdefault(day, {})[key] = {k: snap.get(k) for k in ("day", "regime", "regime_he", "indices")}
+    _finish(home, doc)
+
+
 def save_live(home, day, live, now):
     """During the Tel Aviv session: the trades the robot opened at the open, with their latest price."""
     doc = read_json(_path(home)) or dict(days={})
@@ -472,6 +481,18 @@ def _finish(home, doc):
     if fg:
         doc["summary"].update(full_gap_n=len(fg), full_gap_avg_pct=round(sum(t["full_gap_pct"] for t in fg) / len(fg), 3),
                               full_gap_close_avg_pct=round(sum(t["ret_pct"] for t in fg) / len(fg), 3))
+    by = {}                                               # trades by the TA-125 direction known that morning
+    for d in days.values():
+        rg = (d.get("market_morning") or {}).get("regime")
+        if rg:
+            for t in d.get("trades", []):
+                b = by.setdefault(rg, dict(n=0, wins=0, sum_pct=0.0))
+                b["n"] += 1
+                b["wins"] += t["ret_pct"] > 0
+                b["sum_pct"] += t["ret_pct"]
+    if by:
+        doc["summary"]["by_regime"] = {k: dict(n=v["n"], wins=v["wins"], avg_pct=round(v["sum_pct"] / v["n"], 3))
+                                       for k, v in by.items()}
     alt = [t for t in allt if t.get("half_gap_pct") is not None]
     if alt:                                               # shadow exit vs the real one, on the same trades
         doc["summary"].update(half_gap_n=len(alt), half_gap_avg_pct=round(sum(t["half_gap_pct"] for t in alt) / len(alt), 3),
