@@ -560,7 +560,8 @@ class Cloud:
             ev = radar.check(sym, lv, q, mins, market_weak=market_weak, day_on=today_on)
             if not ev:                                 # owner 14.12 ("עזוב את הנפח"): the same breakout without the
                 nv = radar.check(sym, lv, q, mins, market_weak=market_weak, day_on=today_on, min_rvol=0)
-                if nv and nv["minutes"] <= radar.A_LAST_MINUTE:          # volume rule, record-only, first 2 hours
+                if nv and nv["minutes"] <= radar.A_LAST_MINUTE and \
+                        (q.get("day_volume") or 0) * q["price"] >= radar.NV_MIN_DOLLARS:   # volume rule, record-only
                     _eq = bot.equity({}, fx_rate)
                     from .robot import RISK_FRACTION, MAX_POSITION_FRACTION
                     nv.update(radar.size(nv["price"], nv["stop"], fx_rate, risk_ils=_eq * RISK_FRACTION,
