@@ -498,3 +498,14 @@ All real data, 0.2% round-trip cost unless said. Scripts in experiments/ (branch
   year -> +0.216%/trade (1,179 trades), positive every year. Live switched from the last 60 to the last 20 signals.
 - Sizing by record (1.5x strong / 0.5x weak): +0.187% vs +0.170% per shekel, worse in 2024-25 -> not adopted.
 - Strategy on/off switch on its own last N trades (tase_switch.py): mixed by N (+0.15..+0.25%), not stable -> not adopted.
+
+## 2026-12-14: per-trade risk manager (owner's ask) + bigger-return round
+- agents.risk_manager (rules, no model call) after the purchasing agent, shadow: protective stop = 2x the stock's 20-day
+  daily move (2%-8%); size so the stop costs <= 1% of the ₪20,000 account; <= 3% of the account at risk per day;
+  no new buys after the day's trades are down 2%; <= half the account per stock. review["risk_plan"],
+  purchasing.after_risk_*; app lines. Differs from the risk ANALYST (an opinion the judge weighs).
+- Bigger returns (experiments/big_returns.py, big_long.py): Tel Aviv with the whole account each day, max half per
+  stock: CAGR +24.1%, worst drop -13.0%, worst month -9.7%, 2 losing months in a row at most, both halves +24%;
+  buys only: +20.1%, -15.8%. ₪3,000 per trade (today): +7.8%. TQQQ above its 200-day: +30.7% but -56.6% worst drop;
+  TQQQ always +38.0% / -81.7%. Caveats: parts of the Tel Aviv rule were chosen on the same 5 years; the 5-minute
+  data of the last 58 days was weaker than the daily data.
