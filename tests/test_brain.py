@@ -484,3 +484,75 @@ class Stage4LevelsTest(unittest.TestCase):
                           + [out(f"N{i}", T0 + timedelta(hours=i), T0 + timedelta(hours=i, minutes=30), 1.0) for i in range(3)])
             levels.update(h)
             self.assertEqual(levels.level(h, "good"), 2)                  # new evidence: climbs again, one step
+
+
+class Stage5LabTest(unittest.TestCase):
+    def rows(self, n, effect, seed=1, missing_every=0):
+        import random
+        rnd = random.Random(seed)
+        out = []
+        for i in range(n):
+            x = rnd.random()
+            r = (0.6 if x > 0.6 else -0.3) * effect + rnd.gauss(0, 0.8)
+            f = {} if missing_every and i % missing_every == 0 else dict(x=x)
+            out.append(dict(t=iso(T0 + timedelta(hours=i)), ret_gross=r + 0.2, features=f))
+        return out
+
+    def reg(self, h, **kw):
+        from tradinglab.brain import lab
+        a = dict(name="x_floor", family="f", hypothesis_he="h", feature="x", direction=">=", grid=[0.2, 0.4, 0.6, 0.8],
+                 data="test", cost_pct=0.2)
+        a.update(kw)
+        e = lab.register(h, **a)
+        return f"{e['name']}@{e['hash']}"
+
+    def test_registration_is_frozen_and_refuses_results(self):
+        from tradinglab.brain import lab
+        with tempfile.TemporaryDirectory() as h:
+            a = self.reg(h)
+            self.assertEqual(a, self.reg(h))                               # same spec, same entry
+            self.assertNotEqual(a, self.reg(h, grid=[0.5]))                # changed spec, new version
+            with self.assertRaises(ValueError):
+                self.reg(h, feature="mfe_pct")
+            with self.assertRaises(ValueError):
+                lab.run(h, a, [dict(t=iso(T0), ret_gross=1.0, features=dict(ret_now=1.0))])
+
+    def test_real_effect_is_accepted_on_unseen_data(self):
+        from tradinglab.brain import lab
+        with tempfile.TemporaryDirectory() as h:
+            vid = self.reg(h)
+            res = lab.run(h, vid, self.rows(600, 1.0))
+            self.assertEqual(res["verdict"], "accepted", res)
+            self.assertGreater(res["improvement"], 0)
+            self.assertLess(res["dropped_avg_net"], res["kept_avg_net"])  # what the filter threw away was worse
+            self.assertIn("p_total_below_0", res["monte_carlo"])
+            self.assertEqual(lab.load(h)["experiments"][vid]["status"], "accepted")
+
+    def test_noise_is_not_accepted_and_trials_are_counted(self):
+        from tradinglab.brain import lab
+        with tempfile.TemporaryDirectory() as h:
+            vid = self.reg(h)
+            verdicts = [lab.run(h, vid, self.rows(300, 0.0, seed=s))["verdict"] for s in range(12)]
+            self.assertEqual(verdicts.count("accepted"), 0)
+            self.assertEqual(lab.load(h)["trials"]["f"], 12)
+
+    def test_small_data_is_inconclusive_and_missing_is_not_a_pass(self):
+        from tradinglab.brain import lab
+        with tempfile.TemporaryDirectory() as h:
+            vid = self.reg(h)
+            self.assertEqual(lab.run(h, vid, self.rows(40, 1.0))["verdict"], "inconclusive")
+            rows = self.rows(600, 1.0, missing_every=3)
+            res = lab.run(h, vid, rows)
+            test = rows[int(len(rows) * lab.TRAIN_SHARE):]
+            self.assertLessEqual(res["kept_n"], sum(1 for r in test if r["features"]))
+
+    def test_builtin_runs_on_the_journal_and_lessons_become_proposals(self):
+        from tradinglab.brain import lab
+        with tempfile.TemporaryDirectory() as h:
+            IngestTest()._lab(h)
+            ingest.run(h, log=lambda *a: None)
+            out = lab.run_builtin(h)
+            self.assertTrue(out)
+            self.assertTrue(all(o["verdict"] == "inconclusive" for o in out))   # one trade: proves nothing
+            self.assertEqual(lab.propose(h, ["רעיון א", "רעיון א", "רעיון ב"]), 2)
+            self.assertEqual(lab.summary(h)["proposed_ideas"], 2)

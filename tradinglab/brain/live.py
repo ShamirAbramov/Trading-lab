@@ -15,7 +15,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Optional
 
 from ..core.io import read_json
-from . import debrief, decision, enabled, evaluate, ingest, levels, memory, quality
+from . import debrief, decision, enabled, evaluate, ingest, lab, levels, memory, quality
 
 EVAL_EVERY_MIN = 20
 K = 8
@@ -110,6 +110,14 @@ def after_run(home: str, now: Optional[datetime] = None, log=print) -> Optional[
             ev = evaluate.run(home, save=False)
             ev["debrief"] = debrief.summary(home)
             levels.update(home, now)
+            lab.propose(home, [h["he"] for h in ev["debrief"].get("hypotheses") or []], now)
+            last_lab = doc.get("lab_run_at")
+            if not last_lab or datetime.fromisoformat(last_lab) < now - timedelta(days=7):   # weekly: every run is a trial
+                ev["lab_last_run"] = lab.run_builtin(home, now)
+                ev["lab_run_at"] = now.isoformat(timespec="seconds")
+            else:
+                ev["lab_run_at"], ev["lab_last_run"] = last_lab, doc.get("lab_last_run")
+            ev["lab"] = lab.summary(home)
             ev["evaluated_at"] = now.isoformat(timespec="seconds")
             from ..core.io import write_json
             write_json(os.path.join(home, "brain.json"), ev)
