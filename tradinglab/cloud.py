@@ -1327,6 +1327,9 @@ def build_site(home: str, out: str, repo: Optional[str] = None) -> str:
     opn_ = _read(os.path.join(ws.home, "opening_novol.json"))
     if opn_:
         dump("opening_novol.json", opn_)
+    sl_ = _read(os.path.join(ws.home, "strategy_lab.json"))
+    if sl_:
+        dump("strategy_lab.json", sl_)
     if os.path.isdir(os.path.join(ws.home, "missed")):
         from . import missed as _missed
         mi_ = _missed.latest(ws.home)

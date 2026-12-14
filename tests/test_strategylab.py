@@ -271,3 +271,39 @@ class Registry(unittest.TestCase):
         self.assertEqual(rg.rollback(reg, "orb5"), v1)
         self.assertEqual(reg["strategies"]["orb5"]["versions"][v1]["stage"], "independent")
         self.assertEqual(rg.active(reg, ("independent",)), {"orb5": v1})
+
+
+class Track(unittest.TestCase):
+    def test_live_bars_give_same_signals_as_research(self):
+        from datetime import datetime, timedelta, timezone
+        from tradinglab.core import calendar as cal
+        from tradinglab.strategylab import track
+
+        class Bar:
+            def __init__(self, t, o, h, l, c, v):
+                self.time, self.open, self.high, self.low, self.close, self.volume = t, o, h, l, c, v
+
+        def to_bars(sd, step):
+            out = []
+            for i, d in enumerate(sd.dates.astype(object)):
+                for m in range(0, 390, step):
+                    et = datetime(d.year, d.month, d.day, 9, 30, tzinfo=cal.ET) + timedelta(minutes=m)
+                    sl = slice(m, m + step)
+                    out.append(Bar(et.astimezone(timezone.utc), sd.O[i, m], sd.H[i, sl].max(), sd.L[i, sl].min(),
+                                   sd.C[i, m + step - 1], sd.V[i, sl].sum()))
+            return out
+
+        sd = synth("AAA", 40, seed=21)
+        sd.V *= 3000
+        spy = synth("SPY", 40, seed=4, vol=.0005, spikes=False)
+        qqq = synth("QQQ", 40, seed=5, vol=.0006, spikes=False)
+        day = sd.dates[-1].astype(object)
+        lv = track.from_bars("AAA", to_bars(sd, 5), to_bars(sd, 1), day)
+        np.testing.assert_allclose(lv.C[-1], sd.C[-1])
+        f_res, f_live = feat.build(sd, spy, qqq), feat.build(lv, spy, qqq)
+        for k in ("C5", "H5", "L5", "V5", "rvol_cum", "rvol_bar", "z_move", "atr5", "atr_d", "adv20", "hod_prev"):
+            np.testing.assert_allclose(f_res[k][-1], f_live[k][-1], rtol=1e-9, equal_nan=True, err_msg=k)
+        s_res = st.run_all(f_res, st.minute_arrays(sd, f_res))
+        s_live = st.run_all(f_live, st.minute_arrays(lv, f_live))
+        for sid in s_res:
+            self.assertEqual(s_res[sid]["sig"][-1], s_live[sid]["sig"][-1], sid)
