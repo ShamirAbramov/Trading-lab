@@ -206,6 +206,7 @@ def build(D: Dict[str, list], now: datetime) -> dict:
     return dict(updated=now.isoformat(), features=FEATS, n_samples=len(rows),
                 first_day=rows[0]["day"] if rows else None, last_day=rows[-1]["day"] if rows else None,
                 walk_forward=wf, active=active, model=model, stocks=stocks, kind=kind, compare=compare,
+                recent_record=RECENT_RECORD,
                 rule=f"active only if out-of-sample AUC >= {AUC_MIN} and the top half beats the bottom half in most quarters",
                 mode="shadow")
 
@@ -215,6 +216,7 @@ def ensure(home: str, provider, now: Optional[datetime] = None, log=print, force
     now = now or datetime.now(timezone.utc)
     doc = read_json(_path(home))
     fresh = (doc and doc.get("updated") and doc.get("features") == FEATS
+             and doc.get("recent_record") == RECENT_RECORD and set(doc.get("stocks") or {}) <= set(PAIRS)
              and all("recent_avg_pct" in v for v in (doc.get("stocks") or {}).values())
              and (now - datetime.fromisoformat(doc["updated"])).days < RETRAIN_DAYS)
     if fresh and not force or provider is None:
