@@ -11,7 +11,8 @@ Its own ₪20,000 virtual account, separate from the robot. Every ~2 minutes fro
       vwap      up 2%+ on the day, closes under VWAP, then back above; stop at the dip low
     Entry only above VWAP, with SPY above its own open ("market strength"), and relative volume of the first candle
     2x+ the same candle on the previous days. Risk 0.5% of the account per trade (size = risk / stop distance,
-    at most half the account), target 2x the risk, at most 3 trades open, one trade per stock per day.
+    at most half the account), target 2x the risk, at most 3 trades open, one trade per stock per day,
+    and new entries only until 11:30 ET (18:30 Israel), two hours after the open (owner 14.12).
   Exits: stop, target, or the 15:55 candle's close. Each entry and exit goes to the phone with the reason.
 The guide's thresholds are starting points, not proven: the backtest (experiments/opening_momentum.py) runs in
 parallel. Nothing here touches a real broker.
@@ -29,6 +30,7 @@ START_ILS = 20000.0
 RISK = 0.005
 MAX_POS = 0.5
 MAX_OPEN = 3
+ENTRY_UNTIL = 11 * 60 + 30        # owner 14.12: "נכנסים לעסקאות עד שעתיים אחרי פתיחת המסחר, לא נכנסים אחרי זה"
 TOP = 5
 COST = 0.0015                     # per side estimate (spread + slippage + commission), counted in the result
 INDEXES = ("SPY", "QQQ")
@@ -189,9 +191,12 @@ def live(home, yp, now: datetime, fx: float, notify=None) -> dict:
         rvol = (bars[0].volume or 0) / mean(prev_first) if prev_first and mean(prev_first) else None
         w["rvol"] = round(rvol, 2) if rvol else None
         t = trades.get(s)
-        if t is None and et.hour * 60 + et.minute < 15 * 60 + 30 and sum(1 for x in trades.values() if not x.get("exit")) < MAX_OPEN:
+        if t is None and sum(1 for x in trades.values() if not x.get("exit")) < MAX_OPEN:
             sig = setups(bars, w.get("pm_high"))
             for name, (i, e, stop) in sorted(sig.items(), key=lambda kv: kv[1][0]):
+                bt = bars[i].time.astimezone(cal.ET)
+                if bt.hour * 60 + bt.minute >= ENTRY_UNTIL:          # owner 14.12: entries only in the first 2 hours
+                    continue
                 risk = 1 - stop / e if e else 0
                 if not (0.003 <= risk <= 0.06):
                     continue
