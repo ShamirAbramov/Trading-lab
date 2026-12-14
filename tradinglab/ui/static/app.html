@@ -194,7 +194,7 @@ async function liveOverlay() {
 // ------------------------------------------------------------------ data
 const D = {};
 async function load() {
-  const files = ["overview", "paper_swing", "paper_day", "scan_swing", "scan_day", "evidence_swing", "evidence_day", "market_daily", "market_intraday", "calendar", "market_live", "market_premarket", "market_breadth", "track_swing", "track_day", "ai_swing", "ai_day", "names", "market_movers", "market_surges", "track_surge", "market_context", "market_radar", "track_radar", "radar_book", "momentum", "forecasts", "market_afterhours", "market_open_watch", "combined", "robot", "tase", "agents", "desk", "authority", "missed", "opening", "manager", "alerts", "settings"];
+  const files = ["overview", "paper_swing", "paper_day", "scan_swing", "scan_day", "evidence_swing", "evidence_day", "market_daily", "market_intraday", "calendar", "market_live", "market_premarket", "market_breadth", "track_swing", "track_day", "ai_swing", "ai_day", "names", "market_movers", "market_surges", "track_surge", "market_context", "market_radar", "track_radar", "radar_book", "momentum", "forecasts", "market_afterhours", "market_open_watch", "combined", "robot", "tase", "agents", "desk", "authority", "missed", "opening", "opening_novol", "manager", "alerts", "settings"];
   const res = await Promise.all(files.map(f => get(`data/${f}.json`)));
   let failed = 0;
   files.forEach((f, i) => { if (res[i] != null) D[f] = res[i]; else failed++; });   // a failed refresh keeps the previous data
@@ -701,7 +701,14 @@ function openingCard() {   // the guide's opening-momentum scanner and its virtu
     <div class="mut" style="font-size:12.5px;margin:4px 0">סורק לפני הפתיחה: מחיר $5-100, פער 3%+, מניה נזילה, ובפתיחה מחזור פי 2 לפחות. 4 שיטות, סיכון 0.5% לעסקה, יעד פי 2 מהסיכון. נכנסים רק כשהמדדים מעל ה-VWAP שלהם והמניה חזקה מהנאסד״ק.</div>
     ${mline ? `<div style="font-size:13px;margin:6px 0">📊 ${mline}</div>` : ""}
     ${rows || `<div class="mut" style="font-size:13px">${d.scanned_at ? "אין היום מניה שעוברת את כל התנאים. יום בלי עסקה זה בסדר." : "הסורק מתחיל ב-15:00 (שעון ישראל)."}</div>`}
-    <div class="mut" style="font-size:12.5px;margin-top:8px">החשבון: ${ils(s.equity_ils ?? o.start_ils)} · ${s.trades || 0} עסקאות סגורות${s.trades ? ` · ${s.wins} ברווח · ${s.pnl_ils >= 0 ? "+" : ""}${ils(s.pnl_ils)}` : ""}</div></div>`;
+    <div class="mut" style="font-size:12.5px;margin-top:8px">החשבון: ${ils(s.equity_ils ?? o.start_ils)} · ${s.trades || 0} עסקאות סגורות${s.trades ? ` · ${s.wins} ברווח · ${s.pnl_ils >= 0 ? "+" : ""}${ils(s.pnl_ils)}` : ""}</div>${novolLine()}</div>`;
+}
+function novolLine() {   // the parallel virtual account without the volume filter (owner 14.12)
+  const n = D.opening_novol;
+  if (!n?.days) return "";
+  const k = Object.keys(n.days).sort().pop(), tr = Object.values(n.days[k].trades || {}), s = n.summary || {};
+  const t = tr.map(x => `${x.symbol} ${x.exit ? `${x.pnl_ils >= 0 ? "+" : ""}${ils(x.pnl_ils)}` : "פתוחה"}`).join(" · ");
+  return `<div style="font-size:12.5px;margin-top:6px;padding-top:6px;border-top:1px dashed var(--line)"><b>חשבון השוואה בלי סינון נפח:</b> ${ils(s.equity_ils ?? n.start_ils)} · ${tr.length ? t : "אין עסקאות היום"}</div>`;
 }
 function missedCard() {   // daily "missed moves": the day's biggest movers and whether our setups would have caught them
   const r = D.missed?.reports?.[0];
@@ -733,13 +740,15 @@ function openPositions() {
       click: `openStock('${sym}',null)`, act: `<button class="xbtn" onclick="event.stopPropagation();sell('${sym}',${x.qty},${now.toFixed(4)})">יציאה מהפוזיציה</button>`,
       note: x.stop && now <= x.stop ? "🛑 המחיר מתחת לסטופ שקבעת" : x.target && now >= x.target ? "🎯 המחיר הגיע ליעד שקבעת" : ""});
   }
-  const od = D.opening?.days, ok = od ? Object.keys(od).sort().pop() : null;
-  for (const x of Object.values((ok && od[ok].trades) || {})) {   // opening momentum (New York, its own virtual account)
+  for (const [src, lbl] of [[D.opening, "מומנטום בפתיחה"], [D.opening_novol, "בלי סינון נפח"]]) {
+  const od = src?.days, ok = od ? Object.keys(od).sort().pop() : null;
+  for (const x of Object.values((ok && od[ok].trades) || {})) {   // opening momentum (New York, its own virtual accounts)
     const now = x.exit ?? x.last ?? x.entry, fx = x.fx || D.fx || 3.3, pnl = x.exit ? x.pnl_ils : x.shares * (now - x.entry) * fx;
-    rows.push({closed: !!x.exit, mk: "🚀", nm: x.symbol + " · מומנטום בפתיחה", sub: `${x.shares} מניות · ${x.setup_he} · נכנס ${usd(x.entry)}`,
+    rows.push({closed: !!x.exit, mk: "🚀", nm: x.symbol + " · " + lbl, sub: `${x.shares} מניות · ${x.setup_he} · נכנס ${usd(x.entry)}`,
       now: x.exit ? "נסגרה" : usd(now), pnl, pct: (now / x.entry - 1) * 100, stop: x.stop, tgt: x.target, e: x.entry, px: now, f: usd,
       click: `openStock('${x.symbol}','day')`,
       note: x.exit ? ({stop: "🛑 נסגרה בסטופ", target: "🎯 נסגרה ביעד", close: "⏰ נסגרה בסוף היום"}[x.exit_reason] || "") : `סיכון ₪${Math.round(x.risk_ils)} (0.5% מהחשבון) · יעד פי 2 מהסיכון`});
+  }
   }
   const t = D.tase, days = t?.days ? Object.keys(t.days).sort() : [], dd = days.length ? t.days[days[days.length - 1]] : null;
   if (dd && dd.live && !dd.evaluated_at)

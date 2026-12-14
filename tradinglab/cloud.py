@@ -890,7 +890,13 @@ class Cloud:
                 fx = (st.get("portfolio") or {}).get("fx_rate") or fx
             except Exception:
                 pass
-            return opening.live(self.ws.home, yp, self.now, fx, notify, self.ws.kill_switch)
+            res = opening.live(self.ws.home, yp, self.now, fx, notify, self.ws.kill_switch)
+            try:                                   # owner 14.12 "עזוב את הנפח": parallel account without the RVOL gate
+                nv = opening.live(self.ws.home, yp, self.now, fx, notify, self.ws.kill_switch, variant="novol")
+                res = dict(res, novol=nv, new_alerts=(res.get("new_alerts") or 0) + (nv.get("new_alerts") or 0))
+            except Exception as e:
+                res = dict(res, novol_error=f"{type(e).__name__}: {e}")
+            return res
         return dict(skipped="outside the New York pre-market and session")
 
     def missed(self) -> dict:
@@ -1318,6 +1324,9 @@ def build_site(home: str, out: str, repo: Optional[str] = None) -> str:
     op_ = _read(os.path.join(ws.home, "opening.json"))
     if op_:
         dump("opening.json", op_)
+    opn_ = _read(os.path.join(ws.home, "opening_novol.json"))
+    if opn_:
+        dump("opening_novol.json", opn_)
     if os.path.isdir(os.path.join(ws.home, "missed")):
         from . import missed as _missed
         mi_ = _missed.latest(ws.home)

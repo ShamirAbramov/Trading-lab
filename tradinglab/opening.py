@@ -39,12 +39,15 @@ SETUP_HE = {"orb5": "פריצת 5 הדקות הראשונות", "gapgo": "פרי
             "vwap": "חזרה מעל VWAP"}
 
 
-def path(home):
-    return os.path.join(home, "opening.json")
+VARIANTS = {"": "", "novol": " [בלי סינון נפח]"}      # "novol": owner 14.12 "עזוב את הנפח" - same rules, no RVOL gate
 
 
-def load(home) -> dict:
-    doc = read_json(path(home)) or {}
+def path(home, variant=""):
+    return os.path.join(home, f"opening_{variant}.json" if variant else "opening.json")
+
+
+def load(home, variant="") -> dict:
+    doc = read_json(path(home, variant)) or {}
     doc.setdefault("start_ils", START_ILS)
     doc.setdefault("cash_ils", START_ILS)
     doc.setdefault("days", {})
@@ -52,14 +55,14 @@ def load(home) -> dict:
     return doc
 
 
-def save(home, doc, now):
+def save(home, doc, now, variant=""):
     doc["updated"] = now.isoformat()
     closed = doc["closed"]
     doc["summary"] = dict(trades=len(closed), wins=sum(1 for t in closed if t["pnl_ils"] > 0),
                           pnl_ils=round(sum(t["pnl_ils"] for t in closed), 2),
                           equity_ils=round(doc["cash_ils"] + sum(t["size_ils"] for d in doc["days"].values()
                                                                 for t in (d.get("trades") or {}).values() if not t.get("exit")), 2))
-    write_json(path(home), doc)
+    write_json(path(home, variant), doc)
 
 
 def mkt_line(m: Optional[dict]) -> str:
@@ -213,7 +216,7 @@ def _carry_over(doc, today: str):
     return out
 
 
-def live(home, yp, now: datetime, fx: float, notify=None, kill_switch: Optional[str] = None) -> dict:
+def live(home, yp, now: datetime, fx: float, notify=None, kill_switch: Optional[str] = None, variant: str = "") -> dict:
     """Audit 14.12 (outside review), stage 1:
       - no retroactive entries: a signal counts only on the LAST closed candle; it is detected now, the order is
         sent now and filled at the price available now (the newest bar's close, plus slippage), never at a past price
@@ -225,15 +228,25 @@ def live(home, yp, now: datetime, fx: float, notify=None, kill_switch: Optional[
     et = now.astimezone(cal.ET)
     d = et.date()
     day = d.isoformat()
-    doc = load(home)
+    doc = load(home, variant)
+    if variant:                                   # a parallel virtual account trades the main scanner's list
+        src = load(home)["days"].get(day) or {}
+        if src.get("watch"):
+            mine = doc["days"].setdefault(day, {})
+            known = {w["symbol"]: w for w in mine.get("watch") or []}
+            mine["watch"] = [dict(w, **{k: known[w["symbol"]][k] for k in ("last", "spark", "rvol", "why_not")
+                                        if k in known.get(w["symbol"], {})}) for w in src["watch"]]
+            for k in ("premarket_market", "scanned_at", "checked"):
+                if k in src:
+                    mine[k] = src[k]
     events = [("out", t) for t in _carry_over(doc, day)]
     dd = doc["days"].get(day)
     if not dd or not dd.get("watch"):
-        save(home, doc, now)
+        save(home, doc, now, variant)
         return dict(skipped="nothing watched today")
     sess = cal.session(d)
     if not sess:
-        save(home, doc, now)
+        save(home, doc, now, variant)
         return dict(skipped="no session")
     close_at = sess[1] - timedelta(minutes=5)                      # short days end early
     entry_until = min(et.replace(hour=ENTRY_UNTIL // 60, minute=ENTRY_UNTIL % 60, second=0, microsecond=0),
@@ -311,9 +324,9 @@ def live(home, yp, now: datetime, fx: float, notify=None, kill_switch: Optional[
                     why = "כבר 3 עסקאות פתוחות"
                 elif not fresh:
                     why = "המחיר של המניה לא עדכני"
-                elif rvol is None:
+                elif rvol is None and variant != "novol":
                     why = "אין נתון מחזור יחסי"
-                elif rvol < 2:
+                elif variant != "novol" and rvol < 2:
                     why = f"מחזור יחסי {rvol:.1f} (צריך 2+)"
                 else:
                     why = market_gate(100 * (px_now / bars[0].open - 1))
@@ -376,19 +389,20 @@ def live(home, yp, now: datetime, fx: float, notify=None, kill_switch: Optional[
                 _close_trade(doc, day, x, prices.get(x["symbol"], (x.get("last") or x["entry"],))[0], now.isoformat(), "day_stop")
                 events.append(("out", x))
     dd["log"] = log[-200:]
-    save(home, doc, now)
+    save(home, doc, now, variant)
+    tag = VARIANTS.get(variant, "")
     if notify:
         for kind, t in events:
             if kind == "in":
-                notify(f"🚀 נכנסנו ל-{t['symbol']} (וירטואלי): {t['setup_he']}",
+                notify(f"🚀 נכנסנו ל-{t['symbol']} (וירטואלי{tag}): {t['setup_he']}",
                        f"כניסה ${t['entry']} · סטופ ${t['stop']} · יעד ${t['target']}\n{t['shares']} מניות (₪{t['size_ils']:,.0f}), "
                        f"סיכון ₪{t['risk_ils']:,.0f} כולל עמלות = עד 0.5% מהחשבון\nלמה: פער {t['gap_pct']:+.1f}% לפני הפתיחה"
                        + (f", מחזור פי {t['rvol']} מהרגיל" if t.get("rvol") else "") + ", מעל VWAP, חזקה מהנאסד״ק, ו-S&P 500 ונאסד״ק מעל ה-VWAP שלהם\n"
-                       + mkt_line(dd.get("market")), f"opening-in-{day}-{t['symbol']}")
+                       + mkt_line(dd.get("market")), f"opening{variant}-in-{day}-{t['symbol']}")
             else:
                 why = {"stop": "🛑 בסטופ", "target": "🎯 ביעד", "close": "⏰ בסגירת היום", "day_stop": "🛡️ בעצירה יומית (2%-)",
                        "carry_over": "⚠️ נשארה מיום קודם"}.get(t["exit_reason"], "")
-                notify(f"{t['symbol']} נסגרה {why}: {'+' if t['pnl_ils'] >= 0 else '-'}₪{abs(t['pnl_ils']):,.0f}",
-                       f"כניסה ${t['entry']} → יציאה ${t['exit']} ({t['ret_pct']:+.2f}% אחרי עלויות)", f"opening-out-{t['symbol']}-{t['exit_at']}")
+                notify(f"{t['symbol']}{tag} נסגרה {why}: {'+' if t['pnl_ils'] >= 0 else '-'}₪{abs(t['pnl_ils']):,.0f}",
+                       f"כניסה ${t['entry']} → יציאה ${t['exit']} ({t['ret_pct']:+.2f}% אחרי עלויות)", f"opening{variant}-out-{t['symbol']}-{t['exit_at']}")
     return dict(watch=len(dd["watch"]), open=sum(1 for x in trades.values() if not x.get("exit")),
                 new=[e[1]["symbol"] for e in events if e[0] == "in"], new_alerts=len(events))

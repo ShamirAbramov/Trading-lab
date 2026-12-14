@@ -593,3 +593,8 @@ All real data, 0.2% round-trip cost unless said. Scripts in experiments/ (branch
   (OPENING_SEC) on its own, outside the 2-minute Tel Aviv block, so a closed 5-minute candle with a signal is
   acted on within ~30 s. Entries still only on closed candles. Takes effect when the next live run starts (the
   running loop keeps its old timing until then; not restarted mid-session).
+
+## 14.12 — opening momentum: parallel account without the volume filter
+- Owner: "עזוב את הנפח". A second virtual account (lab/opening_novol.json, ₪20,000) trades the same scanner list with
+  every rule except the first-candle RVOL >= 2 gate, so the two can be compared on equal terms. The main account keeps
+  the filter. Alerts carry "[בלי סינון נפח]". Shown on the opening card and in open positions.

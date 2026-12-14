@@ -130,6 +130,26 @@ class OpeningTest(unittest.TestCase):
             opening.live(h, FakeYahoo(self._data(prices), now), now, 3.3, kill_switch=ks)
             self.assertIn("מתג", opening.load(h)["days"]["2026-12-14"]["watch"][0]["why_not"])
 
+    def test_novol_variant_enters_without_rvol_and_keeps_its_own_account(self):
+        prices = [20.0, 20.3, 20.6]
+        now = OPEN + timedelta(minutes=10, seconds=30)
+        with tempfile.TemporaryDirectory() as h:
+            self._setup(h)
+            data = self._data(prices)
+            data["AAA"] = [Bar(b.time, b.open, b.high, b.low, b.close, 50000) for b in data["AAA"]]   # RVOL 1.0
+            msgs = []
+            opening.live(h, FakeYahoo(data, now), now, 3.3, lambda t, b, k: msgs.append((t, k)) or True)
+            opening.live(h, FakeYahoo(data, now), now, 3.3, lambda t, b, k: msgs.append((t, k)) or True, variant="novol")
+            main = opening.load(h)["days"]["2026-12-14"]
+            nv = opening.load(h, "novol")["days"]["2026-12-14"]
+            self.assertFalse(main.get("trades"))
+            self.assertIn("מחזור יחסי", main["watch"][0]["why_not"])
+            self.assertIn("AAA", nv["trades"])                       # same rules, no volume gate
+            self.assertEqual(len(msgs), 1)
+            self.assertIn("בלי סינון נפח", msgs[0][0])
+            self.assertTrue(msgs[0][1].startswith("openingnovol-in-"))
+            self.assertEqual(opening.load(h)["cash_ils"], opening.START_ILS)   # the main account is untouched
+
     def test_day_loss_stop_blocks_new_entries(self):
         with tempfile.TemporaryDirectory() as h:
             lost = dict(symbol="X", exit=9.0, pnl_ils=-450.0, size_ils=5000, entry=10.0, shares=1, fx=3.3)
