@@ -385,6 +385,9 @@ SPECS: List[dict] = [
     dict(id="orb10", family="opening", side=1, fn=orb(10), he="פריצת טווח 10 הדקות", rule="as orb1 with 10 min", existing=""),
     dict(id="orb15", family="opening", side=1, fn=orb(15), he="פריצת טווח 15 הדקות", rule="as orb1 with 15 min",
          existing="engine orb"),
+    # owner 14.12: "פריצה בחצי שעה הראשונה ולא דק 5" (record-only, like every strategy here)
+    dict(id="orb30", family="opening", side=1, fn=orb(30), he="פריצת טווח 30 הדקות הראשונות", rule="as orb1 with 30 min",
+         existing=""),
     dict(id="gap_go", family="opening", side=1, fn=gap_go, he="Gap and Go",
          rule="gap>=4%; 1m close > max(PM high, first 1m high) in first 15 min; stop low so far; no PM data = no signal",
          existing="opening.gapgo, engine gap_go"),
