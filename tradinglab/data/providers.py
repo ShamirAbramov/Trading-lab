@@ -479,6 +479,47 @@ class SyntheticProvider(Provider):
 
 
 # ------------------------------------------------------------------ fallback chain
+class AlpacaProvider(Provider):
+    """Alpaca market data (free account: all US exchanges with a 15-minute delay, minute history since 2016; IEX in
+    real time). Same interface as the others, so an engine can switch provider without changes (audit 14.12, stage
+    2). Available only when ALPACA_API_KEY_ID / ALPACA_API_SECRET_KEY are set. Read-only: market data host only."""
+    name = "alpaca"
+    needs_key = True
+    supports_intraday = True
+    TF = {"1m": ("1Min", 1), "5m": ("5Min", 5), "15m": ("15Min", 15), "30m": ("30Min", 30), "60m": ("1Hour", 60)}
+
+    def __init__(self, data=None):
+        from .alpaca import AlpacaData
+        self.data = data or AlpacaData()
+
+    def available(self) -> bool:
+        return self.data.available
+
+    def _series(self, symbol, tf, start, end, label):
+        from .alpaca import AlpacaError
+        try:
+            got = self.data.bars([symbol.upper()], tf, start, end, feed="sip").get(symbol.upper()) or []
+        except AlpacaError as e:
+            raise ProviderError(f"alpaca: {e}")
+        if label == "1d":
+            got = list({b.time.astimezone(cal.ET).date(): Bar(_daily_stamp(b.time.astimezone(cal.ET).date()), b.open, b.high, b.low,
+                                                               b.close, b.volume) for b in got}.values())
+        elif label != "1d":
+            got = [b for b in got if (lambda s: s and s[0] <= b.time.astimezone(cal.ET) < s[1])(cal.session(b.time.astimezone(cal.ET).date()))]
+        return Series(symbol, label, got, source="alpaca", adjusted=False)
+
+    def daily(self, symbol, start, end):
+        return self._series(symbol, "1Day", datetime.combine(start, time(0), UTC),
+                            datetime.combine(end + timedelta(days=1), time(0), UTC), "1d")
+
+    def intraday(self, symbol, interval="5m", days=30):
+        if interval not in self.TF:
+            raise ProviderError("alpaca: bad interval")
+        now = datetime.now(UTC)
+        # the free plan serves all-exchange data only up to 15 minutes ago
+        return self._series(symbol, self.TF[interval][0], now - timedelta(days=days), now - timedelta(minutes=16), interval)
+
+
 class FallbackProvider(Provider):
     """Try providers in order; remember which one answered and why others failed."""
     name = "fallback"
@@ -521,6 +562,7 @@ def build_chain(names: List[str], http: Optional[HttpClient] = None, csv_dir: Op
         "yahoo": lambda: YahooProvider(http),
         "alphavantage": lambda: AlphaVantageProvider(http=http),
         "csv": lambda: CsvDirProvider(csv_dir or "data"),
+        "alpaca": lambda: AlpacaProvider(),
         "synthetic": lambda: SyntheticProvider(),
     }
     unknown = [n for n in names if n not in reg]
