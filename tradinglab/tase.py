@@ -223,10 +223,11 @@ BAD_MIN_SIGNALS = 20        # a stock is "bad" when its own past open->close rec
 
 
 def bad_stocks(home) -> set:
-    """Stocks whose RECENT record on this signal is negative: the average of their last 60 signals (from
-    lab/ml_tase.json, earlier days only), once they have at least 20. 5-year test (experiments/tase_rolling.py, 13.12):
-    the recent record adapts - +0.18%/trade and every year positive, 2026 included (+0.11%), vs +0.13% and 2026
-    -0.06% with the whole-history record. Falls back to the whole history if the model file is older."""
+    """Stocks whose RECENT record on this signal is negative: the average of their last 20 signals (from
+    lab/ml_tase.json, earlier days only). 5-year test (experiments/tase_rolling.py + tase_sizing.py): choosing the
+    window honestly each year from the years before picked 20 every time: +0.216%/trade, every year positive (2026
+    +0.22%), vs +0.13% and 2026 -0.06% with the whole-history record. Falls back to the whole history if the model
+    file is older."""
     st = (read_json(os.path.join(home, "ml_tase.json")) or {}).get("stocks") or {}
     out = set()
     for k, v in st.items():

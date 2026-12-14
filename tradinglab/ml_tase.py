@@ -33,7 +33,8 @@ FEATS = ["gap_abs", "long", "us_ret1", "ta_ret1", "open_move", "vol20", "gap_vol
          "log_turnover", "hit_rate", "gap_z", "noise", "us_ret5", "ta_ret5", "recent_hit"]
 KINDS = ("logit", "gbm")     # straight-line model and boosted decision stumps; the walk-forward test picks one
 RECENT_N = 8
-RECENT_RECORD = 60          # a stock's recent record = its last 60 signals (experiments/tase_rolling.py, 13.12)
+RECENT_RECORD = 20          # a stock's recent record = its last 20 signals: the window an honest yearly choice picked
+                            # every year (experiments/tase_sizing.py, 14.12: +0.216%/trade, every year positive)
 HISTORY_DAYS = 1900          # ~5 years of daily bars
 MIN_TRAIN = 300              # examples before the first walk-forward test quarter
 RETRAIN_DAYS = 7

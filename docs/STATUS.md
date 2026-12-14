@@ -494,3 +494,7 @@ All real data, 0.2% round-trip cost unless said. Scripts in experiments/ (branch
 - New York first 15 min -> Tel Aviv last half hour (tase_leadlag.py, 30 big stocks): gross ~0, net -0.21%. No.
 - Overnight-only index holding (overnight.py, 10y): only with a 0.02% cost (+5.6% SPY .. +11.8% IWM a year, less than
   buy-and-hold except IWM); at a normal 0.10% it loses heavily. Not for this account.
+- Honest window choice (tase_sizing.py): each year picking the record window from the years before chose 20 every
+  year -> +0.216%/trade (1,179 trades), positive every year. Live switched from the last 60 to the last 20 signals.
+- Sizing by record (1.5x strong / 0.5x weak): +0.187% vs +0.170% per shekel, worse in 2024-25 -> not adopted.
+- Strategy on/off switch on its own last N trades (tase_switch.py): mixed by N (+0.15..+0.25%), not stable -> not adopted.
