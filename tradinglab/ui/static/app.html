@@ -194,7 +194,7 @@ async function liveOverlay() {
 // ------------------------------------------------------------------ data
 const D = {};
 async function load() {
-  const files = ["overview", "paper_swing", "paper_day", "scan_swing", "scan_day", "evidence_swing", "evidence_day", "market_daily", "market_intraday", "calendar", "market_live", "market_premarket", "market_breadth", "track_swing", "track_day", "ai_swing", "ai_day", "names", "market_movers", "market_surges", "track_surge", "market_context", "market_radar", "track_radar", "radar_book", "momentum", "forecasts", "market_afterhours", "market_open_watch", "combined", "robot", "tase", "agents", "desk", "authority", "missed", "opening", "opening_novol", "strategy_lab", "manager", "alerts", "settings"];
+  const files = ["overview", "paper_swing", "paper_day", "scan_swing", "scan_day", "evidence_swing", "evidence_day", "market_daily", "market_intraday", "calendar", "market_live", "market_premarket", "market_breadth", "track_swing", "track_day", "ai_swing", "ai_day", "names", "market_movers", "market_surges", "track_surge", "market_context", "market_radar", "track_radar", "radar_book", "momentum", "forecasts", "market_afterhours", "market_open_watch", "combined", "robot", "tase", "tase_indices", "agents", "desk", "authority", "missed", "opening", "opening_novol", "strategy_lab", "manager", "alerts", "settings"];
   const res = await Promise.all(files.map(f => get(`data/${f}.json`)));
   let failed = 0;
   files.forEach((f, i) => { if (res[i] != null) D[f] = res[i]; else failed++; });   // a failed refresh keeps the previous data
@@ -599,6 +599,16 @@ function agentsCard() {   // AI review desk (TradingAgents style), shadow mode: 
     <div class="mut" style="font-size:13px;margin-top:4px">6 אנליסטים (טכני, חדשות, דוחות, שוק, סיכון, היסטוריה), ויכוח שור מול דוב ושופט בודקים כל סיגנל ואומרים אם לאשר. רק רושמים, לא משנים אף עסקה. כך נראה אם זה משפר את התוצאות.</div>
     ${buyTxt}${mlTxt}${mlUsTxt}${boardTxt}${metaTxt}${rv.length ? cmp : ""}${rv.slice(0, 8).map(line).join("")}</div>`;
 }
+function taseIndices() {
+  const L = D.tase_indices?.latest, I = L?.indices;
+  if (!I) return "";
+  const RG = {up: ["מגמה עולה", "pos"], down: ["מגמה יורדת", "neg"], side: ["צדדי", "mut"]};
+  const rows = Object.values(I).map(x => `<div style="display:flex;justify-content:space-between;gap:8px;padding:4px 0;font-size:13.5px"><span><b>${esc(x.name)}</b>${x.close != null ? ` · ${x.close.toLocaleString("he-IL")}` : ""}${x.regime ? ` · <span class="${RG[x.regime][1]}">${RG[x.regime][0]}</span>` : ""}</span><span><b class="${cls(x.chg_pct)}">${pctTxt(x.chg_pct)}</b>${x.chg5_pct != null ? ` <span class="mut">· 5 ימים ${pctTxt(x.chg5_pct)}</span>` : ""}</span></div>`).join("");
+  const by = D.tase?.summary?.by_regime, byTxt = by ? Object.entries(by).map(([k, v]) => `${RG[k]?.[0] || k}: ${v.n} עסקאות, ממוצע ${pctTxt(v.avg_pct)}`).join(" · ") : "";
+  return `<details style="margin-top:6px;border-top:1px solid var(--line);padding-top:6px"><summary style="cursor:pointer;font-size:14px">📊 מדדי תל אביב${L.day ? " · " + new Date(L.day).toLocaleDateString("he-IL") : ""}${L.regime_he ? ` · ת"א 125 ב<span class="${RG[L.regime][1]}">${L.regime_he}</span>` : ""}</summary>${rows}`
+    + `<div class="mut" style="font-size:12px;margin-top:4px">מקור: נתונים יומיים חינמיים של Yahoo. בנקים = ממוצע 5 הבנקים. המגמה רק נרשמת, היא לא משנה את הרובוט.${byTxt ? "<br>עסקאות הרובוט לפי המגמה בבוקר: " + byTxt : ""}</div></details>`;
+}
+
 function taseCard() {
   const t = D.tase;
   if (!t || !t.days) return "";
@@ -606,6 +616,7 @@ function taseCard() {
   const isToday = last === new Date().toLocaleDateString("en-CA", {timeZone: "Asia/Jerusalem"});
   const plan = (dd.plan || []).slice(0, 6);
   let h = `<div class="card" style="border:1px solid var(--line)"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:18px">🇮🇱 תל אביב — השלמת פער</b><span class="mut" style="font-size:12px">${isToday ? "היום" : new Date(last).toLocaleDateString("he-IL")}</span></div>`;
+  h += taseIndices();
   if (dd.live && !dd.trades && Object.keys(dd.live).length) {
     const L = Object.values(dd.live), tot = L.reduce((a, x) => a + (x.pnl_ils || 0), 0);
     h += `<div class="mut" style="font-size:13px;margin-top:6px">🟢 עסקאות פתוחות עכשיו · עודכן ${ago(dd.live_at)}</div>` + L.map(x => `<div style="display:flex;justify-content:space-between;padding:7px 0;border-top:1px solid var(--line);font-size:14px"><span><b>${esc(x.name)}</b> · ${x.side} ב-₪${x.open} · עכשיו ₪${x.last}</span><b class="${cls(x.ret_pct)}">${pctTxt(x.ret_pct)}</b></div>`).join("")
