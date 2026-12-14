@@ -671,9 +671,9 @@ function taChart(x, mc) {   // one Tel Aviv trade: today's prices with entry, ta
   if (p.length < 2 || !x.open) return mcBar(mc);
   const long = x.side === "קנייה", stop = x.stop_pct ? x.open * (1 - (long ? 1 : -1) * x.stop_pct / 100) : null;
   const lv = [x.open, x.implied, stop].filter(v => v != null), lo = Math.min(...p, ...lv), hi = Math.max(...p, ...lv);
-  const W = 340, H = 140, R = 62, y = v => (10 + (H - 24) * (1 - (v - lo) / ((hi - lo) || 1))), X = i => ((W - R - 4) * i / Math.max(89, p.length - 1));
+  const W = 360, H = 140, R = 96, y = v => (10 + (H - 24) * (1 - (v - lo) / ((hi - lo) || 1))), X = i => ((W - R - 4) * i / Math.max(89, p.length - 1));
   const tag = (v, c, t) => v == null ? "" : `<line x1="0" x2="${W - R}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" stroke="${c}" stroke-width="1.2" stroke-dasharray="5 4"/>
-    <rect x="${W - R + 2}" y="${(y(v) - 9).toFixed(1)}" width="${R - 4}" height="18" rx="5" fill="${c}"/><text x="${W - R / 2}" y="${(y(v) + 4).toFixed(1)}" font-size="10.5" fill="#fff" text-anchor="middle" font-weight="700">${t} ${(+v).toFixed(2)}</text>`;
+    <rect x="${W - R + 2}" y="${(y(v) - 9).toFixed(1)}" width="${R - 4}" height="18" rx="5" fill="${c}"/><text x="${W - R / 2}" y="${(y(v) + 4).toFixed(1)}" font-size="10" fill="#fff" text-anchor="middle" font-weight="700">${t} ${(+v).toFixed(2)}</text>`;
   const ln = p.map((v, i) => (i ? "L" : "M") + X(i).toFixed(1) + "," + y(v).toFixed(1)).join(" "), up = (p[p.length - 1] - x.open) * (long ? 1 : -1) >= 0, col = up ? "#16a34a" : "#dc2626";
   return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:160px;margin-top:10px;direction:ltr;display:block">
     <defs><linearGradient id="tg${x.ta}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".18"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>
