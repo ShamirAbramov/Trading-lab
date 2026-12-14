@@ -124,10 +124,6 @@ class VwapExitTest(unittest.TestCase):
         self.assertNotEqual(a["exit_reason"], "vwap")
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 def test_thin_stock_skipped():
     from datetime import datetime, timedelta, timezone
     from types import SimpleNamespace as S
@@ -254,3 +250,17 @@ class TunedTest(unittest.TestCase):
         self.assertEqual(len(tase.evaluate(FakeProv(d, 3470, 3480), d.isoformat(), p)), 1)     # 0.86% gap now trades
         self.assertEqual(tase.evaluate(FakeProv(d, 3340, 3400), d.isoformat(), p), [])         # 4.8% gap: not any more
         self.assertIn("פער מעל 4%", tase.morning_alert(p, "2026-12-15")[1])
+
+
+class RiskThreePercentTest(unittest.TestCase):
+    def test_three_percent_only_from_15_12(self):
+        from tradinglab import tase
+        # 5% stop on a ₪20,000 account: 2% risk caps the trade at ₪8,000, 3% at ₪12,000
+        self.assertEqual(round(tase.risk_size(20000, 5, 20000, "2026-12-14")), 8000)
+        self.assertEqual(round(tase.risk_size(20000, 5, 20000, "2026-12-15")), 12000)
+        self.assertEqual(round(tase.risk_size(20000, 5, 20000)), 8000)
+        self.assertEqual(tase.DAY_LOSS_STOP, 0.02)
+
+
+if __name__ == "__main__":
+    unittest.main()
