@@ -62,11 +62,14 @@ def from_agents(home: str) -> List[dict]:
             ctx["data_quality"] = (r["data_quality"] or {}).get("verdict")
         if r.get("news_flags"):
             ctx["news_flags"] = len(r["news_flags"])
+        mg = r.get("manager") or {}
         out.append(dict(kind="review", key=key, t_event=r.get("signal_time") or at, t_known=at, market=r.get("market"),
                         symbol=r.get("symbol"), side=r.get("side"), strategy="tase_gap" if r.get("market") == "tase"
                         else ("radar_" + (r.get("grade") or "b").lower()), agents=ags, context=ctx,
                         decision=dict(action=r.get("verdict"), size_ils=buy.get("size_ils"),
-                                      buy=buy.get("decision"), reason_he=r.get("reason_he")),
+                                      buy=buy.get("decision"), reason_he=r.get("reason_he"),
+                                      manager_action=mg.get("action"), quality_score=mg.get("quality_score"),
+                                      expired=bool(mg.get("expired"))),
                         versions=dict(brain=VERSION, models=r.get("models"),
                                       desk=r.get("desk_version") or "agents-2026-12-14")))
     return out
@@ -140,7 +143,8 @@ def from_radar(home: str) -> List[dict]:
                 known = st
             out.append(dict(kind="outcome", key=key, t_event=st, t_known=known, market="us", symbol=s["symbol"],
                             result=dict(ret_pct=s["ret_final"], exit_reason=s.get("outcome"),
-                                        cost_pct=s.get("cost_pct"), net_of_cost=True)))
+                                        cost_pct=s.get("cost_pct"), mfe_pct=_f(s.get("mfe_pct")),
+                                        mae_pct=_f(s.get("mae_pct")), net_of_cost=True)))
     return out
 
 
@@ -155,8 +159,10 @@ def from_opening(home: str) -> List[dict]:
                 continue
             key = f"open-{day}-{sym}"
             e, stop = _f(t.get("entry")), _f(t.get("stop"))
+            lvl = _f(t.get("signal_level"))
             feats = dict(gap_pct=_f(t.get("gap_pct")), rvol=_f(t.get("rvol")),
-                         risk_pct=round(100 * (e - stop) / e, 4) if e and stop else None)
+                         risk_pct=round(100 * (e - stop) / e, 4) if e and stop else None,
+                         fill_slip_pct=round(100 * (e / lvl - 1), 4) if e and lvl else None)
             out.append(dict(kind="trade", key=key, t_event=at, market="us", symbol=sym, side="long",
                             strategy="opening_" + str(t.get("setup")), features={k: v for k, v in feats.items() if v is not None},
                             decision=dict(action="enter", size_ils=t.get("size_ils"), signal_at=t.get("signal_at"),
