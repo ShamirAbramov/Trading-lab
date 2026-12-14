@@ -19,7 +19,10 @@ from .core.io import read_json, write_json
 
 N0 = 30
 MIN_N = 10
-EXPECTED = {"robot": 0.25, "tase": 0.31}         # robot: R per trade; Tel Aviv: % per trade (backtests)
+EXPECTED = {"robot": 0.25, "tase": 0.13}         # robot: R per trade; Tel Aviv: % per trade (14.12: the tuned rule out of
+                                                 # sample 2023-2026 at 0.2% cost; it was 0.31 for the old rule)
+TASE_SINCE = "2026-12-14"   # Tel Aviv is graded only on trades under the current rule (exit at the New York price)
+DRIFT_N = 20                # live trades before a drift warning can fire
 LABEL = {"robot": "🤖 רובוט הפריצות", "tase": "🇮🇱 תל אביב"}
 
 
@@ -35,6 +38,8 @@ def grade(name: str, xs: List[float]) -> dict:
     mult = max(0.5, min(1.5, post / exp)) if n >= MIN_N else 1.0
     t = (m / (pstdev(xs) / sqrt(n))) if n >= 2 and pstdev(xs) > 0 else 0.0
     paused = n >= 30 and t < -2
+    sd = pstdev(xs) if n >= 2 else 0.0
+    drift = n >= DRIFT_N and sd > 0 and (m - exp) / (sd / sqrt(n)) < -2      # clearly below what the test promised
     unit = "R" if name == "robot" else "%"
     if paused:
         why = f"מושהה: {n} עסקאות חיות בממוצע {m:+.2f}{unit} — הפסד מובהק. חוזר כשהתוצאות ישתפרו."
@@ -46,7 +51,9 @@ def grade(name: str, xs: List[float]) -> dict:
         why = f"חלש מהבדיקה ({m:+.2f}{unit} מול {exp:+.2f}{unit}) — מקטין ל-×{mult:.2f}."
     else:
         why = f"בדיוק לפי הבדיקה ({m:+.2f}{unit}) — גודל רגיל."
-    return dict(label=LABEL[name], n=n, live_mean=None if m is None else round(m, 3), expected=exp,
+    if drift and not paused:
+        why += f" ⚠️ סוטה מהבדיקה: {m:+.2f}{unit} בזמן אמת מול {exp:+.2f}{unit} בבדיקה, על {n} עסקאות. אולי היתרון נחלש."
+    return dict(label=LABEL[name], n=n, drift=bool(drift), live_mean=None if m is None else round(m, 3), expected=exp,
                 posterior=round(post, 3), multiplier=round(0 if paused else mult, 2), paused=paused, reason=why)
 
 
@@ -54,7 +61,7 @@ def decide(home: str, now) -> dict:
     rb = read_json(os.path.join(home, "robot.json")) or {}
     ta = read_json(os.path.join(home, "tase.json")) or {}
     robot_r = [t["R"] for t in rb.get("trades", []) if t.get("R") is not None]
-    tase_r = [t["ret_pct"] for d in (ta.get("days") or {}).values() for t in d.get("trades", [])]
+    tase_r = [t["ret_pct"] for k, d in (ta.get("days") or {}).items() if k >= TASE_SINCE for t in d.get("trades", [])]
     doc = dict(decided_at=now.isoformat(), engines=dict(robot=grade("robot", robot_r), tase=grade("tase", tase_r)))
     old = read_json(_path(home)) or {}
     doc["history"] = ((old.get("history") or []) + [dict(at=now.isoformat(), **{k: v["multiplier"] for k, v in doc["engines"].items()})])[-120:]

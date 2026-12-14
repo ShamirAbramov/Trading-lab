@@ -720,13 +720,25 @@ class Cloud:
         if not fxq:
             return dict(skipped="no fx")
         rows = tase.plan(yp, self.now, fxq["price"])
+        if day >= tase.IMPROVED_SINCE:
+            rows = tase.mark_bad(rows, tase.bad_stocks(self.ws.home))
         tase.save_plan(self.ws.home, day, rows, self.now)
+        try:                                               # record-only agent: how nervous the market is
+            from . import desk
+            desk.run_morning(self.ws.home, yp, day)
+        except Exception:
+            pass
+        try:                                               # record-only news agent: each planned stock before the open
+            from . import desk
+            desk.run_news(self.ws.home, day, self.news.report, rows)
+        except Exception:
+            pass
         from .robot import Robot
         bot = Robot(self.ws.home, self.ws.kill_switch)
         if rows:
             bot.reserve_tase(day)                          # one account: today's Tel Aviv money comes out of the same ₪20,000
             bot.save(self.now)
-        a = tase.morning_alert(rows)
+        a = tase.morning_alert(rows, day)
         sent = self.alerts().notify("summary", a[0], a[1], key=f"tase-{day}", priority=4, phone=True,
                                     extras=dict(click="https://shamirabramov.github.io/Trading-lab/"))
         return dict(planned=len(rows), sent=bool(sent))
@@ -752,9 +764,21 @@ class Cloud:
         bot = Robot(self.ws.home, self.ws.kill_switch)
         res = bot.s.get("tase_reserved") or {}
         budget = res["ils"] if res.get("day") == day else bot.free_cash() * 0.5
-        live = tase.live_rows(yp, day, dd["plan"], budget, bot.equity({}, 3.6) / 3, manager.multiplier(self.ws.home, "tase"))
+        from . import authority
+        try:                                               # agents that earned authority on their own record
+            auth = dict(manage=authority.manager(self.ws.home), reviews=authority.desk_reviews(self.ws.home, day),
+                        desk_active=authority.active(self.ws.home, "desk"))
+        except Exception:
+            auth = {}
+        live = tase.live_rows(yp, day, dd["plan"], budget, bot.equity({}, 3.6) / 3, manager.multiplier(self.ws.home, "tase"),
+                              equity=bot.equity({}, 3.6), **auth)
         old = dd.get("live") or {}
         tase.save_live(self.ws.home, day, live, self.now)
+        try:                                               # record-only agent: concentration of today's trades
+            from . import desk
+            desk.run_live(self.ws.home, day, live, yp, dd["plan"])
+        except Exception:
+            pass
         sent = 0
         for sym, t in live.items():
             if sym in old:
@@ -762,7 +786,11 @@ class Cloud:
             verb = "הרובוט קנה" if t["side"] == "קנייה" else "הרובוט מכר בחסר"
             body = (f"מחיר פתיחה: ₪{t['open']:,.2f} · סכום ₪{t['size_ils']:,}\n"
                     f"לפי ניו יורק המחיר צריך להיות ₪{t['implied']:,.2f} (פער {abs(t['gap_diff']):.1f}%)\n"
-                    f"יוצאים לבד בסגירה (17:25) · עכשיו: ₪{t['last']:,.2f} ({t['ret_pct']:+.2f}%)")
+                    + (f"יוצאים לבד כשהמחיר מגיע ל-₪{t['implied']:,.2f}, או בסגירה (17:25)"
+                       if day >= tase.IMPROVED_SINCE else "יוצאים לבד בסגירה (17:25)")
+                    + (f"\nסטופ מגן: {t['stop_pct']:.1f}% מהכניסה · עצירה לכל היום בהפסד 2% מהחשבון"
+                       if t.get("stop_pct") else "")
+                    + f" · עכשיו: ₪{t['last']:,.2f} ({t['ret_pct']:+.2f}%)")
             sent += bool(self.alerts().notify("signal", f"🇮🇱 {verb} {t['name']} · ₪{t['size_ils']:,}", body,
                                               key=f"tase-live-{day}-{sym}", priority=4, phone=True,
                                               extras=dict(click="https://shamirabramov.github.io/Trading-lab/")))
@@ -789,10 +817,26 @@ class Cloud:
         budget = res["ils"] if res.get("day") == day else bot.free_cash() * 0.5
         cap = bot.equity({}, 3.6) / 3                       # like New York: one trade at most a third of the account
         trades = tase.evaluate(yp, day, dd["plan"], manager.multiplier(self.ws.home, "tase"),
-                               budget=budget, cap=cap)
+                               budget=budget, cap=cap, equity=bot.equity({}, 3.6), live=dd.get("live"))
         if not trades and not any(True for _ in dd["plan"]):
             return dict(skipped="no data")
         tase.save_trades(self.ws.home, day, trades, self.now)
+        try:                                               # record-only agents: other trade managers + the day's lesson
+            from . import agents, desk
+            desk.run_evening(self.ws.home, yp, day, dd["plan"], dd.get("live") or {}, trades, agents.Gemini(usage={}, cap=3))
+        except Exception:
+            pass
+        try:                                               # who earned (or lost) authority: from tomorrow
+            from . import authority
+            for ch in authority.update(self.ws.home, self.now):
+                won = ch["status"] == "active"
+                self.alerts().notify("summary", f"🎓 {ch['name_he']} {'קיבל סמכות על הרובוט' if won else 'איבד את הסמכות'}",
+                                     (f"ב-{authority.GRAD_MIN} העסקאות האחרונות הוא היה טוב מהרובוט ב-{ch['edge_pct']:+.2f}% לעסקה. "
+                                      "מחר הוא מחליט (כסף וירטואלי, עם כל מגבלות הסיכון)." if won else
+                                      "הוא נהיה פחות טוב מהרובוט. מחר הוא חוזר רק לייעץ."),
+                                     key=f"authority-{day}-{ch['agent']}", priority=4, phone=True)
+        except Exception:
+            pass
         bot.book_tase(day, trades, self.now)
         bot.save(self.now)
         if trades:
@@ -1175,6 +1219,12 @@ def build_site(home: str, out: str, repo: Optional[str] = None) -> str:
     ta_ = _read(os.path.join(ws.home, "tase.json"))
     if ta_:
         dump("tase.json", ta_)
+    au_ = _read(os.path.join(ws.home, "authority.json"))
+    if au_:
+        dump("authority.json", au_)
+    dk_ = _read(os.path.join(ws.home, "desk.json"))
+    if dk_:
+        dump("desk.json", dk_)
     ag_ = _read(os.path.join(ws.home, "agents.json"))
     if ag_:
         ag_.pop("usage", None)
