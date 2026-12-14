@@ -475,6 +475,56 @@ def wf_accounts(df, splits, label):
     return res
 
 
+def best_config(train_k, min_n=150):
+    best = None
+    for c in configs():
+        rc, kc, _, _ = cfg_cols(c)
+        x = train_k[np.isfinite(train_k[rc]) & np.isfinite(train_k[kc])]
+        if len(x) < min_n:
+            continue
+        m = float(R_of(x, rc, kc).mean())
+        if best is None or m > best[1]:
+            best = (c, m)
+    return best[0] if best else None
+
+
+def strategy_wf(df, splits, label):
+    """Per strategy: in each walk-forward step pick its best configuration on the training window only (no
+    significance filter), trade the next window. Pooled out-of-sample result per strategy, FDR across strategies.
+    This is what the lifecycle registry's historical gate reads."""
+    rows = {}
+    for k, sid in enumerate(SIDS):
+        parts, cfgs = [], []
+        for tr_end, te_s, te_e in splits:
+            c = best_config(df[(df.sid == k) & (df.day < tr_end)])
+            if c is None:
+                continue
+            cfgs.append(f"{c[0]}:{c[1]}")
+            rc, kc, _, _ = cfg_cols(c)
+            x = df[(df.sid == k) & (df.day >= te_s) & (df.day < te_e)]
+            x = x[np.isfinite(x[rc]) & np.isfinite(x[kc])]
+            parts.append(pd.DataFrame(dict(day=x.day, ret=x[rc].astype(float), risk=x[kc].astype(float))))
+        if not parts:
+            continue
+        t = pd.concat(parts)
+        if len(t) < 30:
+            continue
+        Rv = ((t.ret - ex.FEE_RT) / (t.risk + ex.FEE_RT)).to_numpy()
+        sm = stats.summary(Rv, t.day.to_numpy(), t.ret.to_numpy(), iters=1000)
+        med = np.median(t.day.to_numpy())
+        sm.update(fee30=round(float(((t.ret - 0.003) / (t.risk + 0.003)).mean()), 4),
+                  h1=round(float(Rv[t.day.to_numpy() < med].mean()), 4),
+                  h2=round(float(Rv[t.day.to_numpy() >= med].mean()), 4),
+                  configs=sorted(set(cfgs)), last_config=cfgs[-1] if cfgs else "")
+        rows[sid] = sm
+    if rows:
+        ks = list(rows)
+        for k_, a, b in zip(ks, stats.holm([rows[k]["p"] for k in ks]), stats.bh([rows[k]["p"] for k in ks])):
+            rows[k_]["p_holm"], rows[k_]["p_fdr"] = round(a, 4), round(b, 4)
+    out(label, rows)
+    return rows
+
+
 FILTERS = {
     "rvol_1_5": lambda x: x.rvol_cum >= 1.5,
     "vwap_side": lambda x: x.above_vwap == 1,
@@ -648,8 +698,11 @@ def main():
     q = [np.datetime64(x) for x in ("2023-07-01", "2023-10-01", "2024-01-01", "2024-04-01", "2024-07-01",
                                      "2024-10-01", "2025-01-01", "2025-04-01", "2025-07-01")]
     splits = [(a.astype("int64"), a.astype("int64"), b.astype("int64")) for a, b in zip(q[:-1], q[1:])]
+    strategy_wf(dev, splits, "strategy_wf_dev")
     wf_accounts(dev, splits, "accounts_dev_walkforward")
     strat_table(hold, "strategies_holdout")
+    hsplit = [(HOLD_FROM.astype("int64"), HOLD_FROM.astype("int64"), np.datetime64("2026-10-24").astype("int64"))]
+    strategy_wf(df, hsplit, "strategy_holdout")
     wf_accounts(df, [(HOLD_FROM.astype("int64"), HOLD_FROM.astype("int64"), np.datetime64("2026-10-24").astype("int64"))],
                 "accounts_holdout")
     out("done", dict(minutes=round((time.time() - T0) / 60, 1)))

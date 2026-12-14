@@ -234,3 +234,40 @@ class Execution(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Registry(unittest.TestCase):
+    def setUp(self):
+        from tradinglab.strategylab import registry as rg
+        self.rg = rg
+        self.reg = rg.empty()
+        rg.ensure(self.reg, "orb5", "rule A", {"k": 5}, he="x", family="opening", now="t0")
+
+    def good(self, **kw):
+        d = dict(n=500, exp_r=0.1, ci_lo=0.02, ci_hi=0.2, fee30=0.05, h1=0.08, h2=0.12, p_fdr=0.03, p=0.01)
+        d.update(kw)
+        return d
+
+    def test_gates(self):
+        rg, reg = self.rg, self.reg
+        self.assertEqual(rg.apply_research(reg, "orb5", self.good(ci_lo=-0.01), None), "rejected")
+        self.assertEqual(rg.apply_research(reg, "orb5", self.good(n=100), None), "research")
+        self.assertEqual(rg.apply_research(reg, "orb5", self.good(), dict(n=80, exp_r=-0.02, p=0.6)), "historical")
+        self.assertEqual(rg.apply_research(reg, "orb5", self.good(), dict(n=80, exp_r=0.05, p=0.04)), "independent")
+        self.assertEqual(rg.apply_virtual(reg, "orb5", [0.1] * 10), "virtual")
+        self.assertEqual(rg.apply_virtual(reg, "orb5", [0.1, -0.05] * 25), "evaluation")
+        self.assertEqual(rg.apply_virtual(reg, "orb5", [0.3, -0.1] * 60), "approved")
+        self.assertEqual(rg.apply_virtual(reg, "orb5", [0.3, -0.1] * 60 + [-1.0] * 40), "research")
+        self.assertTrue(any(h["to_stage"] == "research" for h in reg["history"]))
+
+    def test_new_rule_is_new_version_and_rollback(self):
+        rg, reg = self.rg, self.reg
+        v1 = reg["strategies"]["orb5"]["current"]
+        rg.apply_research(reg, "orb5", self.good(), dict(n=80, exp_r=0.05, p=0.04))
+        rg.ensure(reg, "orb5", "rule B", {"k": 5})
+        v2 = reg["strategies"]["orb5"]["current"]
+        self.assertNotEqual(v1, v2)
+        self.assertEqual(reg["strategies"]["orb5"]["versions"][v2]["stage"], "research")
+        self.assertEqual(rg.rollback(reg, "orb5"), v1)
+        self.assertEqual(reg["strategies"]["orb5"]["versions"][v1]["stage"], "independent")
+        self.assertEqual(rg.active(reg, ("independent",)), {"orb5": v1})
