@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import gzip
 import json
+import os
 import time
 import urllib.request
 from datetime import datetime
@@ -20,7 +21,16 @@ from zoneinfo import ZoneInfo
 
 import numpy as np
 
-UA = "TradingLab-Research research-bot (github.com/ShamirAbramov/Trading-lab)"
+CONTACT_ENV = "SEC_CONTACT_EMAIL"     # GitHub encrypted secret; never committed (the repository is public)
+
+
+def user_agent() -> str:
+    """SEC asks automated tools to declare who they are with a contact address. The address comes only from the
+    SEC_CONTACT_EMAIL secret (a dedicated project address chosen by the owner); without it no request is made."""
+    mail = os.environ.get(CONTACT_ENV, "").strip()
+    if not mail or "@" not in mail:
+        raise RuntimeError(f"{CONTACT_ENV} is not set: SEC requests need a declared contact address")
+    return f"TradingLab-Research {mail}"
 TICKERS = "https://www.sec.gov/files/company_tickers.json"
 SUBS = "https://data.sec.gov/submissions/CIK{cik:010d}.json"
 SUBS_PAGE = "https://data.sec.gov/submissions/{name}"
@@ -35,7 +45,7 @@ def _get(url: str, tries: int = 3) -> dict:
             time.sleep(wait)
         _last[0] = time.time()
         try:
-            req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept-Encoding": "gzip"})
+            req = urllib.request.Request(url, headers={"User-Agent": user_agent(), "Accept-Encoding": "gzip"})
             with urllib.request.urlopen(req, timeout=60) as r:
                 raw = r.read()
                 if r.headers.get("Content-Encoding") == "gzip":
