@@ -84,14 +84,19 @@ def decide_for(home: str, rv: dict, c: dict, now: Optional[datetime] = None) -> 
     if not enabled():
         return None
     try:
-        ev = read_json(os.path.join(home, "brain.json")) or {}
+        # Pre-merge check R3: the agents' records are recomputed from the journal AS OF THE SIGNAL TIME. The saved
+        # brain.json is the newest evaluation and may include results known after this signal, so it is never used here.
+        as_of = c.get("signal_time") or rv.get("reviewed_at")
+        ev = evaluate.run(home, as_of=as_of, save=False) if as_of else {}
         sim = None
         if c.get("signal_time"):
             s = memory.similar(home, query_features(c), as_of=c["signal_time"], k=40, market=c.get("market"),
                                strategy=strategy_of(c))
             rets = [r["ret_pct"] for r in s["cases"]]
             sim = dict(n=len(rets), avg_pct=s["summary"].get("avg_ret_pct"), ci=decision.ci_for(rets))
-        return decision.decide(dict(rv, strategy=strategy_of(c)), setup_numbers(c), ev, sim, rv.get("data_quality"), now)
+        d = decision.decide(dict(rv, strategy=strategy_of(c)), setup_numbers(c), ev, sim, rv.get("data_quality"), now)
+        d["evaluated_as_of"] = as_of
+        return d
     except Exception as e:
         return dict(action="none", error=f"{type(e).__name__}: {str(e)[:120]}")
 
