@@ -40,6 +40,14 @@ KEYWORDS = {
     "mistakes": ["overfit", "data snooping", "multiple testing", "backtest"],
 }
 MIN_SCORE = 3
+FINANCE = ("stock", "equit", "trading", "trader", "market", "returns", "portfolio", "asset pric", "futures", "etf",
+           "s&p", "nasdaq", "price")
+MIN_FINANCE = 3          # finance words in title + abstract; drops papers on concrete, goats, medicine ...
+
+
+def is_finance(text: str) -> bool:
+    t = text.lower()
+    return sum(t.count(w) for w in FINANCE) >= MIN_FINANCE
 _last = [0.0]
 
 
@@ -65,7 +73,8 @@ def _item(title, abstract, url, published, source, grade, authors) -> dict:
     return dict(title=title, kind="paper", topics=topics + (["academic"] if "academic" not in topics else []),
                 source=source, url=url, authors=authors[:6], published=published, reliability=grade,
                 findings=abstract or "(no abstract in the record)",
-                limits=("Preprint, not peer reviewed. " if grade == "C" else "") +
+                limits=("Preprint, not peer reviewed. " if grade == "C" else
+                        "Listed as a journal article by Crossref; the journal's quality was not checked. ") +
                        "Abstract only; the authors' claim, not tested on Trading-Lab data.",
                 relevance=f"Keyword match with the owner's topics: {', '.join(topics)}. Not yet linked to a strategy.",
                 relevance_score=min(10, total), status="authors_claim", applies_to=[]), total
@@ -85,7 +94,7 @@ def arxiv(query: str, since: str, n: int = 25) -> List[dict]:
                           " ".join((e.findtext("a:summary", "", ns) or "").split()),
                           (e.findtext("a:id", "", ns) or "").replace("http://", "https://"), pub, "arXiv", "C",
                           [a.findtext("a:name", "", ns) for a in e.findall("a:author", ns)])
-        if total >= MIN_SCORE:
+        if total >= MIN_SCORE and is_finance(f"{it['title']} {it['findings']}"):
             out.append(it)
     return out
 
@@ -105,7 +114,7 @@ def crossref(query: str, since: str, n: int = 20) -> List[dict]:
                           f"https://doi.org/{w.get('DOI')}", pub,
                           f"Crossref: {(w.get('container-title') or ['journal'])[0]}", "B",
                           [f"{a.get('given', '')} {a.get('family', '')}".strip() for a in w.get("author", [])])
-        if total >= MIN_SCORE and abstract:
+        if total >= MIN_SCORE and abstract and is_finance(f"{it['title']} {abstract}"):
             out.append(it)
     return out
 
