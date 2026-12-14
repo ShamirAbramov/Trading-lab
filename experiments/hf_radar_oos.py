@@ -107,7 +107,8 @@ for s in syms:
                     px = c[j]; break
             px = px if px is not None else c[-1]
             gross = px / e - 1
-            r = dict(sym=s, d=str(d), vol_ok=rv >= 1.5, rv=rv, gross=gross, risk=risk / e, mi=mi)
+            dol = float((c[:i + 1] * v[:i + 1]).sum())
+            r = dict(sym=s, d=str(d), vol_ok=rv >= 1.5, rv=rv, gross=gross, risk=risk / e, mi=mi, dol=dol)
             for cst in COSTS:
                 r[f"R{cst}"] = (gross - cst / 100) / (risk / e + cst / 100)
             trades.append(r)
@@ -140,3 +141,7 @@ for lo, hi in ((15, 30), (30, 60), (60, 121)):
     show(f"minutes {lo}-{hi} all", [r for r in trades if lo <= r["mi"] < hi])
 for lo, hi in ((0, 1), (1, 1.5), (1.5, 3), (3, 99)):
     show(f"rvol {lo}-{hi}", [r for r in trades if lo <= r["rv"] < hi])
+for lo, hi in ((0, 5e6), (5e6, 20e6), (20e6, 100e6), (100e6, 1e13)):
+    show(f"dollars so far {lo / 1e6:.0f}-{hi / 1e6:.0f}M all", [r for r in trades if lo <= r["dol"] < hi])
+show("owner rule: >= $20M so far, any relative volume", [r for r in trades if r["dol"] >= 20e6])
+show("owner rule, first 30 minutes", [r for r in trades if r["dol"] >= 20e6 and r["mi"] < 30])
