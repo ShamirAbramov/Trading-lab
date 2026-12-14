@@ -1,0 +1,93 @@
+"""Stage 2: the brain next to the running desk, RECORD ONLY.
+
+- similar_for()  the closest past cases of the same strategy (winners and losers), as known at the signal time,
+                 for the desk's track-record analyst. Point-in-time is checked before anything leaves this module.
+- quality_for()  the data-quality verdict on the signal's own bars up to the signal time (recorded with the review;
+                 nothing is blocked yet: blocking is a decision-manager rule, stage 3).
+- after_run()    after each desk run: copy new records into the journal, and refresh the evaluation every
+                 EVAL_EVERY_MIN minutes.
+Every function swallows its own errors and returns None: the desk must never fail because of the brain.
+"""
+from __future__ import annotations
+
+import os
+from datetime import datetime, timedelta, timezone
+from typing import Optional
+
+from ..core.io import read_json
+from . import enabled, evaluate, ingest, memory, quality
+
+EVAL_EVERY_MIN = 20
+K = 8
+
+
+def strategy_of(c: dict) -> str:
+    return "tase_gap" if c.get("market") == "tase" else "radar_" + (c.get("grade") or "b").lower()
+
+
+def query_features(c: dict) -> dict:
+    st = c.get("setup") or {}
+    if c.get("market") == "tase":
+        f = dict(open_vs_implied_pct=st.get("open_vs_implied_pct"), short=c.get("side") == "short")
+    else:
+        p, s, t = st.get("price"), st.get("stop"), st.get("target")
+        f = dict(score=st.get("score"))
+        if p and s and p != s:
+            f["risk_pct"] = round(100 * (p - s) / p, 4)
+            if t:
+                f["reward_risk"] = round((t - p) / (p - s), 3)
+    return {k: (1.0 if v is True else 0.0 if v is False else v) for k, v in f.items() if v is not None}
+
+
+def similar_for(home: str, c: dict, k: int = K) -> Optional[dict]:
+    if not enabled() or not c.get("signal_time"):
+        return None
+    try:
+        s = memory.similar(home, query_features(c), as_of=c["signal_time"], k=k, market=c.get("market"),
+                           strategy=strategy_of(c))
+        memory.assert_point_in_time([dict(key=r["key"], t_event=r["day"] + "T00:00:00+00:00") for r in s["cases"]],
+                                    c["signal_time"])
+        if not s["cases"]:
+            return dict(n=0, note="no similar past case with a known result yet")
+        short = lambda rows: [dict(day=r["day"], symbol=r["symbol"], result_pct=r["ret_pct"]) for r in rows[:4]]
+        return dict(n=s["summary"]["n"], wins=s["summary"]["wins"], avg_pct=s["summary"]["avg_ret_pct"],
+                    winners=short(s["winners"]), losers=short(s["losers"]), note=s["note"] or None,
+                    unit="% per trade after cost; only cases whose result was known before this signal")
+    except Exception:
+        return None
+
+
+def quality_for(provider, c: dict) -> Optional[dict]:
+    if not enabled() or provider is None or not c.get("signal_time"):
+        return None
+    try:
+        sym = c["symbol"] + (".TA" if c.get("market") == "tase" else "")
+        t = datetime.fromisoformat(c["signal_time"].replace("Z", "+00:00"))
+        bars = [b for b in provider.intraday(sym, "5m", 2).bars                 # closed bars before the signal only
+                if b.time.date() == t.date() and b.time + timedelta(minutes=5) <= t]
+        if len(bars) < 2:
+            return dict(verdict="too_early", issues=[], bars=len(bars))
+        q = quality.check_bars(bars, now=t, interval_min=5, max_age_min=20)
+        return dict(verdict=q["verdict"], issues=[dict(kind=i["kind"], he=i["he"]) for i in q["issues"][:3]], bars=q["n"])
+    except Exception as e:
+        return dict(verdict="unknown", issues=[dict(kind="error", he=f"בדיקה נכשלה: {type(e).__name__}")])
+
+
+def after_run(home: str, now: Optional[datetime] = None, log=print) -> Optional[dict]:
+    if not enabled():
+        return None
+    now = now or datetime.now(timezone.utc)
+    try:
+        added = ingest.run(home, log=log)
+        doc = read_json(os.path.join(home, "brain.json")) or {}
+        last = doc.get("evaluated_at")
+        if any(v > 0 for v in added.values()) or not last or \
+                datetime.fromisoformat(last) < now - timedelta(minutes=EVAL_EVERY_MIN):
+            ev = evaluate.run(home, save=False)
+            ev["evaluated_at"] = now.isoformat(timespec="seconds")
+            from ..core.io import write_json
+            write_json(os.path.join(home, "brain.json"), ev)
+        return added
+    except Exception as e:
+        log(f"brain: {type(e).__name__}: {str(e)[:160]}")
+        return None
