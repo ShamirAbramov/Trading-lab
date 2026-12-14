@@ -556,3 +556,21 @@ class Stage5LabTest(unittest.TestCase):
             self.assertTrue(all(o["verdict"] == "inconclusive" for o in out))   # one trade: proves nothing
             self.assertEqual(lab.propose(h, ["רעיון א", "רעיון א", "רעיון ב"]), 2)
             self.assertEqual(lab.summary(h)["proposed_ideas"], 2)
+
+
+class ApiTest(unittest.TestCase):
+    def test_other_workstreams_can_record_without_touching_the_format(self):
+        from tradinglab.brain import api
+        with tempfile.TemporaryDirectory() as h:
+            t = iso(T0)
+            self.assertTrue(api.record_decision(h, "acctB-X", t, "us", "X", "orb5", "enter", dict(rvol=3.0), account="B"))
+            self.assertFalse(api.record_decision(h, "acctB-X", t, "us", "X", "orb5", "enter"))   # once only
+            self.assertTrue(api.record_outcome(h, "acctB-X", t, iso(T0 + timedelta(hours=1)), 1.2, "target"))
+            self.assertTrue(api.record_missed(h, "miss-Y", t, iso(T0 + timedelta(hours=3)), "us", "Y", 12.0, "לא נסרקה"))
+            self.assertTrue(api.add_hypothesis(h, "רעיון", "missed"))
+            self.assertFalse(api.add_hypothesis(h, "רעיון", "missed"))
+            cs = {c["key"]: c for c in memory.cases(h)}
+            self.assertEqual(cs["acctB-X"]["result"]["ret_pct"], 1.2)
+            self.assertEqual(cs["acctB-X"]["decision"]["account"], "B")
+            with self.assertRaises(memory.LookAheadError):
+                api.record_outcome(h, "acctB-Z", t, iso(T0 - timedelta(hours=1)), 1.0)
