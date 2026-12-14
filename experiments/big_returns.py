@@ -6,6 +6,9 @@ B. Trend + leverage: hold a 3x fund (TQQQ on the Nasdaq 100, UPRO on the S&P 500
 For each: CAGR, worst drop from a peak, worst month, longest run of losing months, each year, both halves."""
 import os
 import sys
+
+if len(sys.argv) > 1 and sys.argv[1] == "long":
+    os.environ["LONG_ONLY"] = "1"
 from collections import defaultdict
 from datetime import date, datetime, timedelta, timezone
 from statistics import mean
@@ -63,6 +66,8 @@ def tase_full():
         h.append(r["close"])
     by = defaultdict(list)
     for r in keep:
+        if os.environ.get("LONG_ONLY") and not r["long"]:
+            continue
         by[r["day"]].append(r["tp100"] / 100)
     all_days = sorted({r["day"] for r in rows} | set(by))
     first = min(by)
@@ -74,6 +79,12 @@ def tase_full():
             w = min(cap, 1 / len(xs)) if xs else 0
             daily.append((date.fromisoformat(d), sum(w * x for x in xs)))
         report(f"TA whole account ({label})", daily)
+        if cap == 0.5:
+            m = defaultdict(lambda: 1.0)
+            for d, r in daily:
+                if d.year == 2026:
+                    m[d.strftime("%m")] *= 1 + r
+            print("RESULT 2026 months (max half)", {k: round(100 * (v - 1), 1) for k, v in sorted(m.items())}, flush=True)
     report("TA ₪3,000 per trade of ₪20,000", [(date.fromisoformat(d), sum(0.15 * x for x in by.get(d, []))) for d in days])
 
 
@@ -106,4 +117,5 @@ def trend():
 
 
 tase_full()
-trend()
+if not os.environ.get("LONG_ONLY"):
+    trend()
