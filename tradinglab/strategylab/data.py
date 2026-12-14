@@ -1,0 +1,155 @@
+"""Minute bars -> fixed day x minute arrays (regular session 09:30-16:00 ET = 390 minutes) + pre-market summary.
+
+StockDays holds, per stock: dates (D,), O/H/L/C/V (D, 390) float64, pm_high/pm_vol/pm_last (D,), quality (D,) =
+share of real (not filled) minutes. Missing minutes are filled from the previous close with volume 0 and counted
+in `quality`, so a thin day is visible and can be excluded (never silently treated as a normal day)."""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Dict, Optional
+
+import numpy as np
+
+N_MIN = 390                 # regular-session minutes
+OPEN_MIN = 570              # 09:30 ET in minutes after midnight
+PM_FROM = 240               # 04:00 ET
+SPLITS = (2, 3, 4, 5, 8, 10, 15, 20, 25, 30, 40, 50)
+
+
+@dataclass
+class StockDays:
+    symbol: str
+    dates: np.ndarray                 # datetime64[D]
+    O: np.ndarray
+    H: np.ndarray
+    L: np.ndarray
+    C: np.ndarray
+    V: np.ndarray
+    pm_high: np.ndarray
+    pm_vol: np.ndarray
+    pm_last: np.ndarray
+    quality: np.ndarray
+    splits: list = field(default_factory=list)
+    source: str = ""
+
+    @property
+    def n(self) -> int:
+        return len(self.dates)
+
+
+def split_ratio(prev_close: float, open_: float, tol: float = 0.06) -> Optional[int]:
+    if not prev_close or not open_ or prev_close <= 0 or open_ <= 0:
+        return None
+    r = prev_close / open_
+    for k in SPLITS:
+        if abs(r / k - 1) < tol:
+            return k
+    return None
+
+
+def from_minutes(symbol: str, et_minutes: np.ndarray, dates: np.ndarray, o, h, l, c, v, source: str = "",
+                 adjust: bool = True) -> Optional[StockDays]:
+    """et_minutes: minute of day in ET (int), dates: datetime64[D] ET date per row, rows in time order."""
+    o, h, l, c, v = (np.asarray(x, dtype=np.float64) for x in (o, h, l, c, v))
+    ok = np.isfinite(o) & np.isfinite(h) & np.isfinite(l) & np.isfinite(c) & (l > 0)
+    et_minutes, dates, o, h, l, c, v = et_minutes[ok], dates[ok], o[ok], h[ok], l[ok], c[ok], v[ok]
+    h = np.maximum.reduce([h, o, c])
+    l = np.minimum.reduce([l, o, c])
+    v = np.where(np.isfinite(v) & (v > 0), v, 0.0)
+    reg = (et_minutes >= OPEN_MIN) & (et_minutes < OPEN_MIN + N_MIN)
+    if not reg.any():
+        return None
+    days = np.unique(dates[reg])
+    D = len(days)
+    di = np.searchsorted(days, dates)
+    k = et_minutes - OPEN_MIN
+    A = {n: np.full((D, N_MIN), np.nan) for n in "OHLC"}
+    Vv = np.zeros((D, N_MIN))
+    r = np.where(reg)[0]
+    A["O"][di[r], k[r]] = o[r]
+    A["H"][di[r], k[r]] = h[r]
+    A["L"][di[r], k[r]] = l[r]
+    A["C"][di[r], k[r]] = c[r]
+    Vv[di[r], k[r]] = v[r]
+    real = np.isfinite(A["C"])
+    quality = real.mean(axis=1)
+    # fill gaps inside a day: previous close (or the first real open for leading gaps)
+    C = A["C"]
+    idx = np.where(real, np.arange(N_MIN)[None, :], -1)
+    np.maximum.accumulate(idx, axis=1, out=idx)
+    first = np.argmax(real, axis=1)
+    lead = idx < 0
+    rows = np.arange(D)[:, None]
+    prev_c = C[rows, np.where(lead, first[:, None], idx)]
+    first_open = A["O"][np.arange(D), first]
+    fill = np.where(lead, first_open[:, None], prev_c)
+    for n in "OHLC":
+        A[n] = np.where(real, A[n], fill)
+    # pre-market 04:00-09:30
+    pm = (et_minutes >= PM_FROM) & (et_minutes < OPEN_MIN)
+    pm_high = np.full(D, np.nan)
+    pm_vol = np.zeros(D)
+    pm_last = np.full(D, np.nan)
+    if pm.any():
+        pdi = np.searchsorted(days, dates[pm])
+        inside = (pdi < D) & (days[np.minimum(pdi, D - 1)] == dates[pm])
+        pdi, ph, pv, pc = pdi[inside], h[pm][inside], v[pm][inside], c[pm][inside]
+        np.fmax.at(pm_high, pdi, ph)
+        np.add.at(pm_vol, pdi, pv)
+        pm_last[pdi] = pc                      # rows are in time order: the last write is the last print
+    sd = StockDays(symbol, days, A["O"], A["H"], A["L"], A["C"], Vv, pm_high, pm_vol, pm_last, quality, source=source)
+    if adjust:
+        back_adjust(sd)
+    return sd
+
+
+def back_adjust(sd: StockDays) -> None:
+    """Divide prices (multiply volume) of every day before an unadjusted n:1 split (clean overnight drop)."""
+    f = np.ones(sd.n)
+    found = []
+    for i in range(1, sd.n):
+        k = split_ratio(sd.C[i - 1, -1], sd.O[i, 0])
+        if k:
+            found.append((str(sd.dates[i]), k))
+            f[:i] *= k
+    if not found:
+        return
+    for n in ("O", "H", "L", "C"):
+        setattr(sd, n, getattr(sd, n) / f[:, None])
+    sd.V = sd.V * f[:, None]
+    sd.pm_high = sd.pm_high / f
+    sd.pm_last = sd.pm_last / f
+    sd.pm_vol = sd.pm_vol * f
+    sd.splits = found
+
+
+def to5(a: np.ndarray, how: str) -> np.ndarray:
+    """(D, 390) -> (D, 78) five-minute bars."""
+    b = a.reshape(a.shape[0], 78, 5)
+    if how == "first":
+        return b[:, :, 0]
+    if how == "last":
+        return b[:, :, -1]
+    if how == "max":
+        return b.max(axis=2)
+    if how == "min":
+        return b.min(axis=2)
+    return b.sum(axis=2)
+
+
+def from_dataframe(symbol: str, df, source: str = "huggingface-syncster") -> Optional[StockDays]:
+    """pandas frame with columns ts (UTC), open, high, low, close, volume (the Hugging Face file layout)."""
+    import pandas as pd  # research jobs only
+    ts = pd.to_datetime(df["ts"], utc=True).dt.tz_convert("America/New_York")
+    mins = (ts.dt.hour * 60 + ts.dt.minute).to_numpy()
+    dates = ts.dt.tz_localize(None).dt.normalize().to_numpy().astype("datetime64[D]")
+    return from_minutes(symbol, mins, dates, df["open"].to_numpy(), df["high"].to_numpy(), df["low"].to_numpy(),
+                        df["close"].to_numpy(), df["volume"].to_numpy(), source=source)
+
+
+def align(sd: StockDays, dates: np.ndarray) -> Dict[str, np.ndarray]:
+    """Rows of sd for the given dates (index -1 where the stock has no such day)."""
+    pos = np.searchsorted(sd.dates, dates)
+    pos = np.minimum(pos, sd.n - 1)
+    hit = sd.dates[pos] == dates
+    return dict(pos=np.where(hit, pos, -1))

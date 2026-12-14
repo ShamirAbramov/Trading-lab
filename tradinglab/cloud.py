@@ -909,6 +909,43 @@ class Cloud:
             return res
         return dict(skipped="outside the New York pre-market and session")
 
+    def strategy_track(self) -> dict:
+        """Strategy lab forward record (tradinglab/strategylab/track.py): once per New York session, from 45 min
+        after the close: every strategy's signal and outcome today, same rules as the research run. Record-only."""
+        try:
+            import numpy  # noqa: F401  (installed by live.yml; without it this action is skipped)
+        except ImportError:
+            return dict(skipped="numpy not installed")
+        from .core.io import read_json
+        from .data.providers import YahooProvider
+        from .strategylab import track
+        yp = next((p for p in getattr(self.provider, "providers", [self.provider]) if isinstance(p, YahooProvider)), None)
+        if not yp:
+            return dict(skipped="no yahoo provider")
+        et = self.now.astimezone(cal.ET)
+        sess = cal.session(et.date())
+        if not sess or et < sess[1] + timedelta(minutes=45):
+            return dict(skipped="not after the close")
+        if os.path.exists(os.path.join(self.ws.home, "strategy_track", f"{et.date().isoformat()}.json")):
+            return dict(skipped="done today")
+        op = ((read_json(os.path.join(self.ws.home, "opening.json")) or {}).get("days") or {}).get(et.date().isoformat()) or {}
+        mi = read_json(os.path.join(self.ws.home, "missed", f"{et.date().isoformat()}-us.json")) or {}
+        syms = list(dict.fromkeys([w["symbol"] for w in op.get("watch", [])] +
+                                  [m["symbol"] for m in mi.get("movers", []) if m.get("symbol")] +
+                                  self.universe("day")))[:250]
+        try:
+            res = track.run(self.ws.home, yp, et.date(), syms, self.now.isoformat(), budget_sec=420)
+        except Exception as e:  # noqa: BLE001  (counted as an attempt in the partial file; closes the day after 6)
+            return dict(skipped="error", error=str(e)[:120])
+        if "partial" in res or "skipped" in res:
+            return dict(res, new_alerts=0)
+        try:
+            from .strategylab import report
+            report.add_forward(self.ws.home)
+        except Exception as e:  # noqa: BLE001
+            res["report_error"] = str(e)[:120]
+        return dict(res, new_alerts=0)
+
     def missed(self) -> dict:
         """Daily "missed moves" report, once per market per day: Tel Aviv from 17:40 Israel time, New York from
         30 min after its close. Record-only (missed.py)."""
@@ -1346,6 +1383,9 @@ def build_site(home: str, out: str, repo: Optional[str] = None) -> str:
     opn_ = _read(os.path.join(ws.home, "opening_novol.json"))
     if opn_:
         dump("opening_novol.json", opn_)
+    sl_ = _read(os.path.join(ws.home, "strategy_lab.json"))
+    if sl_:
+        dump("strategy_lab.json", sl_)
     if os.path.isdir(os.path.join(ws.home, "missed")):
         from . import missed as _missed
         mi_ = _missed.latest(ws.home)

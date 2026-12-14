@@ -194,7 +194,7 @@ async function liveOverlay() {
 // ------------------------------------------------------------------ data
 const D = {};
 async function load() {
-  const files = ["overview", "paper_swing", "paper_day", "scan_swing", "scan_day", "evidence_swing", "evidence_day", "market_daily", "market_intraday", "calendar", "market_live", "market_premarket", "market_breadth", "track_swing", "track_day", "ai_swing", "ai_day", "names", "market_movers", "market_surges", "track_surge", "market_context", "market_radar", "track_radar", "radar_book", "momentum", "forecasts", "market_afterhours", "market_open_watch", "combined", "robot", "tase", "agents", "desk", "authority", "missed", "opening", "opening_novol", "manager", "alerts", "settings"];
+  const files = ["overview", "paper_swing", "paper_day", "scan_swing", "scan_day", "evidence_swing", "evidence_day", "market_daily", "market_intraday", "calendar", "market_live", "market_premarket", "market_breadth", "track_swing", "track_day", "ai_swing", "ai_day", "names", "market_movers", "market_surges", "track_surge", "market_context", "market_radar", "track_radar", "radar_book", "momentum", "forecasts", "market_afterhours", "market_open_watch", "combined", "robot", "tase", "agents", "desk", "authority", "missed", "opening", "opening_novol", "strategy_lab", "manager", "alerts", "settings"];
   const res = await Promise.all(files.map(f => get(`data/${f}.json`)));
   let failed = 0;
   files.forEach((f, i) => { if (res[i] != null) D[f] = res[i]; else failed++; });   // a failed refresh keeps the previous data
@@ -532,7 +532,7 @@ function robotCard() {
     ${pos ? `<div class="mut" style="margin-top:10px;font-size:13px">${Object.keys(r.positions).length} פוזיציות פתוחות — מופיעות למעלה</div>` : ""}
     ${dayTable(sm.by_day)}
     ${ord ? `<div style="margin-top:10px;font-size:13px" class="mut">פעולות אחרונות</div>${ord}` : ""}
-    <details class="whyd"><summary>מה הרובוט עושה?</summary><div style="margin-top:6px;line-height:1.8">חשבון אחד של ₪20,000. תל אביב: כל מניה שנפתחת בפער של 0.75% עד 4% מהמחיר בניו יורק (מ-15.12) — כל החשבון מתחלק בין העסקאות של אותו יום, עד חצי חשבון למניה, סטופ מגן לכל עסקה (עד 2% מהחשבון) ועצירה יומית בהפסד 2%, רק מניות סחירות ובלי מניות שהעבר שלהן שלילי. מוכרים כשהמחיר מגיע למחיר של ניו יורק, או בסגירה (17:25). ניו יורק: כרגע במעקב בלבד, בלי כסף — הפריצות הפסידו במעקב. ההתראות והמעקב ממשיכים, והרובוט יחזור לקנות שם רק כשיהיה כלל שמרוויח. אף פעם לא מחזיק ללילה. עוצר להיום אחרי הפסד של ₪1,000. כסף וירטואלי בלבד — לא מחובר לברוקר.</div></details>
+    <details class="whyd"><summary>מה הרובוט עושה?</summary><div style="margin-top:6px;line-height:1.8">חשבון אחד של ₪20,000. תל אביב: כל מניה שנפתחת בפער של 0.75% עד 4% מהמחיר בניו יורק (מ-15.12) — כל החשבון מתחלק בין העסקאות של אותו יום, עד חצי חשבון למניה, סטופ מגן לכל עסקה (עד 3% מהחשבון מ-15.12, לפני כן 2%) ועצירה יומית בהפסד 2%, רק מניות סחירות ובלי מניות שהעבר שלהן שלילי. מוכרים כשהמחיר מגיע למחיר של ניו יורק, או בסגירה (17:25). ניו יורק: כרגע במעקב בלבד, בלי כסף — הפריצות הפסידו במעקב. ההתראות והמעקב ממשיכים, והרובוט יחזור לקנות שם רק כשיהיה כלל שמרוויח. אף פעם לא מחזיק ללילה. עוצר להיום אחרי הפסד של ₪1,000. כסף וירטואלי בלבד — לא מחובר לברוקר.</div></details>
   </div>`;
 }
 function managerCard() {
@@ -993,9 +993,9 @@ function renderMomentum() {
 }
 let moreTab = "signals";
 function renderMore() {
-  const tabs = [["signals", "כל האותות"], ["market", "מניות ושוק"], ["auto", "מסחר אוטומטי"], ["mine", "התיק הידני שלי"]];
+  const tabs = [["signals", "כל האותות"], ["lab", "מעבדת אסטרטגיות"], ["market", "מניות ושוק"], ["auto", "מסחר אוטומטי"], ["mine", "התיק הידני שלי"]];
   const bar = `<div style="display:flex;gap:6px;overflow-x:auto;margin:6px 0 4px">${tabs.map(([k, l]) => `<button class="btn ${moreTab === k ? "" : "ghost"}" style="white-space:nowrap;padding:8px 12px" onclick="moreTab='${k}';render()">${l}</button>`).join("")}</div>`;
-  return bar + {signals: renderSignals, market: renderMarket, auto: renderAuto, mine: renderMine}[moreTab]();
+  return bar + {signals: renderSignals, lab: renderLab, market: renderMarket, auto: renderAuto, mine: renderMine}[moreTab]();
 }
 function go(t) { tab = t; document.querySelectorAll("#nav button").forEach(x => x.classList.toggle("on", x.dataset.t === t)); render(); scrollTo(0, 0); }
 function renderSignals() {
@@ -1100,6 +1100,47 @@ function momentumCard() {
     <div class="note" style="text-align:right">20 המניות שעלו הכי חזק ויציב ב-12 החודשים האחרונים (בלי החודש האחרון), מכל השוק. מחליפים פעם בחודש. בבדיקה על 10 שנים: כ-35% בשנה מול 13% למדד, בשני חצאי התקופה — אבל הבדיקה אופטימית (רק מניות שקיימות היום). ירידות של עד ‎-33% קרו.</div></div>`;
   const hl = m.holdings_list || [];
   if (hl.length) h += `<div class="sec"><h2>מה התיק מחזיק</h2><span>${hl.length} מניות</span></div>` + hl.map(x => `<button class="row" onclick="openStock('${x.symbol}','swing')">${logo(x.symbol)}<div class="nm"><b>${esc(name(x.symbol))}</b><small>בתיק מ-${new Date(x.since).toLocaleDateString("he-IL")}${fcOf(x.symbol) ? ` · 📊 ${esc(fcOf(x.symbol).summary)}` : ""}</small></div><div class="px"><b>${usd(x.last)}</b><small class="${cls(x.pnl_pct)}">${pctTxt(x.pnl_pct)}</small></div></button>`).join("");
+  return h;
+}
+function renderLab() {   // strategy lab (owner's spec 14.12): stages, A-D accounts, phases, filters, debrief
+  const L = D.strategy_lab;
+  if (!L?.strategies) return `<div class="empty">המעבדה תתמלא אחרי הרצת המחקר הראשונה.</div>`;
+  const r2 = v => v == null ? "—" : (v >= 0 ? "+" : "") + Number(v).toFixed(2) + "R";
+  const p1 = v => v == null ? "—" : (v >= 0 ? "+" : "") + Number(v).toFixed(1) + "%";
+  let h = `<div class="card"><b>🧪 מעבדת אסטרטגיות</b><div style="font-size:14.5px;line-height:1.6;margin-top:6px">${esc(L.conclusion_he)}</div>
+    <div class="mut" style="font-size:12px;margin-top:6px">${esc(L.note_he)}</div></div>`;
+  for (const [key, title] of [["dev", "חשבונות השוואה · בדיקת walk-forward 7.2023-6.2025"], ["holdout", "חשבונות השוואה · בדיקה עצמאית 7.2025-10.2026"]]) {
+    const A = L.accounts?.[key];
+    if (!A) continue;
+    h += `<div class="card"><b>${title}</b><div class="mut" style="font-size:12px;margin:4px 0">כל חשבון מתחיל ב-₪20,000, סיכון 0.5% לעסקה, עד 3 פתוחות, אותם נתונים ואותן עלויות.</div>` +
+      ["A", "B", "C", "D", "E"].filter(k => A[k]).map(k => { const a = A[k];
+        return `<div style="display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-top:1px solid var(--line)"><div><b>${esc(a.name_he)}</b>
+          <div class="mut" style="font-size:12px">${a.trades || 0} עסקאות${a.trades ? ` · ${r2(a.exp_r)} לעסקה · ירידה מקסימלית ${p1(-(a.max_dd_pct || 0))} · הצלחה ${Math.round(100 * (a.win || 0))}%` : ""}</div></div>
+          <div class="num ${cls(a.net_return_pct)}" style="font-weight:800">${p1(a.net_return_pct)}</div></div>`; }).join("") + `</div>`;
+  }
+  const groups = [["פעילות (וירטואלי)", ["virtual", "evaluation", "approved"]], ["עברו בדיקות, ממתינות", ["historical", "independent"]], ["במחקר", ["research"]], ["נפסלו", ["rejected"]]];
+  for (const [title, st] of groups) {
+    const rows = L.strategies.filter(x => st.includes(x.stage));
+    if (!rows.length) continue;
+    h += `<div class="sec"><h2>${title}</h2><span>${rows.length}</span></div>` + rows.map(x => `<details class="card" style="margin-bottom:6px"><summary style="display:flex;justify-content:space-between;gap:8px">
+      <span><b>${esc(x.he)}</b> <span class="mut" style="font-size:12px">· ${esc(x.family_he)}</span></span><span class="num ${cls(x.dev_exp_r)}">${r2(x.dev_exp_r)}</span></summary>
+      <div style="font-size:12.5px;line-height:1.6;margin-top:6px">${esc(x.stage_he)}${(x.reasons || []).length ? ": " + esc(x.reasons.join("; ")) : ""}</div>
+      <div class="mut" style="font-size:12px" dir="ltr">${esc(x.rule)}</div>
+      <div class="mut" style="font-size:12px">מחוץ למדגם: ${x.dev_n ?? 0} עסקאות, ${r2(x.dev_exp_r)} (טווח ${r2(x.dev_ci?.[0])} עד ${r2(x.dev_ci?.[1])}) · בדיקה עצמאית: ${x.hold_n ?? 0} עסקאות, ${r2(x.hold_exp_r)}${x.config ? ` · ${esc(x.config)}` : ""}${x.existing ? ` · קיים: ${esc(x.existing)}` : ""}</div></details>`).join("");
+  }
+  const ph = (L.phase || []).filter(x => x.period === "dev");
+  if (ph.length) {
+    const NM = {2: "פעילות חריגה", 3: "התפתחות מומנטום", 4: "פריצה", 5: "תיקון", 6: "המשך מגמה", 7: "האצה", 8: "היחלשות", 9: "מיצוי", 10: "היפוך אפשרי"};
+    h += `<div class="card"><b>מתי עוד כדאי להצטרף? (שלב התנועה)</b><div class="mut" style="font-size:12px;margin:4px 0">קנייה בדקה שאחרי שהמניה נכנסה לשלב, אחרי עלויות. ממוצע לעסקה עד 30 דקות ועד סוף היום.</div>` +
+      ph.map(x => `<div style="display:flex;justify-content:space-between;padding:5px 0;border-top:1px solid var(--line);font-size:13px"><span>${NM[x.state] || x.state} <span class="mut">(${x.n.toLocaleString()})</span></span><span class="num"><span class="${cls(x.ret30_pct)}">${p1(x.ret30_pct)}</span> / <span class="${cls(x.ret_eod_pct)}">${p1(x.ret_eod_pct)}</span></span></div>`).join("") + `</div>`;
+  }
+  if ((L.filters || []).length) {
+    const FN = {rvol_1_5: "מחזור יחסי 1.5+", vwap_side: "בצד הנכון של VWAP", spy_with_trade: "S&P בכיוון העסקה", price_ge_10: "מחיר $10+", price_le_100: "מחיר עד $100", atr_2_8pct: "תנודתיות יומית 2-8%", liq_ge_50m: "מחזור כספי $50M+", first_2h: "רק בשעתיים הראשונות", gap_ge_2pct: "פער פתיחה 2%+", rs_with_trade: "חזקה מהנאסד״ק"};
+    h += `<div class="card"><b>מסננים: עוזרים או חוסמים?</b><div class="mut" style="font-size:12px;margin:4px 0">עסקאות שעברו את המסנן מול אלה שנחסמו (אותן שיטות, יציאה פי 2).</div>` +
+      L.filters.map(x => `<div style="display:flex;justify-content:space-between;padding:5px 0;border-top:1px solid var(--line);font-size:13px"><span>${FN[x.filter] || x.filter}</span><span class="num">עברו ${r2(x.pass_r)} · נחסמו ${r2(x.fail_r)}</span></div>`).join("") + `</div>`;
+  }
+  const mv = L.movers;
+  if (mv?.n) h += `<div class="card"><b>תחקיר: מניות שזזו 6%+ במהלך היום</b><div style="font-size:13px;line-height:1.7;margin-top:4px">${mv.n.toLocaleString()} מקרים. איתות של שיטה כלשהי לפני חצי מהתנועה: ${Math.round(100 * mv.share_signal_before_half)}% · פעילות חריגה זוהתה לפני חצי מהתנועה: ${Math.round(100 * mv.share_unusual_before_half)}% · מחיר מעל $100: ${Math.round(100 * mv.share_price_over_100)}% · בלי פער פתיחה: ${Math.round(100 * mv.share_gap_under_2)}%</div></div>`;
   return h;
 }
 function renderMarket() {
