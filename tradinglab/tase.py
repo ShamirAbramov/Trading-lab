@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import os
 from datetime import date, datetime, timedelta
-from statistics import median
+from statistics import median, pstdev
 from typing import Dict, List, Optional
 
 from .core.io import read_json, write_json
@@ -67,6 +67,7 @@ def plan(provider, now: datetime, fx_now: float) -> List[dict]:
         implied = u[-1].close * k * fx_now                 # in Tel Aviv quote units (Yahoo: agorot for most)
         unit = 100.0 if k > 20 else 1.0                    # agorot -> shekels for display
         turnover = median([b.close * b.volume / unit for b in t[-20:]]) if len(t) >= 5 else 0.0
+        vol = _vol20(t)
         if turnover < MIN_TURNOVER_ILS:
             continue
         out.append(dict(symbol=us, ta=ta, name=NAMES_HE.get(us, us), us_close=round(u[-1].close, 2),
@@ -74,7 +75,7 @@ def plan(provider, now: datetime, fx_now: float) -> List[dict]:
                         ta_prev_close=round(t[-1].close / unit, 2), implied=round(implied / unit, 2),
                         buy_below=round(implied / unit / (1 + THRESHOLD / 100), 2),
                         short_above=round(implied / unit / (1 - THRESHOLD / 100), 2),
-                        expected_gap_pct=round(100 * (implied / t[-1].close - 1), 2)))
+                        expected_gap_pct=round(100 * (implied / t[-1].close - 1), 2), vol20=vol))
     out.sort(key=lambda r: -abs(r["expected_gap_pct"]))
     return out
 
@@ -127,9 +128,12 @@ def half_gap_exit(provider, ta: str, d: date, entry: float, implied_raw: float, 
 
 
 def evaluate(provider, day: str, p: List[dict], mult: float = 1.0, position: float = POSITION_ILS,
-             budget: Optional[float] = None, cap: Optional[float] = None, equity: Optional[float] = None) -> List[dict]:
+             budget: Optional[float] = None, cap: Optional[float] = None, equity: Optional[float] = None,
+             live: Optional[dict] = None) -> List[dict]:
     """After the close: which plans triggered at the real open, and what the paper trade made.
-    mult = the manager's size multiplier (0 = paused: trades are recorded at size 0 so the record keeps growing)."""
+    mult = the manager's size multiplier (0 = paused: trades are recorded at size 0 so the record keeps growing).
+    From RISK_SINCE the protective stop and the day's loss stop are enforced: a live row's stop/day_stop/target exit
+    (seen on 5-minute bars) wins; without one, a daily low/high through the stop counts as stopped (pessimistic)."""
     trades = []
     d = date.fromisoformat(day)
     improved = day >= IMPROVED_SINCE
@@ -156,6 +160,14 @@ def evaluate(provider, day: str, p: List[dict], mult: float = 1.0, position: flo
         t["full_gap_pct"] = round(full - COST, 3)   # sell when it reaches the New York price, else at the close
         if improved:                                 # from 14.12 this IS the robot's exit; the close is kept to compare
             t["close_pct"], t["ret_pct"], t["exit"] = t["ret_pct"], t["full_gap_pct"], ("ny_price" if tgt_hit else "close")
+        if day >= RISK_SINCE:
+            stop = stop_pct(provider, r, d)
+            t["stop_pct"] = stop
+            lv = (live or {}).get(r["symbol"]) or {}
+            if lv.get("exit_reason"):                # the intraday bars know the order of events
+                t["ret_pct"], t["exit"] = round(lv["ret_pct"] - COST, 3), lv["exit_reason"]
+            elif (b.low <= b.open * (1 - stop / 100)) if diff > 0 else (b.high >= b.open * (1 + stop / 100)):
+                t["ret_pct"], t["exit"] = round(-stop - COST, 3), "stop"
         alt = half_gap_exit(provider, r["ta"], d, b.open, r["implied_raw"], diff > 0)
         if alt is not None:
             t["half_gap_pct"] = round(alt - COST, 3)          # shadow only: what "take profit at half the gap" would have made
@@ -163,8 +175,11 @@ def evaluate(provider, day: str, p: List[dict], mult: float = 1.0, position: flo
     if budget is not None and trades:
         position = day_size(day, budget, len(trades), cap, equity)
     for t in trades:
-        t["size_ils"] = round(position * mult)
-        t["pnl_ils"] = round(position * mult * t["ret_pct"] / 100, 2)
+        size = position * mult
+        if t.get("stop_pct"):
+            size = risk_size(size, t["stop_pct"], equity)
+        t["size_ils"] = round(size)
+        t["pnl_ils"] = round(size * t["ret_pct"] / 100, 2)
     return trades
 
 
@@ -184,6 +199,39 @@ def save_live(home, day, live, now):
     dd["live_at"] = now.isoformat()
     doc["updated"] = now.isoformat()
     _finish(home, doc)
+
+
+RISK_SINCE = "2026-12-14"    # owner 14.12 "שיעצור באמת": the risk manager now really stops the Tel Aviv robot (paper)
+STOP_VOL_MULT = 2.0          # protective stop = 2 x the stock's normal daily move (last 20 days), kept between 2% and 8%
+STOP_MIN, STOP_MAX = 2.0, 8.0
+RISK_TRADE = 0.02            # one trade may lose at most 2% of the account at its stop: the size is cut to fit
+DAY_LOSS_STOP = 0.02         # if the day's trades together are down 2% of the account, everything still open is closed
+
+
+def _vol20(bars) -> Optional[float]:
+    """Normal daily move in %: spread of the last 20 daily returns."""
+    c = [b.close for b in bars[-21:] if b.close]
+    r = [100 * (c[i] / c[i - 1] - 1) for i in range(1, len(c))]
+    return round(pstdev(r), 3) if len(r) >= 10 else None
+
+
+def stop_pct(provider, r: dict, d: date) -> float:
+    """The trade's protective stop in % from the entry. Uses the plan's vol20, or reads the daily bars if missing."""
+    vol = r.get("vol20")
+    if vol is None:
+        try:
+            bars = [b for b in provider.daily(r["ta"], d - timedelta(days=45), d).bars if b.time.date() < d]
+            vol = _vol20(bars)
+        except Exception:
+            vol = None
+    return round(min(STOP_MAX, max(STOP_MIN, STOP_VOL_MULT * (vol if vol else 2.5))), 2)
+
+
+def risk_size(size: float, stop: float, equity: Optional[float]) -> float:
+    """Cut a trade's ₪ so that hitting its stop loses at most RISK_TRADE of the account."""
+    if not equity or not stop:
+        return size
+    return max(0.0, min(size, RISK_TRADE * equity / (stop / 100)))
 
 
 def live_rows(provider, il_day, plan_rows, budget, cap, mult=1.0, equity=None):
@@ -211,25 +259,60 @@ def live_rows(provider, il_day, plan_rows, budget, cap, mult=1.0, equity=None):
         if not (THRESHOLD <= abs(diff) < (IMPROVED_MAX_GAP if improved else MAX_GAP)):
             continue
         long = diff > 0
-        ret = 100 * (last / o - 1) * (1 if long else -1)
-        exited = None
+        sign = 1 if long else -1
+        ret = 100 * (last / o - 1) * sign
+        exited, reason, path, stop = None, None, [], None
         if improved:                                       # sell when the price reaches the New York price
             tgt = r.get("implied_raw") or r["implied"] * unit
-            hit = next((b for b in today if (long and b.high >= tgt) or (not long and b.low <= tgt)), None)
-            if hit:
-                ret = 100 * (tgt / o - 1) * (1 if long else -1)
-                exited = hit.time.isoformat()
+            risk = il_day >= RISK_SINCE
+            if risk:
+                stop = stop_pct(provider, r, date.fromisoformat(il_day))
+                sp = o * (1 - sign * stop / 100)           # protective stop price
+            for b in today:
+                if risk and ((long and b.low <= sp) or (not long and b.high >= sp)):
+                    ret, exited, reason = -stop, b.time.isoformat(), "stop"     # same bar as target: count the stop
+                    break
+                if (long and b.high >= tgt) or (not long and b.low <= tgt):
+                    ret, exited, reason = 100 * (tgt / o - 1) * sign, b.time.isoformat(), "ny_price"
+                    break
+                path.append((b.time.isoformat(), 100 * (b.close / o - 1) * sign))
         trig[r["symbol"]] = dict(symbol=r["symbol"], ta=r["ta"], name=r["name"], side="קנייה" if long else "שורט",
                                  open=round(o / unit, 2), last=round(last / unit, 2), implied=r["implied"],
                                  gap_diff=round(diff, 2), ret_pct=round(ret, 3),
                                  opened=today[0].time.isoformat(), last_time=today[-1].time.isoformat(),
-                                 exited_at=exited)
+                                 exited_at=exited, exit_reason=reason, stop_pct=stop, _path=path)
     if trig:
         pos = day_size(il_day, budget, len(trig), cap, equity) * mult
         for t in trig.values():
-            t["size_ils"] = round(pos)
-            t["pnl_ils"] = round(pos * t["ret_pct"] / 100, 2)
+            t["size_ils"] = round(risk_size(pos, t["stop_pct"], equity) if t["stop_pct"] else pos)
+        if il_day >= RISK_SINCE and equity:
+            _day_stop(trig, equity)
+        for t in trig.values():
+            t.pop("_path", None)
+            t["pnl_ils"] = round(t["size_ils"] * t["ret_pct"] / 100, 2)
     return trig
+
+
+def _day_stop(trig: Dict[str, dict], equity: float) -> Optional[str]:
+    """Walk the day bar by bar: when the trades together (closed at their exit, open at the bar's close) are down
+    DAY_LOSS_STOP of the account, close every trade still open at that bar's close. Returns that time, if any."""
+    times = sorted({tm for t in trig.values() for tm, _ in t["_path"]})
+    for tm in times:
+        tot, still = 0.0, []
+        for t in trig.values():
+            done = t["exited_at"] and t["exited_at"] <= tm
+            if done:
+                tot += t["size_ils"] * t["ret_pct"] / 100
+                continue
+            seen = [r for x, r in t["_path"] if x <= tm]
+            if seen:
+                tot += t["size_ils"] * seen[-1] / 100
+                still.append((t, seen[-1]))
+        if tot <= -DAY_LOSS_STOP * equity and still:
+            for t, r in still:
+                t["ret_pct"], t["exited_at"], t["exit_reason"] = round(r, 3), tm, "day_stop"
+            return tm
+    return None
 
 
 IMPROVED_SINCE = "2026-12-14"   # owner's yes 13.12: the robot trades the improved rule from this Tel Aviv day

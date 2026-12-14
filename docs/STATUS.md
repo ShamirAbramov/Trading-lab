@@ -512,3 +512,11 @@ All real data, 0.2% round-trip cost unless said. Scripts in experiments/ (branch
 - 14.12 owner said yes: from Tel Aviv day 2026-12-14 (tase.WHOLE_ACCOUNT_SINCE) the robot uses the whole account each
   day, split equally over the day's trades, at most half the account per stock (tase.day_size). Risk manager (shadow)
   loosened to match: 2% of the account per trade, 5% per day, 3% daily loss stop.
+
+## 14.12 – מנהל הסיכונים עוצר באמת את רובוט תל אביב (נייר בלבד)
+- בעל הבית: "שיעצור באמת". מיום 14.12 (`tase.RISK_SINCE`) הכללים פועלים, לא רק נרשמים:
+  - סטופ מגן לכל עסקה: פי 2 מהתנועה היומית הרגילה של המניה (20 ימים), בין 2% ל-8% מהכניסה. נבדק על נרות 5 דקות; אם באותו נר גם היעד וגם הסטופ נגעו, נחשב סטופ (פסימי).
+  - גודל: עסקה אחת לא מפסידה יותר מ-2% מהחשבון בסטופ (`risk_size`). עם סטופ 8% זה ₪5,000 מתוך ₪20,000.
+  - עצירה יומית: אם כל עסקאות היום יחד בהפסד 2% מהחשבון, כל מה שעוד פתוח נסגר באותו נר (`exit_reason=day_stop`).
+  - בערב `evaluate` לוקח את היציאה מהרישום של נרות 5 הדקות (live). בלי רישום כזה, נמוך/גבוה יומי שעבר את הסטופ נחשב סטופ.
+- לא נבדק לאחור על 5 שנים (אין נרות 5 דקות לשם). זה ביטוח נגד יום רע, לא שיפור רווח מוכח.

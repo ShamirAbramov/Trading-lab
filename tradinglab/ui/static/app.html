@@ -597,7 +597,7 @@ function openPositions() {
   if (dd && dd.live && !dd.evaluated_at)
     for (const x of Object.values(dd.live))
       rows.push({mk: "🇮🇱", nm: x.name, sub: `${x.side === "קנייה" ? "קנייה" : "מכירה בחסר"} ₪${(x.size_ils || 0).toLocaleString()} · נפתחה ₪${x.open}`, now: "₪" + x.last,
-        pnl: x.pnl_ils, pct: x.ret_pct, note: x.exited_at ? "נמכר במחיר של ניו יורק" : "יוצאים לבד במחיר של ניו יורק או בסגירה 17:25"});
+        pnl: x.pnl_ils, pct: x.ret_pct, note: x.exit_reason === "stop" ? `🛡️ נעצר בסטופ המגן (${x.stop_pct}%)` : x.exit_reason === "day_stop" ? "🛡️ נסגר: היום הגיע להפסד 2% מהחשבון" : x.exited_at ? "נמכר במחיר של ניו יורק" : `יוצאים לבד במחיר של ניו יורק או בסגירה 17:25${x.stop_pct ? ` · סטופ מגן ${x.stop_pct}%` : ""}`});
   if (!rows.length) return "";
   const tot = rows.reduce((a, x) => a + (x.pnl || 0), 0);
   return `<div class="sec"><h2>📌 פוזיציות פתוחות (${rows.length})</h2><span class="num ${cls(tot)}" style="font-weight:800">${tot >= 0 ? "+" : ""}${ils(tot)}</span></div>` +

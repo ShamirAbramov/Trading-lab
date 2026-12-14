@@ -767,6 +767,8 @@ class Cloud:
                     f"לפי ניו יורק המחיר צריך להיות ₪{t['implied']:,.2f} (פער {abs(t['gap_diff']):.1f}%)\n"
                     + (f"יוצאים לבד כשהמחיר מגיע ל-₪{t['implied']:,.2f}, או בסגירה (17:25)"
                        if day >= tase.IMPROVED_SINCE else "יוצאים לבד בסגירה (17:25)")
+                    + (f"\nסטופ מגן: {t['stop_pct']:.1f}% מהכניסה · עצירה לכל היום בהפסד 2% מהחשבון"
+                       if t.get("stop_pct") else "")
                     + f" · עכשיו: ₪{t['last']:,.2f} ({t['ret_pct']:+.2f}%)")
             sent += bool(self.alerts().notify("signal", f"🇮🇱 {verb} {t['name']} · ₪{t['size_ils']:,}", body,
                                               key=f"tase-live-{day}-{sym}", priority=4, phone=True,
@@ -794,7 +796,7 @@ class Cloud:
         budget = res["ils"] if res.get("day") == day else bot.free_cash() * 0.5
         cap = bot.equity({}, 3.6) / 3                       # like New York: one trade at most a third of the account
         trades = tase.evaluate(yp, day, dd["plan"], manager.multiplier(self.ws.home, "tase"),
-                               budget=budget, cap=cap, equity=bot.equity({}, 3.6))
+                               budget=budget, cap=cap, equity=bot.equity({}, 3.6), live=dd.get("live"))
         if not trades and not any(True for _ in dd["plan"]):
             return dict(skipped="no data")
         tase.save_trades(self.ws.home, day, trades, self.now)
