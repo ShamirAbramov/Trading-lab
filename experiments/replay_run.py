@@ -23,6 +23,9 @@ import time
 import urllib.request
 from concurrent.futures import ProcessPoolExecutor, as_completed
 
+for _a in sys.argv[1:]:                       # experiment.yml passes options as KEY=VALUE args
+    if "=" in _a:
+        os.environ[_a.split("=", 1)[0]] = _a.split("=", 1)[1]
 if not os.environ.get("RP_NO_PIP"):
     subprocess.run([sys.executable, "-m", "pip", "install", "-q", "pandas", "pyarrow", "numpy"], check=True)
     if os.environ.get("REPLAY_FAISS", "1") == "1":
