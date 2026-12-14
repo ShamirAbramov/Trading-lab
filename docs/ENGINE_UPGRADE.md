@@ -59,3 +59,41 @@ Known problems found by the other threads and in this review:
 
 ## Stage reports
 (added below as each stage lands)
+
+### Stages 1-3 (14.12.2026): library, execution, research run — result: nothing passes
+
+Built (branch feat/strategy-lab, 15 tests): `tradinglab/strategylab/` features (point in time, truncation-tested),
+26 intraday strategies with written rules (opening / intraday momentum / reversals incl. 4 shorts), 7 swing
+strategies (`experiments/strategylab_swing.py`), 10-state move-phase classifier, execution with 6 entries and
+15 exits (incl. the owner's stepped stop), stats (day-cluster bootstrap, Holm, FDR, Monte Carlo), A-E account
+simulator, lifecycle registry with versions and rollback, after-close forward tracker, app tab.
+Sanity: on a pure random walk every configuration loses about the slippage (no look-ahead artefact).
+
+Research run (Hugging Face 1-minute data, 2,382 stocks, 704k eligible stock-days, 2.9M signals; Actions run
+49333294812; costs 0.05%/side slippage + 0.15% fees):
+- All 26 intraday strategies x 17 entry/exit configurations negative in development (2023-6.2025) AND in the
+  independent hold-out (7.2025-10.2026). No configuration has a confidence interval above 0. Even with zero fees
+  (slippage only) they lose: there is no gross edge to protect with exits.
+- Accounts (₪20,000 each, 0.5% risk, max 3 open), walk-forward 7.2023-6.2025 / hold-out: A (live opening rules)
+  -29.3% / -28.7%; B and C 0 trades (no strategy qualified on its training window); D (dynamic choice) -82% / -63%;
+  E (all on) -98.5% / -95%. The dynamic model chooses among losers, so it loses less than E but more than A.
+- Exits on opening-range entries (owner's question): trailing / hold-while-strong lose slightly less
+  (orb5 hold-out -0.18R vs -0.20R fixed 2R); the stepped stop (break-even at 1R, then under the last 2 candles'
+  lows) lifts the win rate to ~43% but not the average (-0.19R; worse in the in-play subset). Tel Aviv, 59 days
+  Yahoo 5m: same picture (orb5 all exits -0.22% .. -0.35% per trade after 0.3% costs; best: 2-ATR trail -0.23%).
+- Filters (development, pass vs blocked): VWAP side, first 2h, gap >= 2%, ATR 2-8%, price <= $100, S&P in the
+  trade's direction, RS vs QQQ each separate better from worse trades; price >= $10 and $50M liquidity do not.
+  Missing inputs never count as passing. Even the passing side stays negative.
+- Move phases: joining at the first bar of any state (2-10) returns about the cost (-0.22..-0.25% after 0.25%);
+  no phase has a positive expectancy.
+- Precursors: a data model predicts a +3% move within 60 min well (hold-out AUC 0.89, 6.6x the base rate in its
+  top 10%) but not its direction (top-10% average next-60-min return -0.01%): it finds volatility, not profit.
+- Big intraday movers (>= +6% open-to-high, high after 10:00; 20,918 cases): 80% had no gap >= 2%, 18% were above
+  $100 (the old $5-100 scanner could not see them), half of the move was done by a median 45 min after the open;
+  an unusual-activity state fired before half the move in 60%.
+- Swing (daily, 2016-2023 walk-forward): all 7 fail; in the 2024-2026 hold-out momentum/pullback/RS are positive
+  but negative in 2026 and in development: they follow the market. PEAD-proxy and VCP are positive but too few and
+  not significant.
+Registry: 32 strategies rejected with their reasons, 1 (VCP swing) stays in research (too few trades).
+Next: forward record after each NY close (needs numpy in live.yml; merge coordinated with the live thread),
+research on combined filters with a fresh hold-out, and hypotheses to the AI thread's research lab.

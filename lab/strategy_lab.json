@@ -1,0 +1,4571 @@
+{
+ "updated": "2026-12-14T16:42:06+00:00",
+ "note_he": "מחקר על נתוני דקה חינמיים (Hugging Face) של כ-2,400 מניות אמריקאיות. רק מניות שקיימות היום (הטיית שורדים, מחמיאה ללונג). פיתוח 2023 עד 6.2025, בדיקה עצמאית 7.2025 עד 10.2026. עלות 0.25% לעסקה הלוך-חזור. כסף וירטואלי בלבד.",
+ "strategies": [
+  {
+   "id": "bull_flag",
+   "he": "דגל שורי",
+   "family": "intraday",
+   "version": "1fba670e7f",
+   "stage": "rejected",
+   "stage_he": "נפסל",
+   "reasons": [
+    "תוחלת -0.308R מתחת ל-0.03R; רווח הסמך התחתון -0.411R לא מעל 0; לא רווחית בעלות 0.3%; לא חיובית בשני חצאי התקופה; לא מובהקת אחרי תיקון לריבוי ניסויים (p=1.0)"
+   ],
+   "config": "e:volume",
+   "dev_n": 4425,
+   "dev_exp_r": -0.3077,
+   "dev_ci": [
+    -0.4113,
+    -0.2133
+   ],
+   "hold_n": 5284,
+   "hold_exp_r": -0.1602,
+   "rule": "pole>=max(2%,3ATR5) in <=6 bars; flag 3-8 bars, retrace<=50%, lower volume; close > flag high; stop flag low",
+   "existing": "",
+   "family_he": "מומנטום במהלך היום"
+  },
+  {
+   "id": "consol_break",
+   "he": "פריצת דשדוש",
+   "family": "intraday",
+   "version": "2850e903a5",
+   "stage": "rejected",
+   "stage_he": "נפסל",
+   "reasons": [
+    "תוחלת -0.423R מתחת ל-0.03R; רווח הסמך התחתון -0.472R לא מעל 0; לא רווחית בעלות 0.3%; לא חיובית בשני חצאי התקופה; לא מובהקת אחרי תיקון לריבוי ניסויים (p=1.0)"
+   ],
+   "config": "e:volume",
+   "dev_n": 4382,
+   "dev_exp_r": -0.4229,
+   "dev_ci": [
+    -0.4723,
+    -0.3816
+   ],
+   "hold_n": 2552,
+   "hold_exp_r": -0.3502,
+   "rule": "12-bar range <=1.5 ATR5 near HOD, +1% day, above VWAP, close above range; stop range low",
+   "existing": "",
+   "family_he": "מומנטום במהלך היום"
+  },
+  {
+   "id": "exhaustion",
+   "he": "מיצוי תנועה (שורט)",
+   "family": "reversal",
+   "version": "aa5de2f9e9",
+   "stage": "rejected",
+   "stage_he": "נפסל",
+   "reasons": [
+    "תוחלת -0.155R מתחת ל-0.03R; רווח הסמך התחתון -0.239R לא מעל 0; לא רווחית בעלות 0.3%; לא חיובית בשני חצאי התקופה; לא מובהקת אחרי תיקון לריבוי ניסויים (p=1.0)"
+   ],
+   "config": "e:rs",
+   "dev_n": 907,
+   "dev_exp_r": -0.1554,
+   "dev_ci": [
+    -0.2393,
+    -0.0737
+   ],
+   "hold_n": 1184,
+   "hold_exp_r": -0.2691,
+   "rule": "+6% from open, bar with RVOLbar>=3 and upper wick>=50%, next close < its low; stop HOD",
+   "existing": "",
+   "family_he": "שינויי מגמה"
+  },
+  {
+   "id": "failed_bd_long",
+   "he": "שבירה כושלת (לונג)",
+   "family": "reversal",
+   "version": "dc005cf89c",
+   "stage": "rejected",
+   "stage_he": "נפסל",
+   "reasons": [
+    "תוחלת -0.267R מתחת ל-0.03R; רווח הסמך התחתון -0.312R לא מעל 0; לא רווחית בעלות 0.3%; לא חיובית בשני חצאי התקופה; לא מובהקת אחרי תיקון לריבוי ניסויים (p=1.0)"
+   ],
+   "config": "e:volume",
+   "dev_n": 13981,
+   "dev_exp_r": -0.2666,
+   "dev_ci": [
+    -0.3121,
+    -0.2228
+   ],
+   "hold_n": 15079,
+   "hold_exp_r": -0.2367,
+   "rule": "new LOD on bar j-1, bar j closes 0.25 ATR5 over the old low, -2% day; stop LOD",
+   "existing": "",
+   "family_he": "שינויי מגמה"
+  },
+  {
+   "id": "failed_bo_short",
+   "he": "פריצה כושלת (שורט)",
+   "family": "reversal",
+   "version": "8634972934",
+   "stage": "rejected",
+   "stage_he": "נפסל",
+   "reasons": [
+    "תוחלת -0.269R מתחת ל-0.03R; רווח הסמך התחתון -0.309R לא מעל 0; לא רווחית בעלות 0.3%; לא חיובית בשני חצאי התקופה; לא מובהקת אחרי תיקון לריבוי ניסויים (p=1.0)"
+   ],
+   "config": "e:volume",
+   "dev_n": 13781,
+   "dev_exp_r": -0.2689,
+   "dev_ci": [
+    -0.3092,
+    -0.2269
+   ],
+   "hold_n": 15496,
+   "hold_exp_r": -0.259,
+   "rule": "new HOD on bar j-1, bar j closes 0.25 ATR5 under the old high, +2% day; stop HOD",
+   "existing": "",
+   "family_he": "שינויי מגמה"
+  },
+  {
+   "id": "first_pullback",
+   "he": "תיקון ראשון",
+   "family": "opening",
+   "version": "a7dec88f07",
+   "stage": "rejected",
+   "stage_he": "נפסל",
+   "reasons": [
+    "תוחלת -0.153R מתחת ל-0.03R; רווח הסמך התחתון -0.204R לא מעל 0; לא רווחית בעלות 0.3%; לא חיובית בשני חצאי התקופה; לא מובהקת אחרי תיקון לריבוי ניסויים (p=1.0)"
+   ],
+   "config": "e:volume",
+   "dev_n": 4519,
+   "dev_exp_r": -0.1532,
+   "dev_ci": [
+    -0.2045,
+    -0.1017
+   ],
+   "hold_n": 5748,
+   "hold_exp_r": -0.1559,
+   "rule": "push>=2% over open in 30 min, dip 20-60% above VWAP, close > prior bar high by 60 min; stop dip low",
+   "existing": "opening.pullback, engine first_pullback_gap",
+   "family_he": "מומנטום בפתיחה"
+  },
+  {
+   "id": "gap_cont",
+   "he": "המשך פער",
+   "family": "opening",
+   "version": "0a4bb601cc",
+   "stage": "rejected",
+   "stage_he": "נפסל",
+   "reasons": [
+    "תוחלת -0.129R מתחת ל-0.03R; רווח הסמך התחתון -0.231R לא מעל 0; לא רווחית בעלות 0.3%; לא חיובית בשני חצאי התקופה; לא מובהקת אחרי תיקון לריבוי ניסויים (p=1.0)"
+   ],
+   "config": "e:volume",
+   "dev_n": 1477,
+   "dev_exp_r": -0.1294,
+   "dev_ci": [
+    -0.2313,
+    -0.038
+   ],
+   "hold_n": 2362,
+   "hold_exp_r": -0.1171,
+   "rule": "gap>=3%; at 10:00 above VWAP and open, top 30% of 30-min range, gap unfilled; stop 30-min low",
+   "existing": "",
+   "family_he": "מומנטום בפתיחה"
+  },
+  {
+   "id": "gap_fade",
+   "he": "סגירת פער (שורט)",
+   "family": "reversal",
+   "version": "23c580dded",
+   "stage": "rejected",
+   "stage_he": "נפסל",
+   "reasons": [
+    "תוחלת +0.015R מתחת ל-0.03R; רווח הסמך התחתון -0.140R לא מעל 0; לא רווחית בעלות 0.3%; לא חיובית בשני חצאי התקופה; לא מובהקת אחרי תיקון לריבוי ניסויים (p=1.0)"
+   ],
+   "config": "b:atr",
+   "dev_n": 1590,
+   "dev_exp_r": 0.0149,
+   "dev_ci": [
+    -0.1402,
+    0.2052
+   ],
+   "hold_n": 2006,
+   "hold_exp_r": -0.0915,
+   "rule": "gap>=4%; in first 30 min close < first 5m low and < VWAP; stop HOD",
+   "existing": "engine gap_reversal (long side), experiments/gap_fade",
+   "family_he": "שינויי מגמה"
+  },
+  {
+   "id": "gap_go",
+   "he": "Gap and Go",
+   "family": "opening",
+   "version": "0d57b86e4a",
+   "stage": "rejected",
+   "stage_he": "נפסל",
+   "reasons": [
+    "תוחלת -0.156R מתחת ל-0.03R; רווח הסמך התחתון -0.339R לא מעל 0; לא רווחית בעלות 0.3%; לא חיובית בשני חצאי התקופה; לא מובהקת אחרי תיקון לריבוי ניסויים (p=1.0)"
+   ],
+   "config": "e:rs",
+   "dev_n": 783,
+   "dev_exp_r": -0.1558,
+   "dev_ci": [
+    -0.3389,
+    0.0224
+   ],
+   "hold_n": 1780,
+   "hold_exp_r": -0.0917,
+   "rule": "gap>=4%; 1m close > max(PM high, first 1m high) in first 15 min; stop low so far; no PM data = no signal",
+   "existing": "opening.gapgo, engine gap_go",
+   "family_he": "מומנטום בפתיחה"
+  },
+  {
+   "id": "hod_break",
+   "he": "פריצת שיא יומי",
+   "family": "intraday",
+   "version": "78082e0564",
+   "stage": "rejected",
+   "stage_he": "נפסל",
+   "reasons": [
+    "תוחלת -0.275R מתחת ל-0.03R; רווח הסמך התחתון -0.327R לא מעל 0; לא רווחית בעלות 0.3%; לא חיובית בשני חצאי התקופה; לא מובהקת אחרי תיקון לריבוי ניסויים (p=1.0)"
+   ],
+   "config": "e:rs",
+   "dev_n": 8121,
+   "dev_exp_r": -0.2745,
+   "dev_ci": [
+    -0.3266,
+    -0.213
+   ],
+   "hold_n": 7887,
+   "hold_exp_r": -0.207,
+   "rule": "after 60 min close > HOD_prev, +2% on day, above VWAP, RVOLcum>=1.5; stop level-1.5 ATR5",
+   "existing": "radar A, engine hod_breakout",
+   "family_he": "מומנטום במהלך היום"
+  },
+  {
+   "id": "mean_rev",
+   "he": "חזרה לממוצע",
+   "family": "reversal",
+   "version": "0e86e4b8ab",
+   "stage": "rejected",
+   "stage_he": "נפסל",
+   "reasons": [
+    "תוחלת -0.139R מתחת ל-0.03R; רווח הסמך התחתון -0.208R לא מעל 0; לא רווחית בעלות 0.3%; לא חיובית בשני חצאי התקופה; לא מובהקת אחרי תיקון לריבוי ניסויים (p=1.0)"
+   ],
+   "config": "e:retest",
+   "dev_n": 1788,
+   "dev_exp_r": -0.1388,
+   "dev_ci": [
+    -0.2083,
+    -0.0727
+   ],
+   "hold_n": 1585,
+   "hold_exp_r": -0.1326,
+   "rule": "close <= VWAP - 3 ATR5 and RSI(14,5m)<=25; stop close - 2 ATR5",
+   "existing": "engine vwap_revert",
+   "family_he": "שינויי מגמה"
+  },
+  {
+   "id": "mom_cont",
+   "he": "המשך מומנטום",
+   "family": "intraday",
+   "version": "3a23f83d84",
+   "stage": "rejected",
+   "stage_he": "נפסל",
+   "reasons": [
+    "תוחלת -0.216R מתחת ל-0.03R; רווח הסמך התחתון -0.269R לא מעל 0; לא רווחית בעלות 0.3%; לא חיובית בשני חצאי התקופה; לא מובהקת אחרי תיקון לריבוי ניסויים (p=1.0)"
+   ],
+   "config": "e:volume",
+   "dev_n": 16102,
+   "dev_exp_r": -0.2157,
+   "dev_ci": [
+    -0.2685,
+    -0.1624
+   ],
+   "hold_n": 19047,
+   "hold_exp_r": -0.196,
+   "rule": "+3% day, above VWAP, EMA9>EMA20, prior bar touched EMA9, close > prior high; stop 2-bar low",
+   "existing": "engine ema_pullback (similar)",
+   "family_he": "מומנטום במהלך היום"
+  },
+  {
+   "id": "orb1",
+   "he": "פריצת טווח הדקה הראשונה",
+   "family": "opening",
+   "version": "9cac6281dd",
+   "stage": "rejected",
+   "stage_he": "נפסל",
+   "reasons": [
+    "תוחלת -0.203R מתחת ל-0.03R; רווח הסמך התחתון -0.234R לא מעל 0; לא רווחית בעלות 0.3%; לא חיובית בשני חצאי התקופה; לא מובהקת אחרי תיקון לריבוי ניסויים (p=1.0)"
+   ],
+   "config": "e:volume",
+   "dev_n": 61699,
+   "dev_exp_r": -0.203,
+   "dev_ci": [
+    -0.2341,
+    -0.17
+   ],
+   "hold_n": 53436,
+   "hold_exp_r": -0.1466,
+   "rule": "1m close > high of first 1 min, within 2h, above VWAP; range 0.05-1.0 ATRd; stop range low",
+   "existing": "",
+   "family_he": "מומנטום בפתיחה"
+  },
+  {
+   "id": "orb10",
+   "he": "פריצת טווח 10 הדקות",
+   "family": "opening",
+   "version": "21259345c1",
+   "stage": "rejected",
+   "stage_he": "נפסל",
+   "reasons": [
+    "תוחלת -0.170R מתחת ל-0.03R; רווח הסמך התחתון -0.199R לא מעל 0; לא רווחית בעלות 0.3%; לא חיובית בשני חצאי התקופה; לא מובהקת אחרי תיקון לריבוי ניסויים (p=1.0)"
+   ],
+   "config": "e:volume",
+   "dev_n": 56544,
+   "dev_exp_r": -0.1698,
+   "dev_ci": [
+    -0.1994,
+    -0.1384
+   ],
+   "hold_n": 48957,
+   "hold_exp_r": -0.1234,
+   "rule": "as orb1 with 10 min",
+   "existing": "",
+   "family_he": "מומנטום בפתיחה"
+  },
+  {
+   "id": "orb15",
+   "he": "פריצת טווח 15 הדקות",
+   "family": "opening",
+   "version": "dbf5621f77",
+   "stage": "rejected",
+   "stage_he": "נפסל",
+   "reasons": [
+    "תוחלת -0.165R מתחת ל-0.03R; רווח הסמך התחתון -0.193R לא מעל 0; לא רווחית בעלות 0.3%; לא חיובית בשני חצאי התקופה; לא מובהקת אחרי תיקון לריבוי ניסויים (p=1.0)"
+   ],
+   "config": "e:volume",
+   "dev_n": 52472,
+   "dev_exp_r": -0.1651,
+   "dev_ci": [
+    -0.1933,
+    -0.1364
+   ],
+   "hold_n": 45225,
+   "hold_exp_r": -0.1134,
+   "rule": "as orb1 with 15 min",
+   "existing": "engine orb",
+   "family_he": "מומנטום בפתיחה"
+  },
+  {
+   "id": "orb3",
+   "he": "פריצת טווח 3 הדקות",
+   "family": "opening",
+   "version": "9f33c9bd52",
+   "stage": "rejected",
+   "stage_he": "נפסל",
+   "reasons": [
+    "תוחלת -0.191R מתחת ל-0.03R; רווח הסמך התחתון -0.222R לא מעל 0; לא רווחית בעלות 0.3%; לא חיובית בשני חצאי התקופה; לא מובהקת אחרי תיקון לריבוי ניסויים (p=1.0)"
+   ],
+   "config": "e:volume",
+   "dev_n": 63817,
+   "dev_exp_r": -0.1909,
+   "dev_ci": [
+    -0.2221,
+    -0.1595
+   ],
+   "hold_n": 55460,
+   "hold_exp_r": -0.1339,
+   "rule": "as orb1 with 3 min",
+   "existing": "",
+   "family_he": "מומנטום בפתיחה"
+  },
+  {
+   "id": "orb5",
+   "he": "פריצת טווח 5 הדקות",
+   "family": "opening",
+   "version": "d28c459fd6",
+   "stage": "rejected",
+   "stage_he": "נפסל",
+   "reasons": [
+    "תוחלת -0.182R מתחת ל-0.03R; רווח הסמך התחתון -0.213R לא מעל 0; לא רווחית בעלות 0.3%; לא חיובית בשני חצאי התקופה; לא מובהקת אחרי תיקון לריבוי ניסויים (p=1.0)"
+   ],
+   "config": "e:volume",
+   "dev_n": 61518,
+   "dev_exp_r": -0.1819,
+   "dev_ci": [
+    -0.2127,
+    -0.1505
+   ],
+   "hold_n": 53474,
+   "hold_exp_r": -0.1317,
+   "rule": "as orb1 with 5 min",
+   "existing": "opening.orb5 (5m close)",
+   "family_he": "מומנטום בפתיחה"
+  },
+  {
+   "id": "pm_high",
+   "he": "פריצת שיא טרום המסחר",
+   "family": "opening",
+   "version": "084bd84d30",
+   "stage": "rejected",
+   "stage_he": "נפסל",
+   "reasons": [
+    "תוחלת -0.194R מתחת ל-0.03R; רווח הסמך התחתון -0.252R לא מעל 0; לא רווחית בעלות 0.3%; לא חיובית בשני חצאי התקופה; לא מובהקת אחרי תיקון לריבוי ניסויים (p=1.0)"
+   ],
+   "config": "e:volume",
+   "dev_n": 992,
+   "dev_exp_r": -0.194,
+   "dev_ci": [
+    -0.2516,
+    -0.1358
+   ],
+   "hold_n": 1143,
+   "hold_exp_r": -0.1368,
+   "rule": "gap 1-4%; 5m close > PM high in first 2h, above VWAP, RVOLcum>=1.5; stop low of last 6 bars",
+   "existing": "",
+   "family_he": "מומנטום בפתיחה"
+  },
+  {
+   "id": "red_green",
+   "he": "מאדום לירוק",
+   "family": "opening",
+   "version": "87d29a79b9",
+   "stage": "rejected",
+   "stage_he": "נפסל",
+   "reasons": [
+    "תוחלת -0.093R מתחת ל-0.03R; רווח הסמך התחתון -0.134R לא מעל 0; לא רווחית בעלות 0.3%; לא חיובית בשני חצאי התקופה; לא מובהקת אחרי תיקון לריבוי ניסויים (p=1.0)"
+   ],
+   "config": "b:trail",
+   "dev_n": 3081,
+   "dev_exp_r": -0.0926,
+   "dev_ci": [
+    -0.1342,
+    -0.0577
+   ],
+   "hold_n": 1987,
+   "hold_exp_r": -0.0949,
+   "rule": "gap -8%..-1%; 5m close > PC in first 60 min, RVOLcum>=1.2; stop LOD",
+   "existing": "engine red_to_green",
+   "family_he": "מומנטום בפתיחה"
+  },
+  {
+   "id": "rs_break",
+   "he": "פריצת עוצמה יחסית",
+   "family": "intraday",
+   "version": "a9a418e391",
+   "stage": "rejected",
+   "stage_he": "נפסל",
+   "reasons": [
+    "תוחלת -0.162R מתחת ל-0.03R; רווח הסמך התחתון -0.198R לא מעל 0; לא רווחית בעלות 0.3%; לא חיובית בשני חצאי התקופה; לא מובהקת אחרי תיקון לריבוי ניסויים (p=1.0)"
+   ],
+   "config": "e:volume",
+   "dev_n": 21114,
+   "dev_exp_r": -0.1622,
+   "dev_ci": [
+    -0.198,
+    -0.1256
+   ],
+   "hold_n": 21457,
+   "hold_exp_r": -0.1319,
+   "rule": "RS vs QQQ>=1.5% at day max, close > 30-min high, QQQ above VWAP; stop 30-min low",
+   "existing": "",
+   "family_he": "מומנטום במהלך היום"
+  },
+  {
+   "id": "second_wave",
+   "he": "גל מומנטום שני",
+   "family": "intraday",
+   "version": "6f575c7b61",
+   "stage": "rejected",
+   "stage_he": "נפסל",
+   "reasons": [
+    "תוחלת -0.133R מתחת ל-0.03R; רווח הסמך התחתון -0.198R לא מעל 0; לא רווחית בעלות 0.3%; לא חיובית בשני חצאי התקופה; לא מובהקת אחרי תיקון לריבוי ניסויים (p=1.0)"
+   ],
+   "config": "e:rs",
+   "dev_n": 934,
+   "dev_exp_r": -0.133,
+   "dev_ci": [
+    -0.1982,
+    -0.074
+   ],
+   "hold_n": 1112,
+   "hold_exp_r": -0.0674,
+   "rule": "HOD>=+4% over open by 60 min, 30-70% pullback above VWAP, close > morning high after 60 min; stop pullback low",
+   "existing": "",
+   "family_he": "מומנטום במהלך היום"
+  },
+  {
+   "id": "sw_high52",
+   "he": "פריצת שיא 52 שבועות",
+   "family": "swing",
+   "version": "1199ce9c19",
+   "stage": "rejected",
+   "stage_he": "נפסל",
+   "reasons": [
+    "תוחלת -0.082R מתחת ל-0.03R; רווח הסמך התחתון -0.137R לא מעל 0; לא רווחית בעלות 0.3%; לא חיובית בשני חצאי התקופה; לא מובהקת אחרי תיקון לריבוי ניסויים (p=0.999)"
+   ],
+   "config": "trail",
+   "dev_n": 7033,
+   "dev_exp_r": -0.0818,
+   "dev_ci": [
+    -0.1373,
+    -0.0254
+   ],
+   "hold_n": 5693,
+   "hold_exp_r": 0.019,
+   "rule": "close > previous 252-day high, volume >= 1.5x 50-day avg; stop 2 ATR14",
+   "existing": "",
+   "family_he": "סווינג"
+  },
+  {
+   "id": "sw_momentum",
+   "he": "מומנטום רב-יומי",
+   "family": "swing",
+   "version": "21c76f6100",
+   "stage": "rejected",
+   "stage_he": "נפסל",
+   "reasons": [
+    "תוחלת -0.056R מתחת ל-0.03R; רווח הסמך התחתון -0.118R לא מעל 0; לא רווחית בעלות 0.3%; לא חיובית בשני חצאי התקופה; לא מובהקת אחרי תיקון לריבוי ניסויים (p=0.999)"
+   ],
+   "config": "trail",
+   "dev_n": 24976,
+   "dev_exp_r": -0.056,
+   "dev_ci": [
+    -0.1185,
+    0.0022
+   ],
+   "hold_n": 16111,
+   "hold_exp_r": 0.0917,
+   "rule": "20-day return >= 15%, close > previous 20-day high, > SMA50; stop 2 ATR14",
+   "existing": "",
+   "family_he": "סווינג"
+  },
+  {
+   "id": "sw_pead",
+   "he": "סחיפה אחרי אירוע (דוחות, קירוב)",
+   "family": "swing",
+   "version": "f37e34b86d",
+   "stage": "rejected",
+   "stage_he": "נפסל",
+   "reasons": [
+    "רווח הסמך התחתון -0.059R לא מעל 0; לא מובהקת אחרי תיקון לריבוי ניסויים (p=0.3845)"
+   ],
+   "config": "trail",
+   "dev_n": 1271,
+   "dev_exp_r": 0.0846,
+   "dev_ci": [
+    -0.0587,
+    0.2423
+   ],
+   "hold_n": 1090,
+   "hold_exp_r": 0.1027,
+   "rule": "gap >= 5%, volume >= 3x avg, close in top half; stop event low",
+   "existing": "",
+   "family_he": "סווינג"
+  },
+  {
+   "id": "sw_pead_pb",
+   "he": "המשך מגמה אחרי דוחות (קירוב)",
+   "family": "swing",
+   "version": "092c95e903",
+   "stage": "rejected",
+   "stage_he": "נפסל",
+   "reasons": [
+    "רווח הסמך התחתון -0.102R לא מעל 0; לא מובהקת אחרי תיקון לריבוי ניסויים (p=0.3845)"
+   ],
+   "config": "sma20",
+   "dev_n": 349,
+   "dev_exp_r": 0.3586,
+   "dev_ci": [
+    -0.1024,
+    1.1547
+   ],
+   "hold_n": 355,
+   "hold_exp_r": 0.2941,
+   "rule": "<=10 days after event: 2 down closes then close > prior high; stop event low",
+   "existing": "",
+   "family_he": "סווינג"
+  },
+  {
+   "id": "sw_pullback",
+   "he": "תיקון בתוך מגמה עולה",
+   "family": "swing",
+   "version": "7da670b471",
+   "stage": "rejected",
+   "stage_he": "נפסל",
+   "reasons": [
+    "תוחלת -0.022R מתחת ל-0.03R; רווח הסמך התחתון -0.069R לא מעל 0; לא רווחית בעלות 0.3%; לא חיובית בשני חצאי התקופה; לא מובהקת אחרי תיקון לריבוי ניסויים (p=0.999)"
+   ],
+   "config": "trail",
+   "dev_n": 30109,
+   "dev_exp_r": -0.0217,
+   "dev_ci": [
+    -0.0688,
+    0.0274
+   ],
+   "hold_n": 19802,
+   "hold_exp_r": 0.0804,
+   "rule": "close > SMA200, SMA50 rising, 3 down closes, close >= SMA50; stop 2.5 ATR14",
+   "existing": "",
+   "family_he": "סווינג"
+  },
+  {
+   "id": "sw_rs",
+   "he": "עוצמה יחסית (במקום מומנטום סקטוריאלי)",
+   "family": "swing",
+   "version": "68b69eccd0",
+   "stage": "rejected",
+   "stage_he": "נפסל",
+   "reasons": [
+    "תוחלת -0.074R מתחת ל-0.03R; רווח הסמך התחתון -0.121R לא מעל 0; לא רווחית בעלות 0.3%; לא חיובית בשני חצאי התקופה; לא מובהקת אחרי תיקון לריבוי ניסויים (p=0.999)"
+   ],
+   "config": "x3r",
+   "dev_n": 21101,
+   "dev_exp_r": -0.0739,
+   "dev_ci": [
+    -0.1209,
+    -0.027
+   ],
+   "hold_n": 14402,
+   "hold_exp_r": 0.057,
+   "rule": "63-day return beats SPY by 15 pts, close > 20-day high, SPY > SMA50; stop 2 ATR14",
+   "existing": "",
+   "family_he": "סווינג"
+  },
+  {
+   "id": "sw_vcp",
+   "he": "התכווצות תנודתיות",
+   "family": "swing",
+   "version": "693e3da404",
+   "stage": "research",
+   "stage_he": "מחקר",
+   "reasons": [
+    "מעט מדי עסקאות במחקר (100 < 300)"
+   ],
+   "config": "x3r",
+   "dev_n": 100,
+   "dev_exp_r": 0.1106,
+   "dev_ci": [
+    -0.0932,
+    0.2963
+   ],
+   "hold_n": 103,
+   "hold_exp_r": 0.2096,
+   "rule": "ATR10 <= 0.6 ATR50, within 5% of 252-day high, close > 10-day high; stop 10-day low",
+   "existing": "",
+   "family_he": "סווינג"
+  },
+  {
+   "id": "vol_break",
+   "he": "פריצה במחזור",
+   "family": "intraday",
+   "version": "d7ae52a4f3",
+   "stage": "rejected",
+   "stage_he": "נפסל",
+   "reasons": [
+    "תוחלת -0.335R מתחת ל-0.03R; רווח הסמך התחתון -0.386R לא מעל 0; לא רווחית בעלות 0.3%; לא חיובית בשני חצאי התקופה; לא מובהקת אחרי תיקון לריבוי ניסויים (p=1.0)"
+   ],
+   "config": "e:volume",
+   "dev_n": 25988,
+   "dev_exp_r": -0.3349,
+   "dev_ci": [
+    -0.3858,
+    -0.2772
+   ],
+   "hold_n": 25415,
+   "hold_exp_r": -0.2752,
+   "rule": "RVOLbar>=3, close > 1h high, close in top 25% of bar; stop bar low",
+   "existing": "",
+   "family_he": "מומנטום במהלך היום"
+  },
+  {
+   "id": "vol_expand",
+   "he": "התרחבות תנודתיות",
+   "family": "intraday",
+   "version": "39f87dfd18",
+   "stage": "rejected",
+   "stage_he": "נפסל",
+   "reasons": [
+    "תוחלת -0.219R מתחת ל-0.03R; רווח הסמך התחתון -0.399R לא מעל 0; לא רווחית בעלות 0.3%; לא חיובית בשני חצאי התקופה; לא מובהקת אחרי תיקון לריבוי ניסויים (p=1.0)"
+   ],
+   "config": "e:volume",
+   "dev_n": 2445,
+   "dev_exp_r": -0.2188,
+   "dev_ci": [
+    -0.399,
+    0.0126
+   ],
+   "hold_n": 2483,
+   "hold_exp_r": -0.1597,
+   "rule": "12-bar range <= 2 ATR5, then bar TR>=2 ATR5 closing above it; stop range low",
+   "existing": "engine bb_squeeze (similar idea)",
+   "family_he": "מומנטום במהלך היום"
+  },
+  {
+   "id": "vwap_reclaim",
+   "he": "חזרה מעל VWAP",
+   "family": "opening",
+   "version": "4501aa98ee",
+   "stage": "rejected",
+   "stage_he": "נפסל",
+   "reasons": [
+    "תוחלת -0.121R מתחת ל-0.03R; רווח הסמך התחתון -0.224R לא מעל 0; לא רווחית בעלות 0.3%; לא חיובית בשני חצאי התקופה; לא מובהקת אחרי תיקון לריבוי ניסויים (p=1.0)"
+   ],
+   "config": "e:volume",
+   "dev_n": 2776,
+   "dev_exp_r": -0.1206,
+   "dev_ci": [
+    -0.2237,
+    -0.027
+   ],
+   "hold_n": 2861,
+   "hold_exp_r": -0.0968,
+   "rule": "gap>=2%; >=2 closes under VWAP then close above, RVOLbar>=1.2, first 90 min; stop dip low",
+   "existing": "opening.vwap, engine vwap_reclaim",
+   "family_he": "מומנטום בפתיחה"
+  },
+  {
+   "id": "vwap_rev_long",
+   "he": "היפוך VWAP לעלייה",
+   "family": "reversal",
+   "version": "03e945ed66",
+   "stage": "rejected",
+   "stage_he": "נפסל",
+   "reasons": [
+    "תוחלת -0.136R מתחת ל-0.03R; רווח הסמך התחתון -0.181R לא מעל 0; לא רווחית בעלות 0.3%; לא חיובית בשני חצאי התקופה; לא מובהקת אחרי תיקון לריבוי ניסויים (p=1.0)"
+   ],
+   "config": "e:volume",
+   "dev_n": 5102,
+   "dev_exp_r": -0.1355,
+   "dev_ci": [
+    -0.1806,
+    -0.0937
+   ],
+   "hold_n": 9583,
+   "hold_exp_r": -0.113,
+   "rule": "-2% from open, >=6 closes under VWAP, close back above on RVOLbar>=1.5; stop LOD",
+   "existing": "engine vwap_bounce (similar)",
+   "family_he": "שינויי מגמה"
+  },
+  {
+   "id": "vwap_rev_short",
+   "he": "היפוך VWAP לירידה (שורט)",
+   "family": "reversal",
+   "version": "def7a5321f",
+   "stage": "rejected",
+   "stage_he": "נפסל",
+   "reasons": [
+    "תוחלת -0.103R מתחת ל-0.03R; רווח הסמך התחתון -0.140R לא מעל 0; לא רווחית בעלות 0.3%; לא חיובית בשני חצאי התקופה; לא מובהקת אחרי תיקון לריבוי ניסויים (p=1.0)"
+   ],
+   "config": "e:volume",
+   "dev_n": 4223,
+   "dev_exp_r": -0.1032,
+   "dev_ci": [
+    -0.1404,
+    -0.0642
+   ],
+   "hold_n": 6013,
+   "hold_exp_r": -0.1043,
+   "rule": "+2% from open, >=6 closes over VWAP, close back under on RVOLbar>=1.5; stop HOD",
+   "existing": "",
+   "family_he": "שינויי מגמה"
+  }
+ ],
+ "accounts": {
+  "dev": {
+   "A": {
+    "name_he": "A · הרובוט הקיים (מומנטום בפתיחה) בלי שינוי",
+    "trades": 549,
+    "net_return_pct": -29.3054,
+    "end": 14138.9109,
+    "win": 0.3989,
+    "exp_r": -0.1259,
+    "pf": 0.7466,
+    "max_dd_pct": 32.899,
+    "sharpe": -2.0553,
+    "sortino": -2.792,
+    "max_loss_streak": 10,
+    "capital_use_pct": 8.5471,
+    "fees_ils": 3084.6291,
+    "avg_win_ils": 78.8439,
+    "avg_loss_ils": -70.0846,
+    "ci": [
+     -0.2393,
+     -0.0066
+    ],
+    "mc": {
+     "final_p5": 10939.274805791367,
+     "final_p50": 14163.454926768798,
+     "final_p95": 17270.364622827034,
+     "dd_p50_pct": 31.137190692656482,
+     "dd_p95_pct": 46.202349665124906,
+     "prob_loss": 0.998
+    },
+    "by_strategy": {
+     "A": -0.1227
+    },
+    "n_by_strategy": {
+     "A": 763
+    }
+   },
+   "B": {
+    "name_he": "B · שיטות משודרגות לפי חוקים",
+    "trades": 0,
+    "net_return_pct": 0.0,
+    "end": null,
+    "win": null,
+    "exp_r": null,
+    "pf": null,
+    "max_dd_pct": null,
+    "sharpe": null,
+    "sortino": null,
+    "max_loss_streak": null,
+    "capital_use_pct": null,
+    "fees_ils": null,
+    "avg_win_ils": null,
+    "avg_loss_ils": null,
+    "ci": [
+     null,
+     null
+    ],
+    "mc": null,
+    "by_strategy": null,
+    "n_by_strategy": null
+   },
+   "C": {
+    "name_he": "C · משודרגות + סינון מודל נתונים (AI)",
+    "trades": 0,
+    "net_return_pct": 0.0,
+    "end": null,
+    "win": null,
+    "exp_r": null,
+    "pf": null,
+    "max_dd_pct": null,
+    "sharpe": null,
+    "sortino": null,
+    "max_loss_streak": null,
+    "capital_use_pct": null,
+    "fees_ils": null,
+    "avg_win_ils": null,
+    "avg_loss_ils": null,
+    "ci": [
+     null,
+     null
+    ],
+    "mc": null,
+    "by_strategy": null,
+    "n_by_strategy": null
+   },
+   "D": {
+    "name_he": "D · בחירת שיטה ויציאה דינמית (AI)",
+    "trades": 2225,
+    "net_return_pct": -82.074,
+    "end": 3585.201,
+    "win": 0.3497,
+    "exp_r": -0.1767,
+    "pf": 0.6405,
+    "max_dd_pct": 82.074,
+    "sharpe": -5.2085,
+    "sortino": -7.9221,
+    "max_loss_streak": 17,
+    "capital_use_pct": 18.9871,
+    "fees_ils": 8540.6252,
+    "avg_win_ils": 37.5936,
+    "avg_loss_ils": -31.5568,
+    "ci": [
+     -0.2162,
+     -0.1049
+    ],
+    "mc": {
+     "final_p5": -707.4398046929681,
+     "final_p50": 3638.293297222279,
+     "final_p95": 7468.482757780083,
+     "dd_p50_pct": 82.49886479596842,
+     "dd_p95_pct": 103.94152295655614,
+     "prob_loss": 1.0
+    },
+    "by_strategy": {
+     "orb1": 0.3186,
+     "orb3": -0.1621,
+     "orb5": -0.1063,
+     "orb10": -0.1542,
+     "orb15": -0.1148,
+     "gap_go": -0.2307,
+     "pm_high": -0.1869,
+     "first_pullback": -0.0942,
+     "vwap_reclaim": -0.0895,
+     "red_green": 0.0183,
+     "gap_cont": -0.0609,
+     "hod_break": -1.0386,
+     "bull_flag": -0.2383,
+     "mom_cont": -0.3226,
+     "vol_break": 0.3121,
+     "vol_expand": -0.3932,
+     "rs_break": -0.1991,
+     "consol_break": -0.5736,
+     "second_wave": -0.1392,
+     "vwap_rev_long": -0.1379,
+     "vwap_rev_short": -0.0255,
+     "failed_bd_long": -1.0515,
+     "gap_fade": 0.1137,
+     "exhaustion": -0.2253
+    },
+    "n_by_strategy": {
+     "orb1": 8,
+     "orb3": 99,
+     "orb5": 206,
+     "orb10": 63,
+     "orb15": 130,
+     "gap_go": 242,
+     "pm_high": 19,
+     "first_pullback": 160,
+     "vwap_reclaim": 92,
+     "red_green": 527,
+     "gap_cont": 246,
+     "hod_break": 1,
+     "bull_flag": 1686,
+     "mom_cont": 97,
+     "vol_break": 3,
+     "vol_expand": 650,
+     "rs_break": 65,
+     "consol_break": 21,
+     "second_wave": 48,
+     "vwap_rev_long": 105,
+     "vwap_rev_short": 123,
+     "failed_bd_long": 2,
+     "gap_fade": 509,
+     "exhaustion": 165
+    }
+   },
+   "E": {
+    "name_he": "ייחוס · כל השיטות פועלות תמיד",
+    "trades": 4768,
+    "net_return_pct": -98.5465,
+    "end": 290.6996,
+    "win": 0.3255,
+    "exp_r": -0.3335,
+    "pf": 0.5769,
+    "max_dd_pct": 98.5821,
+    "sharpe": -8.9742,
+    "sortino": -10.6041,
+    "max_loss_streak": 28,
+    "capital_use_pct": 25.236,
+    "fees_ils": 13122.4479,
+    "avg_win_ils": 17.3129,
+    "avg_loss_ils": -14.4835,
+    "ci": [
+     -0.2937,
+     -0.2391
+    ],
+    "mc": {
+     "final_p5": -3739.8042467281184,
+     "final_p50": 274.3112586845291,
+     "final_p95": 4338.6755911007585,
+     "dd_p50_pct": 98.90692249670688,
+     "dd_p95_pct": 118.75289635722514,
+     "prob_loss": 1.0
+    },
+    "by_strategy": {
+     "orb1": -0.3004,
+     "orb3": -0.2672,
+     "orb5": -0.2453,
+     "orb10": -0.2173,
+     "orb15": -0.2017,
+     "gap_go": -0.1597,
+     "pm_high": -0.1875,
+     "first_pullback": -0.2096,
+     "vwap_reclaim": -0.1873,
+     "red_green": -0.0744,
+     "gap_cont": -0.1498,
+     "hod_break": -0.3242,
+     "bull_flag": -0.452,
+     "mom_cont": -0.2895,
+     "vol_break": -0.3969,
+     "vol_expand": -0.3486,
+     "rs_break": -0.2063,
+     "consol_break": -0.5058,
+     "second_wave": -0.1291,
+     "vwap_rev_long": -0.1394,
+     "vwap_rev_short": -0.1217,
+     "failed_bo_short": -0.385,
+     "failed_bd_long": -0.3729,
+     "gap_fade": 0.0224,
+     "mean_rev": -0.379,
+     "exhaustion": -0.2071
+    },
+    "n_by_strategy": {
+     "orb1": 216583,
+     "orb3": 216218,
+     "orb5": 204694,
+     "orb10": 182670,
+     "orb15": 166048,
+     "gap_go": 1346,
+     "pm_high": 1448,
+     "first_pullback": 9946,
+     "vwap_reclaim": 4703,
+     "red_green": 3081,
+     "gap_cont": 1961,
+     "hod_break": 12286,
+     "bull_flag": 8254,
+     "mom_cont": 32319,
+     "vol_break": 40637,
+     "vol_expand": 4514,
+     "rs_break": 41345,
+     "consol_break": 10787,
+     "second_wave": 989,
+     "vwap_rev_long": 7252,
+     "vwap_rev_short": 6384,
+     "failed_bo_short": 36396,
+     "failed_bd_long": 36953,
+     "gap_fade": 1636,
+     "mean_rev": 57025,
+     "exhaustion": 1554
+    }
+   }
+  },
+  "holdout": {
+   "A": {
+    "name_he": "A · הרובוט הקיים (מומנטום בפתיחה) בלי שינוי",
+    "trades": 552,
+    "net_return_pct": -28.7017,
+    "end": 14259.6518,
+    "win": 0.413,
+    "exp_r": -0.1224,
+    "pf": 0.7784,
+    "max_dd_pct": 32.7761,
+    "sharpe": -1.2367,
+    "sortino": -0.9913,
+    "max_loss_streak": 12,
+    "capital_use_pct": 11.4003,
+    "fees_ils": 3066.2941,
+    "avg_win_ils": 88.4573,
+    "avg_loss_ils": -79.9649,
+    "ci": [
+     -0.2433,
+     0.0029
+    ],
+    "mc": {
+     "final_p5": 7834.685945854954,
+     "final_p50": 14425.88667313039,
+     "final_p95": 19684.04965899542,
+     "dd_p50_pct": 32.454065818517044,
+     "dd_p95_pct": 63.70261853647477,
+     "prob_loss": 0.961
+    },
+    "by_strategy": {
+     "A": -0.102
+    },
+    "n_by_strategy": {
+     "A": 719
+    }
+   },
+   "B": {
+    "name_he": "B · שיטות משודרגות לפי חוקים",
+    "trades": 0,
+    "net_return_pct": 0.0,
+    "end": null,
+    "win": null,
+    "exp_r": null,
+    "pf": null,
+    "max_dd_pct": null,
+    "sharpe": null,
+    "sortino": null,
+    "max_loss_streak": null,
+    "capital_use_pct": null,
+    "fees_ils": null,
+    "avg_win_ils": null,
+    "avg_loss_ils": null,
+    "ci": [
+     null,
+     null
+    ],
+    "mc": null,
+    "by_strategy": null,
+    "n_by_strategy": null
+   },
+   "C": {
+    "name_he": "C · משודרגות + סינון מודל נתונים (AI)",
+    "trades": 0,
+    "net_return_pct": 0.0,
+    "end": null,
+    "win": null,
+    "exp_r": null,
+    "pf": null,
+    "max_dd_pct": null,
+    "sharpe": null,
+    "sortino": null,
+    "max_loss_streak": null,
+    "capital_use_pct": null,
+    "fees_ils": null,
+    "avg_win_ils": null,
+    "avg_loss_ils": null,
+    "ci": [
+     null,
+     null
+    ],
+    "mc": null,
+    "by_strategy": null,
+    "n_by_strategy": null
+   },
+   "D": {
+    "name_he": "D · בחירת שיטה ויציאה דינמית (AI)",
+    "trades": 1586,
+    "net_return_pct": -63.3858,
+    "end": 7322.834,
+    "win": 0.3588,
+    "exp_r": -0.1403,
+    "pf": 0.723,
+    "max_dd_pct": 65.2534,
+    "sharpe": -4.1755,
+    "sortino": -7.2059,
+    "max_loss_streak": 17,
+    "capital_use_pct": 25.2538,
+    "fees_ils": 8059.8747,
+    "avg_win_ils": 58.151,
+    "avg_loss_ils": -45.0001,
+    "ci": [
+     -0.1953,
+     -0.096
+    ],
+    "mc": {
+     "final_p5": 2683.900001292446,
+     "final_p50": 7232.067225693619,
+     "final_p95": 12065.403716305018,
+     "dd_p50_pct": 65.32147106659008,
+     "dd_p95_pct": 87.72749925047168,
+     "prob_loss": 1.0
+    },
+    "by_strategy": {
+     "orb1": -0.6098,
+     "orb3": -0.3498,
+     "orb5": -0.3027,
+     "orb10": -0.4219,
+     "orb15": -0.1959,
+     "gap_go": -0.1165,
+     "pm_high": 0.319,
+     "first_pullback": -0.1359,
+     "vwap_reclaim": -0.2139,
+     "red_green": -0.0662,
+     "gap_cont": -0.0282,
+     "hod_break": 1.7365,
+     "bull_flag": -0.1766,
+     "mom_cont": -0.1506,
+     "vol_break": -0.2633,
+     "vol_expand": -0.3807,
+     "rs_break": -0.0114,
+     "consol_break": 0.3214,
+     "second_wave": -0.022,
+     "vwap_rev_long": -1.0178,
+     "failed_bo_short": -0.3557,
+     "gap_fade": 0.014,
+     "exhaustion": -0.2658
+    },
+    "n_by_strategy": {
+     "orb1": 20,
+     "orb3": 49,
+     "orb5": 100,
+     "orb10": 29,
+     "orb15": 63,
+     "gap_go": 55,
+     "pm_high": 14,
+     "first_pullback": 80,
+     "vwap_reclaim": 45,
+     "red_green": 592,
+     "gap_cont": 218,
+     "hod_break": 1,
+     "bull_flag": 2146,
+     "mom_cont": 195,
+     "vol_break": 4,
+     "vol_expand": 375,
+     "rs_break": 31,
+     "consol_break": 3,
+     "second_wave": 152,
+     "vwap_rev_long": 1,
+     "failed_bo_short": 46,
+     "gap_fade": 687,
+     "exhaustion": 121
+    }
+   },
+   "E": {
+    "name_he": "ייחוס · כל השיטות פועלות תמיד",
+    "trades": 3292,
+    "net_return_pct": -95.2678,
+    "end": 946.4341,
+    "win": 0.325,
+    "exp_r": -0.3005,
+    "pf": 0.5729,
+    "max_dd_pct": 95.2678,
+    "sharpe": -9.8131,
+    "sortino": -12.7315,
+    "max_loss_streak": 21,
+    "capital_use_pct": 28.4259,
+    "fees_ils": 10591.4743,
+    "avg_win_ils": 23.8899,
+    "avg_loss_ils": -20.0791,
+    "ci": [
+     -0.2516,
+     -0.202
+    ],
+    "mc": {
+     "final_p5": -3201.0653398875756,
+     "final_p50": 979.006598920003,
+     "final_p95": 4736.8969261486645,
+     "dd_p50_pct": 95.41177461888473,
+     "dd_p95_pct": 116.12424033191155,
+     "prob_loss": 1.0
+    },
+    "by_strategy": {
+     "orb1": -0.2588,
+     "orb3": -0.2173,
+     "orb5": -0.2,
+     "orb10": -0.1784,
+     "orb15": -0.1679,
+     "gap_go": -0.105,
+     "pm_high": -0.1687,
+     "first_pullback": -0.1918,
+     "vwap_reclaim": -0.139,
+     "red_green": -0.0649,
+     "gap_cont": -0.0831,
+     "hod_break": -0.2779,
+     "bull_flag": -0.2469,
+     "mom_cont": -0.2668,
+     "vol_break": -0.3455,
+     "vol_expand": -0.1718,
+     "rs_break": -0.1539,
+     "consol_break": -0.4208,
+     "second_wave": -0.1077,
+     "vwap_rev_long": -0.1241,
+     "vwap_rev_short": -0.1194,
+     "failed_bo_short": -0.3681,
+     "failed_bd_long": -0.3554,
+     "gap_fade": -0.1061,
+     "mean_rev": -0.3157,
+     "exhaustion": -0.2913
+    },
+    "n_by_strategy": {
+     "orb1": 182447,
+     "orb3": 179800,
+     "orb5": 170316,
+     "orb10": 151595,
+     "orb15": 137908,
+     "gap_go": 1780,
+     "pm_high": 1808,
+     "first_pullback": 13394,
+     "vwap_reclaim": 5148,
+     "red_green": 3382,
+     "gap_cont": 2362,
+     "hod_break": 12680,
+     "bull_flag": 12360,
+     "mom_cont": 41022,
+     "vol_break": 42968,
+     "vol_expand": 5981,
+     "rs_break": 47945,
+     "consol_break": 9159,
+     "second_wave": 1551,
+     "vwap_rev_long": 9583,
+     "vwap_rev_short": 8834,
+     "failed_bo_short": 44183,
+     "failed_bd_long": 43890,
+     "gap_fade": 2006,
+     "mean_rev": 47253,
+     "exhaustion": 1764
+    }
+   }
+  }
+ },
+ "phase": [
+  {
+   "state": 2,
+   "period": "dev",
+   "n": 358185,
+   "ret30_pct": -0.2483,
+   "win30": 0.306,
+   "se30_pct": 0.0016,
+   "ret_eod_pct": -0.2386,
+   "win_eod": 0.407,
+   "se_eod_pct": 0.0032
+  },
+  {
+   "state": 2,
+   "period": "hold",
+   "n": 251258,
+   "ret30_pct": -0.2442,
+   "win30": 0.333,
+   "se30_pct": 0.0025,
+   "ret_eod_pct": -0.2508,
+   "win_eod": 0.411,
+   "se_eod_pct": 0.0044
+  },
+  {
+   "state": 3,
+   "period": "dev",
+   "n": 12317,
+   "ret30_pct": -0.2332,
+   "win30": 0.379,
+   "se30_pct": 0.0157,
+   "ret_eod_pct": -0.1434,
+   "win_eod": 0.441,
+   "se_eod_pct": 0.029
+  },
+  {
+   "state": 3,
+   "period": "hold",
+   "n": 8981,
+   "ret30_pct": -0.2028,
+   "win30": 0.407,
+   "se30_pct": 0.0209,
+   "ret_eod_pct": -0.1449,
+   "win_eod": 0.448,
+   "se_eod_pct": 0.0362
+  },
+  {
+   "state": 4,
+   "period": "dev",
+   "n": 129914,
+   "ret30_pct": -0.2319,
+   "win30": 0.271,
+   "se30_pct": 0.0024,
+   "ret_eod_pct": -0.2229,
+   "win_eod": 0.379,
+   "se_eod_pct": 0.005
+  },
+  {
+   "state": 4,
+   "period": "hold",
+   "n": 87249,
+   "ret30_pct": -0.2365,
+   "win30": 0.305,
+   "se30_pct": 0.0031,
+   "ret_eod_pct": -0.2243,
+   "win_eod": 0.401,
+   "se_eod_pct": 0.0065
+  },
+  {
+   "state": 5,
+   "period": "dev",
+   "n": 128571,
+   "ret30_pct": -0.2265,
+   "win30": 0.271,
+   "se30_pct": 0.0022,
+   "ret_eod_pct": -0.2228,
+   "win_eod": 0.38,
+   "se_eod_pct": 0.0049
+  },
+  {
+   "state": 5,
+   "period": "hold",
+   "n": 86581,
+   "ret30_pct": -0.2365,
+   "win30": 0.3,
+   "se30_pct": 0.0029,
+   "ret_eod_pct": -0.2255,
+   "win_eod": 0.398,
+   "se_eod_pct": 0.0063
+  },
+  {
+   "state": 6,
+   "period": "dev",
+   "n": 63483,
+   "ret30_pct": -0.2445,
+   "win30": 0.231,
+   "se30_pct": 0.0023,
+   "ret_eod_pct": -0.2547,
+   "win_eod": 0.351,
+   "se_eod_pct": 0.0052
+  },
+  {
+   "state": 6,
+   "period": "hold",
+   "n": 42242,
+   "ret30_pct": -0.2449,
+   "win30": 0.27,
+   "se30_pct": 0.0038,
+   "ret_eod_pct": -0.2377,
+   "win_eod": 0.38,
+   "se_eod_pct": 0.0073
+  },
+  {
+   "state": 7,
+   "period": "dev",
+   "n": 42962,
+   "ret30_pct": -0.2313,
+   "win30": 0.303,
+   "se30_pct": 0.005,
+   "ret_eod_pct": -0.2086,
+   "win_eod": 0.389,
+   "se_eod_pct": 0.0103
+  },
+  {
+   "state": 7,
+   "period": "hold",
+   "n": 30376,
+   "ret30_pct": -0.2383,
+   "win30": 0.329,
+   "se30_pct": 0.0059,
+   "ret_eod_pct": -0.2139,
+   "win_eod": 0.413,
+   "se_eod_pct": 0.0122
+  },
+  {
+   "state": 8,
+   "period": "dev",
+   "n": 37613,
+   "ret30_pct": -0.248,
+   "win30": 0.186,
+   "se30_pct": 0.0022,
+   "ret_eod_pct": -0.2516,
+   "win_eod": 0.328,
+   "se_eod_pct": 0.005
+  },
+  {
+   "state": 8,
+   "period": "hold",
+   "n": 24491,
+   "ret30_pct": -0.2435,
+   "win30": 0.221,
+   "se30_pct": 0.0032,
+   "ret_eod_pct": -0.2479,
+   "win_eod": 0.353,
+   "se_eod_pct": 0.0074
+  },
+  {
+   "state": 9,
+   "period": "dev",
+   "n": 27174,
+   "ret30_pct": -0.2374,
+   "win30": 0.331,
+   "se30_pct": 0.0083,
+   "ret_eod_pct": -0.2269,
+   "win_eod": 0.392,
+   "se_eod_pct": 0.0145
+  },
+  {
+   "state": 9,
+   "period": "hold",
+   "n": 19397,
+   "ret30_pct": -0.2423,
+   "win30": 0.353,
+   "se30_pct": 0.0127,
+   "ret_eod_pct": -0.1945,
+   "win_eod": 0.42,
+   "se_eod_pct": 0.0197
+  },
+  {
+   "state": 10,
+   "period": "dev",
+   "n": 73621,
+   "ret30_pct": -0.2299,
+   "win30": 0.26,
+   "se30_pct": 0.0025,
+   "ret_eod_pct": -0.2464,
+   "win_eod": 0.372,
+   "se_eod_pct": 0.0057
+  },
+  {
+   "state": 10,
+   "period": "hold",
+   "n": 50990,
+   "ret30_pct": -0.2368,
+   "win30": 0.282,
+   "se30_pct": 0.0081,
+   "ret_eod_pct": -0.2303,
+   "win_eod": 0.384,
+   "se_eod_pct": 0.0106
+  }
+ ],
+ "filters": [
+  {
+   "filter": "rvol_1_5",
+   "pass_n": 265323,
+   "fail_n": 1370606,
+   "missing_n": 184147,
+   "pass_r": -0.2355,
+   "fail_r": -0.2652,
+   "diff_ci": [
+    -0.0085,
+    0.0686
+   ],
+   "strategies_helped": 18,
+   "strategies_tested": 24,
+   "per": [
+    {
+     "strategy": "orb1",
+     "pass_n": 18395,
+     "pass_r": -0.2514,
+     "fail_n": 251618,
+     "fail_r": -0.2998
+    },
+    {
+     "strategy": "orb3",
+     "pass_n": 28222,
+     "pass_r": -0.2062,
+     "fail_n": 242375,
+     "fail_r": -0.2638
+    },
+    {
+     "strategy": "orb5",
+     "pass_n": 32891,
+     "pass_r": -0.1813,
+     "fail_n": 223864,
+     "fail_r": -0.2431
+    },
+    {
+     "strategy": "orb10",
+     "pass_n": 28188,
+     "pass_r": -0.1603,
+     "fail_n": 202273,
+     "fail_r": -0.2159
+    },
+    {
+     "strategy": "orb15",
+     "pass_n": 24641,
+     "pass_r": -0.1402,
+     "fail_n": 185273,
+     "fail_r": -0.1998
+    },
+    {
+     "strategy": "gap_go",
+     "pass_n": 387,
+     "pass_r": -0.1536,
+     "fail_n": 1211,
+     "fail_r": -0.1809
+    },
+    {
+     "strategy": "first_pullback",
+     "pass_n": 4612,
+     "pass_r": -0.2016,
+     "fail_n": 7410,
+     "fail_r": -0.1969
+    },
+    {
+     "strategy": "vwap_reclaim",
+     "pass_n": 3891,
+     "pass_r": -0.1476,
+     "fail_n": 1768,
+     "fail_r": -0.267
+    },
+    {
+     "strategy": "red_green",
+     "pass_n": 2308,
+     "pass_r": -0.0882,
+     "fail_n": 1467,
+     "fail_r": -0.0534
+    },
+    {
+     "strategy": "gap_cont",
+     "pass_n": 1510,
+     "pass_r": -0.0882,
+     "fail_n": 777,
+     "fail_r": -0.2343
+    },
+    {
+     "strategy": "bull_flag",
+     "pass_n": 3676,
+     "pass_r": -0.2672,
+     "fail_n": 6216,
+     "fail_r": -0.5417
+    },
+    {
+     "strategy": "mom_cont",
+     "pass_n": 12942,
+     "pass_r": -0.2676,
+     "fail_n": 27190,
+     "fail_r": -0.2787
+    },
+    {
+     "strategy": "vol_break",
+     "pass_n": 21018,
+     "pass_r": -0.3866,
+     "fail_n": 28947,
+     "fail_r": -0.3936
+    },
+    {
+     "strategy": "vol_expand",
+     "pass_n": 706,
+     "pass_r": -0.331,
+     "fail_n": 4880,
+     "fail_r": -0.3729
+    },
+    {
+     "strategy": "rs_break",
+     "pass_n": 10881,
+     "pass_r": -0.1763,
+     "fail_n": 40938,
+     "fail_r": -0.1968
+    },
+    {
+     "strategy": "consol_break",
+     "pass_n": 380,
+     "pass_r": -0.7206,
+     "fail_n": 13130,
+     "fail_r": -0.4771
+    },
+    {
+     "strategy": "second_wave",
+     "pass_n": 567,
+     "pass_r": -0.1561,
+     "fail_n": 629,
+     "fail_r": -0.0847
+    },
+    {
+     "strategy": "vwap_rev_long",
+     "pass_n": 5334,
+     "pass_r": -0.1303,
+     "fail_n": 3533,
+     "fail_r": -0.1451
+    },
+    {
+     "strategy": "vwap_rev_short",
+     "pass_n": 4694,
+     "pass_r": -0.1184,
+     "fail_n": 3052,
+     "fail_r": -0.1262
+    },
+    {
+     "strategy": "failed_bo_short",
+     "pass_n": 12673,
+     "pass_r": -0.3733,
+     "fail_n": 32973,
+     "fail_r": -0.4031
+    },
+    {
+     "strategy": "failed_bd_long",
+     "pass_n": 13123,
+     "pass_r": -0.3289,
+     "fail_n": 33543,
+     "fail_r": -0.3823
+    },
+    {
+     "strategy": "gap_fade",
+     "pass_n": 1300,
+     "pass_r": -0.0192,
+     "fail_n": 672,
+     "fail_r": 0.0493
+    },
+    {
+     "strategy": "mean_rev",
+     "pass_n": 14361,
+     "pass_r": -0.3822,
+     "fail_n": 56585,
+     "fail_r": -0.3704
+    },
+    {
+     "strategy": "exhaustion",
+     "pass_n": 1507,
+     "pass_r": -0.1772,
+     "fail_n": 282,
+     "fail_r": -0.3883
+    }
+   ]
+  },
+  {
+   "filter": "vwap_side",
+   "pass_n": 1465995,
+   "fail_n": 169934,
+   "missing_n": 0,
+   "pass_r": -0.2466,
+   "fail_r": -0.3793,
+   "diff_ci": [
+    0.0996,
+    0.165
+   ],
+   "strategies_helped": 4,
+   "strategies_tested": 5,
+   "per": [
+    {
+     "strategy": "vol_break",
+     "pass_n": 44332,
+     "pass_r": -0.3847,
+     "fail_n": 5633,
+     "fail_r": -0.4379
+    },
+    {
+     "strategy": "vol_expand",
+     "pass_n": 4773,
+     "pass_r": -0.3699,
+     "fail_n": 813,
+     "fail_r": -0.354
+    },
+    {
+     "strategy": "failed_bo_short",
+     "pass_n": 781,
+     "pass_r": -0.1581,
+     "fail_n": 44865,
+     "fail_r": -0.399
+    },
+    {
+     "strategy": "failed_bd_long",
+     "pass_n": 711,
+     "pass_r": -0.2079,
+     "fail_n": 45955,
+     "fail_r": -0.3698
+    },
+    {
+     "strategy": "exhaustion",
+     "pass_n": 99,
+     "pass_r": 0.0198,
+     "fail_n": 1690,
+     "fail_r": -0.224
+    }
+   ]
+  },
+  {
+   "filter": "spy_with_trade",
+   "pass_n": 881384,
+   "fail_n": 754545,
+   "missing_n": 0,
+   "pass_r": -0.2431,
+   "fail_r": -0.2805,
+   "diff_ci": [
+    0.011,
+    0.064
+   ],
+   "strategies_helped": 16,
+   "strategies_tested": 26,
+   "per": [
+    {
+     "strategy": "orb1",
+     "pass_n": 87436,
+     "pass_r": -0.303,
+     "fail_n": 182577,
+     "fail_r": -0.2934
+    },
+    {
+     "strategy": "orb3",
+     "pass_n": 135382,
+     "pass_r": -0.2541,
+     "fail_n": 135215,
+     "fail_r": -0.2616
+    },
+    {
+     "strategy": "orb5",
+     "pass_n": 160490,
+     "pass_r": -0.2288,
+     "fail_n": 96265,
+     "fail_r": -0.2459
+    },
+    {
+     "strategy": "orb10",
+     "pass_n": 145723,
+     "pass_r": -0.1981,
+     "fail_n": 84738,
+     "fail_r": -0.228
+    },
+    {
+     "strategy": "orb15",
+     "pass_n": 132324,
+     "pass_r": -0.1839,
+     "fail_n": 77590,
+     "fail_r": -0.2079
+    },
+    {
+     "strategy": "gap_go",
+     "pass_n": 295,
+     "pass_r": -0.1209,
+     "fail_n": 1303,
+     "fail_r": -0.1864
+    },
+    {
+     "strategy": "pm_high",
+     "pass_n": 1128,
+     "pass_r": -0.189,
+     "fail_n": 645,
+     "fail_r": -0.1367
+    },
+    {
+     "strategy": "first_pullback",
+     "pass_n": 7919,
+     "pass_r": -0.2024,
+     "fail_n": 4103,
+     "fail_r": -0.1917
+    },
+    {
+     "strategy": "vwap_reclaim",
+     "pass_n": 3294,
+     "pass_r": -0.1974,
+     "fail_n": 2365,
+     "fail_r": -0.1676
+    },
+    {
+     "strategy": "red_green",
+     "pass_n": 2627,
+     "pass_r": -0.0726,
+     "fail_n": 1148,
+     "fail_r": -0.0793
+    },
+    {
+     "strategy": "gap_cont",
+     "pass_n": 1537,
+     "pass_r": -0.2028,
+     "fail_n": 750,
+     "fail_r": -0.0047
+    },
+    {
+     "strategy": "hod_break",
+     "pass_n": 11014,
+     "pass_r": -0.2872,
+     "fail_n": 4329,
+     "fail_r": -0.3644
+    },
+    {
+     "strategy": "bull_flag",
+     "pass_n": 7388,
+     "pass_r": -0.3693,
+     "fail_n": 2504,
+     "fail_r": -0.6475
+    },
+    {
+     "strategy": "mom_cont",
+     "pass_n": 29132,
+     "pass_r": -0.2784,
+     "fail_n": 11000,
+     "fail_r": -0.2664
+    },
+    {
+     "strategy": "vol_break",
+     "pass_n": 34711,
+     "pass_r": -0.3712,
+     "fail_n": 15254,
+     "fail_r": -0.435
+    },
+    {
+     "strategy": "vol_expand",
+     "pass_n": 4163,
+     "pass_r": -0.3694,
+     "fail_n": 1423,
+     "fail_r": -0.3623
+    },
+    {
+     "strategy": "rs_break",
+     "pass_n": 47309,
+     "pass_r": -0.1925,
+     "fail_n": 4510,
+     "fail_r": -0.1923
+    },
+    {
+     "strategy": "consol_break",
+     "pass_n": 11514,
+     "pass_r": -0.4705,
+     "fail_n": 1996,
+     "fail_r": -0.5615
+    },
+    {
+     "strategy": "second_wave",
+     "pass_n": 860,
+     "pass_r": -0.1003,
+     "fail_n": 336,
+     "fail_r": -0.1652
+    },
+    {
+     "strategy": "vwap_rev_long",
+     "pass_n": 5660,
+     "pass_r": -0.1363,
+     "fail_n": 3207,
+     "fail_r": -0.1361
+    },
+    {
+     "strategy": "vwap_rev_short",
+     "pass_n": 4370,
+     "pass_r": -0.1376,
+     "fail_n": 3376,
+     "fail_r": -0.1006
+    },
+    {
+     "strategy": "failed_bo_short",
+     "pass_n": 14250,
+     "pass_r": -0.3575,
+     "fail_n": 31396,
+     "fail_r": -0.4118
+    },
+    {
+     "strategy": "failed_bd_long",
+     "pass_n": 14373,
+     "pass_r": -0.3615,
+     "fail_n": 32293,
+     "fail_r": -0.3699
+    },
+    {
+     "strategy": "gap_fade",
+     "pass_n": 1226,
+     "pass_r": 0.0219,
+     "fail_n": 746,
+     "fail_r": -0.025
+    },
+    {
+     "strategy": "mean_rev",
+     "pass_n": 16569,
+     "pass_r": -0.3483,
+     "fail_n": 54377,
+     "fail_r": -0.3802
+    },
+    {
+     "strategy": "exhaustion",
+     "pass_n": 690,
+     "pass_r": -0.0808,
+     "fail_n": 1099,
+     "fail_r": -0.2919
+    }
+   ]
+  },
+  {
+   "filter": "price_ge_10",
+   "pass_n": 1579646,
+   "fail_n": 56283,
+   "missing_n": 0,
+   "pass_r": -0.2637,
+   "fail_r": -0.1671,
+   "diff_ci": [
+    -0.1286,
+    -0.0628
+   ],
+   "strategies_helped": 5,
+   "strategies_tested": 26,
+   "per": [
+    {
+     "strategy": "orb1",
+     "pass_n": 262375,
+     "pass_r": -0.2997,
+     "fail_n": 7638,
+     "fail_r": -0.1877
+    },
+    {
+     "strategy": "orb3",
+     "pass_n": 263253,
+     "pass_r": -0.2608,
+     "fail_n": 7344,
+     "fail_r": -0.1516
+    },
+    {
+     "strategy": "orb5",
+     "pass_n": 249848,
+     "pass_r": -0.2381,
+     "fail_n": 6907,
+     "fail_r": -0.1307
+    },
+    {
+     "strategy": "orb10",
+     "pass_n": 224325,
+     "pass_r": -0.2118,
+     "fail_n": 6136,
+     "fail_r": -0.1102
+    },
+    {
+     "strategy": "orb15",
+     "pass_n": 204314,
+     "pass_r": -0.1953,
+     "fail_n": 5600,
+     "fail_r": -0.103
+    },
+    {
+     "strategy": "gap_go",
+     "pass_n": 1470,
+     "pass_r": -0.1708,
+     "fail_n": 128,
+     "fail_r": -0.2142
+    },
+    {
+     "strategy": "pm_high",
+     "pass_n": 1698,
+     "pass_r": -0.1641,
+     "fail_n": 75,
+     "fail_r": -0.3035
+    },
+    {
+     "strategy": "first_pullback",
+     "pass_n": 11123,
+     "pass_r": -0.1978,
+     "fail_n": 899,
+     "fail_r": -0.2096
+    },
+    {
+     "strategy": "vwap_reclaim",
+     "pass_n": 5278,
+     "pass_r": -0.1875,
+     "fail_n": 381,
+     "fail_r": -0.1494
+    },
+    {
+     "strategy": "red_green",
+     "pass_n": 3595,
+     "pass_r": -0.078,
+     "fail_n": 180,
+     "fail_r": -0.0072
+    },
+    {
+     "strategy": "gap_cont",
+     "pass_n": 2120,
+     "pass_r": -0.1345,
+     "fail_n": 167,
+     "fail_r": -0.1811
+    },
+    {
+     "strategy": "hod_break",
+     "pass_n": 14744,
+     "pass_r": -0.3124,
+     "fail_n": 599,
+     "fail_r": -0.2255
+    },
+    {
+     "strategy": "bull_flag",
+     "pass_n": 8723,
+     "pass_r": -0.4747,
+     "fail_n": 1169,
+     "fail_r": -0.1784
+    },
+    {
+     "strategy": "mom_cont",
+     "pass_n": 36865,
+     "pass_r": -0.2821,
+     "fail_n": 3267,
+     "fail_r": -0.1964
+    },
+    {
+     "strategy": "vol_break",
+     "pass_n": 47809,
+     "pass_r": -0.3971,
+     "fail_n": 2156,
+     "fail_r": -0.2478
+    },
+    {
+     "strategy": "vol_expand",
+     "pass_n": 5335,
+     "pass_r": -0.3776,
+     "fail_n": 251,
+     "fail_r": -0.1554
+    },
+    {
+     "strategy": "rs_break",
+     "pass_n": 48525,
+     "pass_r": -0.1988,
+     "fail_n": 3294,
+     "fail_r": -0.0998
+    },
+    {
+     "strategy": "consol_break",
+     "pass_n": 13175,
+     "pass_r": -0.4894,
+     "fail_n": 335,
+     "fail_r": -0.2695
+    },
+    {
+     "strategy": "second_wave",
+     "pass_n": 999,
+     "pass_r": -0.1093,
+     "fail_n": 197,
+     "fail_r": -0.1653
+    },
+    {
+     "strategy": "vwap_rev_long",
+     "pass_n": 8308,
+     "pass_r": -0.1375,
+     "fail_n": 559,
+     "fail_r": -0.1168
+    },
+    {
+     "strategy": "vwap_rev_short",
+     "pass_n": 7097,
+     "pass_r": -0.1278,
+     "fail_n": 649,
+     "fail_r": -0.0525
+    },
+    {
+     "strategy": "failed_bo_short",
+     "pass_n": 42562,
+     "pass_r": -0.4024,
+     "fail_n": 3084,
+     "fail_r": -0.29
+    },
+    {
+     "strategy": "failed_bd_long",
+     "pass_n": 43678,
+     "pass_r": -0.3718,
+     "fail_n": 2988,
+     "fail_r": -0.3021
+    },
+    {
+     "strategy": "gap_fade",
+     "pass_n": 1772,
+     "pass_r": 0.0012,
+     "fail_n": 200,
+     "fail_r": 0.03
+    },
+    {
+     "strategy": "mean_rev",
+     "pass_n": 69092,
+     "pass_r": -0.3762,
+     "fail_n": 1854,
+     "fail_r": -0.2467
+    },
+    {
+     "strategy": "exhaustion",
+     "pass_n": 1563,
+     "pass_r": -0.2289,
+     "fail_n": 226,
+     "fail_r": -0.0835
+    }
+   ]
+  },
+  {
+   "filter": "price_le_100",
+   "pass_n": 1058566,
+   "fail_n": 577363,
+   "missing_n": 0,
+   "pass_r": -0.2471,
+   "fail_r": -0.2848,
+   "diff_ci": [
+    0.0277,
+    0.0475
+   ],
+   "strategies_helped": 22,
+   "strategies_tested": 26,
+   "per": [
+    {
+     "strategy": "orb1",
+     "pass_n": 167211,
+     "pass_r": -0.2874,
+     "fail_n": 102802,
+     "fail_r": -0.3114
+    },
+    {
+     "strategy": "orb3",
+     "pass_n": 170144,
+     "pass_r": -0.2475,
+     "fail_n": 100453,
+     "fail_r": -0.2752
+    },
+    {
+     "strategy": "orb5",
+     "pass_n": 161987,
+     "pass_r": -0.2256,
+     "fail_n": 94768,
+     "fail_r": -0.2516
+    },
+    {
+     "strategy": "orb10",
+     "pass_n": 145865,
+     "pass_r": -0.199,
+     "fail_n": 84596,
+     "fail_r": -0.2265
+    },
+    {
+     "strategy": "orb15",
+     "pass_n": 133011,
+     "pass_r": -0.1812,
+     "fail_n": 76903,
+     "fail_r": -0.2129
+    },
+    {
+     "strategy": "gap_go",
+     "pass_n": 1202,
+     "pass_r": -0.172,
+     "fail_n": 396,
+     "fail_r": -0.1811
+    },
+    {
+     "strategy": "pm_high",
+     "pass_n": 1146,
+     "pass_r": -0.172,
+     "fail_n": 627,
+     "fail_r": -0.1663
+    },
+    {
+     "strategy": "first_pullback",
+     "pass_n": 8849,
+     "pass_r": -0.2043,
+     "fail_n": 3173,
+     "fail_r": -0.1831
+    },
+    {
+     "strategy": "vwap_reclaim",
+     "pass_n": 4101,
+     "pass_r": -0.1923,
+     "fail_n": 1558,
+     "fail_r": -0.1654
+    },
+    {
+     "strategy": "red_green",
+     "pass_n": 2649,
+     "pass_r": -0.0721,
+     "fail_n": 1126,
+     "fail_r": -0.0807
+    },
+    {
+     "strategy": "gap_cont",
+     "pass_n": 1686,
+     "pass_r": -0.1334,
+     "fail_n": 601,
+     "fail_r": -0.1504
+    },
+    {
+     "strategy": "hod_break",
+     "pass_n": 10404,
+     "pass_r": -0.2795,
+     "fail_n": 4939,
+     "fail_r": -0.3711
+    },
+    {
+     "strategy": "bull_flag",
+     "pass_n": 7764,
+     "pass_r": -0.2139,
+     "fail_n": 2128,
+     "fail_r": -1.2634
+    },
+    {
+     "strategy": "mom_cont",
+     "pass_n": 30105,
+     "pass_r": -0.2601,
+     "fail_n": 10027,
+     "fail_r": -0.3202
+    },
+    {
+     "strategy": "vol_break",
+     "pass_n": 34312,
+     "pass_r": -0.3677,
+     "fail_n": 15653,
+     "fail_r": -0.4409
+    },
+    {
+     "strategy": "vol_expand",
+     "pass_n": 3858,
+     "pass_r": -0.247,
+     "fail_n": 1728,
+     "fail_r": -0.6369
+    },
+    {
+     "strategy": "rs_break",
+     "pass_n": 37490,
+     "pass_r": -0.1721,
+     "fail_n": 14329,
+     "fail_r": -0.2458
+    },
+    {
+     "strategy": "consol_break",
+     "pass_n": 8129,
+     "pass_r": -0.3767,
+     "fail_n": 5381,
+     "fail_r": -0.6458
+    },
+    {
+     "strategy": "second_wave",
+     "pass_n": 990,
+     "pass_r": -0.1411,
+     "fail_n": 206,
+     "fail_r": -0.0103
+    },
+    {
+     "strategy": "vwap_rev_long",
+     "pass_n": 6510,
+     "pass_r": -0.1283,
+     "fail_n": 2357,
+     "fail_r": -0.1581
+    },
+    {
+     "strategy": "vwap_rev_short",
+     "pass_n": 5845,
+     "pass_r": -0.1166,
+     "fail_n": 1901,
+     "fail_r": -0.1364
+    },
+    {
+     "strategy": "failed_bo_short",
+     "pass_n": 33363,
+     "pass_r": -0.3818,
+     "fail_n": 12283,
+     "fail_r": -0.4302
+    },
+    {
+     "strategy": "failed_bd_long",
+     "pass_n": 33775,
+     "pass_r": -0.3546,
+     "fail_n": 12891,
+     "fail_r": -0.4005
+    },
+    {
+     "strategy": "gap_fade",
+     "pass_n": 1519,
+     "pass_r": 0.0299,
+     "fail_n": 453,
+     "fail_r": -0.0823
+    },
+    {
+     "strategy": "mean_rev",
+     "pass_n": 45237,
+     "pass_r": -0.3586,
+     "fail_n": 25709,
+     "fail_r": -0.3978
+    },
+    {
+     "strategy": "exhaustion",
+     "pass_n": 1414,
+     "pass_r": -0.1801,
+     "fail_n": 375,
+     "fail_r": -0.3251
+    }
+   ]
+  },
+  {
+   "filter": "atr_2_8pct",
+   "pass_n": 1203689,
+   "fail_n": 432240,
+   "missing_n": 0,
+   "pass_r": -0.2381,
+   "fail_r": -0.3225,
+   "diff_ci": [
+    0.0662,
+    0.1042
+   ],
+   "strategies_helped": 13,
+   "strategies_tested": 26,
+   "per": [
+    {
+     "strategy": "orb1",
+     "pass_n": 193246,
+     "pass_r": -0.2724,
+     "fail_n": 76767,
+     "fail_r": -0.3573
+    },
+    {
+     "strategy": "orb3",
+     "pass_n": 193589,
+     "pass_r": -0.2302,
+     "fail_n": 77008,
+     "fail_r": -0.3271
+    },
+    {
+     "strategy": "orb5",
+     "pass_n": 183648,
+     "pass_r": -0.2066,
+     "fail_n": 73107,
+     "fail_r": -0.3071
+    },
+    {
+     "strategy": "orb10",
+     "pass_n": 165198,
+     "pass_r": -0.1803,
+     "fail_n": 65263,
+     "fail_r": -0.2818
+    },
+    {
+     "strategy": "orb15",
+     "pass_n": 150484,
+     "pass_r": -0.1633,
+     "fail_n": 59430,
+     "fail_r": -0.2676
+    },
+    {
+     "strategy": "gap_go",
+     "pass_n": 1148,
+     "pass_r": -0.1579,
+     "fail_n": 450,
+     "fail_r": -0.2161
+    },
+    {
+     "strategy": "pm_high",
+     "pass_n": 1467,
+     "pass_r": -0.1601,
+     "fail_n": 306,
+     "fail_r": -0.2174
+    },
+    {
+     "strategy": "first_pullback",
+     "pass_n": 10005,
+     "pass_r": -0.2063,
+     "fail_n": 2017,
+     "fail_r": -0.161
+    },
+    {
+     "strategy": "vwap_reclaim",
+     "pass_n": 4622,
+     "pass_r": -0.1971,
+     "fail_n": 1037,
+     "fail_r": -0.1305
+    },
+    {
+     "strategy": "red_green",
+     "pass_n": 3218,
+     "pass_r": -0.0775,
+     "fail_n": 557,
+     "fail_r": -0.0583
+    },
+    {
+     "strategy": "gap_cont",
+     "pass_n": 1724,
+     "pass_r": -0.1443,
+     "fail_n": 563,
+     "fail_r": -0.1183
+    },
+    {
+     "strategy": "hod_break",
+     "pass_n": 12239,
+     "pass_r": -0.288,
+     "fail_n": 3104,
+     "fail_r": -0.3916
+    },
+    {
+     "strategy": "bull_flag",
+     "pass_n": 7685,
+     "pass_r": -0.2122,
+     "fail_n": 2207,
+     "fail_r": -1.2319
+    },
+    {
+     "strategy": "mom_cont",
+     "pass_n": 33015,
+     "pass_r": -0.287,
+     "fail_n": 7117,
+     "fail_r": -0.2201
+    },
+    {
+     "strategy": "vol_break",
+     "pass_n": 39589,
+     "pass_r": -0.376,
+     "fail_n": 10376,
+     "fail_r": -0.4468
+    },
+    {
+     "strategy": "vol_expand",
+     "pass_n": 4121,
+     "pass_r": -0.2785,
+     "fail_n": 1465,
+     "fail_r": -0.6183
+    },
+    {
+     "strategy": "rs_break",
+     "pass_n": 43198,
+     "pass_r": -0.1934,
+     "fail_n": 8621,
+     "fail_r": -0.1879
+    },
+    {
+     "strategy": "consol_break",
+     "pass_n": 10997,
+     "pass_r": -0.4039,
+     "fail_n": 2513,
+     "fail_r": -0.8342
+    },
+    {
+     "strategy": "second_wave",
+     "pass_n": 770,
+     "pass_r": -0.119,
+     "fail_n": 426,
+     "fail_r": -0.1177
+    },
+    {
+     "strategy": "vwap_rev_long",
+     "pass_n": 7395,
+     "pass_r": -0.1393,
+     "fail_n": 1472,
+     "fail_r": -0.1208
+    },
+    {
+     "strategy": "vwap_rev_short",
+     "pass_n": 6451,
+     "pass_r": -0.1304,
+     "fail_n": 1295,
+     "fail_r": -0.0771
+    },
+    {
+     "strategy": "failed_bo_short",
+     "pass_n": 38598,
+     "pass_r": -0.4092,
+     "fail_n": 7048,
+     "fail_r": -0.3163
+    },
+    {
+     "strategy": "failed_bd_long",
+     "pass_n": 38634,
+     "pass_r": -0.3744,
+     "fail_n": 8032,
+     "fail_r": -0.333
+    },
+    {
+     "strategy": "gap_fade",
+     "pass_n": 1334,
+     "pass_r": -0.0702,
+     "fail_n": 638,
+     "fail_r": 0.1596
+    },
+    {
+     "strategy": "mean_rev",
+     "pass_n": 49909,
+     "pass_r": -0.3421,
+     "fail_n": 21037,
+     "fail_r": -0.4455
+    },
+    {
+     "strategy": "exhaustion",
+     "pass_n": 1405,
+     "pass_r": -0.2311,
+     "fail_n": 384,
+     "fail_r": -0.135
+    }
+   ]
+  },
+  {
+   "filter": "liq_ge_50m",
+   "pass_n": 1150945,
+   "fail_n": 484984,
+   "missing_n": 0,
+   "pass_r": -0.2659,
+   "fail_r": -0.2472,
+   "diff_ci": [
+    -0.0495,
+    0.0135
+   ],
+   "strategies_helped": 8,
+   "strategies_tested": 26,
+   "per": [
+    {
+     "strategy": "orb1",
+     "pass_n": 198050,
+     "pass_r": -0.3018,
+     "fail_n": 71963,
+     "fail_r": -0.2819
+    },
+    {
+     "strategy": "orb3",
+     "pass_n": 194061,
+     "pass_r": -0.2624,
+     "fail_n": 76536,
+     "fail_r": -0.2461
+    },
+    {
+     "strategy": "orb5",
+     "pass_n": 183318,
+     "pass_r": -0.2395,
+     "fail_n": 73437,
+     "fail_r": -0.2245
+    },
+    {
+     "strategy": "orb10",
+     "pass_n": 164445,
+     "pass_r": -0.2149,
+     "fail_n": 66016,
+     "fail_r": -0.1945
+    },
+    {
+     "strategy": "orb15",
+     "pass_n": 149862,
+     "pass_r": -0.199,
+     "fail_n": 60052,
+     "fail_r": -0.1773
+    },
+    {
+     "strategy": "gap_go",
+     "pass_n": 1055,
+     "pass_r": -0.1964,
+     "fail_n": 543,
+     "fail_r": -0.1314
+    },
+    {
+     "strategy": "pm_high",
+     "pass_n": 1169,
+     "pass_r": -0.1839,
+     "fail_n": 604,
+     "fail_r": -0.143
+    },
+    {
+     "strategy": "first_pullback",
+     "pass_n": 7655,
+     "pass_r": -0.1904,
+     "fail_n": 4367,
+     "fail_r": -0.2134
+    },
+    {
+     "strategy": "vwap_reclaim",
+     "pass_n": 3833,
+     "pass_r": -0.1721,
+     "fail_n": 1826,
+     "fail_r": -0.2117
+    },
+    {
+     "strategy": "red_green",
+     "pass_n": 2384,
+     "pass_r": -0.0548,
+     "fail_n": 1391,
+     "fail_r": -0.1087
+    },
+    {
+     "strategy": "gap_cont",
+     "pass_n": 1632,
+     "pass_r": -0.1246,
+     "fail_n": 655,
+     "fail_r": -0.171
+    },
+    {
+     "strategy": "hod_break",
+     "pass_n": 9875,
+     "pass_r": -0.3135,
+     "fail_n": 5468,
+     "fail_r": -0.3008
+    },
+    {
+     "strategy": "bull_flag",
+     "pass_n": 6077,
+     "pass_r": -0.579,
+     "fail_n": 3815,
+     "fail_r": -0.2178
+    },
+    {
+     "strategy": "mom_cont",
+     "pass_n": 25763,
+     "pass_r": -0.2851,
+     "fail_n": 14369,
+     "fail_r": -0.2572
+    },
+    {
+     "strategy": "vol_break",
+     "pass_n": 31288,
+     "pass_r": -0.4003,
+     "fail_n": 18677,
+     "fail_r": -0.3745
+    },
+    {
+     "strategy": "vol_expand",
+     "pass_n": 3517,
+     "pass_r": -0.4261,
+     "fail_n": 2069,
+     "fail_r": -0.2682
+    },
+    {
+     "strategy": "rs_break",
+     "pass_n": 33446,
+     "pass_r": -0.2011,
+     "fail_n": 18373,
+     "fail_r": -0.1768
+    },
+    {
+     "strategy": "consol_break",
+     "pass_n": 10182,
+     "pass_r": -0.5129,
+     "fail_n": 3328,
+     "fail_r": -0.3951
+    },
+    {
+     "strategy": "second_wave",
+     "pass_n": 767,
+     "pass_r": -0.1122,
+     "fail_n": 429,
+     "fail_r": -0.1299
+    },
+    {
+     "strategy": "vwap_rev_long",
+     "pass_n": 5398,
+     "pass_r": -0.1435,
+     "fail_n": 3469,
+     "fail_r": -0.1249
+    },
+    {
+     "strategy": "vwap_rev_short",
+     "pass_n": 4651,
+     "pass_r": -0.1197,
+     "fail_n": 3095,
+     "fail_r": -0.1242
+    },
+    {
+     "strategy": "failed_bo_short",
+     "pass_n": 29572,
+     "pass_r": -0.4036,
+     "fail_n": 16074,
+     "fail_r": -0.3787
+    },
+    {
+     "strategy": "failed_bd_long",
+     "pass_n": 30156,
+     "pass_r": -0.3636,
+     "fail_n": 16510,
+     "fail_r": -0.374
+    },
+    {
+     "strategy": "gap_fade",
+     "pass_n": 1414,
+     "pass_r": 0.0117,
+     "fail_n": 558,
+     "fail_r": -0.015
+    },
+    {
+     "strategy": "mean_rev",
+     "pass_n": 50300,
+     "pass_r": -0.3762,
+     "fail_n": 20646,
+     "fail_r": -0.3643
+    },
+    {
+     "strategy": "exhaustion",
+     "pass_n": 1075,
+     "pass_r": -0.2404,
+     "fail_n": 714,
+     "fail_r": -0.1655
+    }
+   ]
+  },
+  {
+   "filter": "first_2h",
+   "pass_n": 1451645,
+   "fail_n": 184284,
+   "missing_n": 0,
+   "pass_r": -0.2464,
+   "fail_r": -0.3701,
+   "diff_ci": [
+    0.0891,
+    0.1585
+   ],
+   "strategies_helped": 10,
+   "strategies_tested": 14,
+   "per": [
+    {
+     "strategy": "hod_break",
+     "pass_n": 8383,
+     "pass_r": -0.3081,
+     "fail_n": 6960,
+     "fail_r": -0.31
+    },
+    {
+     "strategy": "bull_flag",
+     "pass_n": 6069,
+     "pass_r": -0.3147,
+     "fail_n": 3823,
+     "fail_r": -0.6381
+    },
+    {
+     "strategy": "mom_cont",
+     "pass_n": 21977,
+     "pass_r": -0.233,
+     "fail_n": 18155,
+     "fail_r": -0.3261
+    },
+    {
+     "strategy": "vol_break",
+     "pass_n": 13161,
+     "pass_r": -0.3739,
+     "fail_n": 36804,
+     "fail_r": -0.3967
+    },
+    {
+     "strategy": "vol_expand",
+     "pass_n": 210,
+     "pass_r": -0.3908,
+     "fail_n": 5376,
+     "fail_r": -0.3667
+    },
+    {
+     "strategy": "rs_break",
+     "pass_n": 30543,
+     "pass_r": -0.1346,
+     "fail_n": 21276,
+     "fail_r": -0.2755
+    },
+    {
+     "strategy": "consol_break",
+     "pass_n": 392,
+     "pass_r": -1.4462,
+     "fail_n": 13118,
+     "fail_r": -0.4552
+    },
+    {
+     "strategy": "second_wave",
+     "pass_n": 853,
+     "pass_r": -0.1165,
+     "fail_n": 343,
+     "fail_r": -0.1236
+    },
+    {
+     "strategy": "vwap_rev_long",
+     "pass_n": 3594,
+     "pass_r": -0.1526,
+     "fail_n": 5273,
+     "fail_r": -0.125
+    },
+    {
+     "strategy": "vwap_rev_short",
+     "pass_n": 3280,
+     "pass_r": -0.1333,
+     "fail_n": 4466,
+     "fail_r": -0.1128
+    },
+    {
+     "strategy": "failed_bo_short",
+     "pass_n": 29000,
+     "pass_r": -0.3689,
+     "fail_n": 16646,
+     "fail_r": -0.4401
+    },
+    {
+     "strategy": "failed_bd_long",
+     "pass_n": 29651,
+     "pass_r": -0.3272,
+     "fail_n": 17015,
+     "fail_r": -0.4373
+    },
+    {
+     "strategy": "mean_rev",
+     "pass_n": 37096,
+     "pass_r": -0.3627,
+     "fail_n": 33850,
+     "fail_r": -0.3838
+    },
+    {
+     "strategy": "exhaustion",
+     "pass_n": 610,
+     "pass_r": -0.0873,
+     "fail_n": 1179,
+     "fail_r": -0.2742
+    }
+   ]
+  },
+  {
+   "filter": "gap_ge_2pct",
+   "pass_n": 182596,
+   "fail_n": 1453333,
+   "missing_n": 0,
+   "pass_r": -0.1837,
+   "fail_r": -0.27,
+   "diff_ci": [
+    0.0277,
+    0.1429
+   ],
+   "strategies_helped": 18,
+   "strategies_tested": 22,
+   "per": [
+    {
+     "strategy": "orb1",
+     "pass_n": 22894,
+     "pass_r": -0.1728,
+     "fail_n": 247119,
+     "fail_r": -0.308
+    },
+    {
+     "strategy": "orb3",
+     "pass_n": 21100,
+     "pass_r": -0.1535,
+     "fail_n": 249497,
+     "fail_r": -0.2666
+    },
+    {
+     "strategy": "orb5",
+     "pass_n": 19314,
+     "pass_r": -0.1334,
+     "fail_n": 237441,
+     "fail_r": -0.2435
+    },
+    {
+     "strategy": "orb10",
+     "pass_n": 16656,
+     "pass_r": -0.1094,
+     "fail_n": 213805,
+     "fail_r": -0.2168
+    },
+    {
+     "strategy": "orb15",
+     "pass_n": 14765,
+     "pass_r": -0.0899,
+     "fail_n": 195149,
+     "fail_r": -0.2006
+    },
+    {
+     "strategy": "pm_high",
+     "pass_n": 582,
+     "pass_r": -0.1779,
+     "fail_n": 1191,
+     "fail_r": -0.1661
+    },
+    {
+     "strategy": "first_pullback",
+     "pass_n": 3221,
+     "pass_r": -0.2054,
+     "fail_n": 8801,
+     "fail_r": -0.1963
+    },
+    {
+     "strategy": "red_green",
+     "pass_n": 1147,
+     "pass_r": -0.1023,
+     "fail_n": 2628,
+     "fail_r": -0.0626
+    },
+    {
+     "strategy": "hod_break",
+     "pass_n": 3721,
+     "pass_r": -0.266,
+     "fail_n": 11622,
+     "fail_r": -0.3227
+    },
+    {
+     "strategy": "bull_flag",
+     "pass_n": 3194,
+     "pass_r": -0.2461,
+     "fail_n": 6698,
+     "fail_r": -0.532
+    },
+    {
+     "strategy": "mom_cont",
+     "pass_n": 12055,
+     "pass_r": -0.2441,
+     "fail_n": 28077,
+     "fail_r": -0.2885
+    },
+    {
+     "strategy": "vol_break",
+     "pass_n": 9973,
+     "pass_r": -0.322,
+     "fail_n": 39992,
+     "fail_r": -0.4078
+    },
+    {
+     "strategy": "vol_expand",
+     "pass_n": 387,
+     "pass_r": -0.2865,
+     "fail_n": 5199,
+     "fail_r": -0.3737
+    },
+    {
+     "strategy": "rs_break",
+     "pass_n": 8808,
+     "pass_r": -0.1368,
+     "fail_n": 43011,
+     "fail_r": -0.2039
+    },
+    {
+     "strategy": "consol_break",
+     "pass_n": 660,
+     "pass_r": -0.3223,
+     "fail_n": 12850,
+     "fail_r": -0.4922
+    },
+    {
+     "strategy": "second_wave",
+     "pass_n": 550,
+     "pass_r": -0.1439,
+     "fail_n": 646,
+     "fail_r": -0.0969
+    },
+    {
+     "strategy": "vwap_rev_long",
+     "pass_n": 2857,
+     "pass_r": -0.1259,
+     "fail_n": 6010,
+     "fail_r": -0.1411
+    },
+    {
+     "strategy": "vwap_rev_short",
+     "pass_n": 2555,
+     "pass_r": -0.1047,
+     "fail_n": 5191,
+     "fail_r": -0.1297
+    },
+    {
+     "strategy": "failed_bo_short",
+     "pass_n": 9079,
+     "pass_r": -0.3097,
+     "fail_n": 36567,
+     "fail_r": -0.416
+    },
+    {
+     "strategy": "failed_bd_long",
+     "pass_n": 9380,
+     "pass_r": -0.2623,
+     "fail_n": 37286,
+     "fail_r": -0.3937
+    },
+    {
+     "strategy": "mean_rev",
+     "pass_n": 7204,
+     "pass_r": -0.3488,
+     "fail_n": 63742,
+     "fail_r": -0.3755
+    },
+    {
+     "strategy": "exhaustion",
+     "pass_n": 978,
+     "pass_r": -0.1538,
+     "fail_n": 811,
+     "fail_r": -0.2788
+    }
+   ]
+  },
+  {
+   "filter": "rs_with_trade",
+   "pass_n": 935160,
+   "fail_n": 700769,
+   "missing_n": 184147,
+   "pass_r": -0.2447,
+   "fail_r": -0.2813,
+   "diff_ci": [
+    0.0198,
+    0.053
+   ],
+   "strategies_helped": 13,
+   "strategies_tested": 23,
+   "per": [
+    {
+     "strategy": "orb1",
+     "pass_n": 82408,
+     "pass_r": -0.303,
+     "fail_n": 187605,
+     "fail_r": -0.2936
+    },
+    {
+     "strategy": "orb3",
+     "pass_n": 145463,
+     "pass_r": -0.2599,
+     "fail_n": 125134,
+     "fail_r": -0.2554
+    },
+    {
+     "strategy": "orb5",
+     "pass_n": 179949,
+     "pass_r": -0.2345,
+     "fail_n": 76806,
+     "fail_r": -0.2368
+    },
+    {
+     "strategy": "orb10",
+     "pass_n": 170354,
+     "pass_r": -0.2117,
+     "fail_n": 60107,
+     "fail_r": -0.2016
+    },
+    {
+     "strategy": "orb15",
+     "pass_n": 159080,
+     "pass_r": -0.1965,
+     "fail_n": 50834,
+     "fail_r": -0.1813
+    },
+    {
+     "strategy": "gap_go",
+     "pass_n": 463,
+     "pass_r": -0.1706,
+     "fail_n": 1135,
+     "fail_r": -0.1758
+    },
+    {
+     "strategy": "pm_high",
+     "pass_n": 1536,
+     "pass_r": -0.1636,
+     "fail_n": 237,
+     "fail_r": -0.2114
+    },
+    {
+     "strategy": "vwap_reclaim",
+     "pass_n": 2899,
+     "pass_r": -0.1629,
+     "fail_n": 2760,
+     "fail_r": -0.208
+    },
+    {
+     "strategy": "red_green",
+     "pass_n": 3451,
+     "pass_r": -0.0413,
+     "fail_n": 324,
+     "fail_r": -0.4301
+    },
+    {
+     "strategy": "gap_cont",
+     "pass_n": 2164,
+     "pass_r": -0.1247,
+     "fail_n": 123,
+     "fail_r": -0.3688
+    },
+    {
+     "strategy": "hod_break",
+     "pass_n": 14754,
+     "pass_r": -0.3175,
+     "fail_n": 589,
+     "fail_r": -0.0962
+    },
+    {
+     "strategy": "bull_flag",
+     "pass_n": 7585,
+     "pass_r": -0.3591,
+     "fail_n": 2307,
+     "fail_r": -0.7048
+    },
+    {
+     "strategy": "mom_cont",
+     "pass_n": 37241,
+     "pass_r": -0.2823,
+     "fail_n": 2891,
+     "fail_r": -0.1827
+    },
+    {
+     "strategy": "vol_break",
+     "pass_n": 33173,
+     "pass_r": -0.3938,
+     "fail_n": 16792,
+     "fail_r": -0.3844
+    },
+    {
+     "strategy": "vol_expand",
+     "pass_n": 3250,
+     "pass_r": -0.2942,
+     "fail_n": 2336,
+     "fail_r": -0.4698
+    },
+    {
+     "strategy": "consol_break",
+     "pass_n": 11860,
+     "pass_r": -0.4839,
+     "fail_n": 1650,
+     "fail_r": -0.4842
+    },
+    {
+     "strategy": "vwap_rev_long",
+     "pass_n": 141,
+     "pass_r": -0.1322,
+     "fail_n": 8726,
+     "fail_r": -0.1363
+    },
+    {
+     "strategy": "vwap_rev_short",
+     "pass_n": 245,
+     "pass_r": -0.1637,
+     "fail_n": 7501,
+     "fail_r": -0.1201
+    },
+    {
+     "strategy": "failed_bo_short",
+     "pass_n": 2566,
+     "pass_r": -0.3931,
+     "fail_n": 43080,
+     "fail_r": -0.3949
+    },
+    {
+     "strategy": "failed_bd_long",
+     "pass_n": 1990,
+     "pass_r": -0.3267,
+     "fail_n": 44676,
+     "fail_r": -0.3691
+    },
+    {
+     "strategy": "gap_fade",
+     "pass_n": 1912,
+     "pass_r": 0.0144,
+     "fail_n": 60,
+     "fail_r": -0.3222
+    },
+    {
+     "strategy": "mean_rev",
+     "pass_n": 7552,
+     "pass_r": -0.4499,
+     "fail_n": 63394,
+     "fail_r": -0.3636
+    },
+    {
+     "strategy": "exhaustion",
+     "pass_n": 135,
+     "pass_r": -0.6546,
+     "fail_n": 1654,
+     "fail_r": -0.1742
+    }
+   ]
+  }
+ ],
+ "movers": {
+  "n": 20918,
+  "share_signal_before_half": 0.975,
+  "share_any_signal": 0.9991,
+  "share_unusual_before_half": 0.5979,
+  "share_price_over_100": 0.18,
+  "share_gap_under_2": 0.8048,
+  "median_t_half": 45.0,
+  "first_strategy": {
+   "orb1": 18139,
+   "orb3": 1113,
+   "vwap_reclaim": 197,
+   "failed_bd_long": 187,
+   "orb5": 122,
+   "pm_high": 97,
+   "gap_go": 92,
+   "vol_break": 71,
+   "mom_cont": 62,
+   "rs_break": 59
+  }
+ },
+ "precursors": {
+  "base_rate_dev": 0.0076,
+  "rows_dev": 354627,
+  "rows_hold": 240135,
+  "weights": {
+   "const": -5.8074,
+   "rvol_bar": 0.0906,
+   "rvol_cum": 0.0757,
+   "z": 0.1022,
+   "comp": 0.1676,
+   "rs": -0.1718,
+   "dist_hod": 0.4337,
+   "slope": 0.0153,
+   "ext": 0.2139,
+   "minute": -0.5133,
+   "gap": -0.2004,
+   "day_ret": 0.2463,
+   "atr_pct": 0.6232,
+   "log_price": -0.509
+  },
+  "auc_hold": 0.8931,
+  "hold_top10_p_up": 0.0809,
+  "hold_base_p_up": 0.0122,
+  "hold_top10_fwd60_pct": -0.0115,
+  "hold_base_fwd60_pct": -0.0021
+ },
+ "precursor_lift": {
+  "rvol_bar": [
+   {
+    "bin": "(-0.001, 0.345]",
+    "n": 35463,
+    "p_up": 0.0056,
+    "fwd60_pct": -0.0075
+   },
+   {
+    "bin": "(0.345, 0.478]",
+    "n": 35463,
+    "p_up": 0.005,
+    "fwd60_pct": 0.0052
+   },
+   {
+    "bin": "(0.478, 0.593]",
+    "n": 35462,
+    "p_up": 0.0054,
+    "fwd60_pct": 0.0085
+   },
+   {
+    "bin": "(0.593, 0.708]",
+    "n": 35463,
+    "p_up": 0.0043,
+    "fwd60_pct": 0.0029
+   },
+   {
+    "bin": "(0.708, 0.834]",
+    "n": 35463,
+    "p_up": 0.0055,
+    "fwd60_pct": 0.0025
+   },
+   {
+    "bin": "(0.834, 0.985]",
+    "n": 35462,
+    "p_up": 0.0045,
+    "fwd60_pct": 0.0057
+   },
+   {
+    "bin": "(0.985, 1.181]",
+    "n": 35463,
+    "p_up": 0.0057,
+    "fwd60_pct": 0.0064
+   },
+   {
+    "bin": "(1.181, 1.476]",
+    "n": 35462,
+    "p_up": 0.0069,
+    "fwd60_pct": -0.0025
+   },
+   {
+    "bin": "(1.476, 2.075]",
+    "n": 35463,
+    "p_up": 0.0091,
+    "fwd60_pct": -0.0046
+   },
+   {
+    "bin": "(2.075, 335.044]",
+    "n": 35463,
+    "p_up": 0.0241,
+    "fwd60_pct": 0.0048
+   }
+  ],
+  "rvol_cum": [
+   {
+    "bin": "(0.0321, 0.516]",
+    "n": 35463,
+    "p_up": 0.0057,
+    "fwd60_pct": -0.0023
+   },
+   {
+    "bin": "(0.516, 0.624]",
+    "n": 35463,
+    "p_up": 0.0053,
+    "fwd60_pct": -0.0012
+   },
+   {
+    "bin": "(0.624, 0.715]",
+    "n": 35462,
+    "p_up": 0.0051,
+    "fwd60_pct": 0.0136
+   },
+   {
+    "bin": "(0.715, 0.802]",
+    "n": 35463,
+    "p_up": 0.0054,
+    "fwd60_pct": 0.0031
+   },
+   {
+    "bin": "(0.802, 0.894]",
+    "n": 35463,
+    "p_up": 0.0045,
+    "fwd60_pct": 0.0001
+   },
+   {
+    "bin": "(0.894, 0.998]",
+    "n": 35462,
+    "p_up": 0.0041,
+    "fwd60_pct": 0.002
+   },
+   {
+    "bin": "(0.998, 1.133]",
+    "n": 35463,
+    "p_up": 0.0059,
+    "fwd60_pct": 0.0025
+   },
+   {
+    "bin": "(1.133, 1.336]",
+    "n": 35462,
+    "p_up": 0.0052,
+    "fwd60_pct": -0.0017
+   },
+   {
+    "bin": "(1.336, 1.745]",
+    "n": 35463,
+    "p_up": 0.0092,
+    "fwd60_pct": -0.0057
+   },
+   {
+    "bin": "(1.745, 129.073]",
+    "n": 35463,
+    "p_up": 0.0255,
+    "fwd60_pct": 0.0109
+   }
+  ],
+  "z": [
+   {
+    "bin": "(-20.301000000000002, -1.346]",
+    "n": 35463,
+    "p_up": 0.0119,
+    "fwd60_pct": -0.0034
+   },
+   {
+    "bin": "(-1.346, -0.821]",
+    "n": 35463,
+    "p_up": 0.0061,
+    "fwd60_pct": -0.0131
+   },
+   {
+    "bin": "(-0.821, -0.498]",
+    "n": 35462,
+    "p_up": 0.0051,
+    "fwd60_pct": -0.01
+   },
+   {
+    "bin": "(-0.498, -0.239]",
+    "n": 35463,
+    "p_up": 0.0052,
+    "fwd60_pct": -0.0026
+   },
+   {
+    "bin": "(-0.239, -0.00955]",
+    "n": 35463,
+    "p_up": 0.0049,
+    "fwd60_pct": -0.0018
+   },
+   {
+    "bin": "(-0.00955, 0.218]",
+    "n": 35462,
+    "p_up": 0.0052,
+    "fwd60_pct": -0.0001
+   },
+   {
+    "bin": "(0.218, 0.477]",
+    "n": 35463,
+    "p_up": 0.0058,
+    "fwd60_pct": 0.0029
+   },
+   {
+    "bin": "(0.477, 0.795]",
+    "n": 35462,
+    "p_up": 0.0067,
+    "fwd60_pct": 0.0169
+   },
+   {
+    "bin": "(0.795, 1.305]",
+    "n": 35463,
+    "p_up": 0.0091,
+    "fwd60_pct": 0.0162
+   },
+   {
+    "bin": "(1.305, 14.968]",
+    "n": 35463,
+    "p_up": 0.0161,
+    "fwd60_pct": 0.0164
+   }
+  ],
+  "comp": [
+   {
+    "bin": "(0.0509, 1.671]",
+    "n": 30397,
+    "p_up": 0.0029,
+    "fwd60_pct": 0.001
+   },
+   {
+    "bin": "(1.671, 2.022]",
+    "n": 30399,
+    "p_up": 0.0022,
+    "fwd60_pct": 0.0012
+   },
+   {
+    "bin": "(2.022, 2.334]",
+    "n": 30394,
+    "p_up": 0.0027,
+    "fwd60_pct": -0.0006
+   },
+   {
+    "bin": "(2.334, 2.645]",
+    "n": 30397,
+    "p_up": 0.0033,
+    "fwd60_pct": -0.0014
+   },
+   {
+    "bin": "(2.645, 2.99]",
+    "n": 30397,
+    "p_up": 0.0031,
+    "fwd60_pct": 0.0033
+   },
+   {
+    "bin": "(2.99, 3.389]",
+    "n": 30396,
+    "p_up": 0.004,
+    "fwd60_pct": -0.0015
+   },
+   {
+    "bin": "(3.389, 3.891]",
+    "n": 30396,
+    "p_up": 0.0049,
+    "fwd60_pct": -0.0046
+   },
+   {
+    "bin": "(3.891, 4.596]",
+    "n": 30397,
+    "p_up": 0.0058,
+    "fwd60_pct": -0.0063
+   },
+   {
+    "bin": "(4.596, 5.864]",
+    "n": 30396,
+    "p_up": 0.0085,
+    "fwd60_pct": 0.0154
+   },
+   {
+    "bin": "(5.864, 59.737]",
+    "n": 30397,
+    "p_up": 0.0209,
+    "fwd60_pct": 0.008
+   }
+  ],
+  "rs": [
+   {
+    "bin": "(-0.301, -0.0184]",
+    "n": 35463,
+    "p_up": 0.02,
+    "fwd60_pct": -0.008
+   },
+   {
+    "bin": "(-0.0184, -0.0112]",
+    "n": 35463,
+    "p_up": 0.0058,
+    "fwd60_pct": 0.0028
+   },
+   {
+    "bin": "(-0.0112, -0.00698]",
+    "n": 35462,
+    "p_up": 0.0035,
+    "fwd60_pct": -0.0027
+   },
+   {
+    "bin": "(-0.00698, -0.00364]",
+    "n": 35463,
+    "p_up": 0.0033,
+    "fwd60_pct": -0.0023
+   },
+   {
+    "bin": "(-0.00364, -0.000571]",
+    "n": 35463,
+    "p_up": 0.0029,
+    "fwd60_pct": 0.0043
+   },
+   {
+    "bin": "(-0.000571, 0.00245]",
+    "n": 35462,
+    "p_up": 0.0026,
+    "fwd60_pct": 0.0023
+   },
+   {
+    "bin": "(0.00245, 0.00587]",
+    "n": 35463,
+    "p_up": 0.003,
+    "fwd60_pct": -0.0009
+   },
+   {
+    "bin": "(0.00587, 0.0103]",
+    "n": 35462,
+    "p_up": 0.0038,
+    "fwd60_pct": 0.0121
+   },
+   {
+    "bin": "(0.0103, 0.0173]",
+    "n": 35463,
+    "p_up": 0.0051,
+    "fwd60_pct": -0.0074
+   },
+   {
+    "bin": "(0.0173, 0.355]",
+    "n": 35463,
+    "p_up": 0.0259,
+    "fwd60_pct": 0.0211
+   }
+  ],
+  "dist_hod": [
+   {
+    "bin": "(-0.001, 0.603]",
+    "n": 35463,
+    "p_up": 0.0085,
+    "fwd60_pct": 0.0127
+   },
+   {
+    "bin": "(0.603, 1.229]",
+    "n": 35463,
+    "p_up": 0.0078,
+    "fwd60_pct": 0.0073
+   },
+   {
+    "bin": "(1.229, 1.876]",
+    "n": 35462,
+    "p_up": 0.0074,
+    "fwd60_pct": 0.0131
+   },
+   {
+    "bin": "(1.876, 2.567]",
+    "n": 35463,
+    "p_up": 0.008,
+    "fwd60_pct": 0.011
+   },
+   {
+    "bin": "(2.567, 3.332]",
+    "n": 35463,
+    "p_up": 0.007,
+    "fwd60_pct": 0.0051
+   },
+   {
+    "bin": "(3.332, 4.217]",
+    "n": 35462,
+    "p_up": 0.0067,
+    "fwd60_pct": 0.0076
+   },
+   {
+    "bin": "(4.217, 5.302]",
+    "n": 35463,
+    "p_up": 0.0056,
+    "fwd60_pct": -0.0026
+   },
+   {
+    "bin": "(5.302, 6.764]",
+    "n": 35462,
+    "p_up": 0.0052,
+    "fwd60_pct": -0.0126
+   },
+   {
+    "bin": "(6.764, 9.216]",
+    "n": 35463,
+    "p_up": 0.0061,
+    "fwd60_pct": -0.0143
+   },
+   {
+    "bin": "(9.216, 69.156]",
+    "n": 35463,
+    "p_up": 0.0137,
+    "fwd60_pct": -0.006
+   }
+  ],
+  "slope": [
+   {
+    "bin": "(-42.623, -2.036]",
+    "n": 35463,
+    "p_up": 0.0146,
+    "fwd60_pct": 0.003
+   },
+   {
+    "bin": "(-2.036, -1.216]",
+    "n": 35463,
+    "p_up": 0.0061,
+    "fwd60_pct": 0.0031
+   },
+   {
+    "bin": "(-1.216, -0.711]",
+    "n": 35462,
+    "p_up": 0.0052,
+    "fwd60_pct": -0.0031
+   },
+   {
+    "bin": "(-0.711, -0.323]",
+    "n": 35463,
+    "p_up": 0.005,
+    "fwd60_pct": -0.0026
+   },
+   {
+    "bin": "(-0.323, 0.0]",
+    "n": 37560,
+    "p_up": 0.0051,
+    "fwd60_pct": -0.0023
+   },
+   {
+    "bin": "(0.0, 0.359]",
+    "n": 33365,
+    "p_up": 0.0043,
+    "fwd60_pct": -0.0019
+   },
+   {
+    "bin": "(0.359, 0.737]",
+    "n": 35463,
+    "p_up": 0.0049,
+    "fwd60_pct": 0.0038
+   },
+   {
+    "bin": "(0.737, 1.224]",
+    "n": 35462,
+    "p_up": 0.0056,
+    "fwd60_pct": -0.002
+   },
+   {
+    "bin": "(1.224, 2.012]",
+    "n": 35463,
+    "p_up": 0.007,
+    "fwd60_pct": 0.0096
+   },
+   {
+    "bin": "(2.012, 39.678]",
+    "n": 35463,
+    "p_up": 0.0181,
+    "fwd60_pct": 0.0137
+   }
+  ],
+  "ext": [
+   {
+    "bin": "(-27.768, -3.086]",
+    "n": 35463,
+    "p_up": 0.0105,
+    "fwd60_pct": -0.007
+   },
+   {
+    "bin": "(-3.086, -1.921]",
+    "n": 35463,
+    "p_up": 0.0056,
+    "fwd60_pct": -0.0122
+   },
+   {
+    "bin": "(-1.921, -1.163]",
+    "n": 35462,
+    "p_up": 0.0061,
+    "fwd60_pct": -0.0102
+   },
+   {
+    "bin": "(-1.163, -0.537]",
+    "n": 35463,
+    "p_up": 0.0063,
+    "fwd60_pct": 0.0022
+   },
+   {
+    "bin": "(-0.537, 0.0289]",
+    "n": 35463,
+    "p_up": 0.0058,
+    "fwd60_pct": -0.0031
+   },
+   {
+    "bin": "(0.0289, 0.591]",
+    "n": 35462,
+    "p_up": 0.0061,
+    "fwd60_pct": 0.0118
+   },
+   {
+    "bin": "(0.591, 1.2]",
+    "n": 35463,
+    "p_up": 0.0065,
+    "fwd60_pct": 0.0086
+   },
+   {
+    "bin": "(1.2, 1.945]",
+    "n": 35462,
+    "p_up": 0.0073,
+    "fwd60_pct": 0.0114
+   },
+   {
+    "bin": "(1.945, 3.054]",
+    "n": 35463,
+    "p_up": 0.0072,
+    "fwd60_pct": 0.0153
+   },
+   {
+    "bin": "(3.054, 33.96]",
+    "n": 35463,
+    "p_up": 0.0143,
+    "fwd60_pct": 0.0045
+   }
+  ],
+  "minute": [
+   {
+    "bin": "(19.999, 50.0]",
+    "n": 50661,
+    "p_up": 0.0182,
+    "fwd60_pct": 0.0062
+   },
+   {
+    "bin": "(50.0, 80.0]",
+    "n": 33774,
+    "p_up": 0.0104,
+    "fwd60_pct": 0.001
+   },
+   {
+    "bin": "(80.0, 110.0]",
+    "n": 33774,
+    "p_up": 0.0071,
+    "fwd60_pct": 0.0023
+   },
+   {
+    "bin": "(110.0, 140.0]",
+    "n": 33774,
+    "p_up": 0.005,
+    "fwd60_pct": 0.0086
+   },
+   {
+    "bin": "(140.0, 170.0]",
+    "n": 33774,
+    "p_up": 0.0049,
+    "fwd60_pct": -0.0003
+   },
+   {
+    "bin": "(170.0, 200.0]",
+    "n": 33774,
+    "p_up": 0.0065,
+    "fwd60_pct": 0.0004
+   },
+   {
+    "bin": "(200.0, 230.0]",
+    "n": 33774,
+    "p_up": 0.006,
+    "fwd60_pct": 0.0067
+   },
+   {
+    "bin": "(230.0, 260.0]",
+    "n": 33774,
+    "p_up": 0.0046,
+    "fwd60_pct": 0.0098
+   },
+   {
+    "bin": "(260.0, 290.0]",
+    "n": 33774,
+    "p_up": 0.0044,
+    "fwd60_pct": -0.0016
+   },
+   {
+    "bin": "(290.0, 320.0]",
+    "n": 33774,
+    "p_up": 0.0035,
+    "fwd60_pct": -0.0139
+   }
+  ],
+  "gap": [
+   {
+    "bin": "(-0.38, -0.0112]",
+    "n": 35469,
+    "p_up": 0.0266,
+    "fwd60_pct": 0.0307
+   },
+   {
+    "bin": "(-0.0112, -0.00598]",
+    "n": 35469,
+    "p_up": 0.005,
+    "fwd60_pct": -0.002
+   },
+   {
+    "bin": "(-0.00598, -0.00321]",
+    "n": 35469,
+    "p_up": 0.0028,
+    "fwd60_pct": 0.0017
+   },
+   {
+    "bin": "(-0.00321, -0.00113]",
+    "n": 35448,
+    "p_up": 0.0023,
+    "fwd60_pct": 0.0032
+   },
+   {
+    "bin": "(-0.00113, 0.000388]",
+    "n": 35469,
+    "p_up": 0.002,
+    "fwd60_pct": 0.0023
+   },
+   {
+    "bin": "(0.000388, 0.00204]",
+    "n": 35469,
+    "p_up": 0.0019,
+    "fwd60_pct": -0.0024
+   },
+   {
+    "bin": "(0.00204, 0.00401]",
+    "n": 35448,
+    "p_up": 0.0022,
+    "fwd60_pct": 0.0004
+   },
+   {
+    "bin": "(0.00401, 0.00664]",
+    "n": 35469,
+    "p_up": 0.0039,
+    "fwd60_pct": -0.0002
+   },
+   {
+    "bin": "(0.00664, 0.0117]",
+    "n": 35469,
+    "p_up": 0.0041,
+    "fwd60_pct": -0.0056
+   },
+   {
+    "bin": "(0.0117, 0.575]",
+    "n": 35448,
+    "p_up": 0.0251,
+    "fwd60_pct": -0.0067
+   }
+  ],
+  "day_ret": [
+   {
+    "bin": "(-0.455, -0.0217]",
+    "n": 35463,
+    "p_up": 0.0232,
+    "fwd60_pct": 0.0135
+   },
+   {
+    "bin": "(-0.0217, -0.0122]",
+    "n": 35463,
+    "p_up": 0.0045,
+    "fwd60_pct": -0.0055
+   },
+   {
+    "bin": "(-0.0122, -0.00694]",
+    "n": 35466,
+    "p_up": 0.0029,
+    "fwd60_pct": -0.0084
+   },
+   {
+    "bin": "(-0.00694, -0.00302]",
+    "n": 35459,
+    "p_up": 0.0025,
+    "fwd60_pct": -0.0052
+   },
+   {
+    "bin": "(-0.00302, 0.000223]",
+    "n": 35463,
+    "p_up": 0.0026,
+    "fwd60_pct": 0.003
+   },
+   {
+    "bin": "(0.000223, 0.00343]",
+    "n": 35462,
+    "p_up": 0.0024,
+    "fwd60_pct": 0.002
+   },
+   {
+    "bin": "(0.00343, 0.00709]",
+    "n": 35463,
+    "p_up": 0.0019,
+    "fwd60_pct": -0.0086
+   },
+   {
+    "bin": "(0.00709, 0.0121]",
+    "n": 35462,
+    "p_up": 0.004,
+    "fwd60_pct": 0.0019
+   },
+   {
+    "bin": "(0.0121, 0.0213]",
+    "n": 35463,
+    "p_up": 0.0046,
+    "fwd60_pct": 0.0044
+   },
+   {
+    "bin": "(0.0213, 0.565]",
+    "n": 35463,
+    "p_up": 0.0274,
+    "fwd60_pct": 0.0243
+   }
+  ],
+  "pc": [
+   {
+    "bin": "(4.999, 18.32]",
+    "n": 35511,
+    "p_up": 0.0273,
+    "fwd60_pct": 0.0092
+   },
+   {
+    "bin": "(18.32, 29.16]",
+    "n": 35448,
+    "p_up": 0.0119,
+    "fwd60_pct": -0.0006
+   },
+   {
+    "bin": "(29.16, 41.385]",
+    "n": 35448,
+    "p_up": 0.01,
+    "fwd60_pct": -0.0018
+   },
+   {
+    "bin": "(41.385, 56.95]",
+    "n": 35448,
+    "p_up": 0.0063,
+    "fwd60_pct": 0.0054
+   },
+   {
+    "bin": "(56.95, 74.24]",
+    "n": 35469,
+    "p_up": 0.005,
+    "fwd60_pct": 0.0061
+   },
+   {
+    "bin": "(74.24, 95.08]",
+    "n": 35469,
+    "p_up": 0.0037,
+    "fwd60_pct": 0.0001
+   },
+   {
+    "bin": "(95.08, 126.02]",
+    "n": 35448,
+    "p_up": 0.0031,
+    "fwd60_pct": -0.0097
+   },
+   {
+    "bin": "(126.02, 173.21]",
+    "n": 35469,
+    "p_up": 0.0034,
+    "fwd60_pct": 0.0026
+   },
+   {
+    "bin": "(173.21, 266.06]",
+    "n": 35469,
+    "p_up": 0.0029,
+    "fwd60_pct": 0.0077
+   },
+   {
+    "bin": "(266.06, 3387.58]",
+    "n": 35448,
+    "p_up": 0.0023,
+    "fwd60_pct": 0.0023
+   }
+  ],
+  "atr_pct": [
+   {
+    "bin": "(0.00521, 0.0163]",
+    "n": 35469,
+    "p_up": 0.0,
+    "fwd60_pct": -0.003
+   },
+   {
+    "bin": "(0.0163, 0.0188]",
+    "n": 35469,
+    "p_up": 0.0002,
+    "fwd60_pct": -0.0055
+   },
+   {
+    "bin": "(0.0188, 0.0211]",
+    "n": 35469,
+    "p_up": 0.0006,
+    "fwd60_pct": -0.0057
+   },
+   {
+    "bin": "(0.0211, 0.0233]",
+    "n": 35448,
+    "p_up": 0.0006,
+    "fwd60_pct": -0.0051
+   },
+   {
+    "bin": "(0.0233, 0.026]",
+    "n": 35469,
+    "p_up": 0.0012,
+    "fwd60_pct": 0.0054
+   },
+   {
+    "bin": "(0.026, 0.0293]",
+    "n": 35469,
+    "p_up": 0.002,
+    "fwd60_pct": 0.003
+   },
+   {
+    "bin": "(0.0293, 0.0335]",
+    "n": 35448,
+    "p_up": 0.0019,
+    "fwd60_pct": 0.0021
+   },
+   {
+    "bin": "(0.0335, 0.0407]",
+    "n": 35469,
+    "p_up": 0.0055,
+    "fwd60_pct": 0.0077
+   },
+   {
+    "bin": "(0.0407, 0.0541]",
+    "n": 35469,
+    "p_up": 0.0102,
+    "fwd60_pct": 0.0224
+   },
+   {
+    "bin": "(0.0541, 0.851]",
+    "n": 35448,
+    "p_up": 0.0537,
+    "fwd60_pct": 0.0
+   }
+  ],
+  "phase": [
+   {
+    "bin": "1",
+    "n": 233987,
+    "p_up": 0.0051,
+    "fwd60_pct": 0.0007
+   },
+   {
+    "bin": "2",
+    "n": 58106,
+    "p_up": 0.0129,
+    "fwd60_pct": 0.0028
+   },
+   {
+    "bin": "3",
+    "n": 573,
+    "p_up": 0.0436,
+    "fwd60_pct": -0.0134
+   },
+   {
+    "bin": "4",
+    "n": 1918,
+    "p_up": 0.0365,
+    "fwd60_pct": 0.0703
+   },
+   {
+    "bin": "5",
+    "n": 35252,
+    "p_up": 0.0102,
+    "fwd60_pct": 0.0017
+   },
+   {
+    "bin": "6",
+    "n": 2555,
+    "p_up": 0.0086,
+    "fwd60_pct": 0.0073
+   },
+   {
+    "bin": "7",
+    "n": 1111,
+    "p_up": 0.0621,
+    "fwd60_pct": 0.1387
+   },
+   {
+    "bin": "8",
+    "n": 1066,
+    "p_up": 0.0009,
+    "fwd60_pct": 0.0169
+   },
+   {
+    "bin": "9",
+    "n": 887,
+    "p_up": 0.0552,
+    "fwd60_pct": -0.0978
+   },
+   {
+    "bin": "10",
+    "n": 19172,
+    "p_up": 0.0081,
+    "fwd60_pct": 0.0071
+   }
+  ]
+ },
+ "loaded": {
+  "done": 2382,
+  "errors": 501,
+  "signals": 161183,
+  "minutes": 6.8,
+  "by_strategy": {
+   "sw_pullback": 56804,
+   "sw_momentum": 45089,
+   "sw_rs": 40867,
+   "sw_high52": 14630,
+   "sw_pead": 2657,
+   "sw_pead_pb": 833,
+   "sw_vcp": 303
+  }
+ },
+ "passed": [],
+ "history": [
+  {
+   "at": "2026-12-14T16:42:06+00:00",
+   "strategy": "orb5",
+   "version": "d28c459fd6",
+   "from_stage": "research",
+   "to_stage": "rejected",
+   "why": "תוחלת -0.182R מתחת ל-0.03R; רווח הסמך התחתון -0.213R לא מעל 0; לא רווחית בעלות 0.3%; לא חיובית בשני חצאי התקופה; לא מובהקת אחרי תיקון לריבוי ניסויים (p=1.0)"
+  },
+  {
+   "at": "2026-12-14T16:42:06+00:00",
+   "strategy": "orb10",
+   "version": "21259345c1",
+   "from_stage": "",
+   "to_stage": "research",
+   "why": "new version"
+  },
+  {
+   "at": "2026-12-14T16:42:06+00:00",
+   "strategy": "orb10",
+   "version": "21259345c1",
+   "from_stage": "research",
+   "to_stage": "rejected",
+   "why": "תוחלת -0.170R מתחת ל-0.03R; רווח הסמך התחתון -0.199R לא מעל 0; לא רווחית בעלות 0.3%; לא חיובית בשני חצאי התקופה; לא מובהקת אחרי תיקון לריבוי ניסויים (p=1.0)"
+  },
+  {
+   "at": "2026-12-14T16:42:06+00:00",
+   "strategy": "orb15",
+   "version": "dbf5621f77",
+   "from_stage": "",
+   "to_stage": "research",
+   "why": "new version"
+  },
+  {
+   "at": "2026-12-14T16:42:06+00:00",
+   "strategy": "orb15",
+   "version": "dbf5621f77",
+   "from_stage": "research",
+   "to_stage": "rejected",
+   "why": "תוחלת -0.165R מתחת ל-0.03R; רווח הסמך התחתון -0.193R לא מעל 0; לא רווחית בעלות 0.3%; לא חיובית בשני חצאי התקופה; לא מובהקת אחרי תיקון לריבוי ניסויים (p=1.0)"
+  },
+  {
+   "at": "2026-12-14T16:42:06+00:00",
+   "strategy": "gap_go",
+   "version": "0d57b86e4a",
+   "from_stage": "",
+   "to_stage": "research",
+   "why": "new version"
+  },
+  {
+   "at": "2026-12-14T16:42:06+00:00",
+   "strategy": "gap_go",
+   "version": "0d57b86e4a",
+   "from_stage": "research",
+   "to_stage": "rejected",
+   "why": "תוחלת -0.156R מתחת ל-0.03R; רווח הסמך התחתון -0.339R לא מעל 0; לא רווחית בעלות 0.3%; לא חיובית בשני חצאי התקופה; לא מובהקת אחרי תיקון לריבוי ניסויים (p=1.0)"
+  },
+  {
+   "at": "2026-12-14T16:42:06+00:00",
+   "strategy": "pm_high",
+   "version": "084bd84d30",
+   "from_stage": "",
+   "to_stage": "research",
+   "why": "new version"
+  },
+  {
+   "at": "2026-12-14T16:42:06+00:00",
+   "strategy": "pm_high",
+   "version": "084bd84d30",
+   "from_stage": "research",
+   "to_stage": "rejected",
+   "why": "תוחלת -0.194R מתחת ל-0.03R; רווח הסמך התחתון -0.252R לא מעל 0; לא רווחית בעלות 0.3%; לא חיובית בשני חצאי התקופה; לא מובהקת אחרי תיקון לריבוי ניסויים (p=1.0)"
+  },
+  {
+   "at": "2026-12-14T16:42:06+00:00",
+   "strategy": "first_pullback",
+   "version": "a7dec88f07",
+   "from_stage": "",
+   "to_stage": "research",
+   "why": "new version"
+  },
+  {
+   "at": "2026-12-14T16:42:06+00:00",
+   "strategy": "first_pullback",
+   "version": "a7dec88f07",
+   "from_stage": "research",
+   "to_stage": "rejected",
+   "why": "תוחלת -0.153R מתחת ל-0.03R; רווח הסמך התחתון -0.204R לא מעל 0; לא רווחית בעלות 0.3%; לא חיובית בשני חצאי התקופה; לא מובהקת אחרי תיקון לריבוי ניסויים (p=1.0)"
+  },
+  {
+   "at": "2026-12-14T16:42:06+00:00",
+   "strategy": "vwap_reclaim",
+   "version": "4501aa98ee",
+   "from_stage": "",
+   "to_stage": "research",
+   "why": "new version"
+  },
+  {
+   "at": "2026-12-14T16:42:06+00:00",
+   "strategy": "vwap_reclaim",
+   "version": "4501aa98ee",
+   "from_stage": "research",
+   "to_stage": "rejected",
+   "why": "תוחלת -0.121R מתחת ל-0.03R; רווח הסמך התחתון -0.224R לא מעל 0; לא רווחית בעלות 0.3%; לא חיובית בשני חצאי התקופה; לא מובהקת אחרי תיקון לריבוי ניסויים (p=1.0)"
+  },
+  {
+   "at": "2026-12-14T16:42:06+00:00",
+   "strategy": "red_green",
+   "version": "87d29a79b9",
+   "from_stage": "",
+   "to_stage": "research",
+   "why": "new version"
+  },
+  {
+   "at": "2026-12-14T16:42:06+00:00",
+   "strategy": "red_green",
+   "version": "87d29a79b9",
+   "from_stage": "research",
+   "to_stage": "rejected",
+   "why": "תוחלת -0.093R מתחת ל-0.03R; רווח הסמך התחתון -0.134R לא מעל 0; לא רווחית בעלות 0.3%; לא חיובית בשני חצאי התקופה; לא מובהקת אחרי תיקון לריבוי ניסויים (p=1.0)"
+  },
+  {
+   "at": "2026-12-14T16:42:06+00:00",
+   "strategy": "gap_cont",
+   "version": "0a4bb601cc",
+   "from_stage": "",
+   "to_stage": "research",
+   "why": "new version"
+  },
+  {
+   "at": "2026-12-14T16:42:06+00:00",
+   "strategy": "gap_cont",
+   "version": "0a4bb601cc",
+   "from_stage": "research",
+   "to_stage": "rejected",
+   "why": "תוחלת -0.129R מתחת ל-0.03R; רווח הסמך התחתון -0.231R לא מעל 0; לא רווחית בעלות 0.3%; לא חיובית בשני חצאי התקופה; לא מובהקת אחרי תיקון לריבוי ניסויים (p=1.0)"
+  },
+  {
+   "at": "2026-12-14T16:42:06+00:00",
+   "strategy": "hod_break",
+   "version": "78082e0564",
+   "from_stage": "",
+   "to_stage": "research",
+   "why": "new version"
+  },
+  {
+   "at": "2026-12-14T16:42:06+00:00",
+   "strategy": "hod_break",
+   "version": "78082e0564",
+   "from_stage": "research",
+   "to_stage": "rejected",
+   "why": "תוחלת -0.275R מתחת ל-0.03R; רווח הסמך התחתון -0.327R לא מעל 0; לא רווחית בעלות 0.3%; לא חיובית בשני חצאי התקופה; לא מובהקת אחרי תיקון לריבוי ניסויים (p=1.0)"
+  },
+  {
+   "at": "2026-12-14T16:42:06+00:00",
+   "strategy": "bull_flag",
+   "version": "1fba670e7f",
+   "from_stage": "",
+   "to_stage": "research",
+   "why": "new version"
+  },
+  {
+   "at": "2026-12-14T16:42:06+00:00",
+   "strategy": "bull_flag",
+   "version": "1fba670e7f",
+   "from_stage": "research",
+   "to_stage": "rejected",
+   "why": "תוחלת -0.308R מתחת ל-0.03R; רווח הסמך התחתון -0.411R לא מעל 0; לא רווחית בעלות 0.3%; לא חיובית בשני חצאי התקופה; לא מובהקת אחרי תיקון לריבוי ניסויים (p=1.0)"
+  },
+  {
+   "at": "2026-12-14T16:42:06+00:00",
+   "strategy": "mom_cont",
+   "version": "3a23f83d84",
+   "from_stage": "",
+   "to_stage": "research",
+   "why": "new version"
+  },
+  {
+   "at": "2026-12-14T16:42:06+00:00",
+   "strategy": "mom_cont",
+   "version": "3a23f83d84",
+   "from_stage": "research",
+   "to_stage": "rejected",
+   "why": "תוחלת -0.216R מתחת ל-0.03R; רווח הסמך התחתון -0.269R לא מעל 0; לא רווחית בעלות 0.3%; לא חיובית בשני חצאי התקופה; לא מובהקת אחרי תיקון לריבוי ניסויים (p=1.0)"
+  },
+  {
+   "at": "2026-12-14T16:42:06+00:00",
+   "strategy": "vol_break",
+   "version": "d7ae52a4f3",
+   "from_stage": "",
+   "to_stage": "research",
+   "why": "new version"
+  },
+  {
+   "at": "2026-12-14T16:42:06+00:00",
+   "strategy": "vol_break",
+   "version": "d7ae52a4f3",
+   "from_stage": "research",
+   "to_stage": "rejected",
+   "why": "תוחלת -0.335R מתחת ל-0.03R; רווח הסמך התחתון -0.386R לא מעל 0; לא רווחית בעלות 0.3%; לא חיובית בשני חצאי התקופה; לא מובהקת אחרי תיקון לריבוי ניסויים (p=1.0)"
+  },
+  {
+   "at": "2026-12-14T16:42:06+00:00",
+   "strategy": "vol_expand",
+   "version": "39f87dfd18",
+   "from_stage": "",
+   "to_stage": "research",
+   "why": "new version"
+  },
+  {
+   "at": "2026-12-14T16:42:06+00:00",
+   "strategy": "vol_expand",
+   "version": "39f87dfd18",
+   "from_stage": "research",
+   "to_stage": "rejected",
+   "why": "תוחלת -0.219R מתחת ל-0.03R; רווח הסמך התחתון -0.399R לא מעל 0; לא רווחית בעלות 0.3%; לא חיובית בשני חצאי התקופה; לא מובהקת אחרי תיקון לריבוי ניסויים (p=1.0)"
+  },
+  {
+   "at": "2026-12-14T16:42:06+00:00",
+   "strategy": "rs_break",
+   "version": "a9a418e391",
+   "from_stage": "",
+   "to_stage": "research",
+   "why": "new version"
+  },
+  {
+   "at": "2026-12-14T16:42:06+00:00",
+   "strategy": "rs_break",
+   "version": "a9a418e391",
+   "from_stage": "research",
+   "to_stage": "rejected",
+   "why": "תוחלת -0.162R מתחת ל-0.03R; רווח הסמך התחתון -0.198R לא מעל 0; לא רווחית בעלות 0.3%; לא חיובית בשני חצאי התקופה; לא מובהקת אחרי תיקון לריבוי ניסויים (p=1.0)"
+  },
+  {
+   "at": "2026-12-14T16:42:06+00:00",
+   "strategy": "consol_break",
+   "version": "2850e903a5",
+   "from_stage": "",
+   "to_stage": "research",
+   "why": "new version"
+  },
+  {
+   "at": "2026-12-14T16:42:06+00:00",
+   "strategy": "consol_break",
+   "version": "2850e903a5",
+   "from_stage": "research",
+   "to_stage": "rejected",
+   "why": "תוחלת -0.423R מתחת ל-0.03R; רווח הסמך התחתון -0.472R לא מעל 0; לא רווחית בעלות 0.3%; לא חיובית בשני חצאי התקופה; לא מובהקת אחרי תיקון לריבוי ניסויים (p=1.0)"
+  },
+  {
+   "at": "2026-12-14T16:42:06+00:00",
+   "strategy": "second_wave",
+   "version": "6f575c7b61",
+   "from_stage": "",
+   "to_stage": "research",
+   "why": "new version"
+  },
+  {
+   "at": "2026-12-14T16:42:06+00:00",
+   "strategy": "second_wave",
+   "version": "6f575c7b61",
+   "from_stage": "research",
+   "to_stage": "rejected",
+   "why": "תוחלת -0.133R מתחת ל-0.03R; רווח הסמך התחתון -0.198R לא מעל 0; לא רווחית בעלות 0.3%; לא חיובית בשני חצאי התקופה; לא מובהקת אחרי תיקון לריבוי ניסויים (p=1.0)"
+  },
+  {
+   "at": "2026-12-14T16:42:06+00:00",
+   "strategy": "vwap_rev_long",
+   "version": "03e945ed66",
+   "from_stage": "",
+   "to_stage": "research",
+   "why": "new version"
+  },
+  {
+   "at": "2026-12-14T16:42:06+00:00",
+   "strategy": "vwap_rev_long",
+   "version": "03e945ed66",
+   "from_stage": "research",
+   "to_stage": "rejected",
+   "why": "תוחלת -0.136R מתחת ל-0.03R; רווח הסמך התחתון -0.181R לא מעל 0; לא רווחית בעלות 0.3%; לא חיובית בשני חצאי התקופה; לא מובהקת אחרי תיקון לריבוי ניסויים (p=1.0)"
+  },
+  {
+   "at": "2026-12-14T16:42:06+00:00",
+   "strategy": "vwap_rev_short",
+   "version": "def7a5321f",
+   "from_stage": "",
+   "to_stage": "research",
+   "why": "new version"
+  },
+  {
+   "at": "2026-12-14T16:42:06+00:00",
+   "strategy": "vwap_rev_short",
+   "version": "def7a5321f",
+   "from_stage": "research",
+   "to_stage": "rejected",
+   "why": "תוחלת -0.103R מתחת ל-0.03R; רווח הסמך התחתון -0.140R לא מעל 0; לא רווחית בעלות 0.3%; לא חיובית בשני חצאי התקופה; לא מובהקת אחרי תיקון לריבוי ניסויים (p=1.0)"
+  },
+  {
+   "at": "2026-12-14T16:42:06+00:00",
+   "strategy": "failed_bo_short",
+   "version": "8634972934",
+   "from_stage": "",
+   "to_stage": "research",
+   "why": "new version"
+  },
+  {
+   "at": "2026-12-14T16:42:06+00:00",
+   "strategy": "failed_bo_short",
+   "version": "8634972934",
+   "from_stage": "research",
+   "to_stage": "rejected",
+   "why": "תוחלת -0.269R מתחת ל-0.03R; רווח הסמך התחתון -0.309R לא מעל 0; לא רווחית בעלות 0.3%; לא חיובית בשני חצאי התקופה; לא מובהקת אחרי תיקון לריבוי ניסויים (p=1.0)"
+  },
+  {
+   "at": "2026-12-14T16:42:06+00:00",
+   "strategy": "failed_bd_long",
+   "version": "dc005cf89c",
+   "from_stage": "",
+   "to_stage": "research",
+   "why": "new version"
+  },
+  {
+   "at": "2026-12-14T16:42:06+00:00",
+   "strategy": "failed_bd_long",
+   "version": "dc005cf89c",
+   "from_stage": "research",
+   "to_stage": "rejected",
+   "why": "תוחלת -0.267R מתחת ל-0.03R; רווח הסמך התחתון -0.312R לא מעל 0; לא רווחית בעלות 0.3%; לא חיובית בשני חצאי התקופה; לא מובהקת אחרי תיקון לריבוי ניסויים (p=1.0)"
+  },
+  {
+   "at": "2026-12-14T16:42:06+00:00",
+   "strategy": "gap_fade",
+   "version": "23c580dded",
+   "from_stage": "",
+   "to_stage": "research",
+   "why": "new version"
+  },
+  {
+   "at": "2026-12-14T16:42:06+00:00",
+   "strategy": "gap_fade",
+   "version": "23c580dded",
+   "from_stage": "research",
+   "to_stage": "rejected",
+   "why": "תוחלת +0.015R מתחת ל-0.03R; רווח הסמך התחתון -0.140R לא מעל 0; לא רווחית בעלות 0.3%; לא חיובית בשני חצאי התקופה; לא מובהקת אחרי תיקון לריבוי ניסויים (p=1.0)"
+  },
+  {
+   "at": "2026-12-14T16:42:06+00:00",
+   "strategy": "mean_rev",
+   "version": "0e86e4b8ab",
+   "from_stage": "",
+   "to_stage": "research",
+   "why": "new version"
+  },
+  {
+   "at": "2026-12-14T16:42:06+00:00",
+   "strategy": "mean_rev",
+   "version": "0e86e4b8ab",
+   "from_stage": "research",
+   "to_stage": "rejected",
+   "why": "תוחלת -0.139R מתחת ל-0.03R; רווח הסמך התחתון -0.208R לא מעל 0; לא רווחית בעלות 0.3%; לא חיובית בשני חצאי התקופה; לא מובהקת אחרי תיקון לריבוי ניסויים (p=1.0)"
+  },
+  {
+   "at": "2026-12-14T16:42:06+00:00",
+   "strategy": "exhaustion",
+   "version": "aa5de2f9e9",
+   "from_stage": "",
+   "to_stage": "research",
+   "why": "new version"
+  },
+  {
+   "at": "2026-12-14T16:42:06+00:00",
+   "strategy": "exhaustion",
+   "version": "aa5de2f9e9",
+   "from_stage": "research",
+   "to_stage": "rejected",
+   "why": "תוחלת -0.155R מתחת ל-0.03R; רווח הסמך התחתון -0.239R לא מעל 0; לא רווחית בעלות 0.3%; לא חיובית בשני חצאי התקופה; לא מובהקת אחרי תיקון לריבוי ניסויים (p=1.0)"
+  },
+  {
+   "at": "2026-12-14T16:42:06+00:00",
+   "strategy": "sw_high52",
+   "version": "1199ce9c19",
+   "from_stage": "",
+   "to_stage": "research",
+   "why": "new version"
+  },
+  {
+   "at": "2026-12-14T16:42:06+00:00",
+   "strategy": "sw_high52",
+   "version": "1199ce9c19",
+   "from_stage": "research",
+   "to_stage": "rejected",
+   "why": "תוחלת -0.082R מתחת ל-0.03R; רווח הסמך התחתון -0.137R לא מעל 0; לא רווחית בעלות 0.3%; לא חיובית בשני חצאי התקופה; לא מובהקת אחרי תיקון לריבוי ניסויים (p=0.999)"
+  },
+  {
+   "at": "2026-12-14T16:42:06+00:00",
+   "strategy": "sw_momentum",
+   "version": "21c76f6100",
+   "from_stage": "",
+   "to_stage": "research",
+   "why": "new version"
+  },
+  {
+   "at": "2026-12-14T16:42:06+00:00",
+   "strategy": "sw_momentum",
+   "version": "21c76f6100",
+   "from_stage": "research",
+   "to_stage": "rejected",
+   "why": "תוחלת -0.056R מתחת ל-0.03R; רווח הסמך התחתון -0.118R לא מעל 0; לא רווחית בעלות 0.3%; לא חיובית בשני חצאי התקופה; לא מובהקת אחרי תיקון לריבוי ניסויים (p=0.999)"
+  },
+  {
+   "at": "2026-12-14T16:42:06+00:00",
+   "strategy": "sw_pullback",
+   "version": "7da670b471",
+   "from_stage": "",
+   "to_stage": "research",
+   "why": "new version"
+  },
+  {
+   "at": "2026-12-14T16:42:06+00:00",
+   "strategy": "sw_pullback",
+   "version": "7da670b471",
+   "from_stage": "research",
+   "to_stage": "rejected",
+   "why": "תוחלת -0.022R מתחת ל-0.03R; רווח הסמך התחתון -0.069R לא מעל 0; לא רווחית בעלות 0.3%; לא חיובית בשני חצאי התקופה; לא מובהקת אחרי תיקון לריבוי ניסויים (p=0.999)"
+  },
+  {
+   "at": "2026-12-14T16:42:06+00:00",
+   "strategy": "sw_pead",
+   "version": "f37e34b86d",
+   "from_stage": "",
+   "to_stage": "research",
+   "why": "new version"
+  },
+  {
+   "at": "2026-12-14T16:42:06+00:00",
+   "strategy": "sw_pead",
+   "version": "f37e34b86d",
+   "from_stage": "research",
+   "to_stage": "rejected",
+   "why": "רווח הסמך התחתון -0.059R לא מעל 0; לא מובהקת אחרי תיקון לריבוי ניסויים (p=0.3845)"
+  },
+  {
+   "at": "2026-12-14T16:42:06+00:00",
+   "strategy": "sw_pead_pb",
+   "version": "092c95e903",
+   "from_stage": "",
+   "to_stage": "research",
+   "why": "new version"
+  },
+  {
+   "at": "2026-12-14T16:42:06+00:00",
+   "strategy": "sw_pead_pb",
+   "version": "092c95e903",
+   "from_stage": "research",
+   "to_stage": "rejected",
+   "why": "רווח הסמך התחתון -0.102R לא מעל 0; לא מובהקת אחרי תיקון לריבוי ניסויים (p=0.3845)"
+  },
+  {
+   "at": "2026-12-14T16:42:06+00:00",
+   "strategy": "sw_vcp",
+   "version": "693e3da404",
+   "from_stage": "",
+   "to_stage": "research",
+   "why": "new version"
+  },
+  {
+   "at": "2026-12-14T16:42:06+00:00",
+   "strategy": "sw_rs",
+   "version": "68b69eccd0",
+   "from_stage": "",
+   "to_stage": "research",
+   "why": "new version"
+  },
+  {
+   "at": "2026-12-14T16:42:06+00:00",
+   "strategy": "sw_rs",
+   "version": "68b69eccd0",
+   "from_stage": "research",
+   "to_stage": "rejected",
+   "why": "תוחלת -0.074R מתחת ל-0.03R; רווח הסמך התחתון -0.121R לא מעל 0; לא רווחית בעלות 0.3%; לא חיובית בשני חצאי התקופה; לא מובהקת אחרי תיקון לריבוי ניסויים (p=0.999)"
+  }
+ ],
+ "conclusion_he": "אף שיטה לא הוכיחה רווח אחרי עלויות בבדיקה מחוץ למדגם. ממשיכים מחקר בכסף וירטואלי בלבד, ושום שיטה לא מקבלת כסף וירטואלי של חשבון B עד שתעבור את כל השלבים."
+}
