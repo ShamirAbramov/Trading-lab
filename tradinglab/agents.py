@@ -38,6 +38,8 @@ MIN_GAP_SEC = 4.0                            # at most ~15 calls a minute
 MAX_PER_RUN = 3                              # signals per run (the live loop calls this every couple of minutes)
 MAX_US_B_PER_DAY = 4                         # B breakouts are many: review only the best few by score
 
+DESK_VERSION = "desk-2026-12-15-brain2"     # brain stage 2: similar past cases + fenced news (a new version = a new record)
+
 ANALYSTS = [   # 14.12 "שיהפכו למקצוענים": each analyst has a desk role, a checklist, and a rule for confidence
     ("technical", "אנליסט טכני",
      "You are the desk's technical analyst (15 years on intraday gap trades). Judge only the price action and the setup "
@@ -289,8 +291,19 @@ def facts(home: str, c: dict, news_fn=None, mlr: Optional[dict] = None) -> Dict[
                     as_of=br.get("updated"),
                     note="US market breadth (also relevant for Tel Aviv dual-listed stocks)"),
         risk=_risk(c, news, mlr),
-        history=_history(home, c, mlr),
+        history=_with_similar(home, c, _history(home, c, mlr)),
     )
+
+
+def _with_similar(home: str, c: dict, h: dict) -> dict:
+    try:
+        from .brain.live import similar_for
+        s = similar_for(home, c)
+    except Exception:
+        s = None
+    if s:
+        h["similar_past_cases"] = s
+    return h
 
 
 # ---------------------------------------------------------------- the desk
@@ -329,9 +342,16 @@ def review(llm: Gemini, home: str, c: dict, news_fn=None, mlr: Optional[dict] = 
     mv = ml_voice(mlr)
     bj = board_for_judge(board)
     reports = {}
+    news_flags = []
     for key, he, role in ANALYSTS:
-        r = _ask_json(llm, MODEL_FAST, role + " " + JSON_RULE, head + "\nData:\n" + json.dumps(f[key], ensure_ascii=False),
-                      "reason_he")
+        data, extra = json.dumps(f[key], ensure_ascii=False), ""
+        if key == "news":                                   # outside text: fenced, never an instruction (guard.py)
+            from .brain import guard
+            fenced, extra, news_flags = guard.wrap(f["news"].get("headlines") or [], "headlines")
+            data = json.dumps({k: v for k, v in f["news"].items() if k != "headlines"}, ensure_ascii=False) \
+                + "\nHeadlines:\n" + fenced
+        r = _ask_json(llm, MODEL_FAST, role + " " + JSON_RULE + (" " + extra if extra else ""),
+                      head + "\nData:\n" + data, "reason_he")
         reports[key] = dict(role_he=he, stance=r.get("stance", "neutral"), confidence=r.get("confidence"),
                             reason_he=_clip(r.get("reason_he")), latency_ms=getattr(llm, "last_ms", None))
     rep_txt = json.dumps({k: {x: v[x] for x in ("stance", "confidence", "reason_he")} for k, v in reports.items()},
@@ -364,7 +384,9 @@ def review(llm: Gemini, home: str, c: dict, news_fn=None, mlr: Optional[dict] = 
                 verdict=verdict, confidence=j.get("confidence"), reason_he=_clip(j.get("reason_he")),
                 ml=dict(prob=mlr["prob"], active=mlr.get("active"), auc=mlr.get("auc")) if mlr else None,
                 regime=dict(name=reg.get("regime"), he=reg.get("regime_he"), score=reg.get("score")) if reg else None,
-                models=[MODEL_FAST, MODEL_JUDGE])
+                models=[MODEL_FAST, MODEL_JUDGE], desk_version=DESK_VERSION,
+                similar=(f["history"].get("similar_past_cases") or {}).get("n"),
+                news_flags=news_flags or None)
 
 
 # ---------------------------------------------------------------- purchasing agent: buy or not, and how much
@@ -634,6 +656,11 @@ def run(home: str, now: Optional[datetime] = None, llm: Optional[Gemini] = None,
                     reg = None
             try:
                 rv = dict(review(llm, home, c, news_fn, mlr, board, reg), reviewed_at=now.isoformat())
+                try:                                    # brain stage 2: data-quality verdict, recorded only
+                    from .brain.live import quality_for
+                    rv["data_quality"] = quality_for(provider, c)
+                except Exception:
+                    pass
                 same = [r for r in reviews.values() if r.get("day") == rv["day"] and (r.get("buy") or {}).get("size_ils")]
                 rv["buy"] = buyer(llm, rv, sum(r["buy"]["size_ils"] for r in same), len(same))
                 day_pnl = sum((t.get("pnl_ils") or 0) for t in (((read_json(os.path.join(home, "tase.json")) or {})
@@ -690,4 +717,9 @@ def run(home: str, now: Optional[datetime] = None, llm: Optional[Gemini] = None,
     doc["updated"] = now.isoformat()
     doc["mode"] = "shadow"
     write_json(path, doc)
+    try:                                                 # brain: journal + per-agent evaluation (record only)
+        from .brain.live import after_run
+        after_run(home, now, log=log)
+    except Exception as e:
+        log(f"agents: brain failed: {type(e).__name__}: {str(e)[:120]}")
     return dict(reviewed=done, calls_today=llm.calls_today() if llm.available else 0, note=note)

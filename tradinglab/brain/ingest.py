@@ -58,12 +58,17 @@ def from_agents(home: str) -> List[dict]:
         ctx = {}
         if r.get("regime"):
             ctx["regime"] = (r["regime"] or {}).get("name")
+        if r.get("data_quality"):
+            ctx["data_quality"] = (r["data_quality"] or {}).get("verdict")
+        if r.get("news_flags"):
+            ctx["news_flags"] = len(r["news_flags"])
         out.append(dict(kind="review", key=key, t_event=r.get("signal_time") or at, t_known=at, market=r.get("market"),
                         symbol=r.get("symbol"), side=r.get("side"), strategy="tase_gap" if r.get("market") == "tase"
                         else ("radar_" + (r.get("grade") or "b").lower()), agents=ags, context=ctx,
                         decision=dict(action=r.get("verdict"), size_ils=buy.get("size_ils"),
                                       buy=buy.get("decision"), reason_he=r.get("reason_he")),
-                        versions=dict(brain=VERSION, models=r.get("models"), desk="agents-2026-12-14")))
+                        versions=dict(brain=VERSION, models=r.get("models"),
+                                      desk=r.get("desk_version") or "agents-2026-12-14")))
     return out
 
 
