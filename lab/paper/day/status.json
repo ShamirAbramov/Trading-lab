@@ -8,8 +8,8 @@
   "yahoo"
  ],
  "created": "2026-12-01T22:34:53.870359+00:00",
- "last_step": "2026-12-14T14:30:49.730052+00:00",
- "last_bar": "2026-12-11T20:55:00+00:00",
+ "last_step": "2026-12-14T14:35:21.201537+00:00",
+ "last_bar": "2026-12-14T14:30:00+00:00",
  "fetch_errors": {},
  "portfolio": {
   "cash_settled_usd": 5861.04,
@@ -30,7 +30,7 @@
   "halted": false,
   "kill_switch": false,
   "day_pnl_usd": 0.0,
-  "week_pnl_usd": -216.0,
+  "week_pnl_usd": 0.0,
   "consecutive_losses": 2,
   "cooldown_until": "2026-12-11",
   "trades_today": 0,
@@ -50,7 +50,7 @@
    "start_equity_usd": 6125.27
   },
   "rejections": {
-   "max_positions": 2996,
+   "max_positions": 3019,
    "no_cash": 65,
    "max_trades": 3,
    "cooldown": 159,
@@ -58,7 +58,26 @@
    "weekly_loss": 296
   }
  },
- "pending": [],
+ "pending": [
+  {
+   "symbol": "BE",
+   "strategy": "bb_squeeze",
+   "created": "2026-12-14T14:30:00+00:00",
+   "stop_hint": 176.0290054321289
+  },
+  {
+   "symbol": "CAT",
+   "strategy": "bb_squeeze",
+   "created": "2026-12-14T14:30:00+00:00",
+   "stop_hint": 532.0526763916016
+  },
+  {
+   "symbol": "ANET",
+   "strategy": "bb_squeeze",
+   "created": "2026-12-14T14:30:00+00:00",
+   "stop_hint": 189.5875030517578
+  }
+ ],
  "trades": [
   {
    "symbol": "ABBV",
@@ -700,34 +719,6 @@
   }
  ],
  "events": [
-  {
-   "seq": 945,
-   "time": "2026-12-11T17:05:00+00:00",
-   "kind": "signal",
-   "symbol": "ADBE",
-   "message": "איתות קנייה ADBE — קפיצה מ-VWAP במגמה (vwap_bounce)",
-   "strategy": "vwap_bounce",
-   "price": 205.0,
-   "score": 0.5
-  },
-  {
-   "seq": 946,
-   "time": "2026-12-11T17:10:00+00:00",
-   "kind": "rejected",
-   "symbol": "ADBE",
-   "message": "ADBE: כניסה נדחתה — הגעה לתקרת הפסד שבועי",
-   "strategy": "vwap_bounce",
-   "reason": "weekly_loss"
-  },
-  {
-   "seq": 947,
-   "time": "2026-12-11T17:10:00+00:00",
-   "kind": "rejected",
-   "symbol": "ISRG",
-   "message": "ISRG: כניסה נדחתה — הגעה לתקרת הפסד שבועי",
-   "strategy": "ema_pullback",
-   "reason": "weekly_loss"
-  },
   {
    "seq": 948,
    "time": "2026-12-11T17:10:00+00:00",
@@ -2598,6 +2589,36 @@
    "message": "MCD: כניסה נדחתה — הגעה לתקרת הפסד שבועי",
    "strategy": "vwap_revert",
    "reason": "weekly_loss"
+  },
+  {
+   "seq": 1145,
+   "time": "2026-12-14T14:30:00+00:00",
+   "kind": "signal",
+   "symbol": "ANET",
+   "message": "איתות קנייה ANET — פריצה מכיווץ בולינגר (bb_squeeze)",
+   "strategy": "bb_squeeze",
+   "price": 200.05499267578125,
+   "score": 0.5
+  },
+  {
+   "seq": 1146,
+   "time": "2026-12-14T14:30:00+00:00",
+   "kind": "signal",
+   "symbol": "BE",
+   "message": "איתות קנייה BE — פריצה מכיווץ בולינגר (bb_squeeze)",
+   "strategy": "bb_squeeze",
+   "price": 182.4499969482422,
+   "score": 0.5
+  },
+  {
+   "seq": 1147,
+   "time": "2026-12-14T14:30:00+00:00",
+   "kind": "signal",
+   "symbol": "CAT",
+   "message": "איתות קנייה CAT — פריצה מכיווץ בולינגר (bb_squeeze)",
+   "strategy": "bb_squeeze",
+   "price": 536.7100219726562,
+   "score": 0.5
   }
  ],
  "daily_equity": {
@@ -2608,7 +2629,8 @@
   "2026-12-08": 19628.15,
   "2026-12-09": 19511.48,
   "2026-12-10": 19253.51,
-  "2026-12-11": 19493.81
+  "2026-12-11": 19493.81,
+  "2026-12-14": 19493.81
  },
  "stats": {
   "synthetic": false,
@@ -2617,8 +2639,8 @@
   ],
   "mode": "day",
   "start": "2026-12-02T14:30:00+00:00",
-  "end": "2026-12-11T20:55:00+00:00",
-  "trading_days": 8,
+  "end": "2026-12-14T14:30:00+00:00",
+  "trading_days": 9,
   "trades": 29,
   "start_ils": 20000,
   "end_ils": 19493.81,
@@ -2647,7 +2669,7 @@
    "session_flat": 9
   },
   "rejections": {
-   "max_positions": 2996,
+   "max_positions": 3019,
    "no_cash": 65,
    "max_trades": 3,
    "cooldown": 159,
