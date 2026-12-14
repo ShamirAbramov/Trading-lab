@@ -130,7 +130,8 @@ def worker(sym):
     f = feat.build(sd, spy, qqq)
     D = sd.n
     days_i = sd.dates.astype("int64")
-    elig = ((sd.quality >= 0.9) & (np.nan_to_num(f["pc"]) >= 5) & (np.nan_to_num(f["adv20"]) >= 20e6)
+    q_prev = np.concatenate([[0.0], sd.quality[:-1]])           # previous day: today's share is known only at the close
+    elig = ((q_prev >= 0.9) & (np.nan_to_num(f["pc"]) >= 5) & (np.nan_to_num(f["adv20"]) >= 20e6)
             & np.isfinite(f["atr_d"]) & np.isfinite(f["atr5"]) & (sd.dates >= DEV_FROM)
             & np.isfinite(f["spy_ret"][:, 0]) & np.isfinite(f["qqq_ret"][:, 0]))
     res = dict(sym=sym, elig_days=int(elig.sum()), splits=sd.splits)

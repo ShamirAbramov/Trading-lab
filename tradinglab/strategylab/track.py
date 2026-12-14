@@ -79,7 +79,7 @@ def day_signals(sd: StockDays, spy: StockDays, qqq: StockDays, fee_rt: float = e
     f = feat.build(sd, spy, qqq)
     d = sd.n - 1
     if not (np.nan_to_num(f["pc"][d]) >= 5 and np.nan_to_num(f["adv20"][d]) >= 20e6 and np.isfinite(f["atr5"][d])
-            and sd.quality[d] >= 0.9):
+            and d >= 1 and sd.quality[d - 1] >= 0.9):
         return []
     m1 = st.minute_arrays(sd, f)
     P = ph.classify(f)

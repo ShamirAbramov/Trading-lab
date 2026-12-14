@@ -108,6 +108,23 @@ class LookAhead(unittest.TestCase):
             if j0 >= 0:
                 np.testing.assert_array_equal(ph_full[d0, :j0 + 1], pt[d0, :j0 + 1])
 
+    def test_first_signal_equals_minute_by_minute_replay(self):
+        """For every strategy and day, the full-day signal is the first minute a point-in-time run sees one."""
+        sd = synth("BBB", 60, seed=11)
+        full = self._feat(sd)
+        sig_full = st.run_all(full, st.minute_arrays(sd, full))
+        for d0 in range(25, 60, 7):
+            firsts = {}
+            for m0 in range(4, 390, 5):
+                t = truncate(sd, d0, m0)
+                ft = self._feat(t)
+                for sid, s in st.run_all(ft, st.minute_arrays(t, ft)).items():
+                    if sid not in firsts and 0 <= s["sig"][d0] <= m0:
+                        firsts[sid] = int(s["sig"][d0])
+            for sid, s in sig_full.items():
+                if s["sig"][d0] >= 0 and s["sig"][d0] % 5 == 4:
+                    self.assertEqual(firsts.get(sid), int(s["sig"][d0]), (sid, d0))
+
     def test_missing_premarket_blocks_gap_go(self):
         f = self._feat(self.sd)
         f2 = dict(f)

@@ -197,31 +197,31 @@ def bull_flag(f: S, m1: S) -> S:
     need = np.fmax(0.02, 3 * atr / f["C5"][:, 0])
     cand = np.where((np.nan_to_num(rise) >= col(need)).any(1) & np.isfinite(atr))[0]
     for d in cand:
-        j = 6
-        while j < 70:
+        best = None                                   # earliest trigger over ALL poles (what a live robot sees first)
+        for j in range(6, 70):
+            if best is not None and j >= best[0]:
+                break
             if not rise[d, j] >= need[d]:
-                j += 1
                 continue
             ph, pl = H5[d, j], f["lo6"][d, j]
             pv = V5[d, max(0, j - 5):j + 1].mean()
-            done = False
             for k in range(j + 1, min(j + 10, 71)):
+                if best is not None and k >= best[0]:
+                    break
                 n = k - j - 1                               # flag bars before k
                 if H5[d, k] > ph and n < 3:
-                    break                                   # pole still extending: restart from here
+                    break                                   # pole still extending: a later j covers it
                 if n >= 3:
                     fh, fl = H5[d, j + 1:k].max(), L5[d, j + 1:k].min()
                     if fh > ph or (ph - fl) > 0.5 * (ph - pl) or V5[d, j + 1:k].mean() >= pv:
                         break
                     if C5[d, k] > fh and C5[d, k] > vw[d, k]:
-                        sig[d], lvl[d], stop[d] = 5 * k + 4, fh, fl
-                        done = True
+                        best = (k, fh, fl)
                         break
                     if n >= 8:
                         break
-            if done:
-                break
-            j += 1
+        if best:
+            sig[d], lvl[d], stop[d] = 5 * best[0] + 4, best[1], best[2]
     return dict(sig=sig, level=lvl, stop=stop)
 
 
