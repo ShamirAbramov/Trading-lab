@@ -53,7 +53,7 @@ class AuthorityTest(unittest.TestCase):
         rows = [(9700, 9710, 9690, 9700), (9700, 9850, 9700, 9840), (9840, 9850, 9650, 9660), (9660, 9700, 9600, 9690)]
         plain = tase.live_rows(prov(rows), "2026-12-15", PLAN, 20000, None, equity=20000)["AAA"]
         be = tase.live_rows(prov(rows), "2026-12-15", PLAN, 20000, None, equity=20000, manage="break_even")["AAA"]
-        self.assertIsNone(plain["exit_reason"])
+        self.assertEqual(plain["exit_reason"], "vwap")                 # from 15.12: out when the price loses VWAP
         self.assertEqual((be["exit_reason"], be["ret_pct"]), ("manager", 0.0))   # +1.5% then back to the entry
         rv = {"AAA": dict(at=T0.isoformat(), mult=0.0)}               # the desk said skip at 10:00 -> from 10:05 bar
         sh = tase.live_rows(prov(rows), "2026-12-15", PLAN, 20000, None, equity=20000, reviews=rv)["AAA"]
