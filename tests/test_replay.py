@@ -125,3 +125,29 @@ class Experience(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class OrbSip(unittest.TestCase):
+    def test_candidates_use_only_first_candle_and_prior_days(self):
+        from tradinglab.replay import policies
+        sd = synth("AAA", days=40, seed=5)
+        sd.V = sd.V * 1000
+        a = policies.orb_sip_candidates(sd)
+        sd2 = synth("AAA", days=40, seed=5)
+        sd2.V = sd2.V * 1000
+        sd2.H[:, 10:] *= 1.5                      # change everything after 09:40 on every day
+        sd2.C[:, 10:] *= 1.5
+        b = policies.orb_sip_candidates(sd2)
+        d = 30                                    # day d's candidate must not change (prior days did change though)
+        self.assertEqual(a["side"][d], b["side"][d])
+        self.assertEqual(a["level"][d], b["level"][d])
+
+    def test_stop_entry_and_worst_case_same_minute(self):
+        from tradinglab.replay import policies
+        sd = synth("AAA", days=3, seed=6)
+        d = 2
+        sd.O[d, :], sd.H[d, :], sd.L[d, :], sd.C[d, :] = 100, 100.1, 99.9, 100
+        sd.H[d, 20], sd.L[d, 20] = 101.0, 99.0            # breaks the level and the stop in the same minute
+        r = policies.orb_sip_trade(sd, d, 1, 100.5, 2.0)
+        self.assertEqual((r["fill"], r["exit"], r["why"]), (20, 20, "stop"))
+        self.assertLess(r["ret"], 0)
