@@ -42,6 +42,26 @@ class AuthorityTest(unittest.TestCase):
             self.assertEqual(authority.update(h)[0]["status"], "shadow")
             self.assertFalse(authority.active(h, "desk"))
 
+    def test_needs_statistical_support_and_current_version(self):
+        with tempfile.TemporaryDirectory() as h:
+            days = {}
+            for i in range(30):                                   # mean edge +0.1%/trade but very noisy
+                d = f"2027-01-{1 + i // 5:02d}"
+                after = 4.0 if i % 2 else -3.4
+                days.setdefault(d, {"trades": []})["trades"].append(
+                    dict(symbol=f"S{i}", ret_pct=0.3 + after, ret_at_review=0.3, desk_mult=1.5))
+            write_json(f"{h}/tase.json", {"days": days})
+            authority.update(h)
+            st = authority.state(h)["agents"]["desk"]
+            self.assertEqual(st["status"], "shadow")
+            self.assertLess(st["lower_bound_pct"], 0)
+        with tempfile.TemporaryDirectory() as h:                  # trades from before the current version: not counted
+            days = {f"2026-11-{1 + i // 5:02d}": {"trades": [dict(symbol="S", ret_pct=0.7, ret_at_review=0.3, desk_mult=1.5)]}
+                    for i in range(30)}
+            write_json(f"{h}/tase.json", {"days": days})
+            authority.update(h)
+            self.assertEqual(authority.state(h)["agents"]["desk"]["trades"], 0)
+
     def test_only_one_trade_manager(self):
         with tempfile.TemporaryDirectory() as h:
             tm = {f"S{i}": dict(robot_pct=0.1, plain_pct=0.1, break_even_pct=0.3, trailing_pct=0.4) for i in range(30)}
