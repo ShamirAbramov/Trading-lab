@@ -327,7 +327,10 @@ def live(home, yp, now: datetime, fx: float, notify=None, kill_switch: Optional[
                         why = "מרחק הסטופ לא בטווח 0.3%-6%"
                 if why:
                     w["why_not"] = why
-                    log.append(dict(symbol=s, setup=name, signal_at=bars[i].time.isoformat(), detected_at=now.isoformat(), skipped=why))
+                    sig = bars[i].time.isoformat()
+                    if not any(x.get("symbol") == s and x.get("setup") == name and x.get("signal_at") == sig
+                               and x.get("skipped") == why for x in log[-60:]):   # checks every 30 s: log each rejection once
+                        log.append(dict(symbol=s, setup=name, signal_at=sig, detected_at=now.isoformat(), skipped=why))
                     continue
                 eq = doc["cash_ils"] + sum(x["size_ils"] for x in trades.values() if not x.get("exit"))
                 shares = int(min(eq * RISK / (per * fx), eq * MAX_POS / (fill * fx), doc["cash_ils"] / (fill * fx)))
