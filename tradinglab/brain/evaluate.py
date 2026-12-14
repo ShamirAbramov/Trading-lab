@@ -50,10 +50,28 @@ def _week(t: str) -> str:
     return f"{y}-W{w:02d}"
 
 
+LATE_MIN = 5.0   # a review more than this many minutes after the entry cannot take credit for the whole trade
+
+
+def judged_return(c: dict) -> Optional[float]:
+    """The result an AI voice is judged on, like for like with what it could have changed:
+    - a review that came after the entry (review_lag_min > LATE_MIN): only the return from the review on
+      (ret_from_review); if that is unknown, the case is NOT used (None)
+    - otherwise the whole trade's net result."""
+    res = c.get("result") or {}
+    if res.get("ret_pct") is None:
+        return None
+    lag = (c.get("context") or {}).get("review_lag_min")
+    if lag is not None and lag > LATE_MIN:
+        v = res.get("ret_from_review")
+        return float(v) if v is not None else None
+    return float(res["ret_pct"])
+
+
 def agent_records(cs: List[dict]) -> Dict[str, List[dict]]:
     out: Dict[str, List[dict]] = {}
     for c in cs:
-        res = (c.get("result") or {}).get("ret_pct")
+        res = judged_return(c)
         if res is None:
             continue
         for name, a in (c.get("agents") or {}).items():
@@ -110,12 +128,16 @@ def score_agent(rows: List[dict]) -> dict:
 
 
 def ai_vs_rules(cs: List[dict]) -> dict:
-    """Only cases the AI judge saw and that have a result. rules = take all; ai = take approved."""
-    rows = [c for c in cs if (c.get("result") or {}).get("ret_pct") is not None and "judge" in (c.get("agents") or {})]
-    allr = [c["result"]["ret_pct"] for c in rows]
-    appr = [c["result"]["ret_pct"] for c in rows if c["agents"]["judge"].get("stance") == "bull"]
-    rej = [c["result"]["ret_pct"] for c in rows if c["agents"]["judge"].get("stance") == "bear"]
-    out = dict(n=len(rows), rules=dict(n=len(allr), sum_pct=round(sum(allr), 3), avg_pct=round(mean(allr), 3) if allr else None),
+    """Like for like: the same signals the AI judge saw, each measured on the SAME return for both arms (judged_return:
+    from the judge's decision on when it came after the entry). rules = take all; ai = take approved. Cases where the
+    return from the decision is unknown are left out of both arms and counted."""
+    seen = [c for c in cs if (c.get("result") or {}).get("ret_pct") is not None and "judge" in (c.get("agents") or {})]
+    rows = [c for c in seen if judged_return(c) is not None]
+    allr = [judged_return(c) for c in rows]
+    appr = [judged_return(c) for c in rows if c["agents"]["judge"].get("stance") == "bull"]
+    rej = [judged_return(c) for c in rows if c["agents"]["judge"].get("stance") == "bear"]
+    out = dict(n=len(rows), left_out_late_no_price=len(seen) - len(rows),
+               basis="return from the AI decision on (same for both arms)", rules=dict(n=len(allr), sum_pct=round(sum(allr), 3), avg_pct=round(mean(allr), 3) if allr else None),
                ai=dict(n=len(appr), sum_pct=round(sum(appr), 3), avg_pct=round(mean(appr), 3) if appr else None),
                rejected=dict(n=len(rej), sum_pct=round(sum(rej), 3), avg_pct=round(mean(rej), 3) if rej else None))
     out["ai_minus_rules_sum_pct"] = round(out["ai"]["sum_pct"] - out["rules"]["sum_pct"], 3)
