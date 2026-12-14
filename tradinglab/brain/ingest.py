@@ -63,6 +63,12 @@ def from_agents(home: str) -> List[dict]:
         if r.get("news_flags"):
             ctx["news_flags"] = len(r["news_flags"])
         mg = r.get("manager") or {}
+        try:                                            # the desk decides after the robot entered: how much later
+            from datetime import datetime as _dt
+            lag = (_dt.fromisoformat(at) - _dt.fromisoformat(r.get("signal_time") or at)).total_seconds() / 60
+            ctx["review_lag_min"] = round(lag, 1)
+        except (TypeError, ValueError):
+            pass
         out.append(dict(kind="review", key=key, t_event=r.get("signal_time") or at, t_known=at, market=r.get("market"),
                         symbol=r.get("symbol"), side=r.get("side"), strategy="tase_gap" if r.get("market") == "tase"
                         else ("radar_" + (r.get("grade") or "b").lower()), agents=ags, context=ctx,
@@ -97,9 +103,11 @@ def from_tase(home: str) -> List[dict]:
                             decision=dict(action="enter", size_ils=t.get("size_ils"), desk_mult=t.get("desk_mult")),
                             versions=dict(brain=VERSION, strategy="tase-2026-12-14")))
             if t.get("exited_at") and t.get("ret_pct") is not None:
+                res = dict(ret_pct=t["ret_pct"], pnl_ils=t.get("pnl_ils"), exit_reason=t.get("exit_reason"), net_of_cost=True)
+                if t.get("ret_at_review") is not None:       # the part of the trade after the AI desk's decision
+                    res["ret_from_review"] = round(t["ret_pct"] - t["ret_at_review"], 4)
                 out.append(dict(kind="outcome", key=key, t_event=t["opened"], t_known=t["exited_at"], market="tase",
-                                symbol=sym, result=dict(ret_pct=t["ret_pct"], pnl_ils=t.get("pnl_ils"),
-                                                        exit_reason=t.get("exit_reason"), net_of_cost=True)))
+                                symbol=sym, result=res))
         for t in dd.get("trades") or []:              # evening scoring (covers trades held to the close)
             sym = t.get("symbol")
             key = f"tase-{day}-{sym}"
@@ -109,9 +117,12 @@ def from_tase(home: str) -> List[dict]:
             if t.get("ret_pct") is None:
                 continue
             opened = lv.get("opened") or f"{day}T07:00:00+00:00"
+            res = dict(ret_pct=t["ret_pct"], pnl_ils=t.get("pnl_ils"), exit_reason=t.get("exit_reason") or "close",
+                       net_of_cost=True)
+            if lv.get("ret_at_review") is not None:
+                res["ret_from_review"] = round(t["ret_pct"] - lv["ret_at_review"], 4)
             out.append(dict(kind="outcome", key=key, t_event=opened, t_known=_tase_close_utc(day), market="tase",
-                            symbol=sym, result=dict(ret_pct=t["ret_pct"], pnl_ils=t.get("pnl_ils"),
-                                                    exit_reason=t.get("exit_reason") or "close", net_of_cost=True)))
+                            symbol=sym, result=res))
     return out
 
 

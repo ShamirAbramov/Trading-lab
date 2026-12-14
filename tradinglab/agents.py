@@ -38,7 +38,7 @@ MIN_GAP_SEC = 4.0                            # at most ~15 calls a minute
 MAX_PER_RUN = 3                              # signals per run (the live loop calls this every couple of minutes)
 MAX_US_B_PER_DAY = 4                         # B breakouts are many: review only the best few by score
 
-DESK_VERSION = "desk-2026-12-15-brain3"     # brain 2-3: similar past cases, fenced news, decision manager (record only)
+DESK_VERSION = "desk-2026-12-15-brain3b"    # brain 2-3 + point-in-time fixes (R3): records known at the signal only
 
 ANALYSTS = [   # 14.12 "שיהפכו למקצוענים": each analyst has a desk role, a checklist, and a rule for confidence
     ("technical", "אנליסט טכני",
@@ -207,11 +207,26 @@ def candidates(home: str, now: datetime) -> List[dict]:
     return out
 
 
+def _known_at(r: dict) -> str:
+    """When a review's result became known. Old reviews without the stamp: the end of their day (conservative)."""
+    return r.get("ret_known_at") or ((r.get("day") or "") + "T23:59:59+00:00")
+
+
+def _as_of(c: dict) -> str:
+    """Point in time for everything the desk sees about a signal: the signal time (pre-merge check R3)."""
+    return c.get("signal_time") or (c["day"] + "T00:00:00+00:00")
+
+
+def known_by(r: dict, as_of: Optional[str]) -> bool:
+    return r.get("ret_pct") is not None and (as_of is None or _known_at(r) <= as_of)
+
+
 def _desk_memory(home: str, c: dict) -> List[dict]:
-    """What the desk said before about this stock, and how it really ended (its own mistakes included)."""
+    """What the desk said before about this stock, and how it really ended (its own mistakes included).
+    Only results known before the signal time (not "an earlier calendar day")."""
     rv = (read_json(os.path.join(home, "agents.json")) or {}).get("reviews") or {}
     past = [r for r in rv.values() if r.get("symbol") == c["symbol"] and r.get("market") == c["market"]
-            and (r.get("day") or "") < c["day"] and r.get("ret_pct") is not None]
+            and r.get("key") != c.get("key") and known_by(r, _as_of(c))]
     past.sort(key=lambda r: r.get("day") or "")
     return [dict(day=r["day"], desk_said=r.get("verdict"), result_pct=r["ret_pct"],
                  desk_was_right=(r.get("verdict") == "approve") == (r["ret_pct"] > 0)) for r in past[-5:]]
@@ -223,8 +238,9 @@ def _history(home: str, c: dict, mlr: Optional[dict]) -> dict:
         return dict(n=len(xs), wins=sum(x > 0 for x in xs), avg_pct=round(sum(xs) / len(xs), 3) if xs else None)
     if c["market"] == "tase":
         days = (read_json(os.path.join(home, "tase.json")) or {}).get("days") or {}
-        mine = [t["ret_pct"] for k, d in days.items() if k < c["day"] for t in d.get("trades", []) if t["symbol"] == c["symbol"]]
-        allt = [t["ret_pct"] for k, d in days.items() if k < c["day"] for t in d.get("trades", [])]
+        done = lambda k: k + "T15:30:00+00:00" <= _as_of(c)          # a Tel Aviv day's results are known after its close
+        mine = [t["ret_pct"] for k, d in days.items() if done(k) for t in d.get("trades", []) if t["symbol"] == c["symbol"]]
+        allt = [t["ret_pct"] for k, d in days.items() if done(k) for t in d.get("trades", [])]
         out = dict(this_stock_live_record=stat(mine), all_stocks_live_record=stat(allt), unit="% per trade after cost",
                    desk_memory=_desk_memory(home, c))
         if mlr and mlr.get("stock_past"):
@@ -232,7 +248,7 @@ def _history(home: str, c: dict, mlr: Optional[dict]) -> dict:
         return out
     tr = (read_json(os.path.join(home, "signals", "track_radar.json")) or {}).get("signals") or []
     closed = [s for s in tr if s.get("status") == "closed" and s.get("ret_final") is not None
-              and (s.get("signal_time") or "")[:10] < c["day"]]
+              and (s.get("exit_time") or (s.get("signal_time") or "")[:10] + "T23:59:59+00:00") <= _as_of(c)]
     strat = "radar_" + (c.get("grade") or "b").lower()
     return dict(this_stock=stat([s["ret_final"] for s in closed if s["symbol"] == c["symbol"]]),
                 same_grade_all_stocks=stat([s["ret_final"] for s in closed if s.get("strategy") == strat]),
@@ -504,15 +520,21 @@ def outcomes(home: str, reviews: Dict[str, dict]) -> None:
         if r.get("ret_pct") is not None:
             continue
         if r["market"] == "tase":
-            tt = next((x for x in (t.get(r["day"]) or {}).get("trades") or [] if x["symbol"] == r["symbol"]), None)
+            dd = t.get(r["day"]) or {}
+            tt = next((x for x in dd.get("trades") or [] if x["symbol"] == r["symbol"]), None)
             if tt:
+                lv = (dd.get("live") or {}).get(r["symbol"]) or {}
                 r["ret_pct"] = tt["ret_pct"]
+                r["ret_known_at"] = lv.get("exited_at") or r["day"] + "T15:30:00+00:00"
+                if lv.get("ret_at_review") is not None:          # like-for-like: only the part after the desk's call
+                    r["ret_from_review"] = round(tt["ret_pct"] - lv["ret_at_review"], 4)
         else:
             s = next((x for x in tr if x["symbol"] == r["symbol"] and (x.get("signal_time") or "")[:10] == r["day"]
                       and x.get("status") == "closed" and x.get("ret_final") is not None
                       and r["key"].endswith(x.get("strategy", ""))), None)
             if s:
                 r["ret_pct"] = s["ret_final"]
+                r["ret_known_at"] = s.get("exit_time") or r["day"] + "T21:00:00+00:00"
 
 
 # ---------------------------------------------------------------- meta-judge: learns how to weigh the voices
@@ -560,11 +582,12 @@ def stacker(reviews: Dict[str, dict]) -> dict:
     return out
 
 
-def scoreboard(reviews: Dict[str, dict]) -> dict:
-    """Each analyst's record: a bull call is right when the trade made money, a bear call when it did not."""
+def scoreboard(reviews: Dict[str, dict], as_of: Optional[str] = None) -> dict:
+    """Each analyst's record: a bull call is right when the trade made money, a bear call when it did not.
+    With as_of: only results known by then (what the judge may see at a signal)."""
     out = {}
     for r in reviews.values():
-        if r.get("ret_pct") is None:
+        if not known_by(r, as_of):
             continue
         win = r["ret_pct"] > 0
         for k, rep in (r.get("reports") or {}).items():
@@ -629,7 +652,6 @@ def run(home: str, now: Optional[datetime] = None, llm: Optional[Gemini] = None,
         except Exception as e:
             log(f"agents: ml_us failed: {type(e).__name__}: {str(e)[:120]}")
     outcomes(home, reviews)
-    board = scoreboard(reviews)
     if llm.available:
         for c in candidates(home, now):
             if c["key"] in reviews or done >= MAX_PER_RUN:
@@ -655,6 +677,7 @@ def run(home: str, now: Optional[datetime] = None, llm: Optional[Gemini] = None,
                 except Exception:
                     reg = None
             try:
+                board = scoreboard(reviews, as_of=_as_of(c))         # the judge sees only records known at the signal
                 rv = dict(review(llm, home, c, news_fn, mlr, board, reg), reviewed_at=now.isoformat())
                 try:                                    # brain stage 2: data-quality verdict, recorded only
                     from .brain.live import quality_for
