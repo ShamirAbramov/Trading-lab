@@ -1,0 +1,143 @@
+"""Measure every agent on the journal, and AI vs rules-only on the same signals (owner, section 9).
+
+For each agent with a stance (bull / bear) on cases whose result is known:
+- calls, hit rate (bull on a winner, bear on a loser)
+- contribution: average result when it said bull minus when it said bear (after cost; results are already net),
+  with a 95% bootstrap interval. This is what "adds value" means here: following it would have picked better trades.
+- losses avoided: sum of the losses on trades it said bear on;  winners wrongly rejected: sum of gains it said bear on
+- by market state (regime) and by week (stability: share of weeks where its bull trades beat its bear trades)
+- calls, average latency and model, when recorded
+- status: "proven" only if the interval's lower end is above 0 with at least MIN_PROVEN calls; "harmful" if the upper
+  end is below 0; otherwise "not proven". A small record is never called proven.
+
+AI vs rules: the rule takes every signal; the AI takes only the ones its judge approved (or sizes them by its
+multiple). Same signals, same results, same costs, so the difference is the AI's doing.
+"""
+from __future__ import annotations
+
+import os
+import random
+from datetime import datetime
+from statistics import mean
+from typing import Dict, List, Optional
+
+from ..core.io import write_json
+from . import memory
+
+MIN_PROVEN = 30
+BOOT = 2000
+
+
+def _ci(xs: List[float], seed: int = 7) -> Optional[tuple]:
+    if len(xs) < 5:
+        return None
+    rnd = random.Random(seed)
+    ms = sorted(mean(rnd.choices(xs, k=len(xs))) for _ in range(BOOT))
+    return round(ms[int(0.025 * BOOT)], 3), round(ms[int(0.975 * BOOT)], 3)
+
+
+def _diff_ci(a: List[float], b: List[float], seed: int = 7) -> Optional[tuple]:
+    if len(a) < 3 or len(b) < 3:
+        return None
+    rnd = random.Random(seed)
+    ms = sorted(mean(rnd.choices(a, k=len(a))) - mean(rnd.choices(b, k=len(b))) for _ in range(BOOT))
+    return round(ms[int(0.025 * BOOT)], 3), round(ms[int(0.975 * BOOT)], 3)
+
+
+def _week(t: str) -> str:
+    d = datetime.fromisoformat(t[:10])
+    y, w, _ = d.isocalendar()
+    return f"{y}-W{w:02d}"
+
+
+def agent_records(cs: List[dict]) -> Dict[str, List[dict]]:
+    out: Dict[str, List[dict]] = {}
+    for c in cs:
+        res = (c.get("result") or {}).get("ret_pct")
+        if res is None:
+            continue
+        for name, a in (c.get("agents") or {}).items():
+            st = (a or {}).get("stance")
+            if st not in ("bull", "bear"):
+                continue
+            out.setdefault(name, []).append(dict(stance=st, ret=float(res), t=c["t_event"], market=c.get("market"),
+                                                 regime=(c.get("context") or {}).get("regime") or "unknown",
+                                                 latency_ms=a.get("latency_ms"), model=a.get("model")))
+    return out
+
+
+def score_agent(rows: List[dict]) -> dict:
+    bull = [r["ret"] for r in rows if r["stance"] == "bull"]
+    bear = [r["ret"] for r in rows if r["stance"] == "bear"]
+    right = sum(1 for r in rows if (r["stance"] == "bull") == (r["ret"] > 0))
+    contrib = round(mean(bull) - mean(bear), 3) if bull and bear else None
+    ci = _diff_ci(bull, bear)
+    by_regime = {}
+    for reg in sorted({r["regime"] for r in rows}):
+        rr = [r for r in rows if r["regime"] == reg]
+        b1 = [r["ret"] for r in rr if r["stance"] == "bull"]
+        b0 = [r["ret"] for r in rr if r["stance"] == "bear"]
+        by_regime[reg] = dict(n=len(rr), bull_avg=round(mean(b1), 3) if b1 else None,
+                              bear_avg=round(mean(b0), 3) if b0 else None)
+    weeks = {}
+    for r in rows:
+        weeks.setdefault(_week(r["t"]), []).append(r)
+    wk_ok = wk_n = 0
+    for rr in weeks.values():
+        b1 = [r["ret"] for r in rr if r["stance"] == "bull"]
+        b0 = [r["ret"] for r in rr if r["stance"] == "bear"]
+        if b1 and b0:
+            wk_n += 1
+            wk_ok += mean(b1) > mean(b0)
+    lat = [r["latency_ms"] for r in rows if r.get("latency_ms")]
+    if ci and len(rows) >= MIN_PROVEN and ci[0] > 0:
+        status = "proven"
+    elif ci and len(rows) >= MIN_PROVEN and ci[1] < 0:
+        status = "harmful"
+    else:
+        status = "not_proven"
+    return dict(calls=len(rows), right_pct=round(100 * right / len(rows), 1) if rows else None,
+                bull_n=len(bull), bear_n=len(bear),
+                bull_avg_pct=round(mean(bull), 3) if bull else None, bear_avg_pct=round(mean(bear), 3) if bear else None,
+                contribution_pct=contrib, contribution_ci=ci,
+                losses_avoided_pct=round(-sum(x for x in bear if x < 0), 3),
+                winners_rejected_pct=round(sum(x for x in bear if x > 0), 3),
+                by_regime=by_regime, weeks=wk_n, weeks_bull_beat_bear=wk_ok,
+                stability=round(wk_ok / wk_n, 2) if wk_n else None,
+                avg_latency_ms=round(mean(lat)) if lat else None,
+                models=sorted({r["model"] for r in rows if r.get("model")}),
+                status=status, need=max(0, MIN_PROVEN - len(rows)))
+
+
+def ai_vs_rules(cs: List[dict]) -> dict:
+    """Only cases the AI judge saw and that have a result. rules = take all; ai = take approved."""
+    rows = [c for c in cs if (c.get("result") or {}).get("ret_pct") is not None and "judge" in (c.get("agents") or {})]
+    allr = [c["result"]["ret_pct"] for c in rows]
+    appr = [c["result"]["ret_pct"] for c in rows if c["agents"]["judge"].get("stance") == "bull"]
+    rej = [c["result"]["ret_pct"] for c in rows if c["agents"]["judge"].get("stance") == "bear"]
+    out = dict(n=len(rows), rules=dict(n=len(allr), sum_pct=round(sum(allr), 3), avg_pct=round(mean(allr), 3) if allr else None),
+               ai=dict(n=len(appr), sum_pct=round(sum(appr), 3), avg_pct=round(mean(appr), 3) if appr else None),
+               rejected=dict(n=len(rej), sum_pct=round(sum(rej), 3), avg_pct=round(mean(rej), 3) if rej else None))
+    out["ai_minus_rules_sum_pct"] = round(out["ai"]["sum_pct"] - out["rules"]["sum_pct"], 3)
+    out["ci_approved_minus_rejected"] = _diff_ci(appr, rej)
+    lo, hi = out["ci_approved_minus_rejected"] or (None, None)
+    enough = len(rows) >= MIN_PROVEN
+    out["verdict"] = ("ai_better" if enough and lo is not None and lo > 0 else
+                      "ai_worse" if enough and hi is not None and hi < 0 else "not_proven")
+    out["note"] = ("same signals, same results, same costs; the difference is what the judge kept or dropped"
+                   + ("" if len(rows) >= MIN_PROVEN else f"; only {len(rows)} results so far, need {MIN_PROVEN}"))
+    return out
+
+
+def run(home: str, as_of: Optional[str] = None, save: bool = True) -> dict:
+    cs = memory.cases(home, as_of)
+    recs = agent_records(cs)
+    agents = {k: score_agent(v) for k, v in sorted(recs.items())}
+    ranking = sorted(agents, key=lambda k: (agents[k]["status"] != "proven",
+                                            -(agents[k]["contribution_pct"] if agents[k]["contribution_pct"] is not None else -99)))
+    doc = dict(as_of=as_of, cases=len(cs), with_result=sum(1 for c in cs if c.get("result")),
+               agents=agents, ranking=ranking, ai_vs_rules=ai_vs_rules(cs), memory=memory.stats(home),
+               rules=dict(min_proven=MIN_PROVEN, interval="95% bootstrap", results_are="after cost"))
+    if save:
+        write_json(os.path.join(home, "brain.json"), doc)
+    return doc

@@ -553,6 +553,8 @@ def main(argv=None):
     p.add_argument("action", choices=["run", "research", "site", "kill", "test-alert", "demo-signal", "session", "watch", "premarket", "afterhours", "tase-morning", "tase-evening", "tase-live", "missed", "opening", "universe", "agents", "ml-train"])
     p.add_argument("--out", default="site"); p.add_argument("--on", action="store_true")
     p.set_defaults(fn=cmd_cloud)
+    from .brain.cli import add_parser as _brain
+    _brain(sub, common)
     p = sub.add_parser("demo", help="full end-to-end demo on SYNTHETIC data (separate workspace)"); common(p, False, False)
     p.set_defaults(fn=cmd_demo)
     a = ap.parse_args(argv)
