@@ -120,13 +120,16 @@ def after_run(home: str, now: Optional[datetime] = None, log=print) -> Optional[
             ev = evaluate.run(home, save=False)
             ev["debrief"] = debrief.summary(home)
             levels.update(home, now)
-            lab.propose(home, [h["he"] for h in ev["debrief"].get("hypotheses") or []], now)
+            from .debrief import LESSONS
+            lab.add_hypotheses(home, [dict(key="lesson:" + k, text_he=LESSONS[k], source="debrief", count=n)
+                                      for k, n in (ev["debrief"].get("lesson_counts") or {}).items()], now)
             last_lab = doc.get("lab_run_at")
             if not last_lab or datetime.fromisoformat(last_lab) < now - timedelta(days=7):   # weekly: every run is a trial
                 ev["lab_last_run"] = lab.run_builtin(home, now)
                 ev["lab_run_at"] = now.isoformat(timespec="seconds")
             else:
                 ev["lab_run_at"], ev["lab_last_run"] = last_lab, doc.get("lab_last_run")
+            ev["hypotheses"] = lab.sync_hypotheses(home, now)
             ev["lab"] = lab.summary(home)
             ev["evaluated_at"] = now.isoformat(timespec="seconds")
             from ..core.io import write_json

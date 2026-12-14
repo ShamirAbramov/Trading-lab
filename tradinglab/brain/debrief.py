@@ -21,6 +21,13 @@ from typing import List, Optional
 from . import memory
 
 FAULT_EXITS = {"carry_over", "error", "kill_switch", "stale"}
+LESSONS = {   # key -> the hypothesis text; the research lab maps keys to tests (lab.LESSON_TESTS)
+    "fees_flipped": "העמלות הפכו עסקה מרוויחה להפסדית: לבדוק סף מינימלי של מרחק סטופ ביחס לעלות",
+    "late": "כמעט אין תנועה לטובתנו אחרי הכניסה: לבדוק אם מאפייני הסיגנל מנבאים מיצוי",
+    "early": "המחיר הלך מיד נגדנו: לבדוק אם המתנה לנר אישור הייתה משפרת",
+    "tight_stop": "הסטופ קטן מהתנודה הרגילה: לבדוק סטופ ביחס לתנודתיות",
+    "fault": "תקלה ולא החלטה: לבדוק את הסיבה הטכנית",
+}
 COST_PCT = {"tase": 0.35, "us": 0.25}
 
 
@@ -64,21 +71,13 @@ def debrief_case(c: dict) -> dict:
         cause = "good"
     else:
         cause = "normal_risk"
-    lessons = []
-    if fees_flipped:
-        lessons.append("העמלות הפכו עסקה מרוויחה להפסדית: לבדוק סף מינימלי של מרחק סטופ ביחס לעלות")
-    if timing == "late":
-        lessons.append("כמעט אין תנועה לטובתנו אחרי הכניסה: לבדוק אם מאפייני הסיגנל מנבאים מיצוי")
-    if timing == "early":
-        lessons.append("המחיר הלך מיד נגדנו: לבדוק אם המתנה לנר אישור הייתה משפרת")
-    if stop_fit == "tight" and not win:
-        lessons.append("הסטופ קטן מהתנודה הרגילה: לבדוק סטופ ביחס לתנודתיות")
-    if cause == "fault":
-        lessons.append("תקלה ולא החלטה: לבדוק את הסיבה הטכנית")
+    keys = [k for k, on in (("fees_flipped", fees_flipped), ("late", timing == "late"), ("early", timing == "early"),
+                            ("tight_stop", stop_fit == "tight" and not win), ("fault", cause == "fault")) if on]
+    lessons = [LESSONS[k] for k in keys]
     return dict(key=c["key"], symbol=c.get("symbol"), market=c.get("market"), strategy=c.get("strategy"),
                 ret_pct=ret, gross_pct=round(gross, 3), cause=cause, justified=justified, timing=timing,
                 slip_pct=slip, stop_fit=stop_fit, fees_flipped=fees_flipped, agents_right=right, agents_wrong=wrong,
-                exit_reason=exit_reason, hypotheses_he=lessons)
+                exit_reason=exit_reason, hypotheses_he=lessons, lesson_keys=keys)
 
 
 def run(home: str, as_of: Optional[str] = None) -> List[dict]:
@@ -108,10 +107,12 @@ def summary(home: str, as_of: Optional[str] = None, last: int = 30) -> dict:
     by = {}
     for d in ls:
         by[d.get("cause")] = by.get(d.get("cause"), 0) + 1
-    hyp = {}
+    hyp, keyed = {}, {}
     for d in ls:
         for h in d.get("hypotheses_he") or []:
             hyp[h] = hyp.get(h, 0) + 1
-    return dict(n=len(ls), by_cause=by, fees_flipped=sum(1 for d in ls if d.get("fees_flipped")),
+        for k in d.get("lesson_keys") or []:
+            keyed[k] = keyed.get(k, 0) + 1
+    return dict(n=len(ls), by_cause=by, fees_flipped=sum(1 for d in ls if d.get("fees_flipped")), lesson_counts=keyed,
                 hypotheses=[dict(he=h, seen=n, status="hypothesis") for h, n in sorted(hyp.items(), key=lambda x: -x[1])],
                 recent=ls[-last:])

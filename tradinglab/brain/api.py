@@ -48,8 +48,11 @@ def record_missed(home: str, key: str, t_event: str, t_known: str, market: str, 
                                      decision=dict(action="missed", move_pct=move_pct, why=why_missed_he))]) == 1
 
 
-def add_hypothesis(home: str, text_he: str, source: str) -> bool:
-    return lab.propose(home, [f"{text_he} [{source}]"]) == 1
+def add_hypothesis(home: str, text_he: str, source: str, key: Optional[str] = None) -> bool:
+    """A research hypothesis (item 28). key: stable id (default: from the text); same key = same hypothesis."""
+    import hashlib
+    k = key or (source + ":" + hashlib.sha256(text_he.encode()).hexdigest()[:10])
+    return lab.add_hypotheses(home, [dict(key=k, text_he=text_he, source=source)]) == 1
 
 
 register_experiment = lab.register

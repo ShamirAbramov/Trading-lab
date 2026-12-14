@@ -261,6 +261,98 @@ def run_builtin(home: str, now: Optional[datetime] = None) -> List[dict]:
     return out
 
 
+# ------------------------------------------------------------------ items 12 + 28: research hypotheses with a life cycle
+# A lesson becomes a hypothesis; a hypothesis with a matching pre-registered test is tested; the verdict flows back.
+# "Learning from failures helps" is only claimed for a hypothesis that was accepted AND kept working on data that
+# came after it was accepted (forward check). Lessons with no measurable feature yet wait as "needs_data".
+LESSON_TESTS = {"fees_flipped": ["radar_wide_stop"], "late": [], "early": [], "tight_stop": [], "fault": []}
+NEEDS_HE = {"late": "צריך מאפיין 'כמה המחיר כבר עלה לפני הסיגנל' ביומן",
+            "early": "צריך נרות של דקה אחרי הכניסה כדי לבדוק כניסה מאוחרת יותר",
+            "tight_stop": "צריך את התנודתיות הרגילה של המניה ביומן",
+            "fault": "לא השערת מסחר: תיקון טכני"}
+
+
+def hypotheses(home: str) -> dict:
+    return load(home).get("hypotheses") or {}
+
+
+def add_hypotheses(home: str, items: List[dict], now: Optional[datetime] = None) -> int:
+    """items: {key, text_he, source, count}. Idempotent per key; counts and sources accumulate."""
+    doc = load(home)
+    hs = doc.setdefault("hypotheses", {})
+    t = (now or datetime.now(timezone.utc)).isoformat(timespec="seconds")
+    n = 0
+    for it in items:
+        h = hs.get(it["key"])
+        if h is None:
+            tests = LESSON_TESTS.get(it["key"].split(":", 1)[-1], [])
+            h = hs[it["key"]] = dict(text_he=it["text_he"], sources=[], seen=0, since=t,
+                                     status="queued" if tests else "needs_data", tests=tests,
+                                     needs_he=None if tests else NEEDS_HE.get(it["key"].split(":", 1)[-1]))
+            n += 1
+        if it.get("source") and it["source"] not in h["sources"]:
+            h["sources"].append(it["source"])
+        h["seen"] = max(h["seen"], int(it.get("count") or 1))
+    write_json(_path(home), doc)
+    return n
+
+
+def sync_hypotheses(home: str, now: Optional[datetime] = None) -> dict:
+    """Pull each hypothesis' test verdicts from the registry; forward-check accepted ones on data after acceptance."""
+    doc = load(home)
+    ex = doc["experiments"]
+    for key, h in (doc.get("hypotheses") or {}).items():
+        res = []
+        for name in h.get("tests") or []:
+            vs = [e for e in ex.values() if e["name"] == name and e["results"]]
+            if vs:
+                last = vs[-1]["results"][-1]
+                res.append(dict(test=name, verdict=last["verdict"], time=last["time"], improvement=last.get("improvement")))
+        h["results"] = res
+        if res:
+            if any(r["verdict"] == "accepted" for r in res):
+                h.setdefault("accepted_at", min(r["time"] for r in res if r["verdict"] == "accepted"))
+                h["status"] = "accepted"
+            elif all(r["verdict"] == "rejected" for r in res):
+                h["status"] = "rejected"
+            else:
+                h["status"] = "tested_inconclusive"
+    write_json(_path(home), doc)
+    hs = doc.get("hypotheses") or {}
+    by = {}
+    for h in hs.values():
+        by[h["status"]] = by.get(h["status"], 0) + 1
+    return dict(n=len(hs), by_status=by, learning_proven=sum(1 for h in hs.values() if h.get("forward_ok")),
+                note_he="למידה מכישלונות נחשבת מוכחת רק כשהשערה התקבלה וגם המשיכה לעבוד על נתונים חדשים אחרי הקבלה")
+
+
+def forward_check(home: str, key: str, rows: List[dict]) -> Optional[dict]:
+    """For an accepted hypothesis: does its filter still help on rows that came AFTER it was accepted?"""
+    doc = load(home)
+    h = (doc.get("hypotheses") or {}).get(key)
+    if not h or not h.get("accepted_at"):
+        return None
+    out = None
+    for name in h["tests"]:
+        vs = [e for e in doc["experiments"].values() if e["name"] == name and e["results"]
+              and e["results"][-1]["verdict"] == "accepted"]
+        if not vs:
+            continue
+        e, r = vs[-1], vs[-1]["results"][-1]
+        new = [x for x in rows if x["t"] > h["accepted_at"]]
+        kept = _keep(new, e["feature"], e["direction"], r["threshold"])
+        if len(new) < MIN_TEST or not kept:
+            out = dict(test=name, n_new=len(new), verdict="waiting")
+            continue
+        imp = mean(_net(kept, e["cost_pct"])) - mean(_net(new, e["cost_pct"]))
+        out = dict(test=name, n_new=len(new), improvement=round(imp, 4), verdict="holds" if imp > 0 else "faded")
+    if out:
+        h["forward"] = out
+        h["forward_ok"] = out.get("verdict") == "holds"
+        write_json(_path(home), doc)
+    return out
+
+
 def propose(home: str, hypotheses_he: List[str], now: Optional[datetime] = None) -> int:
     """Debrief / missed-trade lessons enter the lab as PROPOSED ideas (text only) until someone writes their test."""
     doc = load(home)
@@ -280,5 +372,8 @@ def summary(home: str) -> dict:
     ex = list(doc["experiments"].values())
     by = {s: [dict(name=e["name"], hypothesis_he=e["hypothesis_he"], last=(e["results"] or [{}])[-1].get("why_he"))
               for e in ex if e["status"] == s] for s in STATUSES}
+    hs = doc.get("hypotheses") or {}
     return dict(counts={s: len(v) for s, v in by.items()}, by_status=by, trials=doc.get("trials", {}),
-                proposed_ideas=len(doc.get("proposed") or {}))
+                proposed_ideas=len(doc.get("proposed") or {}),
+                hypotheses={k: dict(text_he=h["text_he"], status=h["status"], seen=h["seen"], needs_he=h.get("needs_he"),
+                                    results=h.get("results"), forward=h.get("forward")) for k, h in hs.items()})
