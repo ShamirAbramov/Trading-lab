@@ -25,17 +25,19 @@ def one(s):
     prior = [b for b in d if cal.to_et(b.time).date() < day]
     vols = sorted(b.volume for b in prior[-20:])
     adv, pc = vols[len(vols) // 2], prior[-1].close
-    b5, cum, dol = [], 0.0, 0.0
+    cum, dol = 0.0, 0.0
+    groups = {}
+    for x in m1:
+        k5 = int(((cal.to_et(x.time) - cal.to_et(x.time).replace(hour=9, minute=30)).total_seconds() / 60) // 5)
+        groups.setdefault(k5, []).append(x)
+    bars5 = {k5: type(g[0])(g[0].time, g[0].open, max(x.high for x in g), min(x.low for x in g), g[-1].close, sum(x.volume for x in g))
+             for k5, g in groups.items()}
     for i, b in enumerate(m1):
         cum += b.volume
         dol += b.volume * b.close
         mins = (cal.to_et(b.time) - cal.to_et(b.time).replace(hour=9, minute=30)).total_seconds() / 60 + 1
         k = int((mins - 1) // 5)
-        closed = []
-        for j in range(k):
-            grp = m1[5 * j:5 * j + 5] if False else [x for x in m1[:i] if int(((cal.to_et(x.time) - cal.to_et(x.time).replace(hour=9, minute=30)).total_seconds() / 60) // 5) == j]
-            if grp:
-                closed.append(type(grp[0])(grp[0].time, grp[0].open, max(x.high for x in grp), min(x.low for x in grp), grp[-1].close, sum(x.volume for x in grp)))
+        closed = [bars5[j] for j in range(k) if j in bars5]
         lv = radar.arm_levels(closed, pc, adv)
         if not lv or mins < 15 or mins > 120 or i + 1 >= len(m1):
             continue
