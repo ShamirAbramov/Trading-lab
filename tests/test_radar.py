@@ -45,6 +45,19 @@ class RadarTest(unittest.TestCase):
         flat = dict(self.lv, prev_close=hod)                                                          # not up 2%
         self.assertIsNone(radar.check("AAA", flat, dict(price=hod * 1.004, day_volume=3e6), 60))
 
+    def test_no_volume_variant(self):
+        hod = self.lv["hod"]
+        q = dict(price=hod * 1.004, day_volume=2e5)                        # thin: the real radar says no
+        self.assertIsNone(radar.check("AAA", self.lv, q, 60))
+        e = radar.check("AAA", self.lv, q, 60, min_rvol=0)
+        self.assertIsNotNone(e)
+        e.update(grade="N", time="2026-12-14T15:00:00+00:00")
+        o = radar.as_opportunity(e, e["time"])
+        self.assertEqual(o["strategy"], "radar_nv")
+        recs = [dict(o, status="closed", ret_final=1.0), dict(o, strategy="radar_a", status="closed", ret_final=-0.5)]
+        self.assertEqual(radar.book(recs, "2026-12-14", "2026-12-14")["trades"], 1)       # A only
+        self.assertEqual(radar.book(recs, "2026-12-14", "2026-12-14", strategies=("radar_a", "radar_nv"))["trades"], 2)
+
     def test_tracked_same_day(self):
         home = tempfile.mkdtemp()
         b = bars(30)

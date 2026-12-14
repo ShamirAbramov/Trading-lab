@@ -616,3 +616,15 @@ All real data, 0.2% round-trip cost unless said. Scripts in experiments/ (branch
   trades (open ones are still managed to their exit); scans and the signal track record keep running, so the
   strategies are still measured. Reason: all 12 lost in all five half-years of 2024-8.2026 (Hugging Face data).
   The robot (radar A breakouts, Tel Aviv) and the opening-momentum accounts are not affected.
+
+## 14.12 — radar: breakouts without the volume rule, measured on their own
+- Why: today's big risers (DDOG, CIEN, SNDK, CRWV, STX, WDC, NET...) were armed and made new highs, but every new
+  high came with day volume under 1.5x normal for that time (experiments/radar_why.py), so the radar dropped them.
+- Now: a breakout the volume rule rejects, in the first 2 hours, is recorded as "radar_nv" (grade N) with the same
+  stop/target and followed on real bars; never traded by the robot, never counted for the "breakout day" rule.
+  radar_book.json -> all_breakouts: every first-2-hour breakout (A, B, N) from 14.12, with the same sizing.
+- Caution: in the 2024-8.2026 test the engine's high-of-day breakout lost -0.47R per trade; this is a measurement.
+- Owner: "רק שיהיה נפח גדול": the N variant also needs >= $20M traded today so far (NV_MIN_DOLLARS).
+- Out-of-sample 2024-8.2026, 150 day-universe names, 13,820 first breakouts (experiments/hf_radar_oos.py): the radar
+  loses with or without its volume rule (0.25% cost: -0.24R with the rule, -0.22R without; gross already negative);
+  every relative-volume band and every half-year negative.
