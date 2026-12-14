@@ -598,3 +598,15 @@ All real data, 0.2% round-trip cost unless said. Scripts in experiments/ (branch
 - Owner: "עזוב את הנפח". A second virtual account (lab/opening_novol.json, ₪20,000) trades the same scanner list with
   every rule except the first-candle RVOL >= 2 gate, so the two can be compared on equal terms. The main account keeps
   the filter. Alerts carry "[בלי סינון נפח]". Shown on the opening card and in open positions.
+
+## 14.12 — free Hugging Face minute data: quality check + out-of-sample tests
+- Dataset syncster-data/historical-market-data (no account; "research and education only", source not named; data to
+  23.10.2026). Prices match Yahoo within ±0.05%; a few files not split-adjusted before an old split (AAPL < 31.8.2020);
+  volume not split-adjusted and its level changes between years; real pre-market volume; survivorship bias.
+- tradinglab/data/hf_minute.py: research-only reader (pandas/pyarrow in research jobs only), split back-adjustment.
+  Not used by the live robot.
+- Opening momentum, 2,382 stocks, 2023-01..2026-08, live rules: 1,877 trades, -0.063R after 0.25% cost
+  (CI95 -0.112..-0.013). orb5/gapgo about 0, pullback -0.26R. RVOL 1.5/2/3 nearly the same; pre-market volume filter
+  no help. The +0.29R on 23 Yahoo trades (9-12.2026) did not hold.
+- 12 engine intraday strategies, 98 stocks, 2024-01..2026-08: all negative in all five half-years.
+- Experiments: exp/params experiments/hf_quality.py, hf_frd.py, hf_opening_oos.py, hf_day12_oos.py.
