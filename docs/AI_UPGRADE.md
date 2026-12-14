@@ -159,3 +159,21 @@
 | תל אביב: פער גדול יותר | 5 | לא חד-משמעי: מעט מדי נתונים |
 
 הרדאר של ניו יורק עדיין מפסיד בממוצע כ-0.59% לעסקה אחרי עלויות, ואף מסנן שנבדק לא הופך אותו לרווחי. זה מתאים למה שידוע: אין עדיין אסטרטגיה מוכחת כרווחית.
+
+---
+
+## ממשק לעבודה של שדרוג מנוע המסחר (`tradinglab/brain/api.py`)
+
+פונקציות יציבות, כדי לא לכתוב רשומות ליומן ביד (כולן רישום בלבד, ומוגנות נגד מידע עתידי):
+
+| מה | פונקציה |
+|---|---|
+| החלטה (כניסה / דילוג / המתנה), לכל חשבון וירטואלי | `api.record_decision(home, key, t_event, market, symbol, strategy, action, features=None, side="long", reasons_he=None, account=None, version=None)` |
+| תוצאה של עסקה (נודעה בזמן היציאה) | `api.record_outcome(home, key, t_event, t_known, ret_pct, exit_reason=None, pnl_ils=None, cost_pct=None, mfe_pct=None, mae_pct=None)` |
+| תנועה שהוחמצה | `api.record_missed(home, key, t_event, t_known, market, symbol, move_pct, why_missed_he, features=None)` |
+| רעיון לבדיקה (ממצא יומי) | `api.add_hypothesis(home, text_he, source)` |
+| ניסוי במעבדה (רישום מראש + הרצה) | `api.register_experiment(...)`, `api.run_experiment(home, vid, rows)` |
+| מקרים דומים | `api.similar_cases(home, features, as_of, strategy=None, market=None, k=10)` |
+| רמות | `api.level(home, name)`, `api.update_levels(home)` — לאסטרטגיות אפשר להשתמש באותן רמות עם שם `strategy:<name>` |
+
+`key` חייב להיות ייחודי לעסקה (למשל `acctB-2026-12-15-AFRM-orb5`). `t_known` של תוצאה חייב להיות אחרי `t_event`.
