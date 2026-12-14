@@ -15,7 +15,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Optional
 
 from ..core.io import read_json
-from . import enabled, evaluate, ingest, memory, quality
+from . import debrief, decision, enabled, evaluate, ingest, memory, quality
 
 EVAL_EVERY_MIN = 20
 K = 8
@@ -73,6 +73,29 @@ def quality_for(provider, c: dict) -> Optional[dict]:
         return dict(verdict="unknown", issues=[dict(kind="error", he=f"בדיקה נכשלה: {type(e).__name__}")])
 
 
+def setup_numbers(c: dict) -> dict:
+    st = dict(c.get("setup") or {})
+    st["strategy_key"] = strategy_of(c)
+    return st
+
+
+def decide_for(home: str, rv: dict, c: dict, now: Optional[datetime] = None) -> Optional[dict]:
+    """The decision manager's structured view of one reviewed signal (record only)."""
+    if not enabled():
+        return None
+    try:
+        ev = read_json(os.path.join(home, "brain.json")) or {}
+        sim = None
+        if c.get("signal_time"):
+            s = memory.similar(home, query_features(c), as_of=c["signal_time"], k=40, market=c.get("market"),
+                               strategy=strategy_of(c))
+            rets = [r["ret_pct"] for r in s["cases"]]
+            sim = dict(n=len(rets), avg_pct=s["summary"].get("avg_ret_pct"), ci=decision.ci_for(rets))
+        return decision.decide(dict(rv, strategy=strategy_of(c)), setup_numbers(c), ev, sim, rv.get("data_quality"), now)
+    except Exception as e:
+        return dict(action="none", error=f"{type(e).__name__}: {str(e)[:120]}")
+
+
 def after_run(home: str, now: Optional[datetime] = None, log=print) -> Optional[dict]:
     if not enabled():
         return None
@@ -83,7 +106,9 @@ def after_run(home: str, now: Optional[datetime] = None, log=print) -> Optional[
         last = doc.get("evaluated_at")
         if any(v > 0 for v in added.values()) or not last or \
                 datetime.fromisoformat(last) < now - timedelta(minutes=EVAL_EVERY_MIN):
+            debrief.run(home)
             ev = evaluate.run(home, save=False)
+            ev["debrief"] = debrief.summary(home)
             ev["evaluated_at"] = now.isoformat(timespec="seconds")
             from ..core.io import write_json
             write_json(os.path.join(home, "brain.json"), ev)

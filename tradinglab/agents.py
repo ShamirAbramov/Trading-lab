@@ -38,7 +38,7 @@ MIN_GAP_SEC = 4.0                            # at most ~15 calls a minute
 MAX_PER_RUN = 3                              # signals per run (the live loop calls this every couple of minutes)
 MAX_US_B_PER_DAY = 4                         # B breakouts are many: review only the best few by score
 
-DESK_VERSION = "desk-2026-12-15-brain2"     # brain stage 2: similar past cases + fenced news (a new version = a new record)
+DESK_VERSION = "desk-2026-12-15-brain3"     # brain 2-3: similar past cases, fenced news, decision manager (record only)
 
 ANALYSTS = [   # 14.12 "שיהפכו למקצוענים": each analyst has a desk role, a checklist, and a rule for confidence
     ("technical", "אנליסט טכני",
@@ -659,6 +659,8 @@ def run(home: str, now: Optional[datetime] = None, llm: Optional[Gemini] = None,
                 try:                                    # brain stage 2: data-quality verdict, recorded only
                     from .brain.live import quality_for
                     rv["data_quality"] = quality_for(provider, c)
+                    from .brain.live import decide_for          # stage 3: structured decision, recorded only
+                    rv["manager"] = decide_for(home, rv, c, now)
                 except Exception:
                     pass
                 same = [r for r in reviews.values() if r.get("day") == rv["day"] and (r.get("buy") or {}).get("size_ils")]
