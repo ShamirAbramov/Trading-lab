@@ -694,11 +694,11 @@ function openingCard() {   // the guide's opening-momentum scanner and its virtu
     const tr = (d.trades || {})[w.symbol];
     const st = tr ? (tr.exit ? `נסגרה ${tr.pnl_ils >= 0 ? "ברווח" : "בהפסד"} ${ils(tr.pnl_ils)}` : `בפוזיציה מ-${ilTime(tr.at)} · ${tr.setup_he}`) : (w.why_not ? `ממתין · ${esc(w.why_not)}` : "ממתין לפריצה");
     return `<div style="display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-top:1px solid var(--line)" onclick="openStock('${w.symbol}','day')">
-      <div><b>${w.symbol}</b> <span class="mut" style="font-size:12px">פער ${pctTxt(w.gap_pct)} · ${Math.round(w.pm_volume / 1000).toLocaleString()} אלף מניות לפני הפתיחה${w.rvol ? ` · מחזור פי ${w.rvol}` : ""}</span>
+      <div><b>${w.symbol}</b> <span class="mut" style="font-size:12px">פער ${pctTxt(w.gap_pct)}${w.pm_volume ? ` · ${Math.round(w.pm_volume / 1000).toLocaleString()} אלף מניות לפני הפתיחה` : ""}${w.rvol ? ` · מחזור בנר הראשון פי ${w.rvol}` : ""}</span>
       <div class="mut" style="font-size:12px">${st}</div></div><div class="num">${usd(w.last ?? w.price)}</div></div>`;
   }).join("");
   return `<div class="card"><div style="display:flex;justify-content:space-between"><b>🚀 מומנטום בפתיחה · ניו יורק</b><span class="mut" style="font-size:12px">כסף וירטואלי · ${k}</span></div>
-    <div class="mut" style="font-size:12.5px;margin:4px 0">סורק לפני הפתיחה: מחיר $5-100, פער 3%+, 200 אלף מניות לפני הפתיחה. 4 שיטות, סיכון 0.5% לעסקה, יעד פי 2 מהסיכון. נכנסים רק כשהמדדים מעל ה-VWAP שלהם והמניה חזקה מהנאסד״ק.</div>
+    <div class="mut" style="font-size:12.5px;margin:4px 0">סורק לפני הפתיחה: מחיר $5-100, פער 3%+, מניה נזילה, ובפתיחה מחזור פי 2 לפחות. 4 שיטות, סיכון 0.5% לעסקה, יעד פי 2 מהסיכון. נכנסים רק כשהמדדים מעל ה-VWAP שלהם והמניה חזקה מהנאסד״ק.</div>
     ${mline ? `<div style="font-size:13px;margin:6px 0">📊 ${mline}</div>` : ""}
     ${rows || `<div class="mut" style="font-size:13px">${d.scanned_at ? "אין היום מניה שעוברת את כל התנאים. יום בלי עסקה זה בסדר." : "הסורק מתחיל ב-15:00 (שעון ישראל)."}</div>`}
     <div class="mut" style="font-size:12.5px;margin-top:8px">החשבון: ${ils(s.equity_ils ?? o.start_ils)} · ${s.trades || 0} עסקאות סגורות${s.trades ? ` · ${s.wins} ברווח · ${s.pnl_ils >= 0 ? "+" : ""}${ils(s.pnl_ils)}` : ""}</div></div>`;

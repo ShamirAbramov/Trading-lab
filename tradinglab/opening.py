@@ -2,7 +2,7 @@
 
 Its own ₪20,000 virtual account, separate from the robot. Every ~2 minutes from the live loop:
   pre-market 08:00-09:29 ET (15:00-16:29 Israel): scan for "stocks in play": price $5-100, gap 3%+ from yesterday's
-      close, pre-market volume 200k+ shares; keep the top 5 by gap x dollar volume. One phone message ~09:15 ET.
+      close, pre-market volume 200k+ shares (Yahoo shows none: then $20M+ normal daily turnover, see pick()); keep the top 5 by gap x dollar volume. One phone message ~09:15 ET.
   09:30-15:55 ET: on each watched stock, on closed 5-minute candles only, look for the guide's setups:
       orb5      break of the first 5-minute candle's high (first 2 hours); stop at that candle's low
       gapgo     break of the pre-market high in the first 30 min; stop at the lowest low so far
@@ -70,19 +70,34 @@ def mkt_line(m: Optional[dict]) -> str:
 
 
 # ------------------------------------------------------------------ pre-market scanner
-def pick(snap: Dict[str, dict]) -> List[dict]:
+def pick(snap: Dict[str, dict], liq: Optional[Dict[str, float]] = None, now: Optional[datetime] = None) -> List[dict]:
+    """Yahoo reports zero pre-market volume (checked 14.12 on 400 stocks), so the guide's "200k shares before the
+    open" can't be read there. When the volume is missing, a stock passes only if it is liquid on normal days
+    ($20M+ a day) and its pre-market price is fresh (traded in the last 30 minutes). The first candle's volume
+    (2x+ normal) is checked again at the open before any entry."""
     rows = []
     for s, v in snap.items():
         p, g, vol = v.get("price"), v.get("gap_pct"), v.get("volume") or 0
-        if not p or g is None or not (5 <= p <= 100) or g < 3 or vol < 200_000:
+        if not p or g is None or not (5 <= p <= 100) or g < 3:
             continue
-        rows.append(dict(symbol=s, price=round(p, 2), gap_pct=round(g, 2), pm_volume=int(vol),
-                         pm_dollar=round(p * vol), prev_close=v.get("prev_close")))
-    rows.sort(key=lambda r: -(r["gap_pct"] * min(r["pm_dollar"], 5e7)))
+        if vol:
+            if vol < 200_000:
+                continue
+        else:
+            dv = (liq or {}).get(s, 0)
+            fresh = True
+            if now and v.get("time"):
+                fresh = (now - datetime.fromisoformat(v["time"])).total_seconds() <= 1800
+            if dv < 2e7 or not fresh:
+                continue
+        dv = (liq or {}).get(s, 0)
+        rows.append(dict(symbol=s, price=round(p, 2), gap_pct=round(g, 2), pm_volume=int(vol) or None,
+                         pm_dollar=round(p * vol), day_dollar=round(dv) or None, prev_close=v.get("prev_close")))
+    rows.sort(key=lambda r: -(r["gap_pct"] * min(r["pm_dollar"] or r["day_dollar"] or 0, 5e7)))
     return rows[:TOP]
 
 
-def scan(home, yp, syms: List[str], now: datetime, notify=None) -> dict:
+def scan(home, yp, syms: List[str], now: datetime, notify=None, liq: Optional[Dict[str, float]] = None) -> dict:
     from .core.parallel import pmap
     et = now.astimezone(cal.ET)
     day = et.date().isoformat()
@@ -91,7 +106,7 @@ def scan(home, yp, syms: List[str], now: datetime, notify=None) -> dict:
     if dd.get("locked"):
         return dict(skipped="scan locked at the open")
     snap = {k: r for k, (ok, r) in pmap(yp.premarket, syms, workers=8).items() if ok and r}
-    picks = pick(snap)
+    picks = pick(snap, liq, now)
     pm = {k: r for k, (ok, r) in pmap(yp.premarket, list(INDEXES), workers=2).items() if ok and r}
     dd["premarket_market"] = {k: dict(chg_pct=r["gap_pct"]) for k, r in pm.items()}
     for p in picks:            # pre-market high, for "gap and go"
@@ -106,8 +121,9 @@ def scan(home, yp, syms: List[str], now: datetime, notify=None) -> dict:
     dd.update(scanned_at=now.isoformat(), checked=len(snap), watch=picks)
     sent = False
     if notify and et.hour * 60 + et.minute >= 9 * 60 + 15 and not dd.get("brief_sent"):
-        lines = [f"{p['symbol']} {p['gap_pct']:+.1f}% · ${p['price']} · {p['pm_volume'] / 1000:,.0f} אלף מניות לפני הפתיחה" for p in picks]
-        body = ("\n".join(lines) if lines else "אין היום מניה שעוברת את כל התנאים (פער 3%+, מחיר $5-100, 200 אלף מניות לפני הפתיחה). יום בלי עסקה זה בסדר.") + \
+        lines = [f"{p['symbol']} {p['gap_pct']:+.1f}% · ${p['price']}" + (f" · {p['pm_volume'] / 1000:,.0f} אלף מניות לפני הפתיחה" if p.get("pm_volume")
+                 else f" · מחזור רגיל ${p['day_dollar'] / 1e6:,.0f} מיליון ביום") for p in picks]
+        body = ("\n".join(lines) if lines else "אין היום מניה שעוברת את כל התנאים (פער 3%+, מחיר $5-100, מניה נזילה). יום בלי עסקה זה בסדר.") + \
                "\nהמדדים לפני הפתיחה: " + (mkt_line(dd.get("premarket_market")) or "אין נתון") + \
                "\nנכנסים רק בפריצה לפי אחת מ-4 השיטות, כש-S&P 500 ונאסד״ק מעל ה-VWAP שלהם, עם סיכון 0.5% מהחשבון (כסף וירטואלי)."
         sent = notify(f"🚀 מומנטום בפתיחה: {len(picks)} מניות במעקב היום", body, f"opening-brief-{day}")

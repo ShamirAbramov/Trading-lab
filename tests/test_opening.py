@@ -30,6 +30,8 @@ class FakeYahoo:
                 "BIG": dict(price=150.0, gap_pct=8.0, volume=900_000),       # over $100: out
                 "THIN": dict(price=12.0, gap_pct=5.0, volume=50_000),        # thin pre-market: out
                 "FLAT": dict(price=30.0, gap_pct=1.0, volume=900_000),       # small gap: out
+                "NOVOL": dict(price=40.0, gap_pct=4.0, volume=0),            # Yahoo shows no pre-market volume: liquid -> in
+                "NOVOLTHIN": dict(price=40.0, gap_pct=9.0, volume=0),        # ...but not liquid enough -> out
                 "SPY": dict(price=600.0, gap_pct=0.3, volume=1), "QQQ": dict(price=500.0, gap_pct=0.5, volume=1)}.get(s)
 
     def _get(self, url, ttl=0):
@@ -44,8 +46,9 @@ class OpeningTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as h:
             sent = []
             now = OPEN - timedelta(minutes=10)                      # 09:20 ET
-            r = opening.scan(h, FakeYahoo({}), ["AAA", "BIG", "THIN", "FLAT"], now, lambda t, b, k: sent.append((t, b)) or True)
-            self.assertEqual(r["picks"], ["AAA"])
+            r = opening.scan(h, FakeYahoo({}), ["AAA", "BIG", "THIN", "FLAT", "NOVOL", "NOVOLTHIN"], now,
+                             lambda t, b, k: sent.append((t, b)) or True, liq={"NOVOL": 5e8, "NOVOLTHIN": 1e6})
+            self.assertEqual(sorted(r["picks"]), ["AAA", "NOVOL"])
             self.assertEqual(len(sent), 1)
             self.assertIn("AAA", sent[0][1])
             self.assertIn("S&P 500", sent[0][1])
