@@ -20,6 +20,11 @@ PRE-DECLARED (14.12.2026, before any result of this script is read):
 - Our exit is chosen on DEV only (highest mean R at 0.25% round-trip cost, at least 300 trades) and then read on TEST.
 - Main cost for decisions: 0.25% round trip. Main statistic: mean R per trade, week-block 95% CI, one-sided p.
 - A configuration 'passes' only if TEST mean R > 0 with Holm-adjusted p < 0.05 at 0.25% cost.
+ADDED 14.12.2026 21:30 UTC (owner: "פריצה בחצי שעה הראשונה ולא דק 5"), declared before any 30-minute result is read:
+  the same rules with a 30-minute opening range, on the SAME top-20 stock-days (selection by the paper's 5-minute
+  relative volume, so the two are compared on identical stocks). Direction = the first 30-minute candle; entry = a stop
+  at its high/low from 10:00; stop 10% ATR14 or the far end of the 30-minute range; same exits, costs, periods, account
+  and pass rule; our orb30 rule (long only, close above the 30-minute range and VWAP). Holm/BH run over all 40 configs.
 Data: Hugging Face syncster 1-minute bars (current index members only = survivorship bias; volume understated in
 2022-2024 for many names). Prints 'SIP {json}'."""
 import io
@@ -166,8 +171,78 @@ def worker(sym):
             R[k + "_risk"][ok] = r["risk"]
             R[k + "_fill"][ok] = r["fill_min"]
             R[k + "_exit"][ok] = r["exit_min"]
+    add_k(R, sd, f, m1, c, days, 30)
     R["sym"] = np.full(len(days), sym)
     return dict(sym=sym, rows=R)
+
+
+def orb_k_trade(sd, d, side, level, atr, k, same_minute="worst"):
+    """policies.orb_sip_trade with a k-minute opening range: stop-entry from minute k, stop 10% ATR14, exit at the close."""
+    O, H, L, C = sd.O[d], sd.H[d], sd.L[d], sd.C[d]
+    s = side
+    for t in range(k, 390):
+        if not ((H[t] >= level) if s > 0 else (L[t] <= level)):
+            continue
+        entry = max(O[t], level) if s > 0 else min(O[t], level)
+        stop = entry - s * 0.1 * atr
+        for u in range(t if same_minute == "worst" else t + 1, 390):
+            if (L[u] <= stop) if s > 0 else (H[u] >= stop):
+                px = (min(O[u], stop) if s > 0 else max(O[u], stop)) if u > t else stop
+                return dict(ret=s * (px - entry) / entry, risk=0.1 * atr / entry, fill=t, exit=u)
+        return dict(ret=s * (C[389] - entry) / entry, risk=0.1 * atr / entry, fill=t, exit=389)
+    return dict(ret=np.nan, risk=np.nan, fill=-1, exit=-1)
+
+
+def add_k(R, sd, f, m1, c, days, k):
+    """k-minute opening-range variants on the same stock-days; columns prefixed with k (e.g. p30, t30_rng_eod, o30_eod)."""
+    o0, ck = sd.O[days, 0], sd.C[days, k - 1]
+    side = np.where(ck > o0, 1, np.where(ck < o0, -1, 0)).astype(int)
+    hk, lk = np.nanmax(sd.H[days, :k], 1), np.nanmin(sd.L[days, :k], 1)
+    lv = np.where(side > 0, hk, lk)
+    atr = c["atr"][days]
+    nan = dict(ret=np.nan, risk=np.nan, fill=-1, exit=-1)
+    pa = [orb_k_trade(sd, int(d), int(s), float(l), float(a), k) if s else nan for d, s, l, a in zip(days, side, lv, atr)]
+    pn = [orb_k_trade(sd, int(d), int(s), float(l), float(a), k, "next") if s else nan for d, s, l, a in zip(days, side, lv, atr)]
+    P = f"p{k}"
+    R[P + "_ret"] = np.array([x["ret"] for x in pa], np.float32)
+    R[P + "_risk"] = np.array([x["risk"] for x in pa], np.float32)
+    R[P + "_fill"] = np.array([x["fill"] for x in pa], np.int16)
+    R[P + "_exit"] = np.array([x["exit"] for x in pa], np.int16)
+    R[P + "n_ret"] = np.array([x["ret"] for x in pn], np.float32)
+    R[P + "n_risk"] = np.array([x["risk"] for x in pn], np.float32)
+    R[P + "n_fill"], R[P + "n_exit"] = R[P + "_fill"], R[P + "_exit"]
+    pf_ = np.array([x["fill"] for x in pa])
+    fill = np.where((pf_ >= 0) & (pf_ + 1 <= ex.LAST_FILL), pf_ + 1, -1)
+    sgn = np.where(side == 0, 1, side)
+    g = ex.gather(m1, f, days, sgn)
+    e0 = sd.O[days, np.clip(fill, 0, 389)]
+    stops = dict(atr10=e0 - sgn * 0.1 * atr, rng=np.where(sgn > 0, lk, hk))
+    for sn, sp in stops.items():
+        for xn in XS:
+            r = ex.simulate(g, fill, sgn * sp, sgn * lv, xn)
+            kk = f"t{k}_{sn}_{xn}"
+            R[kk + "_ret"] = (r["ret"] + GROSS_ADD).astype(np.float32)
+            R[kk + "_risk"] = r["risk"].astype(np.float32)
+            R[kk + "_fill"] = r["fill_min"].astype(np.int16)
+            R[kk + "_exit"] = r["exit_min"].astype(np.int16)
+    so = st.orb(k)(f, m1)
+    sig = np.asarray(so["sig"])[days]
+    ok = (sig >= 0) & np.isfinite(np.asarray(so["stop"])[days])
+    d2 = days[ok]
+    if len(d2):
+        g2 = ex.gather(m1, f, d2, np.ones(len(d2), int))
+        lv2, sp2 = np.asarray(so["level"])[d2], np.asarray(so["stop"])[d2]
+        fl2 = ex.entry_fill(g2, sig[ok], lv2, sp2, "break")
+    for xn in XS:
+        kk = f"o{k}_{xn}"
+        for suf, dt in (("_ret", np.float32), ("_risk", np.float32), ("_fill", np.int16), ("_exit", np.int16)):
+            R[kk + suf] = np.full(len(days), np.nan if dt == np.float32 else -1, dt)
+        if len(d2):
+            r = ex.simulate(g2, fl2, sp2, lv2, xn)
+            R[kk + "_ret"][ok] = r["ret"] + GROSS_ADD
+            R[kk + "_risk"][ok] = r["risk"]
+            R[kk + "_fill"][ok] = r["fill_min"]
+            R[kk + "_exit"][ok] = r["exit_min"]
 
 
 # ------------------------------------------------------------------ analysis
@@ -179,6 +254,9 @@ def configs():
     cf = [("paper_rules", "p"), ("paper_rules_best_case_intrabar", "pn")]
     cf += [(f"paper_signal_tl_exec_{sn}_{xn}", f"t_{sn}_{xn}") for sn in ("atr10", "rng") for xn in XS]
     cf += [(f"tl_orb5_{xn}", f"o_{xn}") for xn in XS]
+    cf += [("orb30_paper_rules", "p30"), ("orb30_paper_rules_best_case_intrabar", "p30n")]
+    cf += [(f"orb30_signal_tl_exec_{sn}_{xn}", f"t30_{sn}_{xn}") for sn in ("atr10", "rng") for xn in XS]
+    cf += [(f"tl_orb30_{xn}", f"o30_{xn}") for xn in XS]
     return cf
 
 
@@ -280,6 +358,8 @@ def main():
     top = df[df["rank"] <= 20]
     out("data", dict(stocks_done=done, errors=errs, eligible_stock_days=len(df), top20_stock_days=len(top),
                      days=int(df.day.nunique()), orb5_signal_share_top20=round(float(np.isfinite(top["o_eod_ret"]).mean()), 3),
+                     orb30_signal_share_top20=round(float(np.isfinite(top["o30_eod_ret"]).mean()), 3),
+                     orb30_paper_fill_share_top20=round(float((top["p30_fill"] >= 0).mean()), 3),
                      paper_fill_share_top20=round(float((top["p_fill"] >= 0).mean()), 3),
                      minutes=round((time.time() - T0) / 60, 1)))
     res, pkeys, pvals = {}, [], []
@@ -300,7 +380,8 @@ def main():
             row["test_holm_p"], row["test_bh_p"] = round(adj[name][0], 4), round(adj[name][1], 4)
         out("config", dict(name=name, **row))
     # our exit chosen on DEV only, then read on TEST
-    for fam, pref in (("paper_signal_tl_exec", "paper_signal_tl_exec_"), ("tl_orb5", "tl_orb5_")):
+    for fam, pref in (("paper_signal_tl_exec", "paper_signal_tl_exec_"), ("tl_orb5", "tl_orb5_"),
+                      ("orb30_signal_tl_exec", "orb30_signal_tl_exec_"), ("tl_orb30", "tl_orb30_")):
         cands = [(res[(n, "dev", MAIN_COST)].get("exp_r", -9), n) for n, _ in configs()
                  if n.startswith(pref) and res[(n, "dev", MAIN_COST)].get("n", 0) >= 300]
         if cands:
@@ -311,7 +392,9 @@ def main():
     kmap = dict(configs())
     acc = {}
     for name in ("paper_rules", "paper_rules_best_case_intrabar", "paper_signal_tl_exec_atr10_eod",
-                 "paper_signal_tl_exec_rng_step", "tl_orb5_eod", "tl_orb5_step", "tl_orb5_trail"):
+                 "paper_signal_tl_exec_rng_step", "tl_orb5_eod", "tl_orb5_step", "tl_orb5_trail",
+                 "orb30_paper_rules", "orb30_signal_tl_exec_rng_eod", "orb30_signal_tl_exec_rng_step",
+                 "orb30_signal_tl_exec_atr10_eod", "tl_orb30_eod", "tl_orb30_step", "tl_orb30_trail"):
         k = kmap[name]
         if k == "pn":          # best case shares fill/exit minutes with the paper rules
             top_k = top.assign(pn_fill=top["p_fill"], pn_exit=top["p_exit"])
