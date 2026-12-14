@@ -1,0 +1,175 @@
+{
+ "data": "lab/ml_us rows (New York breakout replays)",
+ "rows": 1859,
+ "weeks": 12,
+ "oos_predictions": 1526,
+ "first_week": "2026-W39",
+ "last_week": "2026-W50",
+ "model_oos": {
+  "n": 1526,
+  "brier": 0.23222,
+  "log_loss": 0.65892,
+  "ece": 0.0967,
+  "base_rate": 0.3421,
+  "base_brier": 0.22506,
+  "mean_predicted": 0.3551
+ },
+ "model_oos_verdict": "not_calibrated",
+ "platt": {
+  "kind": "platt",
+  "n": 1305,
+  "raw": {
+   "n": 1305,
+   "brier": 0.22722,
+   "log_loss": 0.64731,
+   "ece": 0.0978,
+   "base_rate": 0.3295,
+   "base_brier": 0.22093,
+   "mean_predicted": 0.3536
+  },
+  "calibrated": {
+   "n": 1305,
+   "brier": 0.22257,
+   "log_loss": 0.63719,
+   "ece": 0.0723,
+   "base_rate": 0.3295,
+   "base_brier": 0.22093,
+   "mean_predicted": 0.364
+  },
+  "reliability": [
+   {
+    "n": 130,
+    "predicted": 0.3051,
+    "observed": 0.2154
+   },
+   {
+    "n": 131,
+    "predicted": 0.3294,
+    "observed": 0.3282
+   },
+   {
+    "n": 130,
+    "predicted": 0.3398,
+    "observed": 0.4
+   },
+   {
+    "n": 131,
+    "predicted": 0.35,
+    "observed": 0.4351
+   },
+   {
+    "n": 130,
+    "predicted": 0.3697,
+    "observed": 0.2846
+   },
+   {
+    "n": 131,
+    "predicted": 0.3717,
+    "observed": 0.313
+   },
+   {
+    "n": 130,
+    "predicted": 0.3717,
+    "observed": 0.4154
+   },
+   {
+    "n": 131,
+    "predicted": 0.3736,
+    "observed": 0.2366
+   },
+   {
+    "n": 130,
+    "predicted": 0.4092,
+    "observed": 0.3154
+   },
+   {
+    "n": 131,
+    "predicted": 0.4197,
+    "observed": 0.3511
+   }
+  ],
+  "verdict": "not_calibrated",
+  "raw_verdict": "not_calibrated"
+ },
+ "isotonic": {
+  "kind": "isotonic",
+  "n": 1305,
+  "raw": {
+   "n": 1305,
+   "brier": 0.22722,
+   "log_loss": 0.64731,
+   "ece": 0.0978,
+   "base_rate": 0.3295,
+   "base_brier": 0.22093,
+   "mean_predicted": 0.3536
+  },
+  "calibrated": {
+   "n": 1305,
+   "brier": 0.22449,
+   "log_loss": 0.63995,
+   "ece": 0.0532,
+   "base_rate": 0.3295,
+   "base_brier": 0.22093,
+   "mean_predicted": 0.3595
+  },
+  "reliability": [
+   {
+    "n": 130,
+    "predicted": 0.2577,
+    "observed": 0.2154
+   },
+   {
+    "n": 131,
+    "predicted": 0.3333,
+    "observed": 0.3511
+   },
+   {
+    "n": 130,
+    "predicted": 0.3359,
+    "observed": 0.3308
+   },
+   {
+    "n": 131,
+    "predicted": 0.3436,
+    "observed": 0.3588
+   },
+   {
+    "n": 130,
+    "predicted": 0.3478,
+    "observed": 0.4308
+   },
+   {
+    "n": 131,
+    "predicted": 0.353,
+    "observed": 0.3435
+   },
+   {
+    "n": 130,
+    "predicted": 0.3719,
+    "observed": 0.3385
+   },
+   {
+    "n": 131,
+    "predicted": 0.3786,
+    "observed": 0.1985
+   },
+   {
+    "n": 130,
+    "predicted": 0.3881,
+    "observed": 0.3462
+   },
+   {
+    "n": 131,
+    "predicted": 0.4845,
+    "observed": 0.3817
+   }
+  ],
+  "verdict": "not_calibrated",
+  "raw_verdict": "not_calibrated"
+ },
+ "rule": {
+  "min_test": 100,
+  "max_ece": 0.05,
+  "needs_brier_below_base": true
+ }
+}
