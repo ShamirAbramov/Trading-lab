@@ -878,7 +878,11 @@ class Cloud:
             pm = read_json(os.path.join(self.ws.home, "market", "premarket.json")) or {}
             syms = list(dict.fromkeys([g["symbol"] for g in pm.get("gappers", [])] + self._ext_symbols("pre")
                                       + self.whole_market()[:700]))
-            return opening.scan(self.ws.home, yp, syms, self.now, notify)
+            ua = read_json(os.path.join(self.ws.home, "universe_all.json")) or {}
+            liq = {k: v.get("dv", 0) for k, v in (ua.get("symbols") or {}).items()}
+            for k in self.universe("day"):
+                liq.setdefault(k, 1e9)                    # the day universe is liquid by construction
+            return opening.scan(self.ws.home, yp, syms, self.now, notify, liq)
         if sess[0] <= et <= sess[1] + timedelta(minutes=10):
             fx = self.ws.config["fx"].get("fallback", 3.3)
             try:
