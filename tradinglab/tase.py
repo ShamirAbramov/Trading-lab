@@ -201,11 +201,11 @@ def evaluate(provider, day: str, p: List[dict], mult: float = 1.0, position: flo
     for t in trades:
         size = position * eff_mult(day, mult)
         if t.get("stop_pct"):
-            size = risk_size(size, t["stop_pct"], equity)
+            size = risk_size(size, t["stop_pct"], equity, day)
         t["size_ils"] = round(size)
         t["pnl_ils"] = round(size * t["ret_pct"] / 100, 2)
         if t.pop("desk_active", None) and t.get("ret_at_review") is not None:   # the desk's size after its decision
-            after = desk_size(size, t["desk_mult"], t.get("stop_pct"), equity)
+            after = desk_size(size, t["desk_mult"], t.get("stop_pct"), equity, day)
             t["size_after_ils"] = after
             t["pnl_ils"] = round((size * t["ret_at_review"] + after * (t["ret_pct"] - t["ret_at_review"])) / 100, 2)
     return trades
@@ -233,6 +233,8 @@ RISK_SINCE = "2026-12-14"    # owner 14.12 "שיעצור באמת": the risk man
 STOP_VOL_MULT = 2.0          # protective stop = 2 x the stock's normal daily move (last 20 days), kept between 2% and 8%
 STOP_MIN, STOP_MAX = 2.0, 8.0
 RISK_TRADE = 0.02            # one trade may lose at most 2% of the account at its stop: the size is cut to fit
+RISK_TRADE_3 = 0.03          # owner 14.12 "סיכון 3%": 3% of the account per trade from RISK_3_SINCE (days before keep 2%)
+RISK_3_SINCE = "2026-12-15"
 DAY_LOSS_STOP = 0.02         # if the day's trades together are down 2% of the account, everything still open is closed
 
 
@@ -256,11 +258,16 @@ def stop_pct(provider, r: dict, d: date) -> float:
     return round(min(STOP_MAX, max(STOP_MIN, k * (vol if vol else 2.5))), 2)
 
 
-def risk_size(size: float, stop: float, equity: Optional[float]) -> float:
-    """Cut a trade's ₪ so that hitting its stop loses at most RISK_TRADE of the account."""
+def risk_rate(day: Optional[str] = None) -> float:
+    """Share of the account one trade may lose at its stop: 2%, and 3% from RISK_3_SINCE."""
+    return RISK_TRADE_3 if day and day >= RISK_3_SINCE else RISK_TRADE
+
+
+def risk_size(size: float, stop: float, equity: Optional[float], day: Optional[str] = None) -> float:
+    """Cut a trade's ₪ so that hitting its stop loses at most risk_rate(day) of the account."""
     if not equity or not stop:
         return size
-    return max(0.0, min(size, RISK_TRADE * equity / (stop / 100)))
+    return max(0.0, min(size, risk_rate(day) * equity / (stop / 100)))
 
 
 def live_rows(provider, il_day, plan_rows, budget, cap, mult=1.0, equity=None, manage=None, reviews=None,
@@ -344,14 +351,14 @@ def live_rows(provider, il_day, plan_rows, budget, cap, mult=1.0, equity=None, m
     if trig:
         pos = day_size(il_day, budget, len(trig), cap, equity) * eff_mult(il_day, mult)
         for t in trig.values():
-            t["size_ils"] = round(risk_size(pos, t["stop_pct"], equity) if t["stop_pct"] else pos)
+            t["size_ils"] = round(risk_size(pos, t["stop_pct"], equity, il_day) if t["stop_pct"] else pos)
         if il_day >= RISK_SINCE and equity:
             _day_stop(trig, equity)
         for t in trig.values():
             t.pop("_path", None)
             t["pnl_ils"] = round(t["size_ils"] * t["ret_pct"] / 100, 2)
             if desk_active and t.get("ret_at_review") is not None:
-                after = desk_size(t["size_ils"], t["desk_mult"], t["stop_pct"], equity)
+                after = desk_size(t["size_ils"], t["desk_mult"], t["stop_pct"], equity, il_day)
                 t["size_after_ils"] = after
                 t["pnl_ils"] = round((t["size_ils"] * t["ret_at_review"] + after * (t["ret_pct"] - t["ret_at_review"])) / 100, 2)
     return trig
@@ -360,13 +367,13 @@ def live_rows(provider, il_day, plan_rows, budget, cap, mult=1.0, equity=None, m
 MANAGE_START = 1.0     # % gain after which a trade manager with authority starts protecting the trade
 
 
-def desk_size(size: float, m: float, stop: Optional[float], equity: Optional[float]) -> int:
+def desk_size(size: float, m: float, stop: Optional[float], equity: Optional[float], day: Optional[str] = None) -> int:
     """The desk's size from its decision on: the robot's size x its multiple (0 to 1.5), within the hard limits."""
     s = size * max(0.0, min(1.5, m))
     if equity:
         s = min(s, WHOLE_MAX_STOCK * equity)
     if stop:
-        s = risk_size(s, stop, equity)
+        s = risk_size(s, stop, equity, day)
     return round(s)
 
 

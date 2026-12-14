@@ -628,3 +628,6 @@ All real data, 0.2% round-trip cost unless said. Scripts in experiments/ (branch
 - Out-of-sample 2024-8.2026, 150 day-universe names, 13,820 first breakouts (experiments/hf_radar_oos.py): the radar
   loses with or without its volume rule (0.25% cost: -0.24R with the rule, -0.22R without; gross already negative);
   every relative-volume band and every half-year negative.
+
+## 14.12 – סיכון 3% לעסקה בתל אביב
+- שמיר בחר 3% (במקום 2%) לעסקה. חל רק מ-15.12 (`tase.RISK_3_SINCE`), כך שעסקאות והיסטוריה של ימים קודמים לא משתנות. העצירה היומית נשארה 2%. חשבון וירטואלי בלבד.
