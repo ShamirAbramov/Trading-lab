@@ -149,6 +149,7 @@ class OpeningTest(unittest.TestCase):
             self.assertIn("בלי סינון נפח", msgs[0][0])
             self.assertTrue(msgs[0][1].startswith("openingnovol-in-"))
             self.assertEqual(opening.load(h)["cash_ils"], opening.START_ILS)   # the main account is untouched
+            self.assertNotIn("מחזור יחסי", nv["watch"][0].get("why_not") or "")
 
     def test_day_loss_stop_blocks_new_entries(self):
         with tempfile.TemporaryDirectory() as h:
