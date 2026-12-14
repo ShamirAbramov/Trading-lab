@@ -43,3 +43,35 @@ class DeskTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class DeskMoreTest(unittest.TestCase):
+    def test_roster_is_13(self):
+        self.assertEqual(len(desk.ROSTER), 13)
+        self.assertEqual(len({k for k, *_ in desk.ROSTER}), 13)
+
+    def test_monte_carlo_odds_add_up(self):
+        import random
+        rnd = random.Random(1)
+        base = datetime(2026, 11, 1, 8, 0, tzinfo=timezone.utc)
+        rows, p = [], 100.0
+        for day in range(20):
+            for k in range(88):
+                c = p * (1 + rnd.gauss(0, 0.002))
+                rows.append(Bar(base + timedelta(days=day, minutes=5 * k), p, max(p, c), min(p, c), c, 1))
+                p = c
+
+        class P:
+            def intraday(self, sym, i, d):
+                return S(bars=rows)
+        t = dict(ta="AAA.TA", open=100.0, implied=101.0, side="קנייה", stop_pct=3.0)
+        m = desk.monte_carlo(P(), t, {}, n=500)
+        self.assertAlmostEqual(m["target_pct"] + m["stop_pct"] + m["neither_pct"], 100.0, places=0)
+        self.assertGreater(m["target_pct"], m["stop_pct"])        # 1% to the target, 3% to the stop
+
+    def test_news_scan(self):
+        rep = dict(headlines=[dict(time="2026-12-14T06:00:00+00:00", title="Teva wins approval")], flags=[],
+                   earnings_date="2026-12-15", risk_level="low")
+        out = desk.news_scan(lambda s: rep, [dict(symbol="TEVA", name="טבע", us_day="2026-12-13")], "2026-12-14")
+        self.assertEqual(out["TEVA"]["new"], 1)
+        self.assertTrue(out["TEVA"]["earnings_soon"])

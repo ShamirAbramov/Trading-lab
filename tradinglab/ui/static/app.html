@@ -494,7 +494,12 @@ function deskCard() {   // more record-only agents for Tel Aviv (desk.py): they 
   if (S.trades) h += `<div>🎯 <b>ניהול עסקה:</b> על ${S.trades} עסקאות, סטופ לנקודת הכניסה אחרי +1%: ${pct(S.break_even_vs_robot_pct)} לעסקה לעומת הרובוט · שמירת חצי מהרווח: ${pct(S.trailing_vs_robot_pct)}</div>`;
   const A = D.authority?.agents;
   if (A) h += `<div style="margin-top:4px">🎓 <b>עצמאות:</b> ${Object.values(A).map(a => `${esc(a.name_he)}: ${a.status === "active" ? `<b class="pos">מחליט בעצמו</b> (${pct(a.edge_pct)} לעסקה מול הרובוט)` : a.need ? `מייעץ, עוד ${a.need} עסקאות עד שייבחן` : `מייעץ (${pct(a.edge_pct)} מול הרובוט, צריך +0.05%)`}`).join(" · ")}</div>`;
+  const NW = d.news ? Object.values(d.news).filter(n => n.new || n.flags.length || n.earnings_soon) : [];
+  if (d.news) h += `<div>📰 <b>חדשות לפני הפתיחה:</b> ${NW.length ? NW.map(n => `${esc(n.name)}: ${n.new} כותרות חדשות${n.earnings_soon ? " · דוח קרוב" : ""}${n.flags.length ? " · " + esc(n.flags[0]) : ""}`).join(" · ") : "אין חדשות חדשות על המניות של היום."}</div>`;
+  if (S.mc_check) h += `<div>🎲 <b>בדיקת ההדמיה:</b> חזתה יעד קודם ב-${S.mc_check.predicted_target_pct}% מהעסקאות, בפועל ${S.mc_check.real_target_pct}% (${S.mc_check.trades} עסקאות)</div>`;
+  if (S.at_1005_vs_open_pct != null) h += `<div>⏱️ <b>תזמון כניסה:</b> כניסה ב-10:05 במקום בפתיחה: ${pct(S.at_1005_vs_open_pct)} לעסקה · ב-10:15: ${pct(S.at_1015_vs_open_pct)}</div>`;
   if (d.lessons && d.lessons.summary_he) h += `<div>📝 <b>סיכום היום:</b> ${esc(d.lessons.summary_he)}${d.lessons.lesson_he ? ` <b>לקח:</b> ${esc(d.lessons.lesson_he)}` : ""}</div>`;
+  h += `<details class="whyd" style="margin-top:6px"><summary style="font-weight:700">👥 צוות של 13 סוכנים</summary><div style="font-size:13.5px;line-height:1.8;margin-top:4px">${(k.roster || []).map((r, i) => `${i + 1}. <b>${esc(r.name)}</b>: ${esc(r.role)} <span class="mut">(${esc(r.mode)})</span>`).join("<br>")}</div></details>`;
   return bigCard(h + "</div>", "var(--line)");
 }
 
@@ -601,6 +606,17 @@ function drawPro(bars, lv, intra) {
   }).catch(fallback);
 }
 // ------------------------------------------------------------------ open positions (New York + Tel Aviv), first on the home screen
+function taChart(x, mc) {   // one Tel Aviv trade: today's 5-minute prices with entry, target (New York price) and stop
+  const p = x.spark || [];
+  if (p.length < 2 || !x.open) return "";
+  const long = x.side === "קנייה", stop = x.stop_pct ? x.open * (1 - (long ? 1 : -1) * x.stop_pct / 100) : null;
+  const lv = [x.open, x.implied, stop].filter(v => v != null), lo = Math.min(...p, ...lv), hi = Math.max(...p, ...lv);
+  const W = 300, H = 90, y = v => (H - 6 - (H - 12) * (v - lo) / ((hi - lo) || 1)).toFixed(1), X = i => (W * i / 89).toFixed(1);
+  const line = (v, c, t) => v == null ? "" : `<line x1="0" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="${c}" stroke-width="1" stroke-dasharray="4 3"/><text x="2" y="${+y(v) - 2}" font-size="9" fill="${c}">${t} ₪${(+v).toFixed(2)}</text>`;
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:90px;margin-top:8px;direction:ltr">${line(x.implied, "#22c55e", "יעד")}${line(x.open, "#3b82f6", "כניסה")}${line(stop, "#ef4444", "סטופ")}
+    <polyline fill="none" stroke="currentColor" stroke-width="1.6" points="${p.map((v, i) => X(i) + "," + y(v)).join(" ")}"/></svg>`
+    + (mc ? `<div class="mut" style="font-size:12px">🎲 הדמיה של ${mc.paths.toLocaleString("he-IL")} מסלולים: יעד קודם ${mc.target_pct}% · סטופ קודם ${mc.stop_pct}% · אף אחד עד הסגירה ${mc.neither_pct}%</div>` : "");
+}
 function openPositions() {
   const rows = [], r = D.robot;
   for (const [sym, p] of Object.entries(r?.positions || {})) {
@@ -610,8 +626,8 @@ function openPositions() {
   }
   const t = D.tase, days = t?.days ? Object.keys(t.days).sort() : [], dd = days.length ? t.days[days[days.length - 1]] : null;
   if (dd && dd.live && !dd.evaluated_at)
-    for (const x of Object.values(dd.live))
-      rows.push({mk: "🇮🇱", nm: x.name, sub: `${x.side === "קנייה" ? "קנייה" : "מכירה בחסר"} ₪${(x.size_ils || 0).toLocaleString()} · נפתחה ₪${x.open}`, now: "₪" + x.last,
+    for (const [sym, x] of Object.entries(dd.live))
+      rows.push({mk: "🇮🇱", chart: taChart(x, D.desk?.days?.[days[days.length - 1]]?.mc?.[sym]), nm: x.name, sub: `${x.side === "קנייה" ? "קנייה" : "מכירה בחסר"} ₪${(x.size_ils || 0).toLocaleString()} · נפתחה ₪${x.open}`, now: "₪" + x.last,
         pnl: x.pnl_ils, pct: x.ret_pct, note: x.exit_reason === "stop" ? `🛡️ נעצר בסטופ המגן (${x.stop_pct}%)` : x.exit_reason === "day_stop" ? "🛡️ נסגר: היום הגיע להפסד 2% מהחשבון" : x.exited_at ? "נמכר במחיר של ניו יורק" : `יוצאים לבד במחיר של ניו יורק או בסגירה 17:25${x.stop_pct ? ` · סטופ מגן ${x.stop_pct}%` : ""}`});
   if (!rows.length) return "";
   const tot = rows.reduce((a, x) => a + (x.pnl || 0), 0);
@@ -628,7 +644,7 @@ function openPositions() {
       return `<div class="card" style="border:1px solid var(--line);margin-bottom:8px" ${x.click ? `onclick="${x.click}"` : ""}>
         <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px"><div><b style="font-size:16px">${x.mk} ${esc(x.nm)}</b><div class="mut" style="font-size:12.5px">${x.sub}</div></div>
         <div style="text-align:left"><div class="num ${cls(x.pnl)}" style="font-size:19px;font-weight:800">${x.pnl >= 0 ? "+" : ""}${ils(x.pnl)}</div><div class="num ${cls(x.pct)}" style="font-size:12.5px">${pctTxt(x.pct)} · ${x.now}</div></div></div>
-        ${bar}${x.note ? `<div class="mut" style="font-size:12px;margin-top:6px">${x.note}</div>` : ""}${x.click ? '<div class="mut" style="font-size:12px;margin-top:6px">לחץ לגרף ←</div>' : ""}</div>`;
+        ${bar}${x.chart || ""}${x.note ? `<div class="mut" style="font-size:12px;margin-top:6px">${x.note}</div>` : ""}${x.click ? '<div class="mut" style="font-size:12px;margin-top:6px">לחץ לגרף ←</div>' : ""}</div>`;
     }).join("");
 }
 function renderToday() {

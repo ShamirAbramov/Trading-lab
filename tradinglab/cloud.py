@@ -728,6 +728,11 @@ class Cloud:
             desk.run_morning(self.ws.home, yp, day)
         except Exception:
             pass
+        try:                                               # record-only news agent: each planned stock before the open
+            from . import desk
+            desk.run_news(self.ws.home, day, self.news.report, rows)
+        except Exception:
+            pass
         from .robot import Robot
         bot = Robot(self.ws.home, self.ws.kill_switch)
         if rows:
@@ -771,7 +776,7 @@ class Cloud:
         tase.save_live(self.ws.home, day, live, self.now)
         try:                                               # record-only agent: concentration of today's trades
             from . import desk
-            desk.run_live(self.ws.home, day, live)
+            desk.run_live(self.ws.home, day, live, yp, dd["plan"])
         except Exception:
             pass
         sent = 0

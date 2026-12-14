@@ -21,6 +21,24 @@ from typing import Dict, List, Optional
 
 from .core.io import read_json, write_json
 
+# The desk's 13 roles (owner 14.12 "13 סוכנים"): who does what, and whether it decides or only records.
+ROSTER = [
+    ("chart", "סורק גרפים", "קורא את הגרף והפער של כל סיגנל", "מייעץ לשופט"),
+    ("news", "סוכן חדשות", "סורק חדשות ודוחות על כל מניה לפני הפתיחה ובזמן הסיגנל", "רושם ומייעץ"),
+    ("reports", "מנתח דוחות", "דירוגי אנליסטים, יעדים ודוחות קרובים", "מייעץ לשופט"),
+    ("market", "אנליסט שוק", "מצב השוק לפני הפתיחה (רגוע / עצבני / פאניקה) ורוחב השוק", "רושם ומייעץ"),
+    ("risk_view", "אנליסט סיכון", "כמה מסוכנת העסקה הזו לעומת התנועה הרגילה של המניה", "מייעץ לשופט"),
+    ("history", "אנליסט היסטוריה", "איך אותו מצב הלך בעבר, כולל למידת מכונה", "מייעץ לשופט"),
+    ("debate", "צוות ויכוח", "חוקר שורי וחוקר דובי מתווכחים על כל עסקה", "מייעץ לשופט"),
+    ("judge", "השופט (קונצנזוס)", "שוקל את כל הקולות ומחליט לאשר או לדחות", "צובר סמכות לבד"),
+    ("budget", "סוכן רכש ותקציב", "כמה כסף לשים בעסקה, ופיזור בין סקטורים", "צובר סמכות לבד"),
+    ("risk", "מנהל סיכונים", "סטופ לכל עסקה, עד 2% הפסד לעסקה ועצירה יומית ב-2%", "מחליט תמיד"),
+    ("sim", "מכונת הדמיה", "מריצה כל עסקה 5,000 פעמים: מה הסיכוי ליעד לפני הסטופ", "רושם"),
+    ("timing", "מתזמן כניסה ויציאה", "בודק אם עדיף להיכנס מאוחר יותר, ומתי לשמור רווח", "צובר סמכות לבד"),
+    ("execution", "סוכן ביצוע וסיכום", "שולח פקודות לחשבון הדמו, התראות לטלפון וסיכום יומי עם לקח", "מבצע"),
+]
+MC_PATHS = 5000
+
 SECTORS = {"TSEM": "chips", "NVMI": "chips", "CAMT": "chips",
            "NICE": "software", "FORTY": "software", "PERI": "software",
            "AUDC": "comms", "ALLT": "comms", "GILT": "comms",
@@ -40,6 +58,7 @@ def _doc(home) -> dict:
 
 
 def _save(home, doc):
+    doc["roster"] = [dict(key=k, name=n, role=r, mode=m) for k, n, r, m in ROSTER]
     days = doc.get("days") or {}
     for k in sorted(days)[:-90]:
         days.pop(k)
@@ -120,7 +139,99 @@ def trade_manager(provider, day: str, plan: List[dict], live: Dict[str, dict]) -
         tgt = abs(100 * (tgt_raw / o - 1)) if tgt_raw else None
         res = {k: _manage(bars, o, long, t.get("stop_pct"), tgt, k) for k in ("plain", "break_even", "trailing")}
         out[sym] = dict(name=t.get("name"), robot_pct=t.get("ret_pct"),
-                        **{k + "_pct": (round(v, 3) if v is not None else None) for k, v in res.items()})
+                        **{k + "_pct": (round(v, 3) if v is not None else None) for k, v in res.items()},
+                        **entry_timing(bars, t, tgt_raw))
+    return out
+
+
+def monte_carlo(provider, t: dict, plan_row: dict, n: int = MC_PATHS, seed: int = 7) -> Optional[dict]:
+    """Run the trade n times on random 5-minute moves drawn from this stock's last ~20 days (made neutral: no up or
+    down drift, only its normal size of moves). Odds of reaching the New York price first, the stop first, or
+    neither by the close (17:25)."""
+    import random
+    from zoneinfo import ZoneInfo
+    il = ZoneInfo("Asia/Jerusalem")
+    try:
+        bars = provider.intraday(t["ta"], "5m", 30).bars
+    except Exception:
+        return None
+    rets, prev = [], None
+    for b in bars:
+        d = b.time.astimezone(il).date()
+        if prev is not None and prev[0] == d and prev[1] and b.close:
+            rets.append(b.close / prev[1] - 1)
+        prev = (d, b.close)
+    if len(rets) < 200:
+        return None
+    mu = sum(rets) / len(rets)
+    rets = [r - mu for r in rets]
+    o = t["open"]
+    long = t["side"] == "קנייה"
+    tgt = abs(100 * (t["implied"] / o - 1))
+    stop = t.get("stop_pct") or 5.0
+    steps = 88                                           # 10:00 to 17:25 in 5-minute bars
+    rnd = random.Random(seed)
+    hit_t = hit_s = 0
+    ends = []
+    for _ in range(n):
+        x = 0.0
+        res = None
+        for _ in range(steps):
+            x += 100 * rnd.choice(rets) * (1 if long else -1)
+            if x <= -stop:
+                res = "stop"
+                break
+            if x >= tgt:
+                res = "target"
+                break
+        if res == "stop":
+            hit_s += 1
+        elif res == "target":
+            hit_t += 1
+        else:
+            ends.append(x)
+    exp = (hit_t * tgt - hit_s * stop + sum(ends)) / n
+    return dict(paths=n, target_pct=round(100 * hit_t / n, 1), stop_pct=round(100 * hit_s / n, 1),
+                neither_pct=round(100 * len(ends) / n, 1), expected_pct=round(exp, 3),
+                target_dist_pct=round(tgt, 2), stop_dist_pct=round(stop, 2))
+
+
+def news_scan(report_fn, plan: List[dict], day: str) -> Dict[str, dict]:
+    """Before the open: new headlines, filings and risk flags for each planned stock (its New York listing)."""
+    out = {}
+    for r in plan:
+        if r.get("skip"):
+            continue
+        try:
+            rep = report_fn(r["symbol"])
+        except Exception:
+            continue
+        rep = rep if isinstance(rep, dict) else rep.__dict__
+        since = r.get("us_day") or day
+        new = [h for h in (rep.get("headlines") or []) if (h.get("time") or "")[:10] >= since]
+        ed = rep.get("earnings_date")
+        soon = bool(ed and day <= ed <= (date.fromisoformat(day) + timedelta(days=3)).isoformat())
+        out[r["symbol"]] = dict(name=r.get("name"), new=len(new), titles=[(h.get("title") or "")[:140] for h in new[:3]],
+                                flags=[f.get("he") for f in (rep.get("flags") or []) if (f.get("weight") or 0) < 0][:3],
+                                earnings_soon=soon, risk=rep.get("risk_level"))
+    return out
+
+
+def entry_timing(bars, t: dict, tgt_raw: Optional[float]) -> Dict[str, Optional[float]]:
+    """What the plain rule would have made entering at 10:05 or 10:15 instead of the open (same stop and target)."""
+    out = {}
+    long = t["side"] == "קנייה"
+    for k, name in ((1, "at_1005_pct"), (3, "at_1015_pct")):
+        if len(bars) <= k or not bars[k].open:
+            out[name] = None
+            continue
+        e = bars[k].open
+        tgt = 100 * (tgt_raw / e - 1) * (1 if long else -1) if tgt_raw else None
+        if tgt is not None and tgt <= 0:
+            out[name] = None                             # the gap had already closed: no trade
+            continue
+        v = _manage(bars[k:], e, long, t.get("stop_pct"), tgt, "plain")
+        out[name] = round(v, 3) if v is not None else None
     return out
 
 
@@ -172,12 +283,28 @@ def run_morning(home: str, provider, day: str) -> Optional[dict]:
     return st
 
 
-def run_live(home: str, day: str, live: Dict[str, dict]) -> dict:
+def run_live(home: str, day: str, live: Dict[str, dict], provider=None, plan: Optional[List[dict]] = None) -> dict:
     p = portfolio(live)
     doc = _doc(home)
-    doc["days"].setdefault(day, {})["portfolio"] = p
+    dd = doc["days"].setdefault(day, {})
+    dd["portfolio"] = p
+    if provider is not None:                             # the simulation runs once per trade, when it opens
+        mc = dd.setdefault("mc", {})
+        rows = {r["symbol"]: r for r in plan or []}
+        for sym, t in live.items():
+            if sym not in mc:
+                m = monte_carlo(provider, t, rows.get(sym) or {})
+                if m:
+                    mc[sym] = dict(m, name=t.get("name"), side=t.get("side"))
     _save(home, doc)
     return p
+
+
+def run_news(home: str, day: str, report_fn, plan: List[dict]) -> Dict[str, dict]:
+    doc = _doc(home)
+    doc["days"].setdefault(day, {})["news"] = news_scan(report_fn, plan, day)
+    _save(home, doc)
+    return doc["days"][day]["news"]
 
 
 def run_evening(home: str, provider, day: str, plan: List[dict], live: Dict[str, dict], trades: List[dict],
@@ -187,6 +314,9 @@ def run_evening(home: str, provider, day: str, plan: List[dict], live: Dict[str,
     dd["trade_manager"] = trade_manager(provider, day, plan, live or {})
     dd["lessons"] = lessons(llm, day, trades, dd.get("market"), dd.get("portfolio") or {}, dd["trade_manager"])
     dd["result_ils"] = round(sum(t.get("pnl_ils") or 0 for t in trades), 2)
+    for sym, m in (dd.get("mc") or {}).items():          # what really happened, next to the simulation's odds
+        lv = (live or {}).get(sym) or {}
+        m["actual"] = {"stop": "stop", "day_stop": "stop", "ny_price": "target"}.get(lv.get("exit_reason"), "neither")
     doc["summary"] = summary(doc)
     doc["updated"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
     _save(home, doc)
@@ -207,4 +337,11 @@ def summary(doc: dict) -> dict:
         if d.get("market") and "result_ils" in d:
             by.setdefault(d["market"]["label"], []).append(d["result_ils"])
     out["by_market"] = {k: dict(days=len(v), avg_ils=round(sum(v) / len(v), 2)) for k, v in by.items()}
+    for k in ("at_1005", "at_1015"):                     # entering later vs at the open
+        xs = [v[k + "_pct"] - v.get("plain_pct", v["robot_pct"]) for v in rows if v.get(k + "_pct") is not None]
+        out[k + "_vs_open_pct"] = round(sum(xs) / len(xs), 3) if xs else None
+    mcs = [m for d in (doc.get("days") or {}).values() for m in (d.get("mc") or {}).values() if m.get("actual")]
+    if mcs:                                              # is the simulation honest? predicted vs real target share
+        out["mc_check"] = dict(trades=len(mcs), predicted_target_pct=round(sum(m["target_pct"] for m in mcs) / len(mcs), 1),
+                               real_target_pct=round(100 * sum(m["actual"] == "target" for m in mcs) / len(mcs), 1))
     return out

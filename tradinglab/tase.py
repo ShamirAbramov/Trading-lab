@@ -322,7 +322,8 @@ def live_rows(provider, il_day, plan_rows, budget, cap, mult=1.0, equity=None, m
                                  open=round(o / unit, 2), last=round(last / unit, 2), implied=r["implied"],
                                  gap_diff=round(diff, 2), ret_pct=round(ret, 3),
                                  opened=today[0].time.isoformat(), last_time=today[-1].time.isoformat(),
-                                 exited_at=exited, exit_reason=reason, stop_pct=stop, manage=manage, _path=path)
+                                 exited_at=exited, exit_reason=reason, stop_pct=stop, manage=manage, _path=path,
+                                 spark=[round(b.close / unit, 2) for b in today][:100])   # the app's chart
         rv = (reviews or {}).get(r["symbol"])
         if rv and improved:
             at = datetime.fromisoformat(rv["at"]) + timedelta(minutes=5)
