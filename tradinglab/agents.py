@@ -271,12 +271,26 @@ def _risk(c: dict, news, mlr: Optional[dict]) -> dict:
     return out
 
 
-def ml_voice(mlr: Optional[dict]) -> Optional[dict]:
+def _calibrated(home: Optional[str]) -> bool:
+    """Item 10: a model number may be read as a chance only if the out-of-sample calibration check passed."""
+    try:
+        from .brain import calibrate
+        rep = read_json(os.path.join(home, "research", "calibration.json")) if home else None
+        return any(calibrate.may_show_probability((rep or {}).get(k)) for k in ("platt", "isotonic"))
+    except Exception:
+        return False
+
+
+def ml_voice(mlr: Optional[dict], home: Optional[str] = None) -> Optional[dict]:
     """What the judge is told about the model, honestly labelled."""
     if not mlr:
         return None
-    return dict(p_profit=mlr["prob"], trained_on_signals=mlr.get("n_samples"), walk_forward_auc=mlr.get("auc"),
-                passed_its_test=mlr.get("active"),
+    cal = _calibrated(home)
+    return dict(model_score=mlr["prob"], trained_on_signals=mlr.get("n_samples"), walk_forward_auc=mlr.get("auc"),
+                passed_its_test=mlr.get("active"), calibrated=cal,
+                how_to_read="a probability of profit" if cal else
+                "a ranking score between 0 and 1, NOT a chance of profit: its probabilities failed the out-of-sample "
+                "calibration check",
                 weight_hint="a tested extra voice" if mlr.get("active") else
                 "did NOT pass its out-of-sample test: weak hint only, give it little weight")
 
@@ -362,7 +376,7 @@ def review(llm: Gemini, home: str, c: dict, news_fn=None, mlr: Optional[dict] = 
     head = (f"Signal: {side} {c['symbol']} ({c.get('name')}), market: "
             f"{'Tel Aviv Stock Exchange' if c['market'] == 'tase' else 'US'}. Trade is closed the same day.")
     f = facts(home, c, news_fn, mlr)
-    mv = ml_voice(mlr)
+    mv = ml_voice(mlr, home)
     bj = board_for_judge(board)
     reports = {}
     news_flags = []

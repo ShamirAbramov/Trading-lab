@@ -574,3 +574,44 @@ class ApiTest(unittest.TestCase):
             self.assertEqual(cs["acctB-X"]["decision"]["account"], "B")
             with self.assertRaises(memory.LookAheadError):
                 api.record_outcome(h, "acctB-Z", t, iso(T0 - timedelta(hours=1)), 1.0)
+
+
+class Item10CalibrationTest(unittest.TestCase):
+    def data(self, n, skew, seed=2):
+        import random
+        rnd = random.Random(seed)
+        p, y = [], []
+        for _ in range(n):
+            q = rnd.uniform(0.1, 0.9)                  # true chance
+            y.append(1 if rnd.random() < q else 0)
+            p.append(min(0.99, max(0.01, 0.5 + (q - 0.5) * skew)))   # skew 1 = honest, >1 = overconfident
+        return p, y
+
+    def test_honest_probabilities_pass_and_overconfident_do_not(self):
+        from tradinglab.brain import calibrate
+        p, y = self.data(4000, 1.0)
+        self.assertEqual(calibrate.verdict(calibrate.metrics(p, y)), "calibrated")
+        p2, y2 = self.data(4000, 2.2)
+        self.assertEqual(calibrate.verdict(calibrate.metrics(p2, y2)), "not_calibrated")
+        blk = [i // 400 for i in range(4000)]
+        wf = calibrate.walk_forward(p2, y2, blk, "platt")
+        self.assertEqual(wf["verdict"], "calibrated")               # Platt on earlier blocks repairs it out of sample
+        self.assertLess(wf["calibrated"]["ece"], wf["raw"]["ece"])
+
+    def test_isotonic_is_monotone_and_small_samples_say_so(self):
+        from tradinglab.brain import calibrate
+        p, y = self.data(2000, 2.0)
+        c = calibrate.fit_isotonic(p, y)
+        self.assertEqual(c["ys"], sorted(c["ys"]))
+        self.assertEqual(calibrate.verdict(calibrate.metrics(p[:50], y[:50])), "too_few")
+        self.assertFalse(calibrate.may_show_probability(None))
+
+    def test_judge_is_told_a_failed_model_number_is_a_score(self):
+        from tradinglab import agents
+        with tempfile.TemporaryDirectory() as h:
+            write_json(os.path.join(h, "research", "calibration.json"), dict(platt=dict(verdict="not_calibrated")))
+            v = agents.ml_voice(dict(prob=0.7, active=False), h)
+            self.assertFalse(v["calibrated"])
+            self.assertIn("NOT a chance", v["how_to_read"])
+            write_json(os.path.join(h, "research", "calibration.json"), dict(platt=dict(verdict="calibrated")))
+            self.assertTrue(agents.ml_voice(dict(prob=0.7), h)["calibrated"])
