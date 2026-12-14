@@ -127,7 +127,12 @@ def norm_id(url: str) -> Tuple[str, str]:
 
 
 def known_ids(items: Iterable[dict]) -> set:
-    return {x.get("ext_id") or norm_id(x.get("url") or "")[0] for x in items if x.get("url") or x.get("ext_id")}
+    out = set()
+    for x in items:
+        if x.get("url") or x.get("ext_id"):
+            out.add(x.get("ext_id") or norm_id(x.get("url") or "")[0])
+        out.update(a for a in (x.get("aliases") or []) if ":" in a)
+    return out
 
 
 def crossref_status(w: dict) -> str:
@@ -145,7 +150,11 @@ def score(text: str) -> Dict[str, int]:
     return {k: sum(t.count(w) for w in ws) for k, ws in KEYWORDS.items()}
 
 
-def _item(title, abstract, url, published, source, grade, authors, version="", license_="", record_status="current"):
+def _item(title, abstract, url, published, source, grade, authors, version="", license_="", record_status="current",
+          doi=""):
+    own = norm_id(url)[0]
+    ext = norm_id("https://doi.org/" + doi)[0] if doi else own     # a journal DOI wins over the preprint id
+    aliases = sorted({store.make_id(title, source, own), own} - {store.make_id(title, source, ext), ext}) if ext != own else []
     sc = score(f"{title} {abstract}")
     topics = [k for k, v in sorted(sc.items(), key=lambda z: -z[1]) if v > 0][:3] or ["quant"]
     total = sum(sc.values())
@@ -160,8 +169,8 @@ def _item(title, abstract, url, published, source, grade, authors, version="", l
                 findings=abstract or "(no abstract in the record)",
                 limits=lim + "Abstract only; the authors' claim, not tested on Trading-Lab data.",
                 relevance=f"Keyword match with the owner's topics: {', '.join(topics)}. Not yet linked to a strategy.",
-                relevance_score=min(10, total), status="authors_claim", applies_to=[],
-                ext_id=norm_id(url)[0], version=version or None, license=license_ or None,
+                relevance_score=min(10, total), status="metadata_only", applies_to=[],
+                ext_id=ext, version=version or None, license=license_ or None, aliases=aliases,
                 record_status=record_status), total
 
 
@@ -174,11 +183,12 @@ def parse_arxiv(raw: bytes, since: str) -> List[dict]:
             continue
         url = (e.findtext("a:id", "", ns) or "").replace("http://", "https://")
         ext, ver = norm_id(url)
+        doi = (e.findtext("{http://arxiv.org/schemas/atom}doi") or "").strip()
         it, total = _item(" ".join((e.findtext("a:title", "", ns) or "").split()),
                           " ".join((e.findtext("a:summary", "", ns) or "").split()),
                           url, pub, "arXiv", "C",
                           [a.findtext("a:name", "", ns) for a in e.findall("a:author", ns)], version=ver,
-                          license_="not in the arXiv API record; see the paper's abs page")
+                          doi=doi)          # the arXiv API record carries no licence
         if total >= MIN_SCORE and is_finance(f"{it['title']} {it['findings']}"):
             out.append(it)
     return out
@@ -246,8 +256,13 @@ def run(home: str, since: str = "2023-01-01", cache_dir: Optional[str] = None,
     today = today or _date.today().isoformat()
     fetchers = fetchers or {"arxiv": arxiv, "crossref": crossref}
     state = dict(load_state(home))
-    have = known_ids(store.load(home))
-    new, errors = {}, 0
+    stored = store.load(home)
+    have = known_ids(stored)
+    by_key = {}
+    for x in stored:
+        for k in [x.get("ext_id") or norm_id(x.get("url") or "")[0]] + [a for a in (x.get("aliases") or []) if ":" in a]:
+            by_key[k] = x
+    new, upd, errors = {}, {}, 0
     for qs in QUERIES.values():
         for q in qs:
             for name, fn in fetchers.items():
@@ -259,8 +274,20 @@ def run(home: str, since: str = "2023-01-01", cache_dir: Optional[str] = None,
                     errors += 1
                     continue
                 for it in got:
-                    k = it.get("ext_id") or norm_id(it["url"])[0]
-                    if k not in have and k not in new:
-                        new[k] = store.validate(it)
+                    keys = [it.get("ext_id") or norm_id(it["url"])[0]] + [a for a in (it.get("aliases") or []) if ":" in a]
+                    old = next((by_key[k] for k in keys if k in by_key), None)
+                    if old is not None:
+                        # a known work: only metadata that can really change is carried over (title, version,
+                        # retraction, licence); our review status and text stay as they are.
+                        ch = {k: it.get(k) for k in ("title", "version", "record_status", "license")
+                              if it.get(k) and it.get(k) != old.get(k)}
+                        if ch and old["id"] not in upd:
+                            u = dict(old, **ch)
+                            if ch.get("record_status") == "retracted" and not u["limits"].startswith("RETRACTED"):
+                                u["limits"] = "RETRACTED according to Crossref. " + u["limits"]
+                            upd[old["id"]] = store.validate(u)
+                        continue
+                    if keys[0] not in new:
+                        new[keys[0]] = store.validate(it)
                 state[key] = today
-    return dict(items=list(new.values()), state=state, errors=errors)
+    return dict(items=list(new.values()), updates=list(upd.values()), state=state, errors=errors)

@@ -12,5 +12,7 @@ if __name__ == "__main__":
     r = ingest.run("lab", since=os.environ.get("KI_SINCE", "2023-01-01"), cache_dir="lab/cache/ingest")
     for it in r["items"]:
         print("KI " + json.dumps(it, ensure_ascii=False), flush=True)
+    for it in r["updates"]:
+        print("KU " + json.dumps(it, ensure_ascii=False), flush=True)
     print("KC " + json.dumps(r["state"], sort_keys=True), flush=True)
-    print("KS " + json.dumps(dict(new=len(r["items"]), errors=r["errors"])), flush=True)
+    print("KS " + json.dumps(dict(new=len(r["items"]), updated=len(r["updates"]), errors=r["errors"])), flush=True)

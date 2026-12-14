@@ -84,20 +84,27 @@ I = {"type": "integer"}
 
 
 @tool("knowledge_search", "Search the Trading-Lab Knowledge Center (papers, documented methods, our own measured "
-      "results). Each item has source, date, reliability grade A-D, findings, limits and relevance.",
-      dict(query=S, topic=S, min_reliability=dict(type="string", enum=["A", "B", "C", "D"]), limit=I))
-def knowledge_search(h: ReadOnlyHome, query: str = "", topic: str = "", min_reliability: str = "D", limit: int = 8):
+      "results). Each item has source, date, reliability grade A-D, claim_basis (tested_here / external_evidence / "
+      "theory / metadata_only), findings, limits and relevance. Retracted papers are never returned; unreviewed "
+      "metadata only with include_unreviewed. With as_of (YYYY-MM-DD), only what was published and fetched by then.",
+      dict(query=S, topic=S, min_reliability=dict(type="string", enum=["A", "B", "C", "D"]), limit=I,
+           include_unreviewed=dict(type="boolean"), as_of=S))
+def knowledge_search(h: ReadOnlyHome, query: str = "", topic: str = "", min_reliability: str = "D", limit: int = 8,
+                     include_unreviewed: bool = False, as_of: str = ""):
     from .knowledge import store
     items = h.jsonl("knowledge/items.jsonl")
-    return store.search(items, query, [topic] if topic else None, min_reliability, max(1, min(int(limit), 30)))
+    return store.search(items, query, [topic] if topic else None, min_reliability, max(1, min(int(limit), 30)),
+                        include_unreviewed=bool(include_unreviewed), as_of=as_of or None)
 
 
 @tool("knowledge_for_trade", "Knowledge relevant to a trade under analysis: items about its strategy, then about its "
-      "scenario tags (e.g. ctx_opening, ctx_earnings).", dict(strategy=S, tags=dict(type="array", items=S), limit=I),
-      ["strategy"])
-def knowledge_for_trade(h: ReadOnlyHome, strategy: str, tags: List[str] = (), limit: int = 5):
+      "scenario tags (e.g. ctx_opening, ctx_earnings). Never retracted or unreviewed items. With as_of, only what was "
+      "known at that date (use the trade's date in a replay).",
+      dict(strategy=S, tags=dict(type="array", items=S), limit=I, as_of=S), ["strategy"])
+def knowledge_for_trade(h: ReadOnlyHome, strategy: str, tags: List[str] = (), limit: int = 5, as_of: str = ""):
     from .knowledge import store
-    return store.for_trade(h.jsonl("knowledge/items.jsonl"), strategy, tags or [], max(1, min(int(limit), 15)))
+    return store.for_trade(h.jsonl("knowledge/items.jsonl"), strategy, tags or [], max(1, min(int(limit), 15)),
+                           as_of=as_of or None)
 
 
 @tool("journal_query", "Decisions and outcomes from the AI brain's journal (lab/memory) and replay experience "
