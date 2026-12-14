@@ -118,7 +118,19 @@ def day_signals(sd: StockDays, spy: StockDays, qqq: StockDays, fee_rt: float = e
     return out
 
 
-def run(home: str, yp, day: date, symbols: List[str], now_iso: str) -> dict:
+def run(home: str, yp, day: date, symbols: List[str], now_iso: str, budget_sec: float = 480.0,
+        max_attempts: int = 6) -> dict:
+    """Process symbols until the time budget is used, keep the progress in DAY.partial.json and finish on a later
+    pass (the live loop calls again every 2 minutes), so the loop is never blocked for long. After max_attempts
+    passes the day is closed with what was done, so a broken data source does not retry all night."""
+    import time
+    t0 = time.time()
+    d_dir = os.path.join(home, "strategy_track")
+    os.makedirs(d_dir, exist_ok=True)
+    part_p = os.path.join(d_dir, f"{day.isoformat()}.partial.json")
+    part = read_json(part_p) or dict(done=[], rows=[], missing=0, attempts=0)
+    part["attempts"] += 1
+
     def get(sym):
         try:
             s5 = yp.intraday(sym, "5m", 59)
@@ -128,20 +140,35 @@ def run(home: str, yp, day: date, symbols: List[str], now_iso: str) -> dict:
             return None
     spy, qqq = get("SPY"), get("QQQ")
     if spy is None or qqq is None:
-        return dict(skipped="no SPY/QQQ bars")
-    rows, missing = [], 0
+        write_json(part_p, part)
+        if part["attempts"] < max_attempts:
+            return dict(skipped="no SPY/QQQ bars", attempts=part["attempts"])
+        symbols = []
+    did = 0
     for sym in symbols:
-        sd = get(sym)
-        if sd is None:
-            missing += 1
+        if sym in part["done"]:
             continue
-        for r in day_signals(sd, spy, qqq):
-            r["symbol"] = sym
-            rows.append(r)
-    doc = dict(day=day.isoformat(), created=now_iso, symbols=len(symbols), missing=missing, signals=rows,
-               note="רישום בלבד: אותם כללים כמו במחקר, מחושב אחרי הסגירה על נרות הדקה של היום")
-    os.makedirs(os.path.join(home, "strategy_track"), exist_ok=True)
-    write_json(os.path.join(home, "strategy_track", f"{day.isoformat()}.json"), doc)
+        if did and time.time() - t0 > budget_sec and part["attempts"] < max_attempts:
+            write_json(part_p, part)
+            return dict(partial=len(part["done"]), of=len(symbols), attempts=part["attempts"])
+        sd = get(sym)
+        did += 1
+        part["done"].append(sym)
+        if sd is None:
+            part["missing"] += 1
+            continue
+        try:
+            for r in day_signals(sd, spy, qqq):
+                r["symbol"] = sym
+                part["rows"].append(r)
+        except Exception:
+            part["missing"] += 1
+    rows, missing = part["rows"], part["missing"]
+    doc = dict(day=day.isoformat(), created=now_iso, symbols=len(symbols), done=len(part["done"]), missing=missing,
+               signals=rows, note="רישום בלבד: אותם כללים כמו במחקר, מחושב אחרי הסגירה על נרות הדקה של היום")
+    write_json(os.path.join(d_dir, f"{day.isoformat()}.json"), doc)
+    if os.path.exists(part_p):
+        os.remove(part_p)
     summ = read_json(os.path.join(home, "strategy_track.json")) or dict(days=[], by_strategy={})
     if day.isoformat() not in summ["days"]:
         summ["days"].append(day.isoformat())

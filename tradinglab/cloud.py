@@ -932,8 +932,13 @@ class Cloud:
         mi = read_json(os.path.join(self.ws.home, "missed", f"{et.date().isoformat()}-us.json")) or {}
         syms = list(dict.fromkeys([w["symbol"] for w in op.get("watch", [])] +
                                   [m["symbol"] for m in mi.get("movers", []) if m.get("symbol")] +
-                                  self.universe("day")))[:350]
-        res = track.run(self.ws.home, yp, et.date(), syms, self.now.isoformat())
+                                  self.universe("day")))[:250]
+        try:
+            res = track.run(self.ws.home, yp, et.date(), syms, self.now.isoformat(), budget_sec=420)
+        except Exception as e:  # noqa: BLE001  (counted as an attempt in the partial file; closes the day after 6)
+            return dict(skipped="error", error=str(e)[:120])
+        if "partial" in res or "skipped" in res:
+            return dict(res, new_alerts=0)
         try:
             from .strategylab import report
             report.add_forward(self.ws.home)

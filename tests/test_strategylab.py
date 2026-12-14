@@ -360,8 +360,13 @@ class TrackRun(unittest.TestCase):
         yp = SimpleNamespace(intraday=lambda sym, iv, days: SimpleNamespace(bars=bars(sym, 1 if iv == "1m" else 5)))
         day = synth("SPY", 40, seed=sum(map(ord, "SPY")), vol=.0005, spikes=False).dates[-1].astype(object)
         with tempfile.TemporaryDirectory() as home:
-            r = track.run(home, yp, day, ["AAA", "BBB", "CCC"], "2026-12-14T21:45:00+00:00")
+            r = track.run(home, yp, day, ["AAA", "BBB", "CCC"], "2026-12-14T21:45:00+00:00", budget_sec=0)
+            self.assertEqual(r.get("partial"), 1)                     # time budget: one symbol per pass here
+            r = track.run(home, yp, day, ["AAA", "BBB", "CCC"], "2026-12-14T21:47:00+00:00", budget_sec=0)
+            self.assertEqual(r.get("partial"), 2)
+            r = track.run(home, yp, day, ["AAA", "BBB", "CCC"], "2026-12-14T21:49:00+00:00")
             self.assertNotIn("skipped", r)
+            self.assertNotIn("partial", r)
             doc = json.load(open(os.path.join(home, "strategy_track", f"{day.isoformat()}.json")))
             self.assertEqual(doc["day"], day.isoformat())
             again = track.run(home, yp, day, ["AAA"], "2026-12-14T21:50:00+00:00")
@@ -371,3 +376,24 @@ class TrackRun(unittest.TestCase):
             report.add_forward(home)
             acc = json.load(open(os.path.join(home, "strategy_accounts.json")))
             self.assertEqual(acc["accounts"]["B"]["equity"], 20000.0)  # no strategy qualified -> no trade
+
+
+class TrackBudget(unittest.TestCase):
+    def test_partial_progress_and_attempt_cap(self):
+        import os
+        import tempfile
+        from datetime import date
+        from types import SimpleNamespace
+        from tradinglab.strategylab import track
+
+        def boom(sym, iv, days):
+            raise RuntimeError("no data")
+        yp = SimpleNamespace(intraday=boom)
+        with tempfile.TemporaryDirectory() as home:
+            for k in range(5):
+                r = track.run(home, yp, date(2026, 12, 14), ["AAA"], "x", max_attempts=6)
+                self.assertEqual(r.get("skipped"), "no SPY/QQQ bars")
+            r = track.run(home, yp, date(2026, 12, 14), ["AAA"], "x", max_attempts=6)
+            self.assertNotIn("skipped", r)                        # 6th pass closes the day, no retry all night
+            self.assertTrue(os.path.exists(os.path.join(home, "strategy_track", "2026-12-14.json")))
+            self.assertFalse(os.path.exists(os.path.join(home, "strategy_track", "2026-12-14.partial.json")))
