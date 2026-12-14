@@ -234,8 +234,10 @@ def live(home, yp, now: datetime, fx: float, notify=None, kill_switch: Optional[
         if src.get("watch"):
             mine = doc["days"].setdefault(day, {})
             known = {w["symbol"]: w for w in mine.get("watch") or []}
-            mine["watch"] = [dict(w, **{k: known[w["symbol"]][k] for k in ("last", "spark", "rvol", "why_not")
-                                        if k in known.get(w["symbol"], {})}) for w in src["watch"]]
+            own = ("last", "spark", "rvol", "why_not")      # this account's own view, never the main account's reasons
+            mine["watch"] = [dict({k: v for k, v in w.items() if k not in own},
+                                  **{k: known[w["symbol"]][k] for k in own if k in known.get(w["symbol"], {})})
+                             for w in src["watch"]]
             for k in ("premarket_market", "scanned_at", "checked"):
                 if k in src:
                     mine[k] = src[k]
