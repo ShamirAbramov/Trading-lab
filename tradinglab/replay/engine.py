@@ -26,7 +26,8 @@ from . import clock, scenarios
 MINUTE_LEVEL = ("orb1", "orb3", "orb5", "orb10", "orb15", "gap_go")   # read 1-minute closes; others read 5m closes
 EXITS = ("fixed2r", "step")
 FEAT_NAMES = ("gap", "price", "adv_m", "atr_pct", "rvol_cum", "rvol_bar", "z", "rs", "ext", "day_ret", "spy_ret",
-              "qqq_ret", "spy_above", "spy_trend", "spy_rv", "minute", "dist_hod", "slope6", "phase", "earn")
+              "qqq_ret", "spy_above", "spy_trend", "spy_rv", "minute", "dist_hod", "slope6", "phase", "earn",
+              "qqq_above", "dvol5_m")
 
 
 def eligible(f: Dict[str, np.ndarray], prev_quality: np.ndarray, dates: np.ndarray, from_date=None) -> np.ndarray:
@@ -58,13 +59,15 @@ def _decision_features(fv, mv, t, rows, P=None) -> Dict[str, np.ndarray]:
             spy_above=bar("spy_above"), spy_trend=fv["spy_trend"][rows], spy_rv=fv["spy_rv20"][rows],
             minute=np.full(n, t + 1.0), dist_hod=(np.nanmax(mv["H"][rows, :t + 1], axis=1) - c) / atr5,
             slope6=bar("slope6"), phase=(P[rows, jb].astype(float) if (P is not None and jb >= 0) else np.zeros(n)),
-            earn=np.maximum(fv["earn_pre"][rows], np.isfinite(fv["earn_min"][rows])).astype(float))
+            earn=np.maximum(fv["earn_pre"][rows], np.isfinite(fv["earn_min"][rows])).astype(float),
+            qqq_above=bar("qqq_above"),
+            dvol5_m=np.nansum(mv["V"][rows, max(0, t - 4):t + 1] * mv["C"][rows, max(0, t - 4):t + 1], axis=1) / 1e6)
     return out
 
 
 def replay_stock(sd, spy, qqq, sids: Optional[Sequence[str]] = None, earn_pre: Optional[np.ndarray] = None,
                  earn_min: Optional[np.ndarray] = None, from_date=None, ts: Optional[List[int]] = None,
-                 audit: bool = True) -> Dict:
+                 audit: bool = True, entries: Sequence[str] = ()) -> Dict:
     """Replays one stock. earn_pre[d] = 1 if an earnings release was public before day d's open; earn_min[d] = minute
     of a release during day d's session (-1 none). Returns decisions (one per strategy-day), audit and timing."""
     T0 = time.time()
@@ -168,6 +171,13 @@ def replay_stock(sd, spy, qqq, sids: Optional[Sequence[str]] = None, earn_pre: O
             R["fill"] = r["fill_min"].astype(np.int16)
             R["mfe"] = r["mfe"].astype(np.float32)
             R["mae"] = r["mae"].astype(np.float32)
+    for en in entries:                           # delayed entries (confirmation, retest ...) on the same decisions
+        fl = ex.entry_fill(g, tt, side * level, side * stop, en)
+        r = ex.simulate(g, fl, side * stop, side * level, "fixed2r")
+        R["ret_e_" + en] = r["ret"].astype(np.float32)
+        R["risk_e_" + en] = r["risk"].astype(np.float32)
+        R["fill_e_" + en] = r["fill_min"].astype(np.int16)
+        R["xm_e_" + en] = r["exit_min"].astype(np.int16)
     for k in FEAT_NAMES:
         R["f_" + k] = np.concatenate(feats[k]).astype(np.float32)
     # ---- scenario tags: known at decision time vs known only afterwards
