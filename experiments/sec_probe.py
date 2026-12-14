@@ -2,7 +2,10 @@
 Makes at most 2 requests: the ticker map and one company's filing index. Prints 'SP {json}'."""
 import json
 import os
+import subprocess
 import sys
+
+subprocess.run([sys.executable, "-m", "pip", "install", "-q", "numpy"], check=True)
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from tradinglab.replay import sec_events  # noqa: E402
