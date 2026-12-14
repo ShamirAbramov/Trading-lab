@@ -105,7 +105,7 @@ WHOLE_MAX_STOCK = 0.5                # at most half the account in one stock (5 
 def eff_mult(day: str, mult: float) -> float:
     """The manager's multiplier. From TUNED_SINCE it can only shrink a trade: with the whole account already split over
     the day's trades, x1.5 would spend more than the account (found 14.12: x1.5 after 15 lucky trades)."""
-    return min(1.0, mult) if day >= TUNED_SINCE else mult
+    return min(1.0, mult) if day >= WHOLE_ACCOUNT_SINCE else mult    # 14.12 live: x1.5 made ₪25,450 out of ₪19,838
 
 
 def day_size(day: str, budget: float, n: int, cap: Optional[float], equity: Optional[float] = None) -> float:

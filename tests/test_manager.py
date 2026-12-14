@@ -211,4 +211,5 @@ class DriftTest(unittest.TestCase):
         self.assertFalse(manager.grade("tase", [0.2, 0.1] * 15)["drift"])
         self.assertEqual(tase.eff_mult("2026-12-15", 1.5), 1.0)       # can't spend more than the account
         self.assertEqual(tase.eff_mult("2026-12-15", 0.5), 0.5)
-        self.assertEqual(tase.eff_mult("2026-12-14", 1.5), 1.5)
+        self.assertEqual(tase.eff_mult("2026-12-14", 1.5), 1.0)
+        self.assertEqual(tase.eff_mult("2026-12-13", 1.5), 1.5)
