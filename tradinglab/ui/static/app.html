@@ -3,61 +3,61 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<meta name="theme-color" content="#0a0f1d">
+<meta name="theme-color" content="#ffffff">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Trading Lab">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
 <title>Trading Lab</title>
 <style>
-:root{--bg:#0a0f1d;--card:#121a2f;--card2:#182239;--line:#223050;--tx:#eef2f8;--mut:#8e9ab3;--pos:#22c55e;--neg:#ef4444;--acc:#3b82f6;--warn:#f59e0b}
+:root{--bg:#ffffff;--card:#ffffff;--card2:#f4f6fa;--line:#e7eaf0;--tx:#0f172a;--mut:#667085;--pos:#16a34a;--neg:#dc2626;--acc:#2563eb;--warn:#d97706;--sh:0 1px 2px rgba(16,24,40,.04),0 4px 14px rgba(16,24,40,.06)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,"SF Pro Text","Segoe UI",Arial,sans-serif;overscroll-behavior-y:none}
+html,body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 -apple-system,"SF Pro Text","Segoe UI",Rubik,Heebo,Arial,sans-serif;overscroll-behavior-y:none;-webkit-font-smoothing:antialiased}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .num{direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums}
 .pos{color:var(--pos)}.neg{color:var(--neg)}.mut{color:var(--mut)}
-header{position:sticky;top:0;z-index:10;background:rgba(10,15,29,.94);backdrop-filter:blur(12px);padding:calc(env(safe-area-inset-top) + 10px) 16px 10px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}
-header h1{font-size:20px;margin:0;font-weight:750;flex:1}
-.mkt{font-size:12px;padding:4px 10px;border-radius:99px;background:var(--card);white-space:nowrap}
+header{position:sticky;top:0;z-index:10;background:rgba(255,255,255,.92);backdrop-filter:saturate(180%) blur(14px);padding:calc(env(safe-area-inset-top) + 10px) 16px 10px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}
+header h1{font-size:20px;margin:0;font-weight:800;flex:1;letter-spacing:-.3px}
+.mkt{font-size:12px;padding:5px 11px;border-radius:99px;background:var(--card2);border:1px solid var(--line);white-space:nowrap;font-weight:600}
 .mkt i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-inline-end:6px;background:var(--mut)}
 .mkt.open i{background:var(--pos);box-shadow:0 0 8px var(--pos)}.mkt.ext i{background:var(--warn)}
-.refresh{width:40px;height:40px;border-radius:50%;background:var(--card);display:grid;place-items:center}
+.refresh{width:40px;height:40px;border-radius:50%;background:var(--card2);border:1px solid var(--line);display:grid;place-items:center}
 main{padding:12px 14px calc(90px + env(safe-area-inset-bottom));max-width:620px;margin:auto}
-nav{position:fixed;bottom:0;left:0;right:0;z-index:20;display:flex;background:rgba(18,26,47,.97);backdrop-filter:blur(12px);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav{position:fixed;bottom:0;left:0;right:0;z-index:20;display:flex;background:rgba(255,255,255,.95);backdrop-filter:saturate(180%) blur(14px);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
 nav button{position:relative;flex:1;padding:8px 0 7px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:var(--mut)}
 nav button svg{width:23px;height:23px}
-nav button.on{color:var(--acc)}
+nav button.on{color:var(--acc);font-weight:700}
 .badge{position:absolute;margin-top:-2px;margin-inline-start:22px;background:var(--neg);color:#fff;font-size:10px;border-radius:99px;padding:0 5px;min-width:16px;text-align:center}
 .sec{display:flex;justify-content:space-between;align-items:baseline;margin:18px 2px 8px}
-.sec h2{font-size:16px;margin:0}
+.sec h2{font-size:17px;margin:0;font-weight:800;letter-spacing:-.2px}
 .sec span{font-size:12px;color:var(--mut)}
-.card{background:var(--card);border-radius:16px;padding:14px;margin:8px 0}
-.row{display:flex;align-items:center;gap:12px;padding:12px 14px;background:var(--card);border-radius:14px;margin:7px 0;width:100%;text-align:right}
+.card{background:var(--card);border:1px solid var(--line);box-shadow:var(--sh);border-radius:18px;padding:16px;margin:10px 0}
+.row{display:flex;align-items:center;gap:12px;padding:12px 14px;background:var(--card);border:1px solid var(--line);box-shadow:var(--sh);border-radius:16px;margin:8px 0;width:100%;text-align:right}
 .row:active{background:var(--card2)}
 .logo{width:40px;height:40px;border-radius:11px;display:grid;place-items:center;font-weight:800;font-size:12.5px;flex:none;color:#fff}
 .nm{flex:1;min-width:0}.nm b{display:block;font-size:15.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;unicode-bidi:plaintext;text-align:right}.nm small{color:var(--mut);font-size:12.5px}
 .px{text-align:left;direction:ltr}.px b{display:block;font-size:15.5px}.px small{font-size:12.5px}
 .chip{display:inline-block;font-size:11.5px;padding:2px 8px;border-radius:99px;margin-top:3px;margin-inline-end:4px}
-.chip.buy{background:rgba(34,197,94,.15);color:#86efac}.chip.sell{background:rgba(239,68,68,.15);color:#fca5a5}
-.chip.g{background:rgba(34,197,94,.12);color:#86efac}.chip.y{background:rgba(245,158,11,.14);color:#fcd34d}.chip.r{background:rgba(239,68,68,.13);color:#fca5a5}
+.chip.buy{background:#dcfce7;color:#15803d}.chip.sell{background:#fee2e2;color:#b91c1c}
+.chip.g{background:#dcfce7;color:#15803d}.chip.y{background:#fef3c7;color:#a16207}.chip.r{background:#fee2e2;color:#b91c1c}
 .hero{text-align:center;padding:8px 0 2px}
-.hero .l{color:var(--mut);font-size:13px}.hero .v{font-size:40px;font-weight:800;letter-spacing:-1px}
-.seg{display:flex;background:var(--card);border-radius:11px;padding:3px;margin:10px 0}
+.hero .l{color:var(--mut);font-size:13px}.hero .v{font-size:40px;font-weight:850;letter-spacing:-1.2px}
+.seg{display:flex;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:3px;margin:10px 0}
 .seg button{flex:1;padding:10px 0;border-radius:9px;font-size:13.5px;color:var(--mut)}
-.seg button.on{background:var(--card2);color:var(--tx);font-weight:650}
-.empty{color:var(--mut);text-align:center;padding:22px 10px;font-size:14px;background:var(--card);border-radius:14px}
+.seg button.on{background:#fff;color:var(--tx);font-weight:700;box-shadow:0 1px 3px rgba(16,24,40,.12)}
+.empty{color:var(--mut);text-align:center;padding:22px 10px;font-size:14px;background:var(--card2);border:1px solid var(--line);border-radius:16px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.stat{background:var(--card);border-radius:14px;padding:10px 12px}.stat .k{font-size:12px;color:var(--mut)}.stat .v{font-size:18px;font-weight:700}
+.stat{background:var(--card);border:1px solid var(--line);box-shadow:var(--sh);border-radius:14px;padding:10px 12px}.stat .k{font-size:12px;color:var(--mut)}.stat .v{font-size:18px;font-weight:700}
 input.search{width:100%;background:var(--card);border:1px solid var(--line);color:var(--tx);border-radius:12px;padding:11px 14px;font:inherit;margin:6px 0}
 .btn{width:100%;padding:14px;border-radius:14px;font-weight:750;font-size:16px}
-.btn.buy{background:var(--pos);color:#04140a}.btn.sell{background:var(--neg);color:#fff}.btn.ghost{background:var(--card2)}
+.btn.buy{background:var(--pos);color:#fff}.btn.sell{background:var(--neg);color:#fff}.btn.ghost{background:var(--card2)}
 /* stock sheet */
 .sheet{position:fixed;inset:0;z-index:40;background:var(--bg);overflow-y:auto;transform:translateY(100%);transition:transform .25s ease;padding-bottom:calc(24px + env(safe-area-inset-bottom))}
 .sheet.on{transform:none}
 body.lock{overflow:hidden}
-.sheet .bar{position:sticky;top:0;background:rgba(10,15,29,.95);backdrop-filter:blur(12px);display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top) + 10px) 14px 10px;z-index:2}
+.sheet .bar{position:sticky;top:0;background:rgba(255,255,255,.94);backdrop-filter:saturate(180%) blur(14px);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top) + 10px) 14px 10px;z-index:2}
 .sheet .x{width:40px;height:40px;border-radius:50%;background:var(--card);font-size:20px}
 .sheet .in{padding:4px 14px;max-width:620px;margin:auto}
 .big{font-size:34px;font-weight:800}
@@ -70,15 +70,15 @@ body.lock{overflow:hidden}
 .stepper{display:flex;align-items:center;justify-content:space-between;background:var(--card);border-radius:14px;padding:8px;margin:10px 0}
 .stepper button{width:44px;height:44px;border-radius:12px;background:var(--card2);font-size:22px}
 .stepper .q{text-align:center}.stepper .q b{font-size:22px;display:block}.stepper .q small{color:var(--mut)}
-.toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#1f2a44;border:1px solid var(--line);padding:10px 16px;border-radius:12px;z-index:60;font-size:14px;display:none;max-width:90%;text-align:center}
+.toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#0f172a;color:#fff;border:0;box-shadow:0 8px 24px rgba(16,24,40,.25);padding:10px 16px;border-radius:12px;z-index:60;font-size:14px;display:none;max-width:90%;text-align:center}
 .sigc{background:var(--card);border-radius:18px;padding:14px;margin:10px 0;border:1px solid var(--line)}
 .sigc.live{border:2px solid #16a34a;box-shadow:0 0 0 3px rgba(22,163,74,.12)}
 .sigc .top{display:flex;align-items:center;gap:10px}
 .sigc .top .nm b{font-size:17px}
 .pill{font-size:12px;font-weight:700;padding:3px 10px;border-radius:99px;white-space:nowrap}
-.pill.live{background:rgba(34,197,94,.18);color:#86efac}.pill.tgt{background:rgba(34,197,94,.18);color:#86efac}
-.pill.stp{background:rgba(239,68,68,.18);color:#fca5a5}.pill.tm{background:rgba(148,163,184,.18);color:#cbd5e1}
-.pill.b{background:rgba(148,163,184,.14);color:var(--mut)}
+.pill.live{background:#dcfce7;color:#15803d}.pill.tgt{background:#dcfce7;color:#15803d}
+.pill.stp{background:#fee2e2;color:#b91c1c}.pill.tm{background:#f1f5f9;color:#475569}
+.pill.b{background:#f1f5f9;color:var(--mut)}
 .act{margin-top:12px;font-size:17px;font-weight:750;line-height:1.5}
 .act small{display:block;font-size:13px;font-weight:500;color:var(--mut)}
 .lad{position:relative;height:96px;margin:14px 4px 0;direction:ltr}
@@ -91,17 +91,17 @@ body.lock{overflow:hidden}
 .pnl{display:flex;justify-content:space-between;align-items:center;background:var(--card2);border-radius:12px;padding:9px 12px;margin-top:10px;font-size:14px}
 .pnl b{font-size:18px}
 .acts{display:flex;gap:8px;margin-top:10px}.acts .btn{flex:1;padding:12px 6px;font-size:15px}
-.warnl{margin-top:8px;font-size:13.5px;color:#fcd34d;background:rgba(245,158,11,.1);border-radius:10px;padding:7px 10px}
-.okl{margin-top:8px;font-size:13.5px;color:#86efac;background:rgba(34,197,94,.08);border-radius:10px;padding:7px 10px}
+.warnl{margin-top:8px;font-size:13.5px;color:#92400e;background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:7px 10px}
+.okl{margin-top:8px;font-size:13.5px;color:#166534;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:7px 10px}
 .whyd{margin-top:10px;font-size:13.5px;color:var(--mut)}.whyd summary{cursor:pointer;list-style:none}.whyd summary::before{content:"▸ "}.whyd[open] summary::before{content:"▾ "}
-.livebar{position:sticky;top:calc(env(safe-area-inset-top) + 62px);z-index:9;display:flex;align-items:center;gap:8px;width:100%;background:#14532d;color:#dcfce7;border-radius:12px;padding:10px 12px;margin:6px 0;font-weight:700;font-size:14.5px;text-align:right}
+.livebar{position:sticky;top:calc(env(safe-area-inset-top) + 62px);z-index:9;display:flex;align-items:center;gap:8px;width:100%;background:#dcfce7;color:#14532d;border:1px solid #86efac;border-radius:12px;padding:10px 12px;margin:6px 0;font-weight:700;font-size:14.5px;text-align:right}
 .tally{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}
 .tally div{background:var(--card);border-radius:14px;padding:10px;text-align:center}.tally .k{font-size:12px;color:var(--mut)}.tally .v{font-size:19px;font-weight:800}
 .note{font-size:12.5px;color:var(--mut);text-align:center;margin:18px 6px 0}
 .hide{display:none!important}
 details.watch summary::-webkit-details-marker{display:none}
 details.watch summary{min-height:44px;align-items:center}
-.chip:not(.buy):not(.sell):not(.g):not(.y):not(.r){background:#1f2a44;color:var(--mut)}
+.chip:not(.buy):not(.sell):not(.g):not(.y):not(.r){background:var(--card2);color:var(--mut)}
 </style>
 </head>
 <body>
@@ -299,7 +299,7 @@ function lineSvg(vals, opts = {}) {
   const d = vals.map((v, i) => (i ? "L" : "M") + X(i).toFixed(1) + "," + Y(v).toFixed(1)).join(" ");
   const col = opts.color || (vals[vals.length - 1] >= (opts.base ?? vals[0]) ? "#22c55e" : "#ef4444");
   const fill = opts.fill === false ? "" : `<path d="${d} L${X(vals.length - 1)},${h} L${X(0)},${h} Z" fill="${col}" opacity=".10"/>`;
-  const base = opts.base != null ? `<line x1="0" x2="${w}" y1="${Y(opts.base)}" y2="${Y(opts.base)}" stroke="#334155" stroke-dasharray="4 4"/>` : "";
+  const base = opts.base != null ? `<line x1="0" x2="${w}" y1="${Y(opts.base)}" y2="${Y(opts.base)}" stroke="#cbd5e1" stroke-dasharray="4 4"/>` : "";
   return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" style="width:100%;height:${opts.ch || h}px;display:block">${base}${fill}<path d="${d}" fill="none" stroke="${col}" stroke-width="${opts.sw || 2}" vector-effect="non-scaling-stroke"/></svg>`;
 }
 function chartW() { return Math.max(280, Math.min(window.innerWidth, 620) - 28 - 8); }
@@ -311,7 +311,7 @@ function candleSvg(bars, levels, id) {
   const r = (hi - lo) || 1; lo -= r * .04; hi += r * .04;
   const cw = (w - padR - 8) / n, X = i => 4 + cw * (i + .5), Y = v => 8 + (h - 22) * (1 - (v - lo) / (hi - lo));
   let s = `<svg id="${id}" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" direction="ltr" style="width:100%;height:auto;direction:ltr">`;
-  for (let k = 0; k <= 3; k++) { const v = lo + (hi - lo) * k / 3, y = Y(v); const hid = levels.some(l => l.v && Math.abs(Y(l.v) - y) < 14); s += `<line x1="0" x2="${w - padR}" y1="${y}" y2="${y}" stroke="#1e293b"/>` + (hid ? "" : `<text x="${w - 4}" y="${y + 4}" fill="#64748b" font-size="11" text-anchor="end">${v >= 1000 ? v.toFixed(0) : v.toFixed(2)}</text>`); }
+  for (let k = 0; k <= 3; k++) { const v = lo + (hi - lo) * k / 3, y = Y(v); const hid = levels.some(l => l.v && Math.abs(Y(l.v) - y) < 14); s += `<line x1="0" x2="${w - padR}" y1="${y}" y2="${y}" stroke="#eef1f6"/>` + (hid ? "" : `<text x="${w - 4}" y="${y + 4}" fill="#64748b" font-size="11" text-anchor="end">${v >= 1000 ? v.toFixed(0) : v.toFixed(2)}</text>`); }
   bars.forEach((b, i) => {
     const up = b[4] >= b[1], c = up ? "#22c55e" : "#ef4444", x = X(i);
     s += `<line x1="${x}" x2="${x}" y1="${Y(b[2])}" y2="${Y(b[3])}" stroke="${c}" stroke-width="1"/>`;
@@ -359,7 +359,7 @@ function healthBanner() {
   }
   const sw = H.swing?.last_ok;
   if (sw && (Date.now() - Date.parse(sw)) > 4 * 86400000) out.push(`עדכון הסווינג האחרון היה ${ago(sw)} — ייתכן שההרצות האוטומטיות נעצרו.`);
-  return out.map(t => `<div class="card" style="border:1px solid #a16207;background:#2a2110;color:#fde68a;font-size:13.5px">⚠️ ${esc(t)}</div>`).join("");
+  return out.map(t => `<div class="card" style="border:1px solid #fde68a;background:#fffbeb;color:#92400e;font-size:13.5px">⚠️ ${esc(t)}</div>`).join("");
 }
 function userAlerts() {
   const p = myPf(), out = [];
@@ -414,7 +414,47 @@ function sizeFor(price, stop) {
   return {shares: n, cost: Math.round(n * price * fx), risk: Math.round(n * per)};
 }
 function bigCard(inner, border) {
-  return `<div class="card" style="border:2px solid ${border};padding:16px;margin-top:10px">${inner}</div>`;
+  return `<div class="card" style="border:1.5px solid ${border};padding:16px;margin-top:10px">${inner}</div>`;
+}
+// ------------------------------------------------------------------ charts (14.12 redesign: white, clean, fintech)
+function equityCard() {   // the one ₪20,000 paper account, day by day
+  const r = D.robot;
+  if (!r || !r.days) return "";
+  const start = r.start_ils || 20000, days = Object.keys(r.days).sort();
+  let eq = start;
+  const pts = [{d: r.start || days[0], v: start}];
+  for (const d of days) { eq += r.days[d].pnl_ils || 0; pts.push({d, v: eq}); }
+  const now = r.summary?.equity_ils ?? eq, ret = 100 * (now / start - 1), up = now >= start;
+  const W = 340, H = 130, P = 6, lo = Math.min(...pts.map(p => p.v), start), hi = Math.max(...pts.map(p => p.v), start), rg = (hi - lo) || 1;
+  const X = i => P + (W - 2 * P) * i / Math.max(1, pts.length - 1), Y = v => 10 + (H - 30) * (1 - (v - lo) / rg);
+  const col = up ? "#16a34a" : "#dc2626", line = pts.map((p, i) => (i ? "L" : "M") + X(i).toFixed(1) + "," + Y(p.v).toFixed(1)).join(" ");
+  const dl = d => new Date(d).toLocaleDateString("he-IL", {day: "numeric", month: "numeric"});
+  return `<div class="card"><div style="display:flex;justify-content:space-between;align-items:flex-start">
+      <div><div class="mut" style="font-size:13px;font-weight:600">שווי החשבון (כסף וירטואלי)</div>
+      <div class="num" style="font-size:30px;font-weight:850;letter-spacing:-.8px;text-align:right">${ils(now)}</div></div>
+      <span class="pill ${up ? "live" : "stp"} num" style="margin-top:6px">${pctTxt(ret)}</span></div>
+    <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:150px;display:block;margin-top:6px;direction:ltr">
+      <defs><linearGradient id="eqg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".22"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>
+      <line x1="${P}" x2="${W - P}" y1="${Y(start)}" y2="${Y(start)}" stroke="#d0d5dd" stroke-dasharray="3 4"/>
+      <path d="${line} L${X(pts.length - 1)},${H - 20} L${X(0)},${H - 20} Z" fill="url(#eqg)"/>
+      <path d="${line}" fill="none" stroke="${col}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+      <circle cx="${X(pts.length - 1)}" cy="${Y(pts[pts.length - 1].v)}" r="4" fill="${col}" stroke="#fff" stroke-width="2"/>
+      <text x="${P}" y="${H - 4}" font-size="10" fill="#98a2b3">${dl(pts[0].d)}</text>
+      <text x="${W - P}" y="${H - 4}" font-size="10" fill="#98a2b3" text-anchor="end">${dl(pts[pts.length - 1].d)}</text>
+      <text x="${W - P}" y="${Y(start) - 4}" font-size="10" fill="#98a2b3" text-anchor="end">התחלה ₪${start.toLocaleString("he-IL")}</text>
+    </svg></div>`;
+}
+function mcBar(mc) {   // the simulation's three outcomes as one bar
+  if (!mc) return "";
+  const seg = (v, c) => v > 0 ? `<div style="width:${v}%;background:${c}"></div>` : "";
+  return `<div style="margin-top:8px"><div style="display:flex;height:10px;border-radius:6px;overflow:hidden;background:#f2f4f7">${seg(mc.target_pct, "#16a34a")}${seg(mc.neither_pct, "#d0d5dd")}${seg(mc.stop_pct, "#dc2626")}</div>
+    <div style="display:flex;justify-content:space-between;font-size:11.5px;margin-top:4px" class="mut"><span>🎯 יעד קודם <b class="pos">${mc.target_pct}%</b></span><span>אף אחד ${mc.neither_pct}%</span><span>סטופ קודם <b class="neg">${mc.stop_pct}%</b> 🛑</span></div>
+    <div class="mut" style="font-size:11px;margin-top:2px">🎲 הדמיה של ${mc.paths.toLocaleString("he-IL")} מסלולים</div></div>`;
+}
+function scoreBars(rows) {   // horizontal bars: name, value %, count
+  if (!rows.length) return "";
+  return rows.map(r => `<div style="margin:7px 0"><div style="display:flex;justify-content:space-between;font-size:13px"><span>${esc(r.name)}</span><span class="num mut">${r.v == null ? "—" : r.v.toFixed(0) + "%"} · ${r.n}</span></div>
+    <div style="height:7px;border-radius:4px;background:#f2f4f7;overflow:hidden;margin-top:3px"><div style="height:100%;width:${Math.max(0, Math.min(100, r.v || 0))}%;background:${(r.v || 0) >= 50 ? "#16a34a" : "#f04438"};border-radius:4px"></div></div></div>`).join("");
 }
 function fcOf(sym) { return D.forecasts?.stocks?.[sym] || null; }
 function fcBlock(sym, f) {
@@ -501,6 +541,9 @@ function deskCard() {   // more record-only agents for Tel Aviv (desk.py): they 
   const EV = S.entry_vs_open, EB = EV ? Object.entries(EV).sort((a, b) => b[1].avg_pct - a[1].avg_pct)[0] : null;
   h += `<div>🕯️ <b>סוכן הכניסה (נרות של דקה):</b> להיכנס בנר הראשון.${EB ? ` הכלל הכי טוב אחרי הפתיחה עד עכשיו: ${esc(EB[0])}, ${pct(EB[1].avg_pct)} לעסקה מול הפתיחה (${EB[1].n} עסקאות).` : " בבדיקה על 21 ימים, כל המתנה הייתה גרועה יותר."}</div>`;
   if (d.lessons && d.lessons.summary_he) h += `<div>📝 <b>סיכום היום:</b> ${esc(d.lessons.summary_he)}${d.lessons.lesson_he ? ` <b>לקח:</b> ${esc(d.lessons.lesson_he)}` : ""}</div>`;
+  const AN = Object.values(D.agents?.analysts || {}).map(a => ({name: a.role_he || "", v: a.right_pct, n: a.calls})).filter(a => a.n);
+  const AU = Object.values(D.authority?.agents || {}).filter(a => a.trades);
+  h += `<div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--line)"><b style="font-size:14px">📊 ציונים של הסוכנים</b>${AN.length ? `<div class="mut" style="font-size:12px">כמה פעמים כל אנליסט צדק, על עסקאות עם תוצאה</div>` + scoreBars(AN.sort((a, b) => (b.v || 0) - (a.v || 0))) : `<div class="mut" style="font-size:12.5px;margin-top:4px">עוד אין עסקאות עם תוצאה. הציונים יופיעו כאן אחרי הערב הראשון.</div>`}${AU.length ? `<div class="mut" style="font-size:12px;margin-top:6px">מול הרובוט, ב-30 העסקאות האחרונות</div>` + AU.map(a => `<div style="font-size:13px;display:flex;justify-content:space-between"><span>${esc(a.name_he)}</span><span class="num ${cls(a.edge_pct || 0)}">${pct(a.edge_pct)}</span></div>`).join("") : ""}</div>`;
   h += `<details class="whyd" style="margin-top:6px"><summary style="font-weight:700">👥 צוות של 13 סוכנים</summary><div style="font-size:13.5px;line-height:1.8;margin-top:4px">${(k.roster || []).map((r, i) => `${i + 1}. <b>${esc(r.name)}</b>: ${esc(r.role)} <span class="mut">(${esc(r.mode)})</span>`).join("<br>")}</div></details>`;
   return bigCard(h + "</div>", "var(--line)");
 }
@@ -585,8 +628,8 @@ function drawPro(bars, lv, intra) {
     const day = D.market_intraday?.day || new Date().toISOString().slice(0, 10);
     const toT = b => intra ? Date.UTC(+day.slice(0, 4), +day.slice(5, 7) - 1, +day.slice(8, 10), +b[0].slice(0, 2), +b[0].slice(3, 5)) / 1000 + 7 * 3600 : b[0];
     const ch = LightweightCharts.createChart(el, {width: el.clientWidth, height: 310,
-      layout: {background: {color: "transparent"}, textColor: "#8e9ab3", fontSize: 11},
-      grid: {vertLines: {color: "rgba(142,154,179,.08)"}, horzLines: {color: "rgba(142,154,179,.08)"}},
+      layout: {background: {color: "transparent"}, textColor: "#667085", fontSize: 11},
+      grid: {vertLines: {color: "rgba(15,23,42,.05)"}, horzLines: {color: "rgba(15,23,42,.05)"}},
       rightPriceScale: {borderVisible: false}, timeScale: {borderVisible: false, timeVisible: intra, secondsVisible: false, rightOffset: 3},
       crosshair: {mode: 0}, localization: {priceFormatter: v => v.toFixed(v < 10 ? 3 : 2)}});
     const cs = ch.addCandlestickSeries({upColor: "#22c55e", downColor: "#ef4444", borderVisible: false, wickUpColor: "#22c55e", wickDownColor: "#ef4444"});
@@ -608,16 +651,22 @@ function drawPro(bars, lv, intra) {
   }).catch(fallback);
 }
 // ------------------------------------------------------------------ open positions (New York + Tel Aviv), first on the home screen
-function taChart(x, mc) {   // one Tel Aviv trade: today's 5-minute prices with entry, target (New York price) and stop
+function taChart(x, mc) {   // one Tel Aviv trade: today's prices with entry, target (New York price) and stop
   const p = x.spark || [];
-  if (p.length < 2 || !x.open) return "";
+  if (p.length < 2 || !x.open) return mcBar(mc);
   const long = x.side === "קנייה", stop = x.stop_pct ? x.open * (1 - (long ? 1 : -1) * x.stop_pct / 100) : null;
   const lv = [x.open, x.implied, stop].filter(v => v != null), lo = Math.min(...p, ...lv), hi = Math.max(...p, ...lv);
-  const W = 300, H = 90, y = v => (H - 6 - (H - 12) * (v - lo) / ((hi - lo) || 1)).toFixed(1), X = i => (W * i / 89).toFixed(1);
-  const line = (v, c, t) => v == null ? "" : `<line x1="0" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="${c}" stroke-width="1" stroke-dasharray="4 3"/><text x="2" y="${+y(v) - 2}" font-size="9" fill="${c}">${t} ₪${(+v).toFixed(2)}</text>`;
-  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:90px;margin-top:8px;direction:ltr">${line(x.implied, "#22c55e", "יעד")}${line(x.open, "#3b82f6", "כניסה")}${line(stop, "#ef4444", "סטופ")}
-    <polyline fill="none" stroke="currentColor" stroke-width="1.6" points="${p.map((v, i) => X(i) + "," + y(v)).join(" ")}"/></svg>`
-    + (mc ? `<div class="mut" style="font-size:12px">🎲 הדמיה של ${mc.paths.toLocaleString("he-IL")} מסלולים: יעד קודם ${mc.target_pct}% · סטופ קודם ${mc.stop_pct}% · אף אחד עד הסגירה ${mc.neither_pct}%</div>` : "");
+  const W = 340, H = 140, R = 62, y = v => (10 + (H - 24) * (1 - (v - lo) / ((hi - lo) || 1))), X = i => ((W - R - 4) * i / Math.max(89, p.length - 1));
+  const tag = (v, c, t) => v == null ? "" : `<line x1="0" x2="${W - R}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" stroke="${c}" stroke-width="1.2" stroke-dasharray="5 4"/>
+    <rect x="${W - R + 2}" y="${(y(v) - 9).toFixed(1)}" width="${R - 4}" height="18" rx="5" fill="${c}"/><text x="${W - R / 2}" y="${(y(v) + 4).toFixed(1)}" font-size="10.5" fill="#fff" text-anchor="middle" font-weight="700">${t} ${(+v).toFixed(2)}</text>`;
+  const ln = p.map((v, i) => (i ? "L" : "M") + X(i).toFixed(1) + "," + y(v).toFixed(1)).join(" "), up = (p[p.length - 1] - x.open) * (long ? 1 : -1) >= 0, col = up ? "#16a34a" : "#dc2626";
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:160px;margin-top:10px;direction:ltr;display:block">
+    <defs><linearGradient id="tg${x.ta}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".18"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>
+    <path d="${ln} L${X(p.length - 1).toFixed(1)},${H - 12} L0,${H - 12} Z" fill="url(#tg${x.ta})"/>
+    ${tag(x.implied, "#16a34a", "יעד")}${tag(x.open, "#2563eb", "כניסה")}${tag(stop, "#dc2626", "סטופ")}
+    <path d="${ln}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round"/>
+    <circle cx="${X(p.length - 1).toFixed(1)}" cy="${y(p[p.length - 1]).toFixed(1)}" r="3.5" fill="${col}" stroke="#fff" stroke-width="1.5"/>
+    <text x="0" y="${H - 1}" font-size="10" fill="#98a2b3">10:00</text></svg>` + mcBar(mc);
 }
 function openPositions() {
   const rows = [], r = D.robot;
@@ -638,7 +687,7 @@ function openPositions() {
       let bar = "";
       if (x.stop && x.tgt && x.tgt > x.stop) {
         const f = v => Math.max(0, Math.min(100, 100 * (v - x.stop) / (x.tgt - x.stop)));
-        bar = `<div dir="ltr"><div style="position:relative;height:8px;border-radius:6px;background:linear-gradient(90deg,rgba(239,68,68,.35),rgba(142,154,179,.15) ${f(x.e)}%,rgba(34,197,94,.35));margin:10px 0 4px">
+        bar = `<div dir="ltr"><div style="position:relative;height:8px;border-radius:6px;background:linear-gradient(90deg,rgba(239,68,68,.35),rgba(148,163,184,.18) ${f(x.e)}%,rgba(34,197,94,.35));margin:10px 0 4px">
           <div style="position:absolute;top:-3px;width:3px;height:14px;background:#3b82f6;left:${f(x.e)}%"></div>
           <div style="position:absolute;top:-4px;width:14px;height:14px;border-radius:50%;background:var(--tx);border:2px solid var(--bg);left:calc(${f(x.px)}% - 7px)"></div></div>
           <div style="display:flex;direction:ltr;justify-content:space-between;font-size:11.5px" class="mut"><span>🛑 סטופ ${x.f(x.stop)}</span><span>כניסה</span><span>יעד ${x.f(x.tgt)} 🎯</span></div></div>`;
@@ -663,6 +712,7 @@ function renderToday() {
     h += bigCard(`<div style="font-size:18px;font-weight:700">😌 אין עכשיו פריצה טובה</div>
       <div style="margin-top:8px;font-size:15px;line-height:1.7">${m.open ? "לא נכנסים לשום עסקה. נכנסים רק ב\"יום פריצות\": כשפריצה אחת לפחות היום כבר הצליחה, ורק בשעתיים הראשונות (16:30–18:30). המערכת בודקת כל דקה ותתריע." : "המסחר סגור. כשייפתח, המערכת תבדוק כל דקה ותציג כאן פריצה טובה אם תהיה."}<br><b>יום בלי עסקה = יום טוב.</b> לא מכריחים.</div>`, "var(--line)");
   }
+  h += equityCard();
   h += robotCard();
   h += taseCard();
   h += agentsCard();
@@ -718,8 +768,8 @@ function ladder(stop, entry, target, now, z) {
   const fx = D.fx || 3.6;
   const gain = z?.shares ? Math.round(z.shares * (target - entry) * fx) : null;
   let h = `<div class="lad">
-    <div class="trk" style="left:${x(stop)}%;width:${x(entry) - x(stop)}%;background:linear-gradient(90deg,#ef4444,#7f1d1d)"></div>
-    <div class="trk" style="left:${x(entry)}%;width:${x(target) - x(entry)}%;background:linear-gradient(90deg,#14532d,#22c55e)"></div>
+    <div class="trk" style="left:${x(stop)}%;width:${x(entry) - x(stop)}%;background:linear-gradient(90deg,#ef4444,#fecaca)"></div>
+    <div class="trk" style="left:${x(entry)}%;width:${x(target) - x(entry)}%;background:linear-gradient(90deg,#bbf7d0,#22c55e)"></div>
     <div class="tk" style="left:${x(stop)}%"></div><div class="tk" style="left:${x(entry)}%"></div><div class="tk" style="left:${x(target)}%"></div>
     <div class="lb l" style="left:${x(stop)}%"><b class="neg">סטופ</b><br>${usd(stop)}${z?.risk ? `<br><span class="neg">-${ils(z.risk)}</span>` : ""}</div>
     <div class="lb" style="left:${x(entry)}%"><b>כניסה</b><br>${usd(entry)}</div>
