@@ -306,3 +306,123 @@ class Stage2LiveTest(unittest.TestCase):
             finally:
                 del os.environ["TRADINGLAB_BRAIN"]
             self.assertFalse(os.path.exists(os.path.join(d, "memory")))
+
+
+class Stage3DecisionTest(unittest.TestCase):
+    SIG = "2026-12-14T15:00:00+00:00"
+    SETUP = dict(price=100.0, stop=98.0, target=104.0, rvol=3.0, change_pct=4.0)
+
+    def rv(self, **reports):
+        reps = {k: dict(stance=v[0], confidence=v[1], role_he=k, reason_he="x") for k, v in reports.items()}
+        return dict(market="us", side="long", signal_time=self.SIG, reviewed_at="2026-12-14T15:03:00+00:00", reports=reps)
+
+    def ev(self, **status):
+        return dict(agents={k: dict(status=v, contribution_ci=(0.3, 0.9) if v == "proven" else (-0.5, 0.5), calls=40)
+                            for k, v in status.items()})
+
+    def test_no_proven_agent_follows_the_rule_and_says_so(self):
+        from tradinglab.brain import decision
+        d = decision.decide(self.rv(technical=("bear", 90), news=("bull", 70)), self.SETUP, self.ev(technical="not_proven"),
+                            data_quality=dict(verdict="ok"))
+        self.assertEqual(d["action"], "enter")
+        self.assertIn("לא הוכיח", d["reasons_he"][0])
+        self.assertEqual(d["weights"]["technical"]["weight"], 0.0)
+        self.assertTrue(d["contradictions"])                         # 90 bear vs 70 bull
+        self.assertEqual(d["invalidation"], 98.0)
+        self.assertEqual(d["risk_pct"], 2.0)
+        self.assertIsNone(d["expected_net_pct"])
+        self.assertEqual(d["expires_at"], "2026-12-14T15:15:00+00:00")
+        self.assertIsNotNone(d["quality_score"])
+
+    def test_proven_agent_decides_not_a_vote(self):
+        from tradinglab.brain import decision
+        r = self.rv(technical=("bear", 80), news=("bull", 90), market=("bull", 90))   # 2 against 1, but only technical is proven
+        d = decision.decide(r, self.SETUP, self.ev(technical="proven", news="not_proven", market="harmful"),
+                            data_quality=dict(verdict="ok"))
+        self.assertEqual(d["action"], "reject")
+        self.assertIn("מזיק", d["weights"]["market"]["why"])
+
+    def test_blocked_data_waits_and_late_analysis_is_void(self):
+        from tradinglab.brain import decision
+        d = decision.decide(self.rv(), self.SETUP, None, data_quality=dict(verdict="block", issues=[dict(he="ישן")]))
+        self.assertEqual(d["action"], "wait")
+        late = dict(self.rv(), reviewed_at="2026-12-14T15:40:00+00:00")
+        d = decision.decide(late, self.SETUP, None, data_quality=dict(verdict="ok"))
+        self.assertEqual(d["action"], "reject")
+        self.assertTrue(d["expired"])
+
+    def test_expected_net_only_with_enough_cases(self):
+        from tradinglab.brain import decision
+        d = decision.decide(self.rv(), self.SETUP, None, similar=dict(n=40, avg_pct=0.4, ci=(0.1, 0.7)),
+                            data_quality=dict(verdict="ok"))
+        self.assertEqual(d["expected_net_pct"], 0.4)
+        d = decision.decide(self.rv(), self.SETUP, None, similar=dict(n=40, avg_pct=0.1, ci=(-0.2, 0.4)),
+                            data_quality=dict(verdict="ok"))
+        self.assertIsNone(d["expected_net_pct"])
+
+    def test_trade_manager_never_adds_risk(self):
+        from tradinglab.brain import decision
+        pos = dict(entry=100.0, stop=98.0, side="long")
+        now = datetime(2026, 12, 14, 16, 0, tzinfo=timezone.utc)
+        self.assertEqual(decision.manage(pos, 97.9, now, {})["action"], "exit")
+        m = decision.manage(pos, 103.0, now, dict(target=106))
+        self.assertEqual(m["action"], "partial")
+        self.assertGreater(m["new_stop"], 98.0)                       # only ever tighter
+        self.assertEqual(decision.manage(pos, 100.5, now, {})["action"], "hold")
+        self.assertEqual(decision.manage(pos, 106.1, now, dict(target=106))["action"], "exit")
+        sh = decision.manage(dict(entry=100.0, stop=102.0, side="short"), 97.0, now, {})
+        self.assertLess(sh["new_stop"], 102.0)
+
+    def test_score_breakdown_adds_up_and_is_labelled(self):
+        from tradinglab.brain import score
+        s = score.score(dict(data_quality="ok", setup=self.SETUP, market="us", reports={}, weights={}))
+        self.assertAlmostEqual(sum(p["points"] for p in s["parts"] if p["points"] is not None), s["score"], delta=1)
+        self.assertIn("similar", s["missing"])
+        self.assertFalse(s["weights_tested"])
+        self.assertIn("לא סיכוי הצלחה", s["note_he"])
+
+
+class Stage3DebriefTest(unittest.TestCase):
+    def _case(self, h, key, ret, **kw):
+        t = T0 - timedelta(days=1)
+        rec = dict(kind="trade", key=key, t_event=iso(t), market="us", symbol=key, strategy="s",
+                   features=kw.pop("features", dict(risk_pct=1.0)), context=kw.pop("context", {}),
+                   agents=kw.pop("agents", {}), decision=kw.pop("decision", dict(action="enter")))
+        res = dict(ret_pct=ret, cost_pct=0.25, **kw)
+        memory.append(h, [rec, dict(kind="outcome", key=key, t_event=iso(t), t_known=iso(t + timedelta(hours=2)),
+                                    market="us", result=res)])
+
+    def test_causes_and_hypotheses(self):
+        from tradinglab.brain import debrief
+        with tempfile.TemporaryDirectory() as h:
+            self._case(h, "LOSS", -1.0, mfe_pct=0.5, mae_pct=-1.0, agents=dict(technical=dict(stance="bull")))
+            self._case(h, "FEES", -0.1, mfe_pct=0.4, mae_pct=-0.2)
+            self._case(h, "BLOCKED", -1.0, context=dict(data_quality="block"))
+            self._case(h, "CRASH", -0.5, exit_reason="carry_over")
+            self._case(h, "WIN", 2.0, agents=dict(news=dict(stance="bear")))
+            out = {d["key"]: d for d in debrief.run(h)}
+            self.assertEqual(out["LOSS"]["cause"], "normal_risk")         # a loss with the rules followed is not a mistake
+            self.assertEqual(out["LOSS"]["agents_wrong"], ["technical"])
+            self.assertTrue(out["FEES"]["fees_flipped"])
+            self.assertEqual(out["BLOCKED"]["cause"], "bad_decision")
+            self.assertEqual(out["CRASH"]["cause"], "fault")
+            self.assertEqual(out["WIN"]["cause"], "good")
+            self.assertEqual(out["WIN"]["agents_wrong"], ["news"])
+            self.assertEqual(debrief.run(h), [])                         # once only
+            s = debrief.summary(h)
+            self.assertEqual(s["n"], 5)
+            self.assertTrue(all(x["status"] == "hypothesis" for x in s["hypotheses"]))
+
+    def test_desk_review_carries_the_managers_decision(self):
+        from tradinglab import agents
+        from test_agents import NOW, fake, home_with_signals
+        with tempfile.TemporaryDirectory() as d:
+            home_with_signals(d)
+            llm = agents.Gemini(key="k" * 30, usage={}, now=NOW, transport=fake([]), sleep=lambda s: None)
+            agents.run(d, now=NOW, llm=llm, log=lambda *a: None)
+            rvs = json.load(open(os.path.join(d, "agents.json")))["reviews"]
+            m = rvs["us-2026-12-14-AVAV-radar_a"]["manager"]
+            self.assertIn(m["action"], ("enter", "wait", "reject"))
+            self.assertEqual(m["mode"], "record_only")
+            self.assertEqual(m["invalidation"], 135.6)
+            self.assertTrue(m["expired"])                                # reviewed 20 min after a 09:10 signal
