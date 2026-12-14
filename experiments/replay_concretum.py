@@ -8,6 +8,8 @@ PRE-REGISTERED before any result is read (14.12.2026):
   B = A + $0.01 adverse slippage on every fill; C = Trading-Lab's model (0.05% slippage per side + 0.15% fees).
 - Periods: 2023-01..2024-04 (overlaps the paper's own sample, which ended 2023-12) and 2024-05..2026-10 (after
   publication: a true out-of-sample test). Also the paper's 'base' version (all eligible stocks, no top-20).
+- Added after the first run (14.12, before reading this variant): D = paper costs with the stop checked only from the
+  minute after the entry (best case for 1-minute data; the first run counted a stop touched in the entry minute).
 - A no-leverage account (total exposure <= 1x) is reported beside the 4x one, because Trading-Lab trades cash only.
 Data: Hugging Face syncster minute bars, the dataset's SP500 + NAS100 + MID_CAP + SMALL_CAP lists (current members
 only = survivorship bias; the paper used all stocks incl. delisted). Volume in this dataset is understated in
@@ -96,8 +98,10 @@ def worker(sym):
         a = policies.orb_sip_trade(sd, d, s, lv, atr, 0.0)
         b = policies.orb_sip_trade(sd, d, s, lv, atr, 0.01)
         p = policies.orb_sip_trade(sd, d, s, lv, atr, 0.0005 * lv)
+        n = policies.orb_sip_trade(sd, d, s, lv, atr, 0.0, same_minute="next")
         rows.append((sym, int(sd.dates[d].astype("int64")), s, float(c["rvol"][d]), float(c["open"][d]), atr,
-                     a["ret"], a["risk"], a["fill"], a["exit"], a["why"], a["entry"], b["ret"], b["risk"], p["ret"], p["risk"]))
+                     a["ret"], a["risk"], a["fill"], a["exit"], a["why"], a["entry"], b["ret"], b["risk"], p["ret"], p["risk"],
+                     n["ret"], n["risk"], int(a["fill"] >= 0 and a["exit"] == a["fill"])))
     return dict(sym=sym, rows=rows)
 
 
@@ -128,7 +132,8 @@ def account(df, ret_col, risk_col, cost_col, lev, start=25000.0):
 def block(df, label):
     res = {}
     for name, rc, kc, cc in (("A_paper_costs", "ret_a", "risk_a", "cost_a"), ("B_paper_plus_1c_slippage", "ret_b", "risk_b", "cost_a"),
-                             ("C_tradinglab_costs", "ret_p", "risk_p", "cost_p")):
+                             ("C_tradinglab_costs", "ret_p", "risk_p", "cost_p"),
+                             ("D_paper_costs_best_case_intrabar", "ret_n", "risk_n", "cost_a")):
         x = df[np.isfinite(df[rc])]
         R = ((x[rc] - x[cc]) / x[kc]).to_numpy()
         sm = stats.summary(R, x["day"].to_numpy(), iters=800)
@@ -161,12 +166,13 @@ def main():
                     f2.cancel()
                 break
     df = pd.DataFrame(rows, columns=["sym", "day", "side", "rvol", "open", "atr", "ret_a", "risk_a", "fill", "exit", "why",
-                                     "entry", "ret_b", "risk_b", "ret_p", "risk_p"])
+                                     "entry", "ret_b", "risk_b", "ret_p", "risk_p", "ret_n", "risk_n", "stop_in_entry_minute"])
     df["cost_a"] = 2 * COMM / df["entry"]
     df["cost_p"] = 0.0015
     df["rank"] = df.groupby("day")["rvol"].rank(ascending=False, method="first")
     out("data", dict(stocks_done=done, errors=errs, eligible_stock_days=len(df), days=int(df.day.nunique()),
                      filled_share=round(float((df.fill >= 0).mean()), 3), stop_share=round(float((df.why == "stop").mean()), 3),
+                     stopped_in_entry_minute=round(float(df.stop_in_entry_minute[df.fill >= 0].mean()), 3),
                      median_stop_pct=round(float(100 * df.risk_a.median()), 3),
                      median_cost_in_R_A=round(float((df.cost_a / df.risk_a).median()), 3),
                      median_cost_in_R_C=round(float(((0.001 + 0.0015) / df.risk_p).median()), 3)))

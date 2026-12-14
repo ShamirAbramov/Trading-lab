@@ -13,7 +13,8 @@ Research / SSRN 4729284), rules as stated in the paper:
 Point in time: everything used for the decision is known when the first 5-minute candle closes (09:35): previous days'
 volume and ATR, today's first candle. The entry is a stop order that fills only when a later minute trades through the
 level; a minute that opens beyond the level fills at its open. If the stop is touched in the entry minute the trade is
-counted as stopped (worst case)."""
+counted as stopped (worst case); same_minute="next" checks the stop only from the next minute (best case), so the
+two bracket what a tick-level test would give."""
 from __future__ import annotations
 
 from typing import Dict
@@ -49,7 +50,8 @@ def orb_sip_candidates(sd) -> Dict[str, np.ndarray]:
     return dict(elig=elig, side=side, rvol=rvol, level=np.where(side > 0, h5, l5), atr=atr14, open=o0, vol14=vol14)
 
 
-def orb_sip_trade(sd, d: int, side: int, level: float, atr: float, slip_px: float = 0.0) -> Dict[str, float]:
+def orb_sip_trade(sd, d: int, side: int, level: float, atr: float, slip_px: float = 0.0,
+                  same_minute: str = "worst") -> Dict[str, float]:
     """One stop-entry trade on day d (minutes 5..389). Returns gross return (side-adjusted, before commissions),
     stop distance as a share of entry, fill and exit minutes. slip_px: adverse price slippage per fill, in dollars."""
     O, H, L, C = sd.O[d], sd.H[d], sd.L[d], sd.C[d]
@@ -62,7 +64,7 @@ def orb_sip_trade(sd, d: int, side: int, level: float, atr: float, slip_px: floa
         entry = raw + s * slip_px
         stop = entry - s * 0.1 * atr
         # stop touched in the entry minute -> stopped (worst case)
-        for u in range(t, 390):
+        for u in range(t if same_minute == "worst" else t + 1, 390):
             if (L[u] <= stop) if s > 0 else (H[u] >= stop):
                 px = (min(O[u], stop) if s > 0 else max(O[u], stop)) if u > t else stop
                 ex = px - s * slip_px
