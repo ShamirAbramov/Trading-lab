@@ -90,6 +90,7 @@ class Gemini:
         self.now = now or datetime.now(UTC)
         self.transport = transport or self._post
         self.sleep, self.cap, self._last = sleep, cap, 0.0
+        self.last_ms: Optional[int] = None
 
     @property
     def available(self) -> bool:
@@ -122,6 +123,7 @@ class Gemini:
             self.usage[_today(self.now)] = self.calls_today() + 1
             try:
                 js = self.transport(f"{BASE}/{model}:generateContent", headers, body)
+                self.last_ms = int((time.time() - self._last) * 1000)     # brain stage 1: latency per agent
                 parts = ((js.get("candidates") or [{}])[0].get("content") or {}).get("parts") or []
                 return "".join(p.get("text", "") for p in parts)
             except urllib.error.HTTPError as e:
@@ -331,7 +333,7 @@ def review(llm: Gemini, home: str, c: dict, news_fn=None, mlr: Optional[dict] = 
         r = _ask_json(llm, MODEL_FAST, role + " " + JSON_RULE, head + "\nData:\n" + json.dumps(f[key], ensure_ascii=False),
                       "reason_he")
         reports[key] = dict(role_he=he, stance=r.get("stance", "neutral"), confidence=r.get("confidence"),
-                            reason_he=_clip(r.get("reason_he")))
+                            reason_he=_clip(r.get("reason_he")), latency_ms=getattr(llm, "last_ms", None))
     rep_txt = json.dumps({k: {x: v[x] for x in ("stance", "confidence", "reason_he")} for k, v in reports.items()},
                          ensure_ascii=False)
     debate = {}
