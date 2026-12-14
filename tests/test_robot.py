@@ -111,6 +111,10 @@ class ImprovementsTest(unittest.TestCase):
         self.assertEqual(tase.trade_size(19800, 3, 6600), 3000.0)                 # 3 signals: the full amount each
         self.assertEqual(tase.trade_size(19800, 1, 2000), 2000.0)                 # never above the cap
         self.assertEqual(tase.trade_size(19800, 0, 6600), 0.0)
+        # from 14.12 (owner's yes): the whole account split over the day's trades, at most half the account each
+        self.assertEqual(tase.day_size("2026-12-14", 20000, 4, 6600, 20000), 5000.0)
+        self.assertEqual(tase.day_size("2026-12-14", 20000, 1, 6600, 20000), 10000.0)
+        self.assertEqual(tase.day_size("2026-12-11", 20000, 1, 6600, 20000), 3000.0)       # old rule before
 
     def test_results_by_day(self):
         from tradinglab.robot import by_day

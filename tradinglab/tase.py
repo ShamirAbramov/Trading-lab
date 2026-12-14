@@ -85,6 +85,21 @@ def position_ils(home: str) -> float:
     return max(0.0, (START_ILS + ((doc.get("summary") or {}).get("pnl_ils") or 0.0)) / 2)
 
 
+WHOLE_ACCOUNT_SINCE = "2026-12-14"   # owner's yes 14.12: the whole account each day, split over the day's trades,
+WHOLE_MAX_STOCK = 0.5                # at most half the account in one stock (5 years: CAGR +24%, worst drop -13%)
+
+
+def day_size(day: str, budget: float, n: int, cap: Optional[float], equity: Optional[float] = None) -> float:
+    """₪ per Tel Aviv trade for that day: from WHOLE_ACCOUNT_SINCE the day's money split over its trades, at most half
+    the account each; before it the fixed TRADE_ILS rule."""
+    if day >= WHOLE_ACCOUNT_SINCE:
+        if n <= 0:
+            return 0.0
+        half = WHOLE_MAX_STOCK * (equity if equity else budget)
+        return max(0.0, min(budget / n, half))
+    return trade_size(budget, n, cap)
+
+
 def trade_size(budget: float, n: int, cap: Optional[float] = None) -> float:
     """₪ per Tel Aviv trade: the fixed TRADE_ILS, less only when the morning's money can't cover n of them
     (then split evenly), and never above `cap` (a third of the account)."""
@@ -112,7 +127,7 @@ def half_gap_exit(provider, ta: str, d: date, entry: float, implied_raw: float, 
 
 
 def evaluate(provider, day: str, p: List[dict], mult: float = 1.0, position: float = POSITION_ILS,
-             budget: Optional[float] = None, cap: Optional[float] = None) -> List[dict]:
+             budget: Optional[float] = None, cap: Optional[float] = None, equity: Optional[float] = None) -> List[dict]:
     """After the close: which plans triggered at the real open, and what the paper trade made.
     mult = the manager's size multiplier (0 = paused: trades are recorded at size 0 so the record keeps growing)."""
     trades = []
@@ -146,7 +161,7 @@ def evaluate(provider, day: str, p: List[dict], mult: float = 1.0, position: flo
             t["half_gap_pct"] = round(alt - COST, 3)          # shadow only: what "take profit at half the gap" would have made
         trades.append(t)
     if budget is not None and trades:
-        position = trade_size(budget, len(trades), cap)
+        position = day_size(day, budget, len(trades), cap, equity)
     for t in trades:
         t["size_ils"] = round(position * mult)
         t["pnl_ils"] = round(position * mult * t["ret_pct"] / 100, 2)
@@ -171,7 +186,7 @@ def save_live(home, day, live, now):
     _finish(home, doc)
 
 
-def live_rows(provider, il_day, plan_rows, budget, cap, mult=1.0):
+def live_rows(provider, il_day, plan_rows, budget, cap, mult=1.0, equity=None):
     """Which planned stocks really opened 1%+ away from the New York price, from today's intraday bars
     (Yahoo .TA; prices in agorot for most). Returns {symbol: row} with open/last/return and the robot's size."""
     from zoneinfo import ZoneInfo
@@ -210,7 +225,7 @@ def live_rows(provider, il_day, plan_rows, budget, cap, mult=1.0):
                                  opened=today[0].time.isoformat(), last_time=today[-1].time.isoformat(),
                                  exited_at=exited)
     if trig:
-        pos = trade_size(budget, len(trig), cap) * mult
+        pos = day_size(il_day, budget, len(trig), cap, equity) * mult
         for t in trig.values():
             t["size_ils"] = round(pos)
             t["pnl_ils"] = round(pos * t["ret_pct"] / 100, 2)

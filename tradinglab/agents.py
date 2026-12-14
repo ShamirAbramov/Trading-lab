@@ -394,16 +394,17 @@ def buyer(llm: Optional["Gemini"], rv: dict, spent: float, buys: int) -> dict:
 
 # ---------------------------------------------------------------- risk manager: the last word on every buy
 RISK_ACCOUNT_ILS = 20000.0   # the robot's paper account
-RISK_PER_TRADE = 0.01        # lose at most 1% of the account (₪200) on one trade if its stop is hit
-RISK_PER_DAY = 0.03          # all of today's trades together: at most 3% (₪600) at risk
-RISK_DAY_LOSS_STOP = 0.02    # today's trades already down 2% (₪400): no new buys today
+RISK_PER_TRADE = 0.02        # lose at most 2% of the account (₪400) on one trade if its stop is hit
+                             # (14.12: raised from 1% with the whole-account Tel Aviv sizing)
+RISK_PER_DAY = 0.05          # all of today's trades together: at most 5% (₪1,000) at risk
+RISK_DAY_LOSS_STOP = 0.03    # today's trades already down 3% (₪600): no new buys today
 RISK_MAX_STOCK = 0.5         # never more than half the account in one stock
 
 
 def risk_manager(rv: dict, buy: dict, mlr: Optional[dict], today: List[dict], day_pnl_ils: float = 0.0) -> dict:
     """Per-trade risk manager, after the purchasing agent. Unlike the risk ANALYST (an opinion before the judge), it
     decides numbers: a protective stop from the stock's normal daily move (2x, between 2% and 8%), the size so that the
-    stop costs at most 1% of the account, at most 3% of the account at risk today, a daily loss stop and a cap per
+    stop costs at most 2% of the account, at most 5% of the account at risk today, a 3% daily loss stop and a cap per
     stock. Rules in code, no model call. Shadow mode: it records the plan, it places nothing."""
     want = float(buy.get("size_ils") or 0)
     if want <= 0:
@@ -411,16 +412,16 @@ def risk_manager(rv: dict, buy: dict, mlr: Optional[dict], today: List[dict], da
     vol = ((mlr or {}).get("x") or {}).get("vol20") or 2.5
     stop = min(8.0, max(2.0, 2 * vol))
     if day_pnl_ils <= -RISK_DAY_LOSS_STOP * RISK_ACCOUNT_ILS:
-        return dict(size_ils=0, decision="block", stop_pct=stop, reason_he="היום כבר הפסדנו 2% מהחשבון, עוצרים קניות להיום")
+        return dict(size_ils=0, decision="block", stop_pct=stop, reason_he="היום כבר הפסדנו 3% מהחשבון, עוצרים קניות להיום")
     used = sum((r.get("risk_plan") or {}).get("max_loss_ils") or 0 for r in today)
     room = RISK_PER_DAY * RISK_ACCOUNT_ILS - used
     if room <= 20:
-        return dict(size_ils=0, decision="block", stop_pct=stop, reason_he="הגענו לתקרת הסיכון היומית (3% מהחשבון)")
+        return dict(size_ils=0, decision="block", stop_pct=stop, reason_he="הגענו לתקרת הסיכון היומית (5% מהחשבון)")
     cap_trade = RISK_PER_TRADE * RISK_ACCOUNT_ILS / (stop / 100)
     cap_room = room / (stop / 100)
     size = min(want, cap_trade, cap_room, RISK_MAX_STOCK * RISK_ACCOUNT_ILS)
     why = ("כמו שסוכן הרכש ביקש" if size >= want - 1 else
-           "הקטנתי: סטופ של " + f"{stop:.1f}%" + " יכול לעלות יותר מ-1% מהחשבון" if size == cap_trade else
+           "הקטנתי: סטופ של " + f"{stop:.1f}%" + " יכול לעלות יותר מ-2% מהחשבון" if size == cap_trade else
            "הקטנתי: נשאר מעט מתקרת הסיכון היומית")
     return dict(size_ils=round(size), decision="ok" if size >= want - 1 else "smaller", stop_pct=round(stop, 2),
                 max_loss_ils=round(size * stop / 100), reason_he=why)

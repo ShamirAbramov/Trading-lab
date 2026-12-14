@@ -132,13 +132,13 @@ class AgentsTest(unittest.TestCase):
         rv = dict(market="tase", verdict="approve")
         mlr = dict(x=dict(vol20=2.0))                                     # stop 4%
         r = agents.risk_manager(rv, dict(size_ils=4500), mlr, [])
-        self.assertEqual((r["size_ils"], r["stop_pct"], r["max_loss_ils"]), (4500, 4.0, 180))   # inside 1% (₪200)
-        r = agents.risk_manager(rv, dict(size_ils=6000), mlr, [])
-        self.assertEqual((r["size_ils"], r["decision"]), (5000, "smaller"))  # ₪200 / 4% = ₪5,000
-        busy = [dict(risk_plan=dict(max_loss_ils=200)), dict(risk_plan=dict(max_loss_ils=200)),
+        self.assertEqual((r["size_ils"], r["stop_pct"], r["max_loss_ils"]), (4500, 4.0, 180))   # inside 2% (₪400)
+        r = agents.risk_manager(rv, dict(size_ils=12000), mlr, [])
+        self.assertEqual((r["size_ils"], r["decision"]), (10000, "smaller"))  # ₪400 / 4% = ₪10,000 (= half the account)
+        busy = [dict(risk_plan=dict(max_loss_ils=400)), dict(risk_plan=dict(max_loss_ils=400)),
                 dict(risk_plan=dict(max_loss_ils=190))]
-        self.assertEqual(agents.risk_manager(rv, dict(size_ils=3000), mlr, busy)["decision"], "block")  # 3% used
-        self.assertEqual(agents.risk_manager(rv, dict(size_ils=3000), mlr, [], day_pnl_ils=-450)["decision"], "block")
+        self.assertEqual(agents.risk_manager(rv, dict(size_ils=3000), mlr, busy)["decision"], "block")  # 5% used
+        self.assertEqual(agents.risk_manager(rv, dict(size_ils=3000), mlr, [], day_pnl_ils=-650)["decision"], "block")
         self.assertEqual(agents.risk_manager(rv, dict(size_ils=0), mlr, [])["size_ils"], 0)
         self.assertEqual(agents.risk_manager(rv, dict(size_ils=3000), dict(x=dict(vol20=9.0)), [])["stop_pct"], 8.0)
 

@@ -509,3 +509,6 @@ All real data, 0.2% round-trip cost unless said. Scripts in experiments/ (branch
   buys only: +20.1%, -15.8%. ₪3,000 per trade (today): +7.8%. TQQQ above its 200-day: +30.7% but -56.6% worst drop;
   TQQQ always +38.0% / -81.7%. Caveats: parts of the Tel Aviv rule were chosen on the same 5 years; the 5-minute
   data of the last 58 days was weaker than the daily data.
+- 14.12 owner said yes: from Tel Aviv day 2026-12-14 (tase.WHOLE_ACCOUNT_SINCE) the robot uses the whole account each
+  day, split equally over the day's trades, at most half the account per stock (tase.day_size). Risk manager (shadow)
+  loosened to match: 2% of the account per trade, 5% per day, 3% daily loss stop.

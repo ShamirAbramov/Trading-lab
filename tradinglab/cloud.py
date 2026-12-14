@@ -754,7 +754,8 @@ class Cloud:
         bot = Robot(self.ws.home, self.ws.kill_switch)
         res = bot.s.get("tase_reserved") or {}
         budget = res["ils"] if res.get("day") == day else bot.free_cash() * 0.5
-        live = tase.live_rows(yp, day, dd["plan"], budget, bot.equity({}, 3.6) / 3, manager.multiplier(self.ws.home, "tase"))
+        live = tase.live_rows(yp, day, dd["plan"], budget, bot.equity({}, 3.6) / 3, manager.multiplier(self.ws.home, "tase"),
+                              equity=bot.equity({}, 3.6))
         old = dd.get("live") or {}
         tase.save_live(self.ws.home, day, live, self.now)
         sent = 0
@@ -793,7 +794,7 @@ class Cloud:
         budget = res["ils"] if res.get("day") == day else bot.free_cash() * 0.5
         cap = bot.equity({}, 3.6) / 3                       # like New York: one trade at most a third of the account
         trades = tase.evaluate(yp, day, dd["plan"], manager.multiplier(self.ws.home, "tase"),
-                               budget=budget, cap=cap)
+                               budget=budget, cap=cap, equity=bot.equity({}, 3.6))
         if not trades and not any(True for _ in dd["plan"]):
             return dict(skipped="no data")
         tase.save_trades(self.ws.home, day, trades, self.now)
