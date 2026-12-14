@@ -648,3 +648,76 @@ class Item13VersionsTest(unittest.TestCase):
         finally:
             agents.JUDGE_SYSTEM = old
         self.assertEqual(a, versions.prompt_hash())
+
+
+class Item15AblationTest(unittest.TestCase):
+    def cases(self, weeks=30):
+        import random
+        rnd = random.Random(8)
+        out = []
+        t0 = datetime(2026, 1, 5, 15, tzinfo=timezone.utc)
+        for w in range(weeks):
+            for k in range(4):
+                t = t0 + timedelta(weeks=w, hours=k)
+                r = rnd.choice([1.5, -1.0])
+                out.append(dict(key=f"{w}-{k}", t_event=t.isoformat(), t_result=(t + timedelta(hours=2)).isoformat(),
+                                context={}, result=dict(ret_pct=r),
+                                agents=dict(good=dict(stance="bull" if r > 0 else "bear", confidence=80),
+                                            coin=dict(stance=rnd.choice(["bull", "bear"]), confidence=80),
+                                            judge=dict(stance=rnd.choice(["bull", "bear"])))))
+        return out
+
+    def test_the_informative_agent_helps_and_the_coin_does_not(self):
+        a = evaluate.ablation(self.cases())
+        self.assertEqual(a["follow_only"]["good"]["verdict"], "helps")
+        self.assertNotEqual(a["follow_only"]["coin"]["verdict"], "helps")
+        self.assertEqual(a["drop_one"]["good"]["verdict"], "helps")          # removing it makes the manager worse
+        self.assertNotEqual(a["drop_one"]["coin"]["verdict"], "helps")
+        self.assertEqual(a["manager_vs_rules"]["verdict"], "helps")
+
+    def test_weights_are_point_in_time(self):
+        cs = self.cases(3)
+        w = evaluate._weights_at(cs, cs[0]["t_event"])
+        self.assertEqual(w, {})                                              # nothing was known before the first case
+
+
+class Items12And28HypothesesTest(unittest.TestCase):
+    def test_lessons_become_hypotheses_with_a_test_or_a_named_need(self):
+        from tradinglab.brain import lab
+        with tempfile.TemporaryDirectory() as h:
+            n = lab.add_hypotheses(h, [dict(key="lesson:fees_flipped", text_he="עמלות", source="debrief", count=2),
+                                       dict(key="lesson:early", text_he="מוקדם", source="debrief", count=35)])
+            self.assertEqual(n, 2)
+            self.assertEqual(lab.add_hypotheses(h, [dict(key="lesson:early", text_he="מוקדם", source="missed", count=40)]), 0)
+            hs = lab.hypotheses(h)
+            self.assertEqual(hs["lesson:fees_flipped"]["status"], "queued")
+            self.assertEqual(hs["lesson:fees_flipped"]["tests"], ["radar_wide_stop"])
+            self.assertEqual(hs["lesson:early"]["status"], "needs_data")
+            self.assertTrue(hs["lesson:early"]["needs_he"])
+            self.assertEqual(sorted(hs["lesson:early"]["sources"]), ["debrief", "missed"])
+            self.assertEqual(hs["lesson:early"]["seen"], 40)
+
+    def test_verdict_flows_back_and_learning_is_proven_only_forward(self):
+        from tradinglab.brain import lab
+        with tempfile.TemporaryDirectory() as h:
+            lab.add_hypotheses(h, [dict(key="lesson:fees_flipped", text_he="עמלות", source="debrief")])
+            e = lab.register(h, "radar_wide_stop", "f", "h", "x", ">=", [0.2, 0.4, 0.6, 0.8], "t", 0.2)
+            rows = Stage5LabTest().rows(600, 1.0)
+            lab.run(h, f"{e['name']}@{e['hash']}", rows)
+            s = lab.sync_hypotheses(h)
+            hy = lab.hypotheses(h)["lesson:fees_flipped"]
+            self.assertEqual(hy["status"], "accepted")
+            self.assertEqual(s["learning_proven"], 0)                         # accepted is not yet "learning works"
+            acc = hy["accepted_at"]
+            later = [dict(r, t=iso(datetime.fromisoformat(acc) + timedelta(hours=i + 1))) for i, r in
+                     enumerate(Stage5LabTest().rows(200, 1.0, seed=7))]
+            fw = lab.forward_check(h, "lesson:fees_flipped", later)
+            self.assertEqual(fw["verdict"], "holds")
+            self.assertEqual(lab.sync_hypotheses(h)["learning_proven"], 1)
+
+    def test_api_add_hypothesis(self):
+        from tradinglab.brain import api, lab
+        with tempfile.TemporaryDirectory() as h:
+            self.assertTrue(api.add_hypothesis(h, "רעיון", "missed"))
+            self.assertFalse(api.add_hypothesis(h, "רעיון", "missed"))
+            self.assertEqual(list(lab.hypotheses(h).values())[0]["status"], "needs_data")

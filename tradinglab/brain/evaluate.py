@@ -189,6 +189,74 @@ def paired_policy(cs: List[dict]) -> dict:
     return out
 
 
+def _weights_at(cs: List[dict], t: str) -> Dict[str, float]:
+    """Decision-manager weights from the cases whose results were known before t (point in time)."""
+    known = [c for c in cs if c.get("t_result") and c["t_result"] <= t]
+    out = {}
+    for name, rows in agent_records(known).items():
+        sc = score_agent(rows)
+        ci = sc.get("contribution_ci")
+        out[name] = max(0.0, ci[0]) if sc["status"] == "proven" and ci else 0.0
+    return out
+
+
+def _policy_take(c: dict, w: Dict[str, float], drop: Optional[str] = None) -> bool:
+    """The decision manager's rule on recorded stances: weighted vote of proven agents; none proven -> take (rule)."""
+    net, used = 0.0, False
+    for name, a in (c.get("agents") or {}).items():
+        if name == drop or name == "judge":
+            continue
+        ww = w.get(name, 0.0)
+        if ww and a.get("stance") in ("bull", "bear"):
+            used = True
+            conf = float(a.get("confidence") or 50) / 100
+            net += ww * conf * (1 if a["stance"] == "bull" else -1)
+    return net > 0 if used else True
+
+
+def ablation(cs: List[dict]) -> dict:
+    """Item 15: does each agent actually help? Same signals, same returns (judged_return), weekly blocks.
+    - drop_one: the decision manager with all agents vs the same manager without agent X (weights recomputed point
+      in time at the start of each week). Positive = the policy is better WITH the agent.
+    - follow_only: take a signal only when agent X said bull, vs taking every signal (rules). Positive = X's bull
+      calls pick better trades than taking everything.
+    An agent "helps" only with MIN_WEEKS weeks and a block interval above 0."""
+    rows = sorted((c for c in cs if judged_return(c) is not None and c.get("agents")), key=lambda c: c["t_event"])
+    names = sorted({k for c in rows for k in c["agents"] if k != "judge"})
+    wk_w: Dict[str, Dict[str, float]] = {}
+    for c in rows:
+        wk = _week(c["t_event"])
+        if wk not in wk_w:
+            wk_w[wk] = _weights_at(cs, c["t_event"])
+
+    def weekly(take) -> Dict[str, float]:
+        out: Dict[str, float] = {}
+        for c in rows:
+            wk = _week(c["t_event"])
+            out[wk] = out.get(wk, 0.0) + (judged_return(c) if take(c, wk) else 0.0)
+        return out
+
+    def compare(a: Dict[str, float], b: Dict[str, float]) -> dict:
+        ks = sorted(set(a) | set(b))
+        d = [a.get(k, 0.0) - b.get(k, 0.0) for k in ks]
+        ci = _ci(d, seed=23) if len(d) >= 5 else None
+        verdict = ("helps" if len(ks) >= MIN_WEEKS and ci and ci[0] > 0 else
+                   "hurts" if len(ks) >= MIN_WEEKS and ci and ci[1] < 0 else "not_proven")
+        return dict(weeks=len(ks), total_diff_pct=round(sum(d), 3), weeks_better=sum(1 for x in d if x > 0),
+                    weeks_worse=sum(1 for x in d if x < 0), ci_weekly=ci, verdict=verdict)
+
+    full = weekly(lambda c, wk: _policy_take(c, wk_w[wk]))
+    rules = weekly(lambda c, wk: True)
+    out = dict(signals=len(rows), weeks=len(full), need_weeks=MIN_WEEKS,
+               manager_vs_rules=compare(full, rules), drop_one={}, follow_only={})
+    for n in names:
+        out["drop_one"][n] = compare(full, weekly(lambda c, wk, n=n: _policy_take(c, wk_w[wk], drop=n)))
+        out["follow_only"][n] = compare(weekly(lambda c, wk, n=n: (c["agents"].get(n) or {}).get("stance") == "bull"), rules)
+    if "judge" in {k for c in rows for k in c["agents"]}:
+        out["follow_only"]["judge"] = compare(weekly(lambda c, wk: (c["agents"].get("judge") or {}).get("stance") == "bull"), rules)
+    return out
+
+
 def run(home: str, as_of: Optional[str] = None, save: bool = True) -> dict:
     cs = memory.cases(home, as_of)
     recs = agent_records(cs)
