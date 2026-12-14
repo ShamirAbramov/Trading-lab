@@ -307,3 +307,50 @@ class Track(unittest.TestCase):
         s_live = st.run_all(f_live, st.minute_arrays(lv, f_live))
         for sid in s_res:
             self.assertEqual(s_res[sid]["sig"][-1], s_live[sid]["sig"][-1], sid)
+
+
+class TrackRun(unittest.TestCase):
+    def test_run_writes_day_and_summary(self):
+        import json
+        import os
+        import tempfile
+        from datetime import datetime, timedelta, timezone
+        from types import SimpleNamespace
+        from tradinglab.core import calendar as cal
+        from tradinglab.strategylab import report, track
+
+        class Bar:
+            def __init__(self, t, o, h, l, c, v):
+                self.time, self.open, self.high, self.low, self.close, self.volume = t, o, h, l, c, v
+
+        cache = {}
+
+        def bars(sym, step):
+            if sym not in cache:
+                sd = synth(sym, 40, seed=sum(map(ord, sym)), vol=.0005 if sym in ("SPY", "QQQ") else .0012,
+                           spikes=sym not in ("SPY", "QQQ"))
+                sd.V *= 3000
+                cache[sym] = sd
+            sd = cache[sym]
+            out = []
+            for i, d in enumerate(sd.dates.astype(object)):
+                for m in range(0, 390, step):
+                    et = datetime(d.year, d.month, d.day, 9, 30, tzinfo=cal.ET) + timedelta(minutes=m)
+                    sl = slice(m, m + step)
+                    out.append(Bar(et.astimezone(timezone.utc), sd.O[i, m], sd.H[i, sl].max(), sd.L[i, sl].min(),
+                                   sd.C[i, m + step - 1], sd.V[i, sl].sum()))
+            return out
+        yp = SimpleNamespace(intraday=lambda sym, iv, days: SimpleNamespace(bars=bars(sym, 1 if iv == "1m" else 5)))
+        day = synth("SPY", 40, seed=sum(map(ord, "SPY")), vol=.0005, spikes=False).dates[-1].astype(object)
+        with tempfile.TemporaryDirectory() as home:
+            r = track.run(home, yp, day, ["AAA", "BBB", "CCC"], "2026-12-14T21:45:00+00:00")
+            self.assertNotIn("skipped", r)
+            doc = json.load(open(os.path.join(home, "strategy_track", f"{day.isoformat()}.json")))
+            self.assertEqual(doc["day"], day.isoformat())
+            again = track.run(home, yp, day, ["AAA"], "2026-12-14T21:50:00+00:00")
+            summ = json.load(open(os.path.join(home, "strategy_track.json")))
+            self.assertEqual(summ["days"], [day.isoformat()])          # a second run the same day is not double counted
+            self.assertIsNotNone(again)
+            report.add_forward(home)
+            acc = json.load(open(os.path.join(home, "strategy_accounts.json")))
+            self.assertEqual(acc["accounts"]["B"]["equity"], 20000.0)  # no strategy qualified -> no trade

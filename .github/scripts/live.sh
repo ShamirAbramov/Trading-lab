@@ -118,7 +118,7 @@ while :; do
   kick_ml
   if [ $(( $(date +%s) - last_tase )) -ge 120 ]; then          # Tel Aviv: plan / live trades + alerts / scoring (self-gated)
     last_tase=$(date +%s)
-    acts="tase-morning tase-live tase-evening missed"
+    acts="tase-morning tase-live tase-evening missed strategy-track"   # strategy-track: once after the NY close (strategylab)
     [ "$state" = "open" ] || acts="$acts opening"               # during the NY session it runs every 30 s (below)
     for act in $acts; do
       o=$(python -m tradinglab cloud $act 2>&1 | tail -1)
