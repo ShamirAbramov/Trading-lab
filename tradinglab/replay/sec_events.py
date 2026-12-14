@@ -12,9 +12,11 @@ calls (about 4 per second)."""
 from __future__ import annotations
 
 import gzip
+import hashlib
 import json
 import os
 import time
+import urllib.error
 import urllib.request
 from datetime import datetime
 from typing import Dict, List, Optional, Tuple
@@ -39,22 +41,52 @@ ET = ZoneInfo("America/New_York")
 _last = [0.0]
 
 
-def _get(url: str, tries: int = 3) -> dict:
+STATS = dict(requests=0, retries=0, failures=0, cache_hits=0, bytes=0, seconds=0.0)
+
+
+def _get(url: str, tries: int = 3, raw_bytes: bool = False):
+    """One SEC request: paced (0.25 s), retried with a growing wait, counted in STATS (item 8). With the env
+    SEC_CACHE set to a folder, answers are cached there for the run."""
+    cdir = os.environ.get("SEC_CACHE")
+    cp = os.path.join(cdir, hashlib.sha1(url.encode()).hexdigest()) if cdir else None
+    if cp and os.path.exists(cp):
+        STATS["cache_hits"] += 1
+        with open(cp, "rb") as f:
+            raw = f.read()
+        return raw if raw_bytes else json.loads(raw)
     for k in range(tries):
         wait = 0.25 - (time.time() - _last[0])  # about 4 requests a second, well under SEC's 10
         if wait > 0:
             time.sleep(wait)
         _last[0] = time.time()
+        t0 = time.time()
         try:
+            STATS["requests"] += 1
             req = urllib.request.Request(url, headers={"User-Agent": user_agent(), "Accept-Encoding": "gzip"})
-            with urllib.request.urlopen(req, timeout=60) as r:
+            with urllib.request.urlopen(req, timeout=120) as r:
                 raw = r.read()
                 if r.headers.get("Content-Encoding") == "gzip":
                     raw = gzip.decompress(raw)
-                return json.loads(raw)
-        except Exception:
-            if k == tries - 1:
+            STATS["bytes"] += len(raw)
+            STATS["seconds"] += time.time() - t0
+            if cp:
+                os.makedirs(cdir, exist_ok=True)
+                with open(cp, "wb") as f:
+                    f.write(raw)
+            return raw if raw_bytes else json.loads(raw)
+        except urllib.error.HTTPError as e:
+            STATS["seconds"] += time.time() - t0
+            if e.code == 404 or k == tries - 1:
+                STATS["failures"] += 1
                 raise
+            STATS["retries"] += 1
+            time.sleep(2 * (k + 1))
+        except Exception:
+            STATS["seconds"] += time.time() - t0
+            if k == tries - 1:
+                STATS["failures"] += 1
+                raise
+            STATS["retries"] += 1
             time.sleep(2 * (k + 1))
     raise RuntimeError("unreachable")
 
@@ -66,6 +98,20 @@ def ticker_map() -> Dict[str, int]:
 
 def _rows(block: dict) -> List[Tuple[str, str, str]]:
     return list(zip(block.get("form", []), block.get("items", []), block.get("acceptanceDateTime", [])))
+
+
+FACTS = "https://data.sec.gov/api/xbrl/companyfacts/CIK{cik:010d}.json"
+
+
+def all_rows(cik: int, since: str = "2022-09-01") -> List[dict]:
+    """Every filing row of a company since `since` (recent block plus the older pages that reach back that far)."""
+    from .sec_filings import rows
+    js = _get(SUBS.format(cik=cik))
+    out = rows(js.get("filings", {}).get("recent", {}))
+    for page in js.get("filings", {}).get("files", []):
+        if page.get("filingTo", "9999") >= since:
+            out += rows(_get(SUBS_PAGE.format(name=page["name"])))
+    return [r for r in out if (r["accept"] or "")[:10] >= since]
 
 
 def releases(cik: int, since: str = "2022-09-01") -> List[str]:
