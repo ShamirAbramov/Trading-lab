@@ -19,6 +19,12 @@ from . import VERSION, memory
 STANCE_OF_VERDICT = {"approve": "bull", "reject": "bear"}
 
 
+def radar_key(symbol: str, strategy: str, signal_time: str) -> str:
+    """Stable identity of a New York radar signal (R4 / item 14): symbol + strategy + its own signal time, never its
+    position in a list. A review of that signal gets the same key, so its outcome cannot attach to another signal."""
+    return f"us-{symbol}-{strategy}-{memory._iso(signal_time)}"
+
+
 def _f(x) -> Optional[float]:
     try:
         v = float(x)
@@ -69,6 +75,8 @@ def from_agents(home: str) -> List[dict]:
             ctx["review_lag_min"] = round(lag, 1)
         except (TypeError, ValueError):
             pass
+        if r.get("market") == "us" and r.get("signal_time"):
+            key = radar_key(r.get("symbol"), "radar_" + (r.get("grade") or "b").lower(), r["signal_time"])
         out.append(dict(kind="review", key=key, t_event=r.get("signal_time") or at, t_known=at, market=r.get("market"),
                         symbol=r.get("symbol"), side=r.get("side"), strategy="tase_gap" if r.get("market") == "tase"
                         else ("radar_" + (r.get("grade") or "b").lower()), agents=ags, context=ctx,
@@ -130,14 +138,11 @@ def from_tase(home: str) -> List[dict]:
 def from_radar(home: str) -> List[dict]:
     sigs = (read_json(os.path.join(home, "signals", "track_radar.json")) or {}).get("signals") or []
     out = []
-    seen: Dict[str, int] = {}
-    for s in sorted(sigs, key=lambda x: x.get("signal_time") or ""):
+    for s in sigs:
         st = s.get("signal_time")
         if not st or not s.get("symbol"):
             continue
-        base = f"us-{st[:10]}-{s['symbol']}-{s.get('strategy')}"     # = the AI desk's key for the day's first one
-        seen[base] = seen.get(base, 0) + 1
-        key = base if seen[base] == 1 else f"{base}-{seen[base]}"   # repeats the same day stay separate cases
+        key = radar_key(s["symbol"], s.get("strategy"), st)
         ref, stop, tgt = _f(s.get("ref_price")), _f(s.get("stop")), _f(s.get("target"))
         feats = dict(score=_f(s.get("score")))
         if ref and stop:

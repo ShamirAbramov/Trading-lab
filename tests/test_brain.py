@@ -110,7 +110,7 @@ class IngestTest(unittest.TestCase):
             self.assertEqual(eslt["agents"]["judge"]["stance"], "bear")
             self.assertEqual(eslt["result"]["exit_reason"], "day_stop")
             self.assertEqual(eslt["context"]["regime"], "fear|down")
-            radar = cs["us-2026-12-11-VALE-radar_b"]
+            radar = cs[ingest.radar_key("VALE", "radar_b", "2026-12-11T19:43:21+00:00")]
             self.assertNotIn("mfe_pct", radar["features"])               # a result never becomes a feature
             self.assertAlmostEqual(radar["features"]["reward_risk"], 2.0, places=1)
             self.assertEqual(cs["tase-2026-12-14-ICL"]["result"]["ret_pct"], 0.5)

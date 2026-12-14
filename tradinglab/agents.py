@@ -199,7 +199,8 @@ def candidates(home: str, now: datetime) -> List[dict]:
         setup = dict(strategy="intraday breakout above the day's high (" + ("A grade" if s["strategy"] == "radar_a" else "B grade") + ")",
                      price=s.get("ref_price"), stop=s.get("stop"), target=s.get("target"), score=s.get("score"))
         for k in ("change_pct", "rvol", "above_vwap_pct", "minutes", "market_weak", "risk_pct"):   # radar facts, if this run saw it
-            if ev.get(k) is not None and (ev.get("time") or "")[:10] == us_day:
+            if ev.get(k) is not None and (ev.get("time") or "")[:10] == us_day \
+                    and (ev.get("time") or "") <= (s.get("signal_time") or ""):        # R1: seen by the signal time
                 setup[k] = ev[k]
         out.append(dict(key=f"us-{us_day}-{s['symbol']}-{s['strategy']}", market="us", day=us_day, symbol=s["symbol"],
                         name=s["symbol"], side="long", signal_time=s.get("signal_time"), grade=s["strategy"][-1].upper(),
@@ -291,12 +292,18 @@ def facts(home: str, c: dict, news_fn=None, mlr: Optional[dict] = None) -> Dict[
         except Exception:
             news = None
     heads, filings, flags = [], [], []
-    if news:
-        heads = [_clip(h.get("title"), 160) for h in (news.headlines or []) if (h.get("time") or "") <= sig_t][:8]
-        filings = [f"{f.get('form')} {f.get('filed')}" for f in (news.filings or [])][:6]
-        flags = [f.get("he") or f.get("key") for f in (news.flags or [])][:6]
+    sig_d = sig_t[:10]
+    if news:                                   # R1: only what existed before the signal (filings by the day before)
+        heads = [_clip(h.get("title"), 160) for h in (news.headlines or []) if (h.get("time") or "9") <= sig_t][:8]
+        filings = [f"{f.get('form')} {f.get('filed')}" for f in (news.filings or []) if (f.get("filed") or "9") < sig_d][:6]
+        flags = [f.get("he") or f.get("key") for f in (news.flags or [])
+                 if f.get("key") == "earnings_soon" or (f.get("date") and f["date"] < sig_d)][:6]
     fc = ((read_json(os.path.join(home, "forecasts.json")) or {}).get("stocks") or {}).get(c["symbol"]) or {}
+    if fc.get("updated") and fc["updated"] > sig_t:      # R1: a forecast refreshed after the signal is not used
+        fc = {}
     br = read_json(os.path.join(home, "breadth.json")) or {}
+    if not br.get("updated") or br["updated"] > sig_t:   # R1: breadth computed after the signal is not used
+        br = dict(updated=None, note="breadth not available as of the signal")
     return dict(
         technical=dict(c["setup"], side=c["side"], market=c["market"]),
         news=dict(headlines=heads, sec_filings=filings, risk_flags=flags,
@@ -657,23 +664,27 @@ def run(home: str, now: Optional[datetime] = None, llm: Optional[Gemini] = None,
             if c["key"] in reviews or done >= MAX_PER_RUN:
                 continue
             mlr = None
+            pit = None
+            if provider is not None:
+                from .brain.pit import PointInTime                # R1: models see bars up to the signal only
+                pit = PointInTime(provider, c.get("signal_time") or now)
             if c["market"] == "tase" and mldoc and provider is not None:
                 try:
                     from . import ml_tase
-                    mlr = ml_tase.score(mldoc, provider, c["symbol"], c["day"], c["setup"].get("tel_aviv_open_ils"))
+                    mlr = ml_tase.score(mldoc, pit, c["symbol"], c["day"], c["setup"].get("tel_aviv_open_ils"))
                 except Exception:
                     mlr = None
             if c["market"] == "us" and usdoc and provider is not None:
                 try:
                     from . import ml_us
-                    mlr = ml_us.score_event(usdoc, provider, c["symbol"], c["setup"], c.get("signal_time") or now.isoformat())
+                    mlr = ml_us.score_event(usdoc, pit, c["symbol"], c["setup"], c.get("signal_time") or now.isoformat())
                 except Exception:
                     mlr = None
             reg = None
             if c["market"] == "tase" and regdoc and provider is not None:
                 try:
                     from . import ml_regime
-                    reg = ml_regime.today(regdoc, provider, c["day"])
+                    reg = ml_regime.today(regdoc, pit, c["day"])
                 except Exception:
                     reg = None
             try:

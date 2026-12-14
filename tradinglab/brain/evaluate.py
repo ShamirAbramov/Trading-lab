@@ -151,6 +151,44 @@ def ai_vs_rules(cs: List[dict]) -> dict:
     return out
 
 
+MIN_WEEKS = 20
+
+
+def paired_policy(cs: List[dict]) -> dict:
+    """R2 / item 11: policy against policy, not approved against rejected. Two paper books on the same signals, the
+    same capital per trade (1 unit) and the same costs: RULES takes every signal; AI takes the ones its judge approved
+    and holds cash otherwise (a skip is a real choice and earns 0). Returns are judged_return (from the AI's decision
+    on). The unit of evidence is the calendar week (most days have no trade): the weekly differences are resampled as
+    blocks, and nothing is called better before MIN_WEEKS independent weeks."""
+    rows = [c for c in cs if "judge" in (c.get("agents") or {}) and judged_return(c) is not None]
+    weeks: Dict[str, list] = {}
+    for c in rows:
+        r = judged_return(c)
+        ai = r if c["agents"]["judge"].get("stance") == "bull" else 0.0
+        w = weeks.setdefault(_week(c["t_event"]), [0.0, 0.0, 0])
+        w[0] += r
+        w[1] += ai
+        w[2] += 1
+    diffs = [v[1] - v[0] for _, v in sorted(weeks.items())]
+    ci = _ci(diffs, seed=17) if len(diffs) >= 5 else None
+    out = dict(weeks=len(weeks), signals=len(rows), need_weeks=MIN_WEEKS,
+               rules_total_pct=round(sum(v[0] for v in weeks.values()), 3),
+               ai_total_pct=round(sum(v[1] for v in weeks.values()), 3),
+               mean_weekly_diff_pct=round(mean(diffs), 4) if diffs else None, ci_weekly_diff=ci,
+               weeks_ai_better=sum(1 for d in diffs if d > 0), weeks_ai_worse=sum(1 for d in diffs if d < 0),
+               by_week={k: dict(rules=round(v[0], 3), ai=round(v[1], 3), n=v[2]) for k, v in sorted(weeks.items())[-12:]})
+    if len(weeks) < MIN_WEEKS or not ci:
+        out["verdict"] = "not_proven"
+        out["why_he"] = f"רק {len(weeks)} שבועות עם סיגנלים, צריך לפחות {MIN_WEEKS}"
+    elif ci[0] > 0:
+        out["verdict"], out["why_he"] = "ai_better", "ה-AI הרוויח יותר מהחוקים ברוב השבועות, ורווח הסמך מעל אפס"
+    elif ci[1] < 0:
+        out["verdict"], out["why_he"] = "ai_worse", "ה-AI הרוויח פחות מהחוקים, ורווח הסמך מתחת לאפס"
+    else:
+        out["verdict"], out["why_he"] = "not_proven", "אין הבדל מובהק בין ה-AI לחוקים"
+    return out
+
+
 def run(home: str, as_of: Optional[str] = None, save: bool = True) -> dict:
     cs = memory.cases(home, as_of)
     recs = agent_records(cs)
@@ -158,7 +196,8 @@ def run(home: str, as_of: Optional[str] = None, save: bool = True) -> dict:
     ranking = sorted(agents, key=lambda k: (agents[k]["status"] != "proven",
                                             -(agents[k]["contribution_pct"] if agents[k]["contribution_pct"] is not None else -99)))
     doc = dict(as_of=as_of, cases=len(cs), with_result=sum(1 for c in cs if c.get("result")),
-               agents=agents, ranking=ranking, ai_vs_rules=ai_vs_rules(cs), memory=memory.stats(home),
+               agents=agents, ranking=ranking, ai_vs_rules=ai_vs_rules(cs), paired_policy=paired_policy(cs),
+               memory=memory.stats(home),
                rules=dict(min_proven=MIN_PROVEN, interval="95% bootstrap", results_are="after cost"))
     if save:
         write_json(os.path.join(home, "brain.json"), doc)
