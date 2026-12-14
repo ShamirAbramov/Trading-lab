@@ -7,7 +7,8 @@ Condition"). EDGAR's submissions API gives each filing's acceptance time, which 
   accepted after 16:00 ET            -> the NEXT trading day is an earnings day      (earn_pre = 1)
 Limits: a company may also put out its release on a newswire minutes before the 8-K is accepted, so this is a
 slightly LATE (conservative) clock, never an early one. Companies without a CIK mapping get no dates.
-SEC fair access: <= 10 requests per second and a User-Agent that names the tool. This module sleeps between calls."""
+SEC fair access: <= 10 requests per second and a User-Agent that names the tool. This module waits 0.25 s between
+calls (about 4 per second)."""
 from __future__ import annotations
 
 import gzip
@@ -40,7 +41,7 @@ _last = [0.0]
 
 def _get(url: str, tries: int = 3) -> dict:
     for k in range(tries):
-        wait = 0.15 - (time.time() - _last[0])
+        wait = 0.25 - (time.time() - _last[0])  # about 4 requests a second, well under SEC's 10
         if wait > 0:
             time.sleep(wait)
         _last[0] = time.time()
