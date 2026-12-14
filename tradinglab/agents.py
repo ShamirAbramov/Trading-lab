@@ -310,6 +310,14 @@ def board_for_judge(board: Optional[dict]) -> Optional[dict]:
     return out or None
 
 
+def _playbook(home: str) -> str:
+    try:
+        from .playbook import judge_context
+        return judge_context(home)
+    except Exception:
+        return ""
+
+
 def review(llm: Gemini, home: str, c: dict, news_fn=None, mlr: Optional[dict] = None, board: Optional[dict] = None,
            reg: Optional[dict] = None) -> dict:
     side = "buy (long)" if c["side"] == "long" else "sell short"
@@ -345,7 +353,8 @@ def review(llm: Gemini, home: str, c: dict, news_fn=None, mlr: Optional[dict] = 
                          "walk-forward test):\n" + json.dumps({k: reg[k] for k in ("regime", "past_trades", "past_avg_pct")})
                          if reg and reg.get("passed_its_test") else "")    # 13.12 test: regimes did NOT carry forward
                       + ("\nEach analyst's past record on signals with a known result (lean on the ones that were "
-                         "right more often; small samples prove little):\n" + json.dumps(bj) if bj else ""),
+                         "right more often; small samples prove little):\n" + json.dumps(bj) if bj else "")
+                      + _playbook(home),
                       "verdict", max_tokens=2000)
     verdict = j.get("verdict") if j.get("verdict") in ("approve", "reject") else "reject"
     return dict(key=c["key"], market=c["market"], day=c["day"], symbol=c["symbol"], name=c.get("name"), side=c["side"],
@@ -639,6 +648,12 @@ def run(home: str, now: Optional[datetime] = None, llm: Optional[Gemini] = None,
     else:
         note = "no GEMINI_API_KEY"
     outcomes(home, reviews)
+    try:                                                 # weekly: the desk reviews its own past calls
+        from .playbook import self_review
+        if llm.available and self_review(home, llm, reviews, now):
+            log("agents: weekly self-review written")
+    except Exception as e:
+        log(f"agents: self-review failed: {type(e).__name__}: {str(e)[:120]}")
     doc["reviews"] = dict(sorted(reviews.items(), key=lambda kv: kv[1].get("signal_time") or "")[-400:])
     doc["usage"] = dict(sorted(usage.items())[-14:])
     doc["summary"] = summarize(doc["reviews"])

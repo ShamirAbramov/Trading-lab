@@ -853,6 +853,85 @@ class Cloud:
                                  body, key=f"tase-eve-{day}", priority=4, phone=True)
         return dict(trades=len(trades))
 
+    def opening(self) -> dict:
+        """Opening momentum in New York (virtual money, its own account; opening.py): pre-market scan from 90 min
+        before the open, then entries/exits on closed 5-minute candles until the close."""
+        from . import opening
+        from .core.io import read_json
+        from .data.providers import YahooProvider
+        yp = next((p for p in getattr(self.provider, "providers", [self.provider]) if isinstance(p, YahooProvider)), None)
+        if not yp:
+            return dict(skipped="no yahoo provider")
+        et = self.now.astimezone(cal.ET)
+        sess = cal.session(et.date())
+        if not sess:
+            return dict(skipped="no session today")
+        hub = self.alerts()
+        notify = lambda t, b, k: hub.notify("summary", t, b, key=k, priority=4, phone=True,   # noqa: E731
+                                            extras=dict(click="https://shamirabramov.github.io/Trading-lab/"))
+        if sess[0] - timedelta(minutes=90) <= et < sess[0] - timedelta(minutes=1):
+            dd = opening.load(self.ws.home)["days"].get(et.date().isoformat()) or {}
+            last = dd.get("scanned_at")
+            due_brief = et.hour * 60 + et.minute >= 9 * 60 + 15 and not dd.get("brief_sent")
+            if last and (self.now - datetime.fromisoformat(last)).total_seconds() < 600 and not due_brief:
+                return dict(skipped="scanned recently")
+            pm = read_json(os.path.join(self.ws.home, "market", "premarket.json")) or {}
+            syms = list(dict.fromkeys([g["symbol"] for g in pm.get("gappers", [])] + self._ext_symbols("pre")
+                                      + self.whole_market()[:700]))
+            return opening.scan(self.ws.home, yp, syms, self.now, notify)
+        if sess[0] <= et <= sess[1] + timedelta(minutes=10):
+            fx = self.ws.config["fx"].get("fallback", 3.3)
+            try:
+                st = read_json(os.path.join(self.ws.home, "paper", "day", "status.json")) or {}
+                fx = (st.get("portfolio") or {}).get("fx_rate") or fx
+            except Exception:
+                pass
+            return opening.live(self.ws.home, yp, self.now, fx, notify)
+        return dict(skipped="outside the New York pre-market and session")
+
+    def missed(self) -> dict:
+        """Daily "missed moves" report, once per market per day: Tel Aviv from 17:40 Israel time, New York from
+        30 min after its close. Record-only (missed.py)."""
+        from zoneinfo import ZoneInfo
+        from . import missed, tase
+        from .core.io import read_json
+        from .data.providers import YahooProvider
+        yp = next((p for p in getattr(self.provider, "providers", [self.provider]) if isinstance(p, YahooProvider)), None)
+        if not yp:
+            return dict(skipped="no yahoo provider")
+        il = self.now.astimezone(ZoneInfo("Asia/Jerusalem"))
+        et = self.now.astimezone(cal.ET)
+        done = []
+        d = il.date()
+        if il.weekday() <= 4 and il.hour * 60 + il.minute >= 17 * 60 + 40 and \
+                not os.path.exists(os.path.join(self.ws.home, "missed", f"{d.isoformat()}-tase.json")):
+            dd = ((read_json(os.path.join(self.ws.home, "tase.json")) or {}).get("days") or {}).get(d.isoformat()) or {}
+            robot = {}
+            for sym, x in (dd.get("live") or {}).items():
+                robot[sym] = f"{x.get('side')} {x.get('ret_pct', 0):+.2f}%" + (" (נסגרה בעצירה יומית)" if x.get("exit_reason") == "day_stop" else "")
+            syms = sorted(set(missed.tase_tickers(self.ws.home)) | set(tase.PAIRS.values()))
+            notes = []
+            dk = ((read_json(os.path.join(self.ws.home, "agents.json")) or {}).get("reviews") or {})
+            rej = [r for r in dk.values() if r.get("market") == "tase" and r.get("day") == d.isoformat() and r.get("verdict") == "reject"]
+            if rej:
+                notes.append(f"השופט של הסוכנים דחה היום {len(rej)} עסקאות פער (רק רושם, עוד אין לו סמכות).")
+            doc = missed.run(self.ws.home, "tase", yp, d, syms, robot, tase.NAMES_HE, notes, self.now)
+            t, b = missed.phone_text(doc)
+            self.alerts().notify("summary", t, b, key=f"missed-tase-{d}", priority=4, phone=True)
+            done.append("tase")
+        sess = cal.session(et.date())
+        if sess and et >= sess[1] + timedelta(minutes=30) and \
+                not os.path.exists(os.path.join(self.ws.home, "missed", f"{et.date().isoformat()}-us.json")):
+            rb = read_json(os.path.join(self.ws.home, "robot.json")) or {}
+            robot = {t["symbol"]: f"{t.get('outcome')} {t.get('pnl_ils', 0):+.0f}₪" for t in rb.get("trades", [])
+                     if t.get("day") == et.date().isoformat()}
+            syms = list(dict.fromkeys(self.universe("day") + self.whole_market()[:800]))
+            doc = missed.run(self.ws.home, "us", yp, et.date(), syms, robot, None, [], self.now)
+            t, b = missed.phone_text(doc)
+            self.alerts().notify("summary", t, b, key=f"missed-us-{et.date()}", priority=4, phone=True)
+            done.append("us")
+        return dict(done=done) if done else dict(skipped="nothing due")
+
     def premarket(self, window_min: int = 330, brief_at_min: int = 45) -> dict:
         """Pre-market 04:00-09:30 ET (11:00-16:30 Israel): gaps with volume, earnings reactions -> watchlist
         for the opening radar; one morning brief ~45 min before the open."""
@@ -1232,6 +1311,14 @@ def build_site(home: str, out: str, repo: Optional[str] = None) -> str:
     dk_ = _read(os.path.join(ws.home, "desk.json"))
     if dk_:
         dump("desk.json", dk_)
+    op_ = _read(os.path.join(ws.home, "opening.json"))
+    if op_:
+        dump("opening.json", op_)
+    if os.path.isdir(os.path.join(ws.home, "missed")):
+        from . import missed as _missed
+        mi_ = _missed.latest(ws.home)
+        if mi_["reports"]:
+            dump("missed.json", mi_)
     ag_ = _read(os.path.join(ws.home, "agents.json"))
     if ag_:
         ag_.pop("usage", None)

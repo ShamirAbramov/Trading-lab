@@ -35,9 +35,8 @@ EXIT_BEFORE_CLOSE_MIN = 5
 MIN_MINUTES_AFTER_OPEN = 60   # no entries in the first hour. experiments/win_filters.py (10.12): confirmed breakouts in the
                               # first 60 min: 24 trades, 38% win, -0.77%/trade; after: 162 trades, 66% win, +0.44%/trade,
                               # better in both date halves.
-TARGET_R = 1.0             # take profit at +1R (was 2R). experiments/exit_early.py, 186 confirmed breakouts / 58 sessions:
-                           # 1R: +0.26%/trade, 61% win, halves +0.45% / +0.15%; 2R: +0.38% but halves +0.97% / +0.03%
-                           # (the last month ~0). The radar's own record keeps 2R so the "breakout day" rule is unchanged.
+TARGET_R = 2.0             # reward:risk 2 (owner 14.12: "R2-2.5"). experiments/rr.py, confirmed New York breakouts after
+                           # the first hour (158): 1R +0.43%/trade 66% win, 2R +0.56% 51% win, 2.5R +0.50%, 3R +0.28%.
 US_TRADING = False         # New York breakouts: tracking only, no paper money (owner's choice 13.12). Live record so far:
                            # A breakouts 2 of 11 in profit (avg -0.76R), B 51 of 133 (avg -0.32R). The radar, its alerts
                            # and its track record keep running, so the rule can be fixed and switched back on with proof.
