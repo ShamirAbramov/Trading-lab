@@ -78,5 +78,62 @@ class R3DecisionUsesOnlyWhatWasKnownAtTheSignal(unittest.TestCase):
         self.assertNotEqual(view(at15)["weights"].get("technical", 0.0), view(at17)["weights"].get("technical", 0.0))
 
 
+# ---------------------------------------------------------------- R1: what the desk sees at the signal time
+# Fixture (ChatGPT's): signal 14:35 UTC, radar / breadth / forecast / filing updates at 14:45, review at 15:00.
+from datetime import datetime as _dt  # noqa: E402
+
+from tradinglab import agents  # noqa: E402
+
+R1_SIG = "2026-12-14T14:35:00+00:00"
+R1_LATER = "2026-12-14T14:45:00+00:00"
+R1_REVIEW = _dt(2026, 12, 14, 15, 0, tzinfo=timezone.utc)
+
+
+def r1_home(h, radar_time, breadth_time, filing_day):
+    os.makedirs(os.path.join(h, "signals"), exist_ok=True)
+    os.makedirs(os.path.join(h, "market"), exist_ok=True)
+    os.makedirs(os.path.join(h, "news"), exist_ok=True)
+    write_json(os.path.join(h, "signals", "track_radar.json"), dict(signals=[dict(
+        symbol="TEST", strategy="radar_a", signal_time=R1_SIG, ref_price=100.0, stop=98.0, target=104.0, score=80)]))
+    write_json(os.path.join(h, "market", "radar.json"), dict(events=[dict(
+        symbol="TEST", time=radar_time, rvol=9.9, change_pct=12.3, minutes=75)]))
+    write_json(os.path.join(h, "breadth.json"), dict(updated=breadth_time, above50_pct=11.0, advancers=100, decliners=900))
+    write_json(os.path.join(h, "news", "TEST.json"), dict(symbol="TEST", as_of=R1_LATER, headlines=[],
+                                                          filings=[dict(form="S-3", filed=filing_day)], flags=[]))
+
+
+class R1DeskSeesOnlyWhatExistedAtTheSignal(unittest.TestCase):
+    def setup_for(self, radar_time):
+        with tempfile.TemporaryDirectory() as h:
+            r1_home(h, radar_time, "2026-12-14T14:00:00+00:00", "2026-12-13")
+            return agents.candidates(h, R1_REVIEW)[0]["setup"]
+
+    def facts_for(self, breadth_time, filing_day):
+        with tempfile.TemporaryDirectory() as h:
+            r1_home(h, "2026-12-14T14:30:00+00:00", breadth_time, filing_day)
+            c = agents.candidates(h, R1_REVIEW)[0]
+            return agents.facts(h, c)
+
+    def test_fixture_reads_radar_facts_that_existed_before_the_signal(self):
+        self.assertEqual(self.setup_for("2026-12-14T14:30:00+00:00").get("rvol"), 9.9)   # sanity: the join works
+
+    @unittest.expectedFailure
+    def test_radar_update_after_the_signal_is_not_joined(self):
+        self.assertNotIn("rvol", self.setup_for(R1_LATER))           # 14:45 radar must not describe a 14:35 signal
+
+    def test_fixture_breadth_before_the_signal_is_shown(self):
+        self.assertEqual(self.facts_for("2026-12-14T14:00:00+00:00", "2026-12-13")["market"]["above50_pct"], 11.0)
+
+    @unittest.expectedFailure
+    def test_breadth_updated_after_the_signal_is_not_shown(self):
+        m = self.facts_for(R1_LATER, "2026-12-13")["market"]
+        self.assertTrue(m.get("above50_pct") is None or (m.get("as_of") or "") <= R1_SIG, m)
+
+    @unittest.expectedFailure
+    def test_filing_dated_after_the_signal_day_is_not_shown(self):
+        f = self.facts_for("2026-12-14T14:00:00+00:00", "2026-12-15")["news"]["sec_filings"]
+        self.assertEqual(f, [])
+
+
 if __name__ == "__main__":
     unittest.main()
