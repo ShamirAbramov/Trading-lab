@@ -97,3 +97,20 @@ Research run (Hugging Face 1-minute data, 2,382 stocks, 704k eligible stock-days
 Registry: 32 strategies rejected with their reasons, 1 (VCP swing) stays in research (too few trades).
 Next: forward record after each NY close (needs numpy in live.yml; merge coordinated with the live thread),
 research on combined filters with a fresh hold-out, and hypotheses to the AI thread's research lab.
+
+### Issue #5 additions (14.12.2026): published 'Stocks in Play' ORB under Trading-Lab's costs and caps — nothing passes
+Script experiments/strategylab_sip.py on the research branch research/sip-orb (it imports the replay thread's
+tradinglab/replay/policies.py unchanged; that branch is never merged). Run 49376174484, 2,382 stocks, 19,096 top-20
+stock-days, 956 days. Pre-declared: DEV 2023-01..2024-04, TEST 2024-05..2026-10 (not pristine: paper-rule results on
+it were already read), main cost 0.25% round trip, our exit chosen on DEV only, week-block CIs, Holm over 20 configs.
+- Paper rules (stop 10% ATR14 ≈ 0.3% of price, exit at the close), mean R on TEST at 0.10 / 0.25 / 0.50% cost:
+  -0.39 / -0.53 / -0.65 (best case for a stop touched in the entry minute: -0.10 / -0.31 / -0.49). With a stop that
+  tight every 0.1% of cost costs about 0.3R, so the result is decided by costs.
+- The paper's signal with our execution (fill the next minute) and our exits: best stop = the far end of the first
+  5-minute candle; chosen on DEV = exit at the close: DEV -0.12R, TEST -0.10R [-0.13, -0.08] at 0.25%; at 0.10% TEST
+  -0.03R. All six exits within 0.01R of each other.
+- Our own orb5 (long only) on the same stock-days, chosen on DEV = exit at the close: TEST -0.12R [-0.16, -0.09].
+- 20,000 cash account (0.5% risk, max 3 open, max 50% per trade), TEST at 0.25%: paper rules -100%, our orb5 -72%,
+  paper signal with our stop and step exit -81%.
+- Holm-adjusted p = 1.0 for every configuration; nothing passes. Cheapest-cost variants come closest to zero, so a
+  test with real per-share commissions belongs to the forward record, not to more back-testing.
