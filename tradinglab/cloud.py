@@ -890,7 +890,7 @@ class Cloud:
                 fx = (st.get("portfolio") or {}).get("fx_rate") or fx
             except Exception:
                 pass
-            return opening.live(self.ws.home, yp, self.now, fx, notify)
+            return opening.live(self.ws.home, yp, self.now, fx, notify, self.ws.kill_switch)
         return dict(skipped="outside the New York pre-market and session")
 
     def missed(self) -> dict:

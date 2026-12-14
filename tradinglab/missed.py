@@ -78,7 +78,7 @@ def vwap(bars) -> List[float]:
 def signals(bars) -> Dict[str, tuple]:
     """{setup: (index, entry, stop)} from candles up to each point only."""
     out: Dict[str, tuple] = {}
-    if len(bars) < 6:
+    if len(bars) < 2:              # each setup checks its own minimum below (orb5: 2 candles, vwap: 5, pullback: 3)
         return out
     vw = vwap(bars)
     o = bars[0].open

@@ -186,16 +186,61 @@ def _session(bars, d, now):
     return out
 
 
-def live(home, yp, now: datetime, fx: float, notify=None) -> dict:
+FRESH_MIN = 10                    # a price older than this is "stale": no entry on it
+DAY_LOSS = 0.02                   # the momentum account stops for the day at -2% (closed + open), like the robot
+SLIP = 0.0005                     # extra slippage on the simulated fill, on top of COST
+
+
+def _close_trade(doc, day, t, px, at, why):
+    gross = t["shares"] * (px - t["entry"]) * t["fx"]
+    fees = 2 * COST * t["size_ils"]
+    t.update(exit=round(px, 4), exit_at=at, exit_reason=why, pnl_ils=round(gross - fees, 2),
+             ret_pct=round(100 * (px / t["entry"] - 1) - 200 * COST, 2))
+    doc["cash_ils"] += t["size_ils"] + t["pnl_ils"]
+    doc["closed"].append(dict(t, day=day))
+
+
+def _carry_over(doc, today: str):
+    """A position left open on an earlier day (a crash, a missed close): closed at its last known price."""
+    out = []
+    for day, dd in doc["days"].items():
+        if day >= today:
+            continue
+        for t in (dd.get("trades") or {}).values():
+            if not t.get("exit"):
+                _close_trade(doc, day, t, t.get("last") or t["entry"], t.get("last_at") or t.get("fill_at") or t.get("at"), "carry_over")
+                out.append(t)
+    return out
+
+
+def live(home, yp, now: datetime, fx: float, notify=None, kill_switch: Optional[str] = None) -> dict:
+    """Audit 14.12 (outside review), stage 1:
+      - no retroactive entries: a signal counts only on the LAST closed candle; it is detected now, the order is
+        sent now and filled at the price available now (the newest bar's close, plus slippage), never at a past price
+      - every trade keeps signal_at / detected_at / order_at / fill_at / fill_price
+      - hard gates: RVOL, SPY and QQQ must be known and fresh (<= 10 min), else no entry
+      - the 2-hour entry limit is checked on the fill time; exits only on candles that START after the fill
+      - risk per trade includes the round-trip costs; the account has its own day-loss stop and obeys the kill switch
+      - a position left from an earlier day is closed first; a short session ends at its own close"""
     et = now.astimezone(cal.ET)
     d = et.date()
     day = d.isoformat()
     doc = load(home)
+    events = [("out", t) for t in _carry_over(doc, day)]
     dd = doc["days"].get(day)
     if not dd or not dd.get("watch"):
+        save(home, doc, now)
         return dict(skipped="nothing watched today")
+    sess = cal.session(d)
+    if not sess:
+        save(home, doc, now)
+        return dict(skipped="no session")
+    close_at = sess[1] - timedelta(minutes=5)                      # short days end early
+    entry_until = min(et.replace(hour=ENTRY_UNTIL // 60, minute=ENTRY_UNTIL % 60, second=0, microsecond=0),
+                      sess[1] - timedelta(minutes=30))
     dd["locked"] = True
     trades = dd.setdefault("trades", {})
+    log = dd.setdefault("log", [])
     idx = {}                       # the market's direction (owner: "צריך לבדוק גם את המדדים נאסד״ק וכדומה")
     for ix in INDEXES:
         try:
@@ -204,104 +249,143 @@ def live(home, yp, now: datetime, fx: float, notify=None) -> dict:
             ib = []
         if ib:
             vw = vwap(ib)
-            idx[ix] = dict(open=ib[0].open, at={b.time: (b.close, v) for b, v in zip(ib, vw)},
-                           last=ib[-1].close, chg_pct=round(100 * (ib[-1].close / ib[0].open - 1), 2),
-                           above_vwap=ib[-1].close > vw[-1])
+            idx[ix] = dict(open=ib[0].open, last=ib[-1].close, last_end=ib[-1].time + timedelta(minutes=5),
+                           chg_pct=round(100 * (ib[-1].close / ib[0].open - 1), 2), above_vwap=ib[-1].close > vw[-1])
     dd["market"] = {k: dict(chg_pct=v["chg_pct"], above_vwap=v["above_vwap"]) for k, v in idx.items()}
 
-    def market_ok(t, stock_chg):
-        """Longs only when SPY and QQQ are both above their own VWAP at that candle and the stock is stronger
-        than the Nasdaq-100 since the open."""
-        for ix, v in idx.items():
-            c = v["at"].get(t)
-            if c and c[0] <= c[1]:
+    def market_gate(stock_chg):
+        for ix in INDEXES:                                         # missing or stale index data blocks the entry
+            v = idx.get(ix)
+            if not v or (now - v["last_end"]).total_seconds() > FRESH_MIN * 60:
+                return f"אין נתון עדכני על {INDEX_HE[ix]}"
+            if not v["above_vwap"]:
                 return f"{INDEX_HE[ix]} מתחת ל-VWAP"
-        q = idx.get("QQQ")
-        if q and q["at"].get(t) and stock_chg <= 100 * (q["at"][t][0] / q["open"] - 1):
+        if stock_chg <= idx["QQQ"]["chg_pct"]:
             return "המניה לא חזקה יותר מהנאסד״ק"
         return None
-    events = []
+
+    killed = bool(kill_switch and os.path.exists(kill_switch))
+    eq_start = dd.setdefault("equity_start", round(doc["cash_ils"] + sum(
+        t["size_ils"] for t in trades.values() if not t.get("exit")), 2))
+    if not dd.get("day_stopped") and sum(x.get("pnl_ils", 0) for x in trades.values() if x.get("exit")) <= -DAY_LOSS * eq_start:
+        dd["day_stopped"] = now.isoformat()                    # closed losses alone already reach the limit
+    prices = {}
     for w in dd["watch"]:
         s = w["symbol"]
         try:
             allb = yp.intraday(s, "5m", 15).bars
         except Exception:
             continue
+        raw = [b for b in allb if b.time.astimezone(cal.ET).date() == d and (9, 30) <= (b.time.astimezone(cal.ET).hour,
+                                                                                         b.time.astimezone(cal.ET).minute) < (16, 0)]
         bars = _session(allb, d, now)
-        if not bars:
+        if not raw:
             continue
-        w["last"] = round(bars[-1].close, 4)
-        w["spark"] = [round(b.close, 3) for b in bars][:80]
+        # the price available NOW: the newest bar (it may still be forming) and when it was seen
+        px_now, px_at = raw[-1].close, min(now, raw[-1].time + timedelta(minutes=5))
+        fresh = (now - raw[-1].time).total_seconds() <= FRESH_MIN * 60
+        prices[s] = (px_now, fresh)
+        w["last"] = round(px_now, 4)
+        w["spark"] = [round(b.close, 3) for b in raw][:80]
         prev_first = []
         for dd_ in sorted({b.time.astimezone(cal.ET).date() for b in allb if b.time.astimezone(cal.ET).date() < d})[-14:]:
             fb = [b for b in allb if b.time.astimezone(cal.ET).date() == dd_]
             if fb:
                 prev_first.append(fb[0].volume or 0)
-        rvol = (bars[0].volume or 0) / mean(prev_first) if prev_first and mean(prev_first) else None
+        rvol = (bars[0].volume or 0) / mean(prev_first) if bars and len(prev_first) >= 5 and mean(prev_first) else None
         w["rvol"] = round(rvol, 2) if rvol else None
         t = trades.get(s)
-        if t is None and sum(1 for x in trades.values() if not x.get("exit")) < MAX_OPEN:
+        if t is None and bars:
             sig = setups(bars, w.get("pm_high"))
-            for name, (i, e, stop) in sorted(sig.items(), key=lambda kv: kv[1][0]):
-                bt = bars[i].time.astimezone(cal.ET)
-                if bt.hour * 60 + bt.minute >= ENTRY_UNTIL:          # owner 14.12: entries only in the first 2 hours
-                    continue
-                risk = 1 - stop / e if e else 0
-                if not (0.003 <= risk <= 0.06):
-                    continue
-                if rvol is not None and rvol < 2:
-                    w["why_not"] = f"מחזור יחסי {rvol:.1f} (צריך 2+)"
-                    break
-                bad = market_ok(bars[i].time, 100 * (bars[i].close / bars[0].open - 1))
-                if bad:
-                    w["why_not"] = bad
+            last_i = len(bars) - 1
+            fresh_sig = {k: v for k, v in sig.items() if v[0] == last_i}      # only a signal on the newest closed candle
+            for name, (i, lvl, stop) in fresh_sig.items():
+                why = None
+                if killed:
+                    why = "מתג העצירה פעיל"
+                elif dd.get("day_stopped"):
+                    why = "החשבון הגיע היום להפסד של 2%"
+                elif now >= entry_until:
+                    why = "עברו שעתיים מהפתיחה"
+                elif sum(1 for x in trades.values() if not x.get("exit")) >= MAX_OPEN:
+                    why = "כבר 3 עסקאות פתוחות"
+                elif not fresh:
+                    why = "המחיר של המניה לא עדכני"
+                elif rvol is None:
+                    why = "אין נתון מחזור יחסי"
+                elif rvol < 2:
+                    why = f"מחזור יחסי {rvol:.1f} (צריך 2+)"
+                else:
+                    why = market_gate(100 * (px_now / bars[0].open - 1))
+                fill = px_now * (1 + SLIP)
+                if not why and fill <= stop:
+                    why = "המחיר כבר מתחת לסטופ"
+                if not why:
+                    per = (fill - stop) + 2 * COST * fill                 # risk per share including the costs
+                    risk = (fill - stop) / fill
+                    if not (0.003 <= risk <= 0.06):
+                        why = "מרחק הסטופ לא בטווח 0.3%-6%"
+                if why:
+                    w["why_not"] = why
+                    log.append(dict(symbol=s, setup=name, signal_at=bars[i].time.isoformat(), detected_at=now.isoformat(), skipped=why))
                     continue
                 eq = doc["cash_ils"] + sum(x["size_ils"] for x in trades.values() if not x.get("exit"))
-                size = min(eq * RISK / risk, eq * MAX_POS, doc["cash_ils"])
-                shares = int(size / fx / e)
+                shares = int(min(eq * RISK / (per * fx), eq * MAX_POS / (fill * fx), doc["cash_ils"] / (fill * fx)))
                 if shares < 1:
-                    break
-                t = dict(symbol=s, setup=name, setup_he=SETUP_HE[name], at=bars[i].time.isoformat(),
-                         entry=round(e, 4), stop=round(stop, 4), target=round(e * (1 + 2 * risk), 4),
-                         shares=shares, fx=fx, size_ils=round(shares * e * fx, 2), risk_ils=round(shares * (e - stop) * fx, 2),
-                         gap_pct=w["gap_pct"], rvol=w.get("rvol"))
+                    w["why_not"] = "החשבון קטן מדי לעסקה הזאת"
+                    continue
+                t = dict(symbol=s, setup=name, setup_he=SETUP_HE[name], signal_at=bars[i].time.isoformat(),
+                         signal_level=round(lvl, 4), detected_at=now.isoformat(), order_at=now.isoformat(),
+                         fill_at=px_at.isoformat(), at=px_at.isoformat(), fill_price=round(fill, 4), entry=round(fill, 4),
+                         stop=round(stop, 4), target=round(fill + 2 * (fill - stop), 4), shares=shares, fx=fx,
+                         size_ils=round(shares * fill * fx, 2), risk_ils=round(shares * per * fx, 2),
+                         gap_pct=w["gap_pct"], rvol=w.get("rvol"), market=dd["market"])
                 trades[s] = t
                 doc["cash_ils"] -= t["size_ils"]
                 events.append(("in", t))
                 break
         if t and not t.get("exit"):
-            k0 = next((k for k, b in enumerate(bars) if b.time.isoformat() == t["at"]), None)
-            if k0 is not None:
-                for k, b in enumerate(bars[k0:]):
-                    px, why = None, None
-                    if (b.low <= t["stop"]) if k else (b.close <= t["stop"]):   # entry candle: its low may predate the entry
-                        px, why = min(t["stop"], b.open) if k else t["stop"], "stop"
-                    elif b.high >= t["target"]:
-                        px, why = max(t["target"], b.open) if k else t["target"], "target"
-                    elif b.time.astimezone(cal.ET).hour * 60 + b.time.astimezone(cal.ET).minute >= 15 * 60 + 55:
-                        px, why = b.close, "close"
-                    if px:
-                        gross = t["shares"] * (px - t["entry"]) * t["fx"]
-                        fees = 2 * COST * t["size_ils"]
-                        t.update(exit=round(px, 4), exit_at=b.time.isoformat(), exit_reason=why,
-                                 pnl_ils=round(gross - fees, 2), ret_pct=round(100 * (px / t["entry"] - 1) - 200 * COST, 2))
-                        doc["cash_ils"] += t["size_ils"] + t["pnl_ils"]
-                        doc["closed"].append(dict(t, day=day))
-                        events.append(("out", t))
-                        break
-            t["last"] = w["last"]
+            fill_at = datetime.fromisoformat(t["fill_at"])
+            for b in [b for b in bars if b.time >= fill_at]:              # only candles that START after the fill
+                px, why = None, None
+                if b.low <= t["stop"]:
+                    px, why = min(t["stop"], b.open), "stop"
+                elif b.high >= t["target"]:
+                    px, why = max(t["target"], b.open), "target"
+                elif b.time + timedelta(minutes=5) >= close_at:
+                    px, why = b.close, "close"
+                if px:
+                    _close_trade(doc, day, t, px, (b.time + timedelta(minutes=5)).isoformat(), why)
+                    events.append(("out", t))
+                    break
+            if not t.get("exit"):
+                t["last"], t["last_at"] = w["last"], now.isoformat()
+                if now >= close_at and fresh:
+                    _close_trade(doc, day, t, px_now, now.isoformat(), "close")
+                    events.append(("out", t))
+    # the account's own day-loss stop: closed P&L today + open trades at the price now
+    pnl = sum(x.get("pnl_ils", 0) for x in trades.values() if x.get("exit")) + sum(
+        x["shares"] * ((prices.get(x["symbol"], (x["entry"],))[0]) - x["entry"]) * x["fx"] for x in trades.values() if not x.get("exit"))
+    if pnl <= -DAY_LOSS * eq_start and not dd.get("day_stopped"):
+        dd["day_stopped"] = now.isoformat()
+        for x in trades.values():
+            if not x.get("exit"):
+                _close_trade(doc, day, x, prices.get(x["symbol"], (x.get("last") or x["entry"],))[0], now.isoformat(), "day_stop")
+                events.append(("out", x))
+    dd["log"] = log[-200:]
     save(home, doc, now)
     if notify:
         for kind, t in events:
             if kind == "in":
                 notify(f"🚀 נכנסנו ל-{t['symbol']} (וירטואלי): {t['setup_he']}",
                        f"כניסה ${t['entry']} · סטופ ${t['stop']} · יעד ${t['target']}\n{t['shares']} מניות (₪{t['size_ils']:,.0f}), "
-                       f"סיכון ₪{t['risk_ils']:,.0f} = 0.5% מהחשבון\nלמה: פער {t['gap_pct']:+.1f}% לפני הפתיחה"
-                       + (f", מחזור פי {t['rvol']} מהרגיל" if t.get("rvol") else "") + ", מעל VWAP, חזקה מהנאסד״ק, ו-S&P 500 ונאסד״ק מעל ה-VWAP שלהם\n" + mkt_line(dd.get("market")),
-                       f"opening-in-{day}-{t['symbol']}")
+                       f"סיכון ₪{t['risk_ils']:,.0f} כולל עמלות = עד 0.5% מהחשבון\nלמה: פער {t['gap_pct']:+.1f}% לפני הפתיחה"
+                       + (f", מחזור פי {t['rvol']} מהרגיל" if t.get("rvol") else "") + ", מעל VWAP, חזקה מהנאסד״ק, ו-S&P 500 ונאסד״ק מעל ה-VWAP שלהם\n"
+                       + mkt_line(dd.get("market")), f"opening-in-{day}-{t['symbol']}")
             else:
-                why = {"stop": "🛑 בסטופ", "target": "🎯 ביעד", "close": "⏰ בסגירת היום"}[t["exit_reason"]]
+                why = {"stop": "🛑 בסטופ", "target": "🎯 ביעד", "close": "⏰ בסגירת היום", "day_stop": "🛡️ בעצירה יומית (2%-)",
+                       "carry_over": "⚠️ נשארה מיום קודם"}.get(t["exit_reason"], "")
                 notify(f"{t['symbol']} נסגרה {why}: {'+' if t['pnl_ils'] >= 0 else '-'}₪{abs(t['pnl_ils']):,.0f}",
-                       f"כניסה ${t['entry']} → יציאה ${t['exit']} ({t['ret_pct']:+.2f}% אחרי עלויות)", f"opening-out-{day}-{t['symbol']}")
+                       f"כניסה ${t['entry']} → יציאה ${t['exit']} ({t['ret_pct']:+.2f}% אחרי עלויות)", f"opening-out-{t['symbol']}-{t['exit_at']}")
     return dict(watch=len(dd["watch"]), open=sum(1 for x in trades.values() if not x.get("exit")),
                 new=[e[1]["symbol"] for e in events if e[0] == "in"], new_alerts=len(events))
