@@ -151,7 +151,8 @@ def exit_alert(r: dict) -> Optional[tuple]:
     return f"{head}: {money}", f"מוכרים את כל המניות של {r['symbol']}."
 
 
-NOVOL_HE = "פריצה בלי סינון נפח (רק מעקב)"
+NOVOL_HE = "פריצה בלי סינון נפח יחסי (רק מעקב)"
+NV_MIN_DOLLARS = 20e6     # owner 14.12 "לא חייב נפח פי 2, רק שיהיה נפח גדול": at least $20M traded today so far
 
 
 def as_opportunity(e: dict, time_iso: str) -> dict:
