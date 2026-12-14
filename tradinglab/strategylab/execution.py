@@ -45,6 +45,10 @@ EXITS = {
     "invalid": dict(target_r=3.0, invalid=True, he="יציאה כשהתרחיש כבר לא תקף (מתחת VWAP/הרמה)"),
     "time_stop": dict(target_r=2.0, time_bars=6, time_min_r=0.5, he="Time Stop: 30 דק' בלי 0.5R"),
     "hold_strong": dict(chand_atr=3.0, he="החזקה כל עוד המגמה חזקה (סטופ נגרר רחב, בלי יעד)"),
+    # owner 14.12: "להחזיק עד היעד או קרוב ליעד ולמקם כל פעם סטופ בהתאם"
+    "step": dict(be_r=1.0, step_lows=2, he="סטופ לאיזון ב-1R, ואז מתחת לשפל של 2 הנרות האחרונים, בלי יעד"),
+    "step_4r": dict(be_r=1.0, step_lows=2, target_r=4.0, he="כמו מדרגות, עם יעד 4R"),
+    "partial_step": dict(partial_r=1.0, step_lows=2, he="חצי ב-1R, השאר במדרגות מתחת לשפלים, בלי יעד"),
 }
 
 
@@ -203,6 +207,10 @@ def simulate(g: Dict[str, np.ndarray], fill: np.ndarray, stop_s: np.ndarray, lev
             atr5 = g["atr5"]
             if X.get("trail_atr"):
                 stop = np.where(live & np.isfinite(atr5), np.maximum(stop, best_c - X["trail_atr"] * atr5), stop)
+            if X.get("step_lows") and k >= 1:
+                armed = (peak_h >= e + (X.get("be_r") or X.get("partial_r") or 1.0) * risk_px)
+                lows = g["L5"][:, max(0, k - X["step_lows"] + 1):k + 1].min(axis=1)
+                stop = np.where(live & armed & (t >= fm + 4), np.maximum(stop, lows), stop)
             if X.get("chand_atr"):
                 stop = np.where(live & np.isfinite(atr5), np.maximum(stop, peak_h - X["chand_atr"] * atr5), stop)
             cond = np.zeros(n, bool)

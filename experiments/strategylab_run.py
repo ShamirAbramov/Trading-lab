@@ -566,6 +566,28 @@ def filter_study(dev):
     out("filters_dev", rows)
 
 
+def exit_study(df, label):
+    """Owner 14.12: hold toward the target and keep moving the stop up. Every exit method on the opening-range
+    entries, all signals and the 'stocks in play' subset (gap >= 2%, first 2 hours), per period."""
+    rows = []
+    for sid in ("orb1", "orb5", "orb15", "gap_go", "hod_break", "first_pullback"):
+        k = SIDS.index(sid)
+        base = df[df.sid == k]
+        for sub, m in (("all", np.ones(len(base), bool)),
+                       ("in_play", ((np.abs(base.gap) >= 0.02) & (base.sig < 120)).to_numpy())):
+            x = base[m]
+            for xn in EXITS:
+                y = x[np.isfinite(x["ret_" + xn]) & np.isfinite(x.risk_b)]
+                if len(y) < 30:
+                    continue
+                Rv = R_of(y, "ret_" + xn, "risk_b").to_numpy()
+                rows.append(dict(strategy=sid, subset=sub, exit=xn, n=int(len(y)), exp_r=round(float(Rv.mean()), 4),
+                                 ret_pct=round(float(100 * (y["ret_" + xn] - ex.FEE_RT).mean()), 4),
+                                 win=round(float((Rv > 0).mean()), 3),
+                                 hold_min=round(float((y["xm_" + xn] - y.fill_b).mean()), 1)))
+    out(label, rows)
+
+
 def main():
     syms = universe()
     if MAX_SYMS:
@@ -698,6 +720,8 @@ def main():
     q = [np.datetime64(x) for x in ("2023-07-01", "2023-10-01", "2024-01-01", "2024-04-01", "2024-07-01",
                                      "2024-10-01", "2025-01-01", "2025-04-01", "2025-07-01")]
     splits = [(a.astype("int64"), a.astype("int64"), b.astype("int64")) for a, b in zip(q[:-1], q[1:])]
+    exit_study(dev, "exits_dev")
+    exit_study(df[df.day >= HOLD_FROM.astype("int64")], "exits_holdout")
     strategy_wf(dev, splits, "strategy_wf_dev")
     wf_accounts(dev, splits, "accounts_dev_walkforward")
     strat_table(hold, "strategies_holdout")
