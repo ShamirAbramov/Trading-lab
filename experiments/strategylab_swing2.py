@@ -180,8 +180,15 @@ def worker(sym):
         b = daily(sym)
     except Exception as e:  # noqa: BLE001
         return dict(sym=sym, err=str(e)[:80])
-    if b is None:
+    if b is None or len(b["c"]) < 260:
         return dict(sym=sym, err="no data")
+    try:
+        return _worker(sym, b)
+    except Exception as e:  # noqa: BLE001
+        return dict(sym=sym, err="calc: " + str(e)[:80])
+
+
+def _worker(sym, b):
     sig, atr, dv20 = signals(b, sym)
     rows = []
     for en in ENTRIES:
