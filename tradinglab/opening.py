@@ -91,13 +91,40 @@ def pick(snap: Dict[str, dict], liq: Optional[Dict[str, float]] = None, now: Opt
             if dv < 2e7 or not fresh:
                 continue
         dv = (liq or {}).get(s, 0)
-        rows.append(dict(symbol=s, price=round(p, 2), gap_pct=round(g, 2), pm_volume=int(vol) or None,
+        rows.append(dict(symbol=s, price=round(p, 2), gap_pct=round(g, 2), pm_volume=int(vol) or None, price_check=v.get("price_check"),
                          pm_dollar=round(p * vol), day_dollar=round(dv) or None, prev_close=v.get("prev_close")))
     rows.sort(key=lambda r: -(r["gap_pct"] * min(r["pm_dollar"] or r["day_dollar"] or 0, 5e7)))
     return rows[:TOP]
 
 
-def scan(home, yp, syms: List[str], now: datetime, notify=None, liq: Optional[Dict[str, float]] = None) -> dict:
+def alpaca_premarket(syms: List[str], now: datetime, alpaca=None) -> Dict[str, dict]:
+    """Pre-market volume and last price from Alpaca's free data (all US exchanges, available 15 minutes late),
+    for the stocks that gap. Turns on by itself once the secrets ALPACA_API_KEY_ID / ALPACA_API_SECRET_KEY exist;
+    without them it returns {} and the scan works on Yahoo alone (owner 14.12: "לא נסתמך רק על יאהו")."""
+    if alpaca is None:
+        from .data.alpaca import AlpacaData
+        alpaca = AlpacaData()
+    if not syms or not alpaca.available:
+        return {}
+    et = now.astimezone(cal.ET)
+    start = et.replace(hour=4, minute=0, second=0, microsecond=0)
+    end = now - timedelta(minutes=16)
+    if end <= start:
+        return {}
+    out = {}
+    for i in range(0, len(syms), 100):
+        try:
+            got = alpaca.bars(syms[i:i + 100], "5Min", start, end, feed="sip")
+        except Exception:
+            return out
+        for s, rows in got.items():
+            pre = [r for r in rows if r.time.astimezone(cal.ET) < et.replace(hour=9, minute=30, second=0, microsecond=0)]
+            if pre:
+                out[s] = dict(volume=int(sum(r.volume for r in pre)), price=pre[-1].close)
+    return out
+
+
+def scan(home, yp, syms: List[str], now: datetime, notify=None, liq: Optional[Dict[str, float]] = None, alpaca=None) -> dict:
     from .core.parallel import pmap
     et = now.astimezone(cal.ET)
     day = et.date().isoformat()
@@ -106,6 +133,12 @@ def scan(home, yp, syms: List[str], now: datetime, notify=None, liq: Optional[Di
     if dd.get("locked"):
         return dict(skipped="scan locked at the open")
     snap = {k: r for k, (ok, r) in pmap(yp.premarket, syms, workers=8).items() if ok and r}
+    alp = alpaca_premarket([k for k, v in snap.items() if (v.get("gap_pct") or 0) >= 3], now, alpaca)
+    for k, a in alp.items():          # a second source: real pre-market volume (all exchanges, 15 min late)
+        v = snap[k]
+        v["volume"] = a["volume"]
+        v["alpaca_price"] = a["price"]
+        v["price_check"] = round(100 * (a["price"] / v["price"] - 1), 2) if v.get("price") else None
     picks = pick(snap, liq, now)
     pm = {k: r for k, (ok, r) in pmap(yp.premarket, list(INDEXES), workers=2).items() if ok and r}
     dd["premarket_market"] = {k: dict(chg_pct=r["gap_pct"]) for k, r in pm.items()}
@@ -118,7 +151,7 @@ def scan(home, yp, syms: List[str], now: datetime, notify=None, liq: Optional[Di
             p["pm_high"] = max(h for t, h in zip(r["timestamp"], hs) if h and (not reg or t < reg))
         except Exception:
             pass
-    dd.update(scanned_at=now.isoformat(), checked=len(snap), watch=picks)
+    dd.update(scanned_at=now.isoformat(), checked=len(snap), watch=picks, second_source=bool(alp))
     sent = False
     if notify and et.hour * 60 + et.minute >= 9 * 60 + 15 and not dd.get("brief_sent"):
         lines = [f"{p['symbol']} {p['gap_pct']:+.1f}% · ${p['price']}" + (f" · {p['pm_volume'] / 1000:,.0f} אלף מניות לפני הפתיחה" if p.get("pm_volume")

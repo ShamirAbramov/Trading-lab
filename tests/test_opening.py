@@ -87,6 +87,23 @@ class OpeningTest(unittest.TestCase):
             self.assertIn("VWAP", dd["watch"][0]["why_not"])
 
 
+class SecondSourceTest(unittest.TestCase):
+    def test_alpaca_volume_fills_yahoo_zero(self):
+        class A:
+            available = True
+
+            def bars(self, syms, tf, start, end, feed="sip"):
+                t = OPEN - timedelta(minutes=60)
+                return {s: [Bar(t, 40, 40.3, 40, 40.2, 300000)] for s in syms if s == "NOVOLTHIN"}
+        with tempfile.TemporaryDirectory() as h:
+            now = OPEN - timedelta(minutes=10)
+            r = opening.scan(h, FakeYahoo({}), ["NOVOLTHIN"], now, None, liq={}, alpaca=A())
+            self.assertEqual(r["picks"], ["NOVOLTHIN"])                # 300k real pre-market shares: passes
+            w = opening.load(h)["days"]["2026-12-14"]["watch"][0]
+            self.assertEqual(w["pm_volume"], 300000)
+            self.assertEqual(w["price_check"], 0.5)                     # Alpaca 40.2 vs Yahoo 40.0
+
+
 class MissedTest(unittest.TestCase):
     def test_movers_caught_and_all_signals(self):
         prev = series(OPEN - timedelta(days=1), [19.0] * 78, vol=500000)
