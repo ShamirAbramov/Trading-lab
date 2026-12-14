@@ -48,7 +48,7 @@ class B:
 
 
 def bars_prepost(prov, sym):
-    js = json.loads(prov._get(f"{prov.BASE}{sym.upper()}?range=59d&interval=5m&includePrePost=true", ttl=3600))
+    js = prov._get(f"{prov.BASE}{sym.upper()}?range=59d&interval=5m&includePrePost=true", ttl=3600)
     res = js["chart"]["result"][0]
     q = res["indicators"]["quote"][0]
     out = []
@@ -160,7 +160,11 @@ def main():
             if b.time.date() >= end - timedelta(days=58) and a.close and b.open / a.close - 1 >= 0.03 and 5 <= b.open <= 100:
                 cand.add(s)
     print("RESULT US liquid", len(keep), "with a 3%+ gap day at $5-100 in 58 days", len(cand), flush=True)
-    raw = {s: v for s, (ok, v) in pmap(lambda s: bars_prepost(prov, s), sorted(cand | {"SPY"}), workers=8).items() if ok and v}
+    got = pmap(lambda s: bars_prepost(prov, s), sorted(cand | {"SPY"}), workers=8)
+    errs = [repr(v)[:120] for ok, v in got.values() if not ok]
+    if errs:
+        print("RESULT fetch errors", len(errs), errs[:3], flush=True)
+    raw = {s: v for s, (ok, v) in got.items() if ok and v}
     spy_pre, spy_reg = by_day(raw.pop("SPY", []))
     print("RESULT intraday series", len(raw), "SPY days", len(spy_reg), flush=True)
     # scanner
