@@ -12,7 +12,8 @@ from typing import Dict, Iterable, List, Optional
 from . import RELIABILITY, TOPICS
 
 FIELDS = ("id", "title", "kind", "topics", "source", "url", "authors", "published", "retrieved", "reliability",
-          "findings", "limits", "relevance", "relevance_score", "applies_to", "status", "evidence")
+          "findings", "limits", "relevance", "relevance_score", "applies_to", "status", "evidence",
+          "ext_id", "version", "license", "record_status")
 KINDS = ("paper", "book", "method", "own_experiment", "dataset", "library", "practice")
 REQUIRED = ("title", "kind", "topics", "source", "published", "reliability", "findings", "limits", "relevance")
 _INSTR = re.compile(r"(ignore (all|previous|the above)|you are now|system prompt|disregard|as an ai)", re.I)
