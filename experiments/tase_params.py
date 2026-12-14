@@ -141,6 +141,21 @@ def main():
         print("RESULT walk-forward", y, "picked", best[1], f"-> n={pn} avg={pa:+.3f} sum={pt:+.1f}",
               f"| live n={ln} avg={la:+.3f} sum={lt:+.1f}", flush=True)
     print("RESULT walk-forward total picked", round(sum(tot_pick), 1), "live", round(sum(tot_live), 1), flush=True)
+    cands = dict(live=LIVE, wide=dict(LIVE, min_gap=0.75, max_gap=4.0), wide_stop3=dict(LIVE, min_gap=0.75, max_gap=4.0, stop=3.0),
+                 live_stop3=dict(LIVE, stop=3.0), wide_nostop=dict(LIVE, min_gap=0.75, max_gap=4.0, stop=None))
+    for name, c in cands.items():
+        per = {y: (lambda st: (st[0], round(st[1], 3), round(st[2], 1)))(stats([r for r in rows if r["day"][:4] == y], c)) for y in years}
+        print("RESULT fixed", name, per, flush=True)
+        for ms, rk in ((0.5, 0.02), (0.5, 0.03), (0.75, 0.03)):
+            eq, dd, _ = equity(rows, c, ms, rk)
+            print("RESULT fixed sizing", name, ms, rk, f"CAGR={cagr(eq, (datetime.fromisoformat(rows[-1]['day']) - datetime.fromisoformat(rows[0]['day'])).days):+.1f}% maxDD={100 * dd:.1f}%", flush=True)
+    # stop multiplier alone, walk-forward
+    for y in years[2:]:
+        past = [r for r in rows if r["day"][:4] < y]
+        cur = [r for r in rows if r["day"][:4] == y]
+        best = max(GRID["stop"], key=lambda k: stats(past, dict(LIVE, stop=k))[2])
+        print("RESULT stop walk-forward", y, "picked", best, round(stats(cur, dict(LIVE, stop=best))[2], 1),
+              "live", round(stats(cur, LIVE)[2], 1), flush=True)
     # sizing on the live filter
     span = (datetime.fromisoformat(rows[-1]["day"]) - datetime.fromisoformat(rows[0]["day"])).days
     for ms, rk in itertools.product([0.33, 0.5, 0.75, 1.0], [None, 0.01, 0.02, 0.03]):
@@ -161,8 +176,9 @@ def main():
         sc = []
         for ms, rk in sz:
             eq, dd, _ = equity(past, LIVE, ms, rk)
-            sc.append(((math.log(eq)) / max(0.02, -dd), ms, rk))
+            sc.append(((math.log(eq)) / max(0.02, -dd), ms, rk or 0))
         _, ms, rk = max(sc)
+        rk = rk or None
         eq, dd, _ = equity(cur, LIVE, ms, rk)
         le, ld, _ = equity(cur, LIVE, 0.5, 0.02)
         print("RESULT sizing walk-forward", y, "picked", ms, rk, f"-> {100 * (eq - 1):+.1f}% dd={100 * dd:.1f}%",
