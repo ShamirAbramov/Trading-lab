@@ -587,3 +587,9 @@ All real data, 0.2% round-trip cost unless said. Scripts in experiments/ (branch
 ## 14.12 — ביקורת, שלבים 2 ו-4
 - שלב 2: AlpacaProvider (tradinglab/data/providers.py) באותו ממשק כמו יאהו, כך שאפשר להחליף ספק בלי לשנות מנועים (build_chain(["yahoo", "alpaca"])). נדלק רק כשיש מפתחות. בסורק הפתיחה Alpaca משלים את מחזור טרום המסחר ומשווה מחיר מול יאהו.
 - שלב 4: סמכות לסוכנים דורשת עכשיו גם רווח סמך: הגבול התחתון (95%, bootstrap) של היתרון ב-30 העסקאות האחרונות מעל 0; רק עסקאות מאז הגרסה הנוכחית של הסוכן (VERSION_SINCE); היתרון מחושב אחרי עלות הגודל הנוסף. מגבלות הסיכון מופעלות אחרי כל החלטה של סוכן ואינן חלק מהסמכות.
+
+## 14.12 — opening momentum checked every 30 s
+- Owner: "צריך לבדוק כל חצי דקה שלא יהיו איחורים". During the NY session `cloud opening` now runs every 30 s
+  (OPENING_SEC) on its own, outside the 2-minute Tel Aviv block, so a closed 5-minute candle with a signal is
+  acted on within ~30 s. Entries still only on closed candles. Takes effect when the next live run starts (the
+  running loop keeps its old timing until then; not restarted mid-session).

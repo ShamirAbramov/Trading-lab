@@ -10,6 +10,7 @@ set -u
 BAR_SEC=${BAR_SEC:-300}
 BAR_LAG=${BAR_LAG:-20}
 WATCH_SEC=${WATCH_SEC:-20}
+OPENING_SEC=${OPENING_SEC:-30}       # NY opening momentum: check every 30 s during the session
 OFF_SEC=${OFF_SEC:-3600}
 PUBLISH_SEC=${PUBLISH_SEC:-420}
 COMMIT_SEC=${COMMIT_SEC:-3600}
@@ -117,7 +118,9 @@ while :; do
   kick_ml
   if [ $(( $(date +%s) - last_tase )) -ge 120 ]; then          # Tel Aviv: plan / live trades + alerts / scoring (self-gated)
     last_tase=$(date +%s)
-    for act in tase-morning tase-live tase-evening missed opening; do
+    acts="tase-morning tase-live tase-evening missed"
+    [ "$state" = "open" ] || acts="$acts opening"               # during the NY session it runs every 30 s (below)
+    for act in $acts; do
       o=$(python -m tradinglab cloud $act 2>&1 | tail -1)
       case "$o" in
         *skipped*) ;;
@@ -126,6 +129,16 @@ while :; do
         *) log "$act: $(echo "$o" | cut -c1-100)"; last_tase_pub=$(date +%s); publish ;;
       esac
     done
+  fi
+  if [ "$state" = "open" ] && [ $(( $(date +%s) - ${last_opening:-0} )) -ge "$OPENING_SEC" ]; then
+    # opening momentum (owner, 14.12: "צריך לבדוק כל חצי דקה שלא יהיו איחורים"): every 30 s, so a candle that
+    # closes with a signal is acted on within ~30 s (still closed 5-minute candles only)
+    last_opening=$(date +%s)
+    o=$(python -m tradinglab cloud opening 2>&1 | tail -1)
+    case "$o" in
+      *skipped*|*'"new_alerts": 0'*) ;;
+      *) log "opening: $(echo "$o" | cut -c1-100)"; publish ;;
+    esac
   fi
   if [ "$state" = "open" ]; then
     # the 5-minute strategy scan runs in the background, so the 20-second watch (breakouts, stops, targets,
