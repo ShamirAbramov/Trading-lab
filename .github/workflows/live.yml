@@ -23,6 +23,19 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      # Interactive Brokers PAPER account (off unless the repo variable IBKR_PAPER is "on"; see docs/IBKR.md).
+      # IB Gateway in Docker (gnzsnz/ib-gateway: IB Gateway + IBC; pin a version once it runs) logs in with the paper user from secrets.
+      - name: IB Gateway (paper)
+        if: vars.IBKR_PAPER == 'on'
+        env:
+          TWS_USERID: ${{ secrets.IBKR_PAPER_USER }}
+          TWS_PASSWORD: ${{ secrets.IBKR_PAPER_PASSWORD }}
+        run: |
+          docker run -d --name ibgw -p 127.0.0.1:4002:4004 -e TWS_USERID -e TWS_PASSWORD \
+            -e TRADING_MODE=paper -e READ_ONLY_API=no -e TWOFA_TIMEOUT_ACTION=exit -e TIME_ZONE=Asia/Jerusalem \
+            ghcr.io/gnzsnz/ib-gateway:stable
+          pip install --quiet ib_async
+          for i in $(seq 1 36); do (echo > /dev/tcp/127.0.0.1/4002) 2>/dev/null && echo "gateway up" && break; sleep 5; done
       - name: Always-on loop (session ~3 min, off-hours ~60 min)
         env:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
@@ -36,6 +49,7 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           ALPACA_API_KEY_ID: ${{ secrets.ALPACA_API_KEY_ID }}
           ALPACA_API_SECRET_KEY: ${{ secrets.ALPACA_API_SECRET_KEY }}
+          IBKR_ENABLED: ${{ vars.IBKR_PAPER == 'on' && '1' || '0' }}
         run: bash .github/scripts/live.sh
       - name: Save state (safety net if the loop was cut off)
         id: save

@@ -774,6 +774,16 @@ class Cloud:
             desk.run_live(self.ws.home, day, live)
         except Exception:
             pass
+        from .broker import ibkr
+        if ibkr.enabled():                                 # paper orders at Interactive Brokers (DU account only)
+            try:
+                ks = self.ws.kill_switch
+                r = ibkr.sync(self.ws.home, live, il, kill=lambda: bool(ks) and os.path.exists(ks))
+                if r.get("error"):
+                    self.alerts().notify("summary", "⚠️ אינטראקטיב (דמו) לא מחובר", r["error"][:300],
+                                         key=f"ibkr-err-{day}", priority=3)
+            except Exception:
+                pass
         sent = 0
         for sym, t in live.items():
             if sym in old:
