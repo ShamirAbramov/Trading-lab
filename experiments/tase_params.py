@@ -123,7 +123,7 @@ def main():
         print("RESULT one-at-a-time", k, " | ".join(line), flush=True)
     combos = [dict(zip(GRID, v)) for v in itertools.product(*GRID.values())]
     tot_live, tot_pick = [], []
-    for y in years[1:]:
+    for y in years[2:]:
         past = [r for r in rows if r["day"][:4] < y]
         cur = [r for r in rows if r["day"][:4] == y]
         ny = len({r["day"][:4] for r in past})
@@ -155,7 +155,7 @@ def main():
         print("RESULT sizing max_stock", ms, "risk", rk, f"CAGR={cagr(eq, span):+.1f}% maxDD={100 * dd:.1f}%", yr, flush=True)
     # sizing walk-forward: pick (max_stock, risk) by CAGR/|maxDD| on earlier years
     sz = list(itertools.product([0.33, 0.5, 0.75, 1.0], [None, 0.01, 0.02, 0.03]))
-    for y in years[1:]:
+    for y in years[2:]:
         past = [r for r in rows if r["day"][:4] < y]
         cur = [r for r in rows if r["day"][:4] == y]
         sc = []
