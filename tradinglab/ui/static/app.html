@@ -498,6 +498,8 @@ function deskCard() {   // more record-only agents for Tel Aviv (desk.py): they 
   if (d.news) h += `<div>📰 <b>חדשות לפני הפתיחה:</b> ${NW.length ? NW.map(n => `${esc(n.name)}: ${n.new} כותרות חדשות${n.earnings_soon ? " · דוח קרוב" : ""}${n.flags.length ? " · " + esc(n.flags[0]) : ""}`).join(" · ") : "אין חדשות חדשות על המניות של היום."}</div>`;
   if (S.mc_check) h += `<div>🎲 <b>בדיקת ההדמיה:</b> חזתה יעד קודם ב-${S.mc_check.predicted_target_pct}% מהעסקאות, בפועל ${S.mc_check.real_target_pct}% (${S.mc_check.trades} עסקאות)</div>`;
   if (S.at_1005_vs_open_pct != null) h += `<div>⏱️ <b>תזמון כניסה:</b> כניסה ב-10:05 במקום בפתיחה: ${pct(S.at_1005_vs_open_pct)} לעסקה · ב-10:15: ${pct(S.at_1015_vs_open_pct)}</div>`;
+  const EV = S.entry_vs_open, EB = EV ? Object.entries(EV).sort((a, b) => b[1].avg_pct - a[1].avg_pct)[0] : null;
+  h += `<div>🕯️ <b>סוכן הכניסה (נרות של דקה):</b> להיכנס בנר הראשון.${EB ? ` הכלל הכי טוב אחרי הפתיחה עד עכשיו: ${esc(EB[0])}, ${pct(EB[1].avg_pct)} לעסקה מול הפתיחה (${EB[1].n} עסקאות).` : " בבדיקה על 21 ימים, כל המתנה הייתה גרועה יותר."}</div>`;
   if (d.lessons && d.lessons.summary_he) h += `<div>📝 <b>סיכום היום:</b> ${esc(d.lessons.summary_he)}${d.lessons.lesson_he ? ` <b>לקח:</b> ${esc(d.lessons.lesson_he)}` : ""}</div>`;
   h += `<details class="whyd" style="margin-top:6px"><summary style="font-weight:700">👥 צוות של 13 סוכנים</summary><div style="font-size:13.5px;line-height:1.8;margin-top:4px">${(k.roster || []).map((r, i) => `${i + 1}. <b>${esc(r.name)}</b>: ${esc(r.role)} <span class="mut">(${esc(r.mode)})</span>`).join("<br>")}</div></details>`;
   return bigCard(h + "</div>", "var(--line)");

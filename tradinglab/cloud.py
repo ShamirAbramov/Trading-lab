@@ -779,6 +779,7 @@ class Cloud:
             desk.run_live(self.ws.home, day, live, yp, dd["plan"])
         except Exception:
             pass
+        from .entry import ADVICE_HE as ENTRY_ADVICE_HE
         sent = 0
         for sym, t in live.items():
             if sym in old:
@@ -790,7 +791,8 @@ class Cloud:
                        if day >= tase.IMPROVED_SINCE else "יוצאים לבד בסגירה (17:25)")
                     + (f"\nסטופ מגן: {t['stop_pct']:.1f}% מהכניסה · עצירה לכל היום בהפסד 2% מהחשבון"
                        if t.get("stop_pct") else "")
-                    + f" · עכשיו: ₪{t['last']:,.2f} ({t['ret_pct']:+.2f}%)")
+                    + f" · עכשיו: ₪{t['last']:,.2f} ({t['ret_pct']:+.2f}%)"
+                    + "\n🕯️ סוכן הכניסה: " + ENTRY_ADVICE_HE)
             sent += bool(self.alerts().notify("signal", f"🇮🇱 {verb} {t['name']} · ₪{t['size_ils']:,}", body,
                                               key=f"tase-live-{day}-{sym}", priority=4, phone=True,
                                               extras=dict(click="https://shamirabramov.github.io/Trading-lab/")))
@@ -821,6 +823,11 @@ class Cloud:
         if not trades and not any(True for _ in dd["plan"]):
             return dict(skipped="no data")
         tase.save_trades(self.ws.home, day, trades, self.now)
+        try:                                               # keep today's 1-minute bars (the entry agent's test grows)
+            from . import entry
+            entry.archive(self.ws.home, day, yp, list(tase.PAIRS.values()))
+        except Exception:
+            pass
         try:                                               # record-only agents: other trade managers + the day's lesson
             from . import agents, desk
             desk.run_evening(self.ws.home, yp, day, dd["plan"], dd.get("live") or {}, trades, agents.Gemini(usage={}, cap=3))
