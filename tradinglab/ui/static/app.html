@@ -190,7 +190,7 @@ async function liveOverlay() {
 // ------------------------------------------------------------------ data
 const D = {};
 async function load() {
-  const files = ["overview", "paper_swing", "paper_day", "scan_swing", "scan_day", "evidence_swing", "evidence_day", "market_daily", "market_intraday", "calendar", "market_live", "market_premarket", "market_breadth", "track_swing", "track_day", "ai_swing", "ai_day", "names", "market_movers", "market_surges", "track_surge", "market_context", "market_radar", "track_radar", "radar_book", "momentum", "forecasts", "market_afterhours", "market_open_watch", "combined", "robot", "tase", "agents", "manager", "alerts", "settings"];
+  const files = ["overview", "paper_swing", "paper_day", "scan_swing", "scan_day", "evidence_swing", "evidence_day", "market_daily", "market_intraday", "calendar", "market_live", "market_premarket", "market_breadth", "track_swing", "track_day", "ai_swing", "ai_day", "names", "market_movers", "market_surges", "track_surge", "market_context", "market_radar", "track_radar", "radar_book", "momentum", "forecasts", "market_afterhours", "market_open_watch", "combined", "robot", "tase", "agents", "desk", "manager", "alerts", "settings"];
   const res = await Promise.all(files.map(f => get(`data/${f}.json`)));
   let failed = 0;
   files.forEach((f, i) => { if (res[i] != null) D[f] = res[i]; else failed++; });   // a failed refresh keeps the previous data
@@ -483,6 +483,19 @@ function managerCard() {
     ${rows.map(e => `<div style="padding:8px 0;border-top:1px solid var(--line);margin-top:6px"><div style="display:flex;justify-content:space-between"><b>${esc(e.label)}</b><span class="pill ${e.paused ? "stp" : e.multiplier > 1.05 ? "live" : "b"}">${e.paused ? "מושהה" : "×" + e.multiplier.toFixed(2)}</span></div><div style="font-size:13.5px;margin-top:3px">${esc(e.reason)}</div></div>`).join("")}
   </div>`;
 }
+function deskCard() {   // more record-only agents for Tel Aviv (desk.py): they write what they saw, never change a trade
+  const k = D.desk;
+  if (!k || !k.days) return "";
+  const day = Object.keys(k.days).sort().pop(), d = k.days[day] || {};
+  const S = k.summary || {}, pct = v => v == null ? "—" : `${v >= 0 ? "+" : ""}${v.toFixed(2)}%`;
+  let h = `<div style="font-size:16px;font-weight:700">🧑‍💼 עוד סוכנים בתל אביב <span style="font-size:12px;font-weight:400">(רק רושמים, לא משנים עסקאות) · ${esc(day)}</span></div><div style="font-size:14px;line-height:1.7;margin-top:6px">`;
+  if (d.market) h += `<div>🌡️ <b>מצב שוק:</b> ${esc(d.market.label)} · VIX ${d.market.vix} · S&P ${pct(d.market.spy_pct)}</div>`;
+  if (d.portfolio) h += `<div>🧺 <b>פיזור:</b> ${d.portfolio.warnings.length ? esc(d.portfolio.warnings.join(" ")) : (d.portfolio.trades ? "הפיזור תקין." : "אין עסקאות.")}</div>`;
+  if (S.trades) h += `<div>🎯 <b>ניהול עסקה:</b> על ${S.trades} עסקאות, סטופ לנקודת הכניסה אחרי +1%: ${pct(S.break_even_vs_robot_pct)} לעסקה לעומת הרובוט · שמירת חצי מהרווח: ${pct(S.trailing_vs_robot_pct)}</div>`;
+  if (d.lessons && d.lessons.summary_he) h += `<div>📝 <b>סיכום היום:</b> ${esc(d.lessons.summary_he)}${d.lessons.lesson_he ? ` <b>לקח:</b> ${esc(d.lessons.lesson_he)}` : ""}</div>`;
+  return bigCard(h + "</div>", "var(--line)");
+}
+
 function agentsCard() {   // AI review desk (TradingAgents style), shadow mode: verdicts only, no trades change
   const g = D.agents;
   if (!g || !g.reviews) return "";
@@ -633,6 +646,7 @@ function renderToday() {
   h += robotCard();
   h += taseCard();
   h += agentsCard();
+  h += deskCard();
   h += alertsSection(3, "🔔 התראות אחרונות");
   h += `<details class="whyd" style="margin:6px 0 10px"><summary style="font-size:15px;font-weight:700">עוד מידע (מנהל אוטומטי, לפני ואחרי המסחר)</summary>${managerCard()}${!m.open ? extSection() : ""}</details>`;
   if ((D.alerts?.alerts || []).filter(x => (Date.now() - new Date(x.time)) / 36e5 < 24).length > 3)

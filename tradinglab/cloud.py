@@ -723,6 +723,11 @@ class Cloud:
         if day >= tase.IMPROVED_SINCE:
             rows = tase.mark_bad(rows, tase.bad_stocks(self.ws.home))
         tase.save_plan(self.ws.home, day, rows, self.now)
+        try:                                               # record-only agent: how nervous the market is
+            from . import desk
+            desk.run_morning(self.ws.home, yp, day)
+        except Exception:
+            pass
         from .robot import Robot
         bot = Robot(self.ws.home, self.ws.kill_switch)
         if rows:
@@ -758,6 +763,11 @@ class Cloud:
                               equity=bot.equity({}, 3.6))
         old = dd.get("live") or {}
         tase.save_live(self.ws.home, day, live, self.now)
+        try:                                               # record-only agent: concentration of today's trades
+            from . import desk
+            desk.run_live(self.ws.home, day, live)
+        except Exception:
+            pass
         sent = 0
         for sym, t in live.items():
             if sym in old:
@@ -800,6 +810,11 @@ class Cloud:
         if not trades and not any(True for _ in dd["plan"]):
             return dict(skipped="no data")
         tase.save_trades(self.ws.home, day, trades, self.now)
+        try:                                               # record-only agents: other trade managers + the day's lesson
+            from . import agents, desk
+            desk.run_evening(self.ws.home, yp, day, dd["plan"], dd.get("live") or {}, trades, agents.Gemini(usage={}, cap=3))
+        except Exception:
+            pass
         bot.book_tase(day, trades, self.now)
         bot.save(self.now)
         if trades:
@@ -1182,6 +1197,9 @@ def build_site(home: str, out: str, repo: Optional[str] = None) -> str:
     ta_ = _read(os.path.join(ws.home, "tase.json"))
     if ta_:
         dump("tase.json", ta_)
+    dk_ = _read(os.path.join(ws.home, "desk.json"))
+    if dk_:
+        dump("desk.json", dk_)
     ag_ = _read(os.path.join(ws.home, "agents.json"))
     if ag_:
         ag_.pop("usage", None)
