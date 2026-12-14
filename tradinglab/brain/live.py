@@ -96,6 +96,11 @@ def decide_for(home: str, rv: dict, c: dict, now: Optional[datetime] = None) -> 
             sim = dict(n=len(rets), avg_pct=s["summary"].get("avg_ret_pct"), ci=decision.ci_for(rets))
         d = decision.decide(dict(rv, strategy=strategy_of(c)), setup_numbers(c), ev, sim, rv.get("data_quality"), now)
         d["evaluated_as_of"] = as_of
+        try:                                            # item 13: which memory, weights, prompts and models decided
+            from . import versions
+            d["versions"] = versions.stamp(home, d.get("weights") or {}, as_of, ev.get("with_result") or 0)
+        except Exception as e:
+            d["versions"] = dict(error=type(e).__name__)
         return d
     except Exception as e:
         return dict(action="none", error=f"{type(e).__name__}: {str(e)[:120]}")

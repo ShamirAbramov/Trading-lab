@@ -84,8 +84,9 @@ def from_agents(home: str) -> List[dict]:
                                       buy=buy.get("decision"), reason_he=r.get("reason_he"),
                                       manager_action=mg.get("action"), quality_score=mg.get("quality_score"),
                                       expired=bool(mg.get("expired"))),
-                        versions=dict(brain=VERSION, models=r.get("models"),
-                                      desk=r.get("desk_version") or "agents-2026-12-14")))
+                        versions=dict(dict(brain=VERSION, models=r.get("models"),
+                                           desk=r.get("desk_version") or "agents-2026-12-14"),
+                                      **((mg.get("versions") or {}) if isinstance(mg.get("versions"), dict) else {}))))
     return out
 
 

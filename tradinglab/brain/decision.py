@@ -24,6 +24,7 @@ from typing import Dict, Optional
 
 from . import score as scoring
 
+VERSION = "decision-1"
 EXPIRY_MIN = {"tase": 60, "us": 15}
 MIN_EXPECTED_N = 30
 
@@ -131,7 +132,7 @@ def decide(review: dict, setup: dict, evaluation: Optional[dict] = None, similar
         expires_at=expires.isoformat(timespec="seconds") if expires else None,
         weights=w, net_vote=round(net, 4), data_quality=dq, long=long,
         expired=bool(expires and now > expires),
-        mode="record_only", version="decision-1")
+        mode="record_only", version=VERSION)
 
 
 def manage(position: dict, price: float, now: datetime, plan: dict) -> dict:

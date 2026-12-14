@@ -615,3 +615,36 @@ class Item10CalibrationTest(unittest.TestCase):
             self.assertIn("NOT a chance", v["how_to_read"])
             write_json(os.path.join(h, "research", "calibration.json"), dict(platt=dict(verdict="calibrated")))
             self.assertTrue(agents.ml_voice(dict(prob=0.7), h)["calibrated"])
+
+
+class Item13VersionsTest(unittest.TestCase):
+    def test_each_decision_carries_its_versions_and_weights_can_be_found_again(self):
+        from tradinglab.brain import live, versions
+        from test_regression_r3 import candidate, journal, review
+        with tempfile.TemporaryDirectory() as h:
+            journal(h, "2026-12-14T17:00:00+00:00")
+            d15 = live.decide_for(h, review("2026-12-14T15:00:00+00:00"), candidate("2026-12-14T15:00:00+00:00"))
+            d16 = live.decide_for(h, review("2026-12-14T16:00:00+00:00"), candidate("2026-12-14T16:00:00+00:00"))
+            d18 = live.decide_for(h, review("2026-12-14T18:00:00+00:00"), candidate("2026-12-14T18:00:00+00:00"))
+            v15, v16, v18 = d15["versions"], d16["versions"], d18["versions"]
+            self.assertEqual(v15["weights"], v16["weights"])               # nothing new known between 15:00 and 16:00
+            self.assertNotEqual(v15["weights"], v18["weights"])            # results known at 17:00 changed them
+            self.assertEqual(v15["journal_known"], 0)
+            self.assertEqual(v18["journal_known"], 45)
+            self.assertEqual(versions.weights_for(h, v18["weights"])["weights"]["technical"],
+                             d18["weights"]["technical"]["weight"])
+            self.assertEqual(versions.weights_for(h, v15["weights"])["uses"], 2)
+            for k in ("brain", "decision", "desk", "prompts", "models", "score_weights", "as_of"):
+                self.assertIn(k, v15)
+
+    def test_prompt_hash_changes_when_a_prompt_changes(self):
+        from tradinglab import agents
+        from tradinglab.brain import versions
+        a = versions.prompt_hash()
+        old = agents.JUDGE_SYSTEM
+        try:
+            agents.JUDGE_SYSTEM = old + " Be brief."
+            self.assertNotEqual(a, versions.prompt_hash())
+        finally:
+            agents.JUDGE_SYSTEM = old
+        self.assertEqual(a, versions.prompt_hash())
