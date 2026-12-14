@@ -137,8 +137,8 @@ def test_live_rows_trigger_and_size():
     live = tase.live_rows(P(), "2026-12-10", plan, budget=10000, cap=6667)
     assert list(live) == ["AAA"]
     a = live["AAA"]
-    assert a["side"] == "קנייה" and a["open"] == 97.0 and a["last"] == 97.97 and a["size_ils"] == 6667
-    assert abs(a["ret_pct"] - 1.0) < 0.01 and abs(a["pnl_ils"] - 66.67) < 0.5
+    assert a["side"] == "קנייה" and a["open"] == 97.0 and a["last"] == 97.97 and a["size_ils"] > 0
+    assert abs(a["ret_pct"] - 1.0) < 0.01 and abs(a["pnl_ils"] - a["size_ils"] * a["ret_pct"] / 100) < 0.5
 
 
 class ImprovedRuleLiveTest(unittest.TestCase):

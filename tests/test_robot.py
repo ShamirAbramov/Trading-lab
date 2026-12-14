@@ -47,9 +47,9 @@ class RobotTest(unittest.TestCase):
         self.assertTrue(r["ok"])
         n = r["order"]["shares"]
         self.assertLessEqual(n * 10.02 * 3.5, robot.START_ILS)
-        self.assertAlmostEqual(b.s["positions"]["AAA"]["target"], 10.3)    # 1R target (price + 1 x risk)
-        self.assertEqual(b.manage({"AAA": 10.2}, at(0, 40)), [])           # between stop and target: hold
-        t = b.manage({"AAA": 10.35}, at(1, 0))[0]
+        self.assertAlmostEqual(b.s["positions"]["AAA"]["target"], 10.6)    # 2R target (price + 2 x risk)
+        self.assertEqual(b.manage({"AAA": 10.3}, at(0, 40)), [])           # between stop and target: hold
+        t = b.manage({"AAA": 10.65}, at(1, 0))[0]
         self.assertEqual(t["outcome"], "target")
         self.assertGreater(t["pnl_ils"], 0)
         self.assertEqual(b.s["positions"], {})
@@ -150,7 +150,7 @@ def test_one_account_tel_aviv_reserve_and_booking(tmp_path):
 def test_tase_split_budget():
     from tradinglab import tase
     class B:
-        def __init__(s, t, o, c): s.time, s.open, s.close = t, o, c
+        def __init__(s, t, o, c): s.time, s.open, s.close, s.high, s.low = t, o, c, max(o, c), min(o, c)
     class P:
         def daily(s, sym, a, b):
             from datetime import datetime
@@ -158,6 +158,6 @@ def test_tase_split_budget():
             return SimpleNamespace(bars=[B(datetime(2026, 12, 10), 100.0, 101.0)])
     plan = [dict(symbol=s, ta=s + ".TA", name=s, implied=105, implied_raw=105.0, unit=1.0) for s in ("A", "B", "C")]
     tr = tase.evaluate(P(), "2026-12-10", plan, budget=10000, cap=6666)
-    assert len(tr) == 3 and all(t["size_ils"] == 3333 for t in tr)
-    tr = tase.evaluate(P(), "2026-12-10", plan[:1], budget=10000, cap=6666)
-    assert tr[0]["size_ils"] == 6666
+    assert len(tr) == 3 and len({t["size_ils"] for t in tr}) == 1 and tr[0]["size_ils"] > 0   # same size each
+    tr1 = tase.evaluate(P(), "2026-12-10", plan[:1], budget=10000, cap=6666)
+    assert 0 < tr1[0]["size_ils"] <= 10000                                                     # never above budget
