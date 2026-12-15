@@ -110,8 +110,8 @@ def back_adjust(sd: StockDays) -> None:
 
     n:1 split: a clean overnight DROP (previous close / next open within 6% of n). 1:n reverse split: a clean
     overnight JUMP of n. Raw share volume confirms a split: after an n:1 split the median daily volume of the next
-    sessions (the split day included, up to 10) is at least 0.4 n times the median of the 10 before; after a 1:n
-    reverse split it is at most 2.5 / n times. A drop or jump that volume does not confirm is a real move or a data
+    sessions (the split day included, up to 10) is at least max(0.4 n, 1.5) times the median of the 10 before; after
+    a 1:n reverse split it is at most min(2 / n, 0.6) times. A drop or jump that volume does not confirm is a real move or a data
     error, not a split: it is left as it is and listed in split_rejected. Where there is no volume before the jump,
     an n:1 drop is still adjusted (as before) and a 1:n jump is left as it is and listed."""
     f = np.ones(sd.n)
@@ -129,13 +129,13 @@ def back_adjust(sd: StockDays) -> None:
         after = after[after > 0]
         vr = float(np.median(after) / np.median(before)) if len(before) and len(after) else None
         if k:
-            if vr is None or vr >= 0.4 * k:
+            if vr is None or vr >= max(0.4 * k, 1.5):
                 found.append((str(sd.dates[i]), k))
                 f[:i] *= k
             else:
                 rejected.append((str(sd.dates[i]), k, "fwd"))
         else:
-            if vr is not None and vr <= 2.5 / kr:
+            if vr is not None and vr <= min(2.0 / kr, 0.6):
                 rev.append((str(sd.dates[i]), kr))
                 f[:i] /= kr
             else:

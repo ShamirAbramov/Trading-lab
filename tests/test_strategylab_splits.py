@@ -44,6 +44,11 @@ class Splits(unittest.TestCase):
         self.assertEqual(sd.split_rejected[0][1:], (10, "rev"))
         self.assertAlmostEqual(sd.C[0, -1], 2.0)
 
+    def test_double_with_normal_volume_is_not_a_reverse_split(self):
+        sd = make([50] * 12 + [100] * 12, [1e6] * 12 + [0.9e6] * 12)
+        self.assertEqual(sd.reverse_splits, [])
+        self.assertAlmostEqual(sd.C[0, -1], 50.0)
+
     def test_split_on_the_last_day_still_adjusted(self):
         sd = make([100] * 12 + [50], [1e6] * 12 + [2e6])
         self.assertEqual([k for _, k in sd.splits], [2])
