@@ -28,6 +28,9 @@ Costs: 0.25% round trip main (0.05% slippage per side included in fills + 0.15% 
 Periods: DEV 2016-01..2023-12, TEST 2024-01..2026-10 (TEST read once). Week-block 95% CI on mean net return per trade,
 one-sided p vs 0 and vs the random baseline with the same exit, Holm over all entry x exit configurations.
 'Pass' = TEST mean net return > 0 AND > random baseline (both Holm p < 0.05) at 0.25%, >= 20 weeks with trades.
+Data cleaning added 15.12.2026 03:15 UTC (item 31, after the split check, before this rerun is read): split
+adjustment needs raw volume to confirm; trades whose window (60 days before the signal through the exit) contains a
+split-shaped price jump that volume did NOT confirm (likely a data error) are dropped.
 Account: 20,000, Trading-Lab caps (0.5% risk to the stop, max 3 open, max 50% per position), and for comparison
 an equal-weight account (1/3 of equity per position, max 3 open, no leverage); fills taken in signal order,
 ties by the stock's 20-day dollar volume. Prints 'SW2 {json}'."""
@@ -95,10 +98,11 @@ def daily(sym):
     if sd is None:
         return None
     ok = sd.quality >= 0.5
+    bad = np.array([np.datetime64(x[0]) for x in getattr(sd, "split_rejected", [])], dtype="datetime64[D]")
     O = sd.O[ok]
     o = np.where(np.isfinite(O[:, 0]), O[:, 0], np.nan)
     return dict(d=sd.dates[ok], o=o, h=np.nanmax(sd.H[ok], 1), l=np.nanmin(sd.L[ok], 1), c=sd.C[ok, -1],
-                v=np.nansum(sd.V[ok], 1))
+                v=np.nansum(sd.V[ok], 1), bad=bad)
 
 
 def prev(x, n=1):
@@ -204,6 +208,9 @@ def _worker(sym, b):
                     continue
                 ret, j, hit, dist = r
                 busy = j
+                bad = b.get("bad")
+                if bad is not None and len(bad) and np.any((bad > b["d"][max(i - 60, 0)]) & (bad <= b["d"][j])):
+                    continue                     # window (incl. the 60 signal days) crosses a suspected data error
                 rows.append((sym, int(b["d"][i + 1].astype("int64")), int(b["d"][j].astype("int64")), en, xn,
                              float(ret), int(hit), float(dist), int(j - i), float(dv20[i])))
     return dict(sym=sym, rows=rows)
