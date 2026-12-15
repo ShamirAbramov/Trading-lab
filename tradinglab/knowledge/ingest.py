@@ -288,6 +288,6 @@ def run(home: str, since: str = "2023-01-01", cache_dir: Optional[str] = None,
                             upd[old["id"]] = store.validate(u)
                         continue
                     if keys[0] not in new:
-                        new[keys[0]] = store.validate(it)
+                        new[keys[0]] = store.validate(dict(it, retrieved=it.get("retrieved") or today))
                 state[key] = today
     return dict(items=list(new.values()), updates=list(upd.values()), state=state, errors=errors)
