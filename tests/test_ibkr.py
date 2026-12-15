@@ -64,3 +64,11 @@ class IbkrTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class MaskAccount(unittest.TestCase):
+    def test_full_paper_id_never_written(self):
+        from tradinglab.broker import ibkr
+        self.assertEqual(ibkr.mask("DU1234567"), "DU…67")
+        self.assertNotIn("12345", ibkr.mask("DU1234567"))
+        self.assertEqual(ibkr.mask(None), "…")

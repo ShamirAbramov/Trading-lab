@@ -25,6 +25,12 @@ CLIENT_ID = 17
 FLAT_FROM = (17, 15)          # Israel time: from here everything is sold into the closing auction
 
 
+def mask(account) -> str:
+    """Paper account id for files that may be published: type prefix and last 2 characters only."""
+    a = str(account or "")
+    return (a[:2] + "…" + a[-2:]) if len(a) > 4 else "…"
+
+
 class NotPaper(Exception):
     pass
 
@@ -111,7 +117,7 @@ def sync(home: str, live: Dict[str, dict], il_now: datetime, client: Optional[Cl
                 r = dict(status="error", error=f"{type(e).__name__}: {str(e)[:150]}")
             done.append(dict(time=datetime.now(timezone.utc).isoformat(timespec="seconds"), symbol=sym, qty=diff, **r))
         doc["positions"] = client.positions()
-        doc["account"] = client.account
+        doc["account"] = mask(client.account)       # lab/ is pushed to the PUBLIC repo: never the full id
         doc.pop("last_error", None)
     finally:
         if own:
