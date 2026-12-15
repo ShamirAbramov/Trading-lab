@@ -37,3 +37,28 @@ is descriptive under regime shifts and blocks may cross gaps. A post-hoc
 sensitivity excluding 2020 from scoring only gave -0.000908 on 974 dates.
 No refitting or selection on that sensitivity. This is one instrument
 on reused development history. No profitability, costs or execution tested.
+
+## Exploratory regime selector
+
+Run python regimes.py with the same path. For each year from 2017 onward
+train both models on earlier matured labels. Classify each day after close.
+20-session daily return volatility above the training 75th percentile overrides
+20-session trends above +2% or below -2%. Remaining days are range-bound.
+Select the model with lower mean historical Brier loss within today's regime,
+using only prior out-of-fold predictions matured before January 1. Require
+50 scores, otherwise choose distance. Ties favor distance. Compare on the
+original 2019–2023 dates. This reuses development data after seeing results.
+
+| Regime | Dates | Expanded picks | Distance | Expanded | Adaptive |
+|---|---:|---:|---:|---:|---:|
+| Down |75|0|0.046281|0.046209|0.046281|
+| Range |246|0|0.197481|0.197164|0.197481|
+| Up |420|0|0.176567|0.177902|0.176567|
+| Volatile |486|241|0.131628|0.118009|0.129900|
+| All |1227|241|0.154996|0.149991|0.154312|
+
+The regime-blind historical selector always picked distance. The adaptive
+minus distance 95% interval was [-0.003736, 0.002374], and adaptive minus
+expanded was [-0.000893, 0.011131]. Neither supports a decisive advantage.
+This changes a research probability forecast only. No orders or retraining
+of production models. Do not select strategies from these numbers.
