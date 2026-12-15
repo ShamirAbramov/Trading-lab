@@ -54,8 +54,8 @@ def main():
             try:
                 bars = al.bars([sym], "1Day", start, end).get(sym) or []
                 if bars:
-                    r.update(alpaca_bars=len(bars), alpaca_first=bars[0].t.date().isoformat(),
-                             alpaca_last=bars[-1].t.date().isoformat(), alpaca_last_close=bars[-1].c)
+                    r.update(alpaca_bars=len(bars), alpaca_first=bars[0].time.date().isoformat(),
+                             alpaca_last=bars[-1].time.date().isoformat(), alpaca_last_close=bars[-1].close)
             except AlpacaError as e:
                 r["alpaca_error"] = str(e)
         else:
