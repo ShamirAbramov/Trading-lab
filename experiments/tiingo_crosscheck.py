@@ -136,7 +136,7 @@ def main():
     delisted = [s for s, _, _ in DELISTED]
     print(f"sample: {len(syms)} listed + {len(delisted)} delisted", flush=True)
     rows, stopped = [], ""
-    start_at = os.environ.get("START_AT", "").strip().upper()
+    start_at = (sys.argv[1] if len(sys.argv) > 1 else os.environ.get("START_AT", "")).strip().upper()
     todo = syms + delisted
     if start_at in todo:
         todo = todo[todo.index(start_at):]
