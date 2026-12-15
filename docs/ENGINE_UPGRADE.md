@@ -142,3 +142,13 @@ All pre-registered in each script's docstring; costs 0.25% round trip unless sta
   adjuster made 21 volume-unconfirmed 'splits' (e.g. CRWD 2026, five times) and left 192 reverse-split-shaped jumps in
   142 stocks. data.back_adjust now needs raw volume to confirm a split and handles 1:n reverse splits (tests).
 - **Item 22, positive net expectancy out of sample**: not reached by any family tested so far.
+- **Low-turnover families** (experiments/strategylab_lowturn.py, run 49484636632; robustness run 49486203125),
+  20,000 account, 0.25% round trip on turnover. SPY: DEV 2016-2023 11.4% a year, TEST 2024-2026.10 18.2%.
+  12-1 momentum (20 strongest stocks, monthly): DEV 19.6% a year (drawdown 47%), TEST 36.9% (drawdown 34%) - the
+  first rule here that beat SPY in both periods, after costs. NOT significant (Holm 0.28; daily-excess CI includes 0).
+  Robust to size (10/30/50 stocks), to 4x the cost (0.5% one-way: DEV 16.1%, TEST 32.8%), to 12-0; weaker with 6-1
+  (TEST 21.7%). By year it lost to SPY in 2016-2019 and 2021 and won big in 2020 (+155% vs +16%) and 2022-2026; the 5
+  best stock-months are 16% of the summed gain. Big caveat: the universe is TODAY's index members (survivorship) and
+  'S&P 500 only' uses today's membership too (look-ahead: stocks that rose joined the index), which flatters momentum
+  most of all - its TEST 69.8% is NOT evidence. Weekly reversal, low volatility and overnight drift all lost to SPY.
+  Monthly momentum is now in the forward record (track_daily.py, on the ~250-name live list): the clean test.
