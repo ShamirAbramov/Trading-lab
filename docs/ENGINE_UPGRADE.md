@@ -114,3 +114,31 @@ it were already read), main cost 0.25% round trip, our exit chosen on DEV only, 
   paper signal with our stop and step exit -81%.
 - Holm-adjusted p = 1.0 for every configuration; nothing passes. Cheapest-cost variants come closest to zero, so a
   test with real per-share commissions belongs to the forward record, not to more back-testing.
+
+### Night of 14-15.12.2026: what the owner asked next ("find what IS profitable, any family") — still nothing passes
+All pre-registered in each script's docstring; costs 0.25% round trip unless stated; Holm over every configuration.
+- **30-minute opening range** (owner: "פריצה בחצי שעה הראשונה"), experiments/strategylab_sip.py on research/sip-orb,
+  run 49398701199, same 19,096 top-20 stock-days as the 5-minute test: less bad than 5 minutes, still negative.
+  Best TEST (2024-05..2026-10): -0.08R [-0.10, -0.06]; 20,000 account -54% to -60% (5 minutes: -72%). 40 configs, Holm 1.0.
+  orb30 is in the library and the forward record on feat/strategy-lab (not on main: merge waits for the owner).
+- **Multi-day swings for 5 / 7.5 / 10%** (owner: "סווינגים של כמה ימים להשגת תשואה של 5-10 אחוז"),
+  experiments/strategylab_swing2.py, run 49403120019 (+ regimes 49447508851), 2016-2026, four entries against a
+  RANDOM-ENTRY baseline with the same exits. No entry beats random entry (Holm 1.0 vs random). Random entry itself
+  earns about the market's drift. TEST 2024-2026 net per trade: pullback + trail +0.63% (random + trail +0.22%),
+  after-event + trail +0.90% [-0.53, +2.60], oversold + 7.5% target +1.27% [+0.06, +2.49] but -0.64% on DEV.
+  20,000 account with Trading-Lab caps, TEST: after-event +13.9% (drawdown 5.7%), random +3.0%; SPY held: +60.8%.
+  By regime the sign flips between DEV and TEST (oversold in a falling market: DEV -1.48%, TEST +3.70%): no stable filter.
+- **Post-earnings 5-day hold** (ChatGPT's proposed design, collab issue 1), experiments/strategylab_pead.py on
+  research/pead, run 49446204185: SEC 8-K 2.02 acceptance times for 2,349 companies (39,731 releases), 24,033
+  reaction days. No drift: excess over SPY is negative in every reaction bucket on DEV and TEST. Reaction >= +5%:
+  TEST -0.01% net, reaches +5% in 45% of cases, but big moves WITHOUT earnings reach +5% in 56%. Holm 1.0.
+- **Indices** (owner: "מדדים יותר אמין ממניות לאורך טווח"), experiments/strategylab_index.py, run 49445168341:
+  buy and hold beat every timing rule. TA-125 since 1992 9.7% a year (20,000 -> 469,000, worst drawdown 54%);
+  2016-2026 10.9% a year (drawdown 34%). Trend rules (200-day average, 50/200, 10-month, 50/20-day breakout) halve the
+  drawdown but earn 1-4 points a year less; buying dips earns ~1% a year; sector rotation 7.0% vs 9.3% for equal sectors.
+  Cash earned nothing in the test (a deposit rate would narrow the gap a little, not close it).
+- **Item 20, regimes**: tradinglab/strategylab/regime.py (SPY trend and volatility from the previous close; tests).
+- **Item 31, splits**: run 49447391457 found the source already split-adjusted for most known splits, but the old
+  adjuster made 21 volume-unconfirmed 'splits' (e.g. CRWD 2026, five times) and left 192 reverse-split-shaped jumps in
+  142 stocks. data.back_adjust now needs raw volume to confirm a split and handles 1:n reverse splits (tests).
+- **Item 22, positive net expectancy out of sample**: not reached by any family tested so far.
