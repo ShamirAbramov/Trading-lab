@@ -25,7 +25,7 @@ from delisted_probe import SAMPLE  # noqa: E402
 LIST_URL = "https://apimedia.tiingo.com/docs/tiingo/daily/supported_tickers.zip"
 API = "https://api.tiingo.com/tiingo/daily/"
 US = {"NYSE", "NASDAQ", "AMEX", "NYSE ARCA", "NYSE MKT", "BATS"}
-GAP_SEC = 80          # free plan: stay well under its hourly request limit
+GAP_SEC = 5           # about 30 requests in all, well under the free plan's hourly limit
 
 
 def ticker_list():
@@ -67,21 +67,34 @@ def main():
                        and r.get("ticker", "").upper() != sym})[:6]
         line = dict(symbol=sym, left_approx=left, reason=why, listings=len(listings),
                     ranges=" | ".join(f"{r.get('exchange')} {r.get('startDate')}..{r.get('endDate')}" for r in listings),
-                    bars=0, last_date="", last_close="", error="", similar=" ".join(near))
+                    bars=0, used="", first_date="", last_date="", last_close="", bars_before_left=0, close_at_left="",
+                    error="", similar=" ".join(near))
         if not token:
             line["error"] = "no token"
         else:
-            try:
-                js = prices(sym, "2016-01-01", "2026-11-30", token)
-                if js:
-                    line.update(bars=len(js), last_date=js[-1]["date"][:10], last_close=js[-1].get("adjClose"))
-            except Exception as e:
-                code = getattr(e, "code", None)
-                line["error"] = f"HTTP {code}" if code else type(e).__name__
-            time.sleep(GAP_SEC)
+            tries = [sym] + [t for t in near if t.upper() == sym + "Q"]
+            for tk in tries:
+                try:
+                    js = prices(tk, "2016-01-01", "2026-11-30", token)
+                    if js:
+                        dates = [b["date"][:10] for b in js]
+                        before = [b for b in js if b["date"][:10] <= left]
+                        line.update(bars=len(js), used=tk, first_date=dates[0], last_date=dates[-1],
+                                    last_close=js[-1].get("close"),
+                                    bars_before_left=len(before),
+                                    close_at_left=before[-1].get("close") if before else "")
+                        line["error"] = ""
+                        break
+                except Exception as e:
+                    code = getattr(e, "code", None)
+                    line["error"] = f"{tk}: HTTP {code}" if code else f"{tk}: {type(e).__name__}"
+                finally:
+                    time.sleep(GAP_SEC)
         out.append(line)
         print(f"{sym:5} left~{left} listings={line['listings']} [{line['ranges']}] bars={line['bars']} "
-              f"last={line['last_date']} close={line['last_close']} {line['error']} similar={line['similar']}", flush=True)
+              f"used={line['used']} {line['first_date']}..{line['last_date']} before_left={line['bars_before_left']} "
+              f"close_at_left={line['close_at_left']} last_close={line['last_close']} {line['error']} "
+              f"similar={line['similar']}", flush=True)
     with open("out/tiingo_sample.csv", "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=list(out[0]))
         w.writeheader()
