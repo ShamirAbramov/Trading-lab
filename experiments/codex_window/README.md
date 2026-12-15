@@ -62,3 +62,23 @@ minus distance 95% interval was [-0.003736, 0.002374], and adaptive minus
 expanded was [-0.000893, 0.011131]. Neither supports a decisive advantage.
 This changes a research probability forecast only. No orders or retraining
 of production models. Do not select strategies from these numbers.
+
+## Weekly selection experiment
+
+Run python weekly.py with the same input. Run python -m unittest test_study
+test_regimes test_weekly. The two models are still fitted annually. Recompute
+the choice per regime each Monday from labels matured strictly before that
+Monday, including the 2017–2018 warm-up. Classify current conditions daily.
+This changed 139 of 1,227 picks versus annual selection. Weekly Brier loss
+was 0.153434. Paired differences with Bonferroni-adjusted two-sided circular
+block intervals (family error 5%, three contrasts, same parameters as above):
+
+| Comparator | Difference | Lower | Upper |
+|---|---:|---:|---:|
+| Annual | -0.000878 | -0.003958 | 0.001415 |
+| Distance | -0.001562 | -0.006404 | 0.002989 |
+| Expanded | 0.003443 | -0.001934 | 0.011939 |
+
+The gate required all three upper bounds below zero. It failed. Correction
+covers these three contrasts only. Repeated use of development data means
+this remains exploratory.
