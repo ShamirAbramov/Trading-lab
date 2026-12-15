@@ -42,6 +42,41 @@ def hf_has(sym):
         return False
 
 
+def hf_range(sym):
+    """First and last minute in the Hugging Face file (needs pyarrow; installed in this research job only)."""
+    try:
+        import io
+        import pyarrow.parquet as pq
+        t = pq.read_table(io.BytesIO(hf_minute.fetch(sym)))
+        col = [c for c in t.column_names if c.lower() in ("timestamp", "time", "datetime", "date", "ts")]
+        v = t.column(col[0] if col else t.column_names[0]).to_pylist()
+        return f"{min(v)}..{max(v)}"[:60]
+    except Exception as e:
+        return f"error {type(e).__name__}"
+
+
+def form25_counts():
+    """How many Form 25 / 25-NSE filings EDGAR lists per year, 2016-2026 (size of the delisted universe)."""
+    ua = os.environ.get("SEC_CONTACT_EMAIL", "")
+    if not ua:
+        return "no SEC contact"
+    out = {}
+    for y in range(2016, 2027):
+        n = 0
+        for q in range(1, 5):
+            url = f"https://www.sec.gov/Archives/edgar/full-index/{y}/QTR{q}/form.idx"
+            try:
+                req = urllib.request.Request(url, headers={"User-Agent": f"trading-lab research {ua}"})
+                with urllib.request.urlopen(req, timeout=120) as r:
+                    for line in r.read().decode("latin-1").splitlines():
+                        if line.startswith("25-NSE ") or line.startswith("25 "):
+                            n += 1
+            except Exception:
+                continue
+        out[y] = n
+    return out
+
+
 def main():
     al = AlpacaData()
     start, end = datetime(2016, 1, 1, tzinfo=timezone.utc), datetime(2026, 12, 1, tzinfo=timezone.utc)
@@ -67,6 +102,12 @@ def main():
         w = csv.DictWriter(f, fieldnames=list(rows[0]))
         w.writeheader()
         w.writerows(rows)
+    import subprocess
+    subprocess.run([sys.executable, "-m", "pip", "install", "-q", "pyarrow"], check=False)
+    for r in rows:
+        if r["hf_file"]:
+            print(f"hugging face {r['symbol']}: {hf_range(r['symbol'])}", flush=True)
+    print("EDGAR Form 25 filings per year:", form25_counts(), flush=True)
     have = sum(1 for r in rows if r["alpaca_bars"])
     print(f"alpaca has bars for {have}/{len(rows)}; hugging face has files for {sum(r['hf_file'] for r in rows)}/{len(rows)}")
 
