@@ -378,8 +378,10 @@ class Stage3DecisionTest(unittest.TestCase):
         s = score.score(dict(data_quality="ok", setup=self.SETUP, market="us", reports={}, weights={}))
         self.assertAlmostEqual(sum(p["points"] for p in s["parts"] if p["points"] is not None), s["score"], delta=1)
         self.assertIn("similar", s["missing"])
-        self.assertFalse(s["weights_tested"])
+        self.assertTrue(s["weights_tested"])                    # New York weights tested in the lab 15.12
         self.assertIn("לא סיכוי הצלחה", s["note_he"])
+        t = score.score(dict(data_quality="ok", setup=self.SETUP, market="tase", reports={}, weights={}))
+        self.assertFalse(t["weights_tested"])                   # Tel Aviv still provisional
 
 
 class Stage3DebriefTest(unittest.TestCase):

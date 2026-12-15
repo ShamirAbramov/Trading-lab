@@ -206,6 +206,9 @@ def candidates(home: str, now: datetime) -> List[dict]:
         ev = radar_now.get(s["symbol"]) or {}
         setup = dict(strategy="intraday breakout above the day's high (" + ("A grade" if s["strategy"] == "radar_a" else "B grade") + ")",
                      price=s.get("ref_price"), stop=s.get("stop"), target=s.get("target"), score=s.get("score"))
+        st_ = s.get("signal_time") or ""
+        setup["nth_today"] = float(len({round(float(x.get("ref_price") or 0), 2) for x in todays     # earlier breakout
+                                        if x["symbol"] == s["symbol"] and (x.get("signal_time") or "") < st_}))  # levels today
         for k in ("change_pct", "rvol", "above_vwap_pct", "minutes", "market_weak", "risk_pct"):   # radar facts, if this run saw it
             if ev.get(k) is not None and (ev.get("time") or "")[:10] == us_day \
                     and (ev.get("time") or "") <= (s.get("signal_time") or ""):        # R1: seen by the signal time

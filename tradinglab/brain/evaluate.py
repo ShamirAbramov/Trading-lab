@@ -154,24 +154,65 @@ def ai_vs_rules(cs: List[dict]) -> dict:
 MIN_WEEKS = 20
 
 
+MAX_OPEN = 1        # one paper account, 100% of it per trade: a second signal while one is open cannot be booked
+MANAGER_ACTIONS = {"enter": True, "wait": False, "reject": False}
+
+
+def _ai_takes(c: dict) -> Optional[bool]:
+    """The AI policy's own action. The decision manager REPLACES the judge's approve/reject once it decides
+    (decision.action enter/wait/reject); before that the AI book is the desk judge (bull = take)."""
+    act = (c.get("decision") or {}).get("action")
+    if act in MANAGER_ACTIONS:
+        return MANAGER_ACTIONS[act]
+    j = (c.get("agents") or {}).get("judge")
+    if j is None:
+        return None
+    return j.get("stance") == "bull"
+
+
+def _policy_return(c: dict) -> Optional[float]:
+    """Like judged_return, but a late review with no price from the review on stays in: the AI could not change a
+    trade it reviewed after the fact at a known price, so BOTH books carry the whole trade (difference 0) instead of
+    the case dropping out of the denominator."""
+    r = judged_return(c)
+    if r is None and (c.get("result") or {}).get("ret_pct") is not None:
+        return float(c["result"]["ret_pct"])
+    return r
+
+
+def _held_until(c: dict) -> str:
+    return c.get("t_result") or f"{c['t_event'][:10]}T23:59:59+00:00"
+
+
 def paired_policy(cs: List[dict]) -> dict:
     """R2 / item 11: policy against policy, not approved against rejected. Two paper books on the same signals, the
-    same capital per trade (1 unit) and the same costs: RULES takes every signal; AI takes the ones its judge approved
-    and holds cash otherwise (a skip is a real choice and earns 0). Returns are judged_return (from the AI's decision
-    on). The unit of evidence is the calendar week (most days have no trade): the weekly differences are resampled as
-    blocks, and nothing is called better before MIN_WEEKS independent weeks."""
-    rows = [c for c in cs if "judge" in (c.get("agents") or {}) and judged_return(c) is not None]
+    same account and the same costs: RULES takes every signal it has capital for; AI takes the ones its policy takes
+    (the decision manager's action once it decides, else the desk judge) and holds cash otherwise (a skip earns 0).
+    One account at 100% per trade: while a book holds a position (until the result is known, else the end of that
+    day) it cannot book another, so two simultaneous signals never sum two full returns. Late reviews: judged from
+    the review on; with no price from the review on, both books carry the whole trade. The unit of evidence is the
+    calendar week: weekly differences are resampled as blocks, nothing is called better before MIN_WEEKS weeks."""
+    rows = sorted((c for c in cs if _ai_takes(c) is not None and _policy_return(c) is not None),
+                  key=lambda c: c["t_event"])
     weeks: Dict[str, list] = {}
+    busy = {"rules": "", "ai": ""}
+    skipped = {"rules": 0, "ai": 0}
     for c in rows:
-        r = judged_return(c)
-        ai = r if c["agents"]["judge"].get("stance") == "bull" else 0.0
+        r = _policy_return(c)
         w = weeks.setdefault(_week(c["t_event"]), [0.0, 0.0, 0])
-        w[0] += r
-        w[1] += ai
         w[2] += 1
+        for book, takes in (("rules", True), ("ai", _ai_takes(c))):
+            if not takes:
+                continue
+            if busy[book] and busy[book] > c["t_event"]:
+                skipped[book] += 1
+                continue
+            busy[book] = _held_until(c)
+            w[0 if book == "rules" else 1] += r
     diffs = [v[1] - v[0] for _, v in sorted(weeks.items())]
     ci = _ci(diffs, seed=17) if len(diffs) >= 5 else None
-    out = dict(weeks=len(weeks), signals=len(rows), need_weeks=MIN_WEEKS,
+    out = dict(weeks=len(weeks), signals=len(rows), need_weeks=MIN_WEEKS, max_open=MAX_OPEN,
+               skipped_no_capital=skipped,
                rules_total_pct=round(sum(v[0] for v in weeks.values()), 3),
                ai_total_pct=round(sum(v[1] for v in weeks.values()), 3),
                mean_weekly_diff_pct=round(mean(diffs), 4) if diffs else None, ci_weekly_diff=ci,

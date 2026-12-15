@@ -61,7 +61,8 @@ def stamp(home: str, weights: Dict[str, dict], as_of: str, journal_known: int) -
         pass
     return dict(brain=VERSION, decision=decision.VERSION, desk=agents.DESK_VERSION, prompts=prompt_hash(),
                 models=[agents.MODEL_FAST, agents.MODEL_JUDGE], weights=snap["hash"], as_of=as_of,
-                journal_known=journal_known, score_weights=_h(score.WEIGHTS), score_weights_tested=score.WEIGHTS_TESTED)
+                journal_known=journal_known, score_weights=_h(dict(provisional=score.WEIGHTS, tested=score.TESTED)),
+                score_weights_tested=sorted(score.TESTED))
 
 
 def weights_for(home: str, h: str) -> Optional[dict]:

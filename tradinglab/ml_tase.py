@@ -93,6 +93,14 @@ def feature_row(U, T, FX, d: date, open_raw: float, hit_rate: float, recent_hit:
     return dict(x=x, diff=diff, long=long, turnover=turnover, implied_raw=implied)
 
 
+def bad_bar(b, prev) -> bool:
+    """A Tel Aviv daily bar that cannot be traded as recorded: no volume, a flat day, or an open copied from
+    yesterday's close (Yahoo fills a missing open that way). 5-year check (experiments/tase_data_quality.py, 15.12):
+    10.8% of examples, and they showed a fake +0.33%/trade vs -0.06% on clean days."""
+    return (not b.volume or b.high == b.low
+            or bool(prev and prev.close and round(b.open, 4) == round(prev.close, 4)))
+
+
 def samples(D: Dict[str, list]) -> List[dict]:
     """Every past day the live rule would have fired, with features and the open->close result."""
     FX = D.get("ILS=X") or []
@@ -106,7 +114,7 @@ def samples(D: Dict[str, list]) -> List[dict]:
         for i in range(40, len(T)):
             b = T[i]
             d = b.time.date()
-            if not b.open or not b.close:
+            if not b.open or not b.close or bad_bar(b, T[i - 1]):
                 continue
             f = feature_row(U, T[:i], FX, d, b.open, _hit(wins, n), _hit(sum(last), len(last)))
             if not f or f["turnover"] < MIN_TURNOVER_ILS or not (THRESHOLD <= abs(f["diff"]) < MAX_GAP):

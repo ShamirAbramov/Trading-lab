@@ -19,7 +19,14 @@ from typing import Dict, Optional
 
 WEIGHTS = dict(data_quality=0.15, reward_risk=0.2, cost=0.1, momentum=0.15, similar=0.15, proven_agents=0.15,
                liquidity=0.1)
-WEIGHTS_TESTED = False
+WEIGHTS_TESTED = False          # the provisional set above (Tel Aviv and any market without a lab test)
+# Weights TESTED in the lab, per market (experiments/brain_score_lab.py, pre-registered 15.12.2026, 1,859 New York
+# breakout replays, walk-forward by week, threshold fixed from earlier weeks): fitted weights beat taking every signal
+# by +0.169R per trade (6/8 weeks, Bonferroni p 0.009); the provisional weights did not (+0.052R, p 0.56) and the
+# radar's own score ranked WORSE than chance (-0.089R). Only the factors the test covered carry weight; even the
+# passing signals still lost -0.33R after costs, so a high score is "less bad", not "good".
+TESTED = {"us": dict(weights=dict(cost=0.96, momentum=0.0, liquidity=0.04), source="lab/research/score_lab.json",
+                     gain_r=0.169, p_bonf=0.009, passing_avg_net_r=-0.335)}
 COST_PCT = {"tase": 0.35, "us": 0.25}
 
 
@@ -68,10 +75,20 @@ def factors(x: dict) -> Dict[str, Optional[float]]:
 
 def score(x: dict) -> dict:
     f = factors(x)
-    have = {k: v for k, v in f.items() if v is not None}
-    tot = sum(WEIGHTS[k] for k in have)
-    val = round(100 * sum(WEIGHTS[k] * v for k, v in have.items()) / tot) if tot else None
-    parts = [dict(factor=k, value=round(v, 3) if v is not None else None, weight=WEIGHTS[k],
-                  points=round(100 * WEIGHTS[k] * v / tot, 1) if v is not None and tot else None) for k, v in f.items()]
-    return dict(score=val, parts=parts, missing=[k for k, v in f.items() if v is None], weights_tested=WEIGHTS_TESTED,
-                note_he="ציון איכות, לא סיכוי הצלחה. המשקלים זמניים עד שייבדקו במעבדת המחקר.")
+    tested = TESTED.get(x.get("market") or "")
+    W = dict.fromkeys(WEIGHTS, 0.0) if tested else WEIGHTS
+    if tested:
+        W.update(tested["weights"])
+    have = {k: v for k, v in f.items() if v is not None and W.get(k)}
+    tot = sum(W[k] for k in have)
+    val = round(100 * sum(W[k] * v for k, v in have.items()) / tot) if tot else None
+    parts = [dict(factor=k, value=round(v, 3) if v is not None else None, weight=W.get(k, 0.0),
+                  points=round(100 * W[k] * v / tot, 1) if v is not None and tot and W.get(k) else None)
+             for k, v in f.items()]
+    if tested:
+        note = (f"ציון איכות, לא סיכוי הצלחה. המשקלים נבדקו במעבדה: מעל הסף הוא שיפר ב-{tested['gain_r']}R לעסקה, "
+                f"אבל גם העסקאות מעל הסף הפסידו {tested['passing_avg_net_r']}R אחרי עלויות.")
+    else:
+        note = "ציון איכות, לא סיכוי הצלחה. המשקלים זמניים עד שייבדקו במעבדת המחקר."
+    return dict(score=val, parts=parts, missing=[k for k, v in f.items() if v is None],
+                weights_tested=bool(tested), weights_source=tested["source"] if tested else None, note_he=note)
