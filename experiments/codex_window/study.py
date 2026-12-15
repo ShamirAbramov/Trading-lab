@@ -11,18 +11,18 @@ DIGEST = '267e48ab348dcf71003d73247e7ac692c5c73fab176db9bd2248cdd16f0a2f2a'
 END = pd.Timestamp('2024-01-01')
 
 
-def prices(path):
-    if hashlib.sha256(Path(path).read_bytes()).hexdigest() != DIGEST:
-        raise ValueError('unexpected SPY snapshot')
+def prices(path, *, symbol='SPY', digest=DIGEST):
+    if hashlib.sha256(Path(path).read_bytes()).hexdigest() != digest:
+        raise ValueError('unexpected snapshot')
     sessions = xc.get_calendar('XNYS', start='2016-01-01', end='2023-12-31').schedule
     times = pd.DataFrame({'ts': sessions.close - pd.Timedelta(minutes=1)})
     with duckdb.connect() as db:
         db.register('times', times)
         data = db.execute("""SELECT t.ts, p.close FROM times t LEFT JOIN
-             (SELECT ts,close FROM read_parquet(?) WHERE symbol='SPY'
+             (SELECT ts,close FROM read_parquet(?) WHERE symbol=?
               AND ts>=TIMESTAMPTZ '2016-01-01 00:00:00+00'
               AND ts<TIMESTAMPTZ '2024-01-01 00:00:00+00') p
-             ON p.ts=t.ts ORDER BY t.ts""", [str(path)]).df()
+             ON p.ts=t.ts ORDER BY t.ts""", [str(path), symbol]).df()
     if len(data) != len(times) or data.ts.duplicated().any():
         raise ValueError('duplicate close')
     s = pd.Series(data.close.to_numpy(dtype=float), index=sessions.index)
