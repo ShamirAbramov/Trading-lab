@@ -135,5 +135,49 @@ class R1DeskSeesOnlyWhatExistedAtTheSignal(unittest.TestCase):
         self.assertEqual(f, [])
 
 
+# ---------------------------------------------------------------- R4: stable identity of a signal and its result
+from tradinglab.brain import ingest  # noqa: E402
+
+R4_A = dict(symbol="TEST", strategy="radar_a", signal_time="2026-12-14T14:40:00+00:00", ref_price=100.0, stop=98.0,
+            target=104.0, score=70, status="open")
+R4_B = dict(symbol="TEST", strategy="radar_a", signal_time="2026-12-14T14:35:00+00:00", ref_price=101.0, stop=99.0,
+            target=105.0, score=60, status="closed", ret_final=-2.0, exit_time="2026-12-14T15:10:00+00:00")
+
+
+def r4_ingest(h, signals):
+    os.makedirs(os.path.join(h, "signals"), exist_ok=True)
+    write_json(os.path.join(h, "signals", "track_radar.json"), dict(signals=signals))
+    return ingest.run(h, log=lambda *a: None)
+
+
+class R4SignalAndResultKeepTheirIdentity(unittest.TestCase):
+    """ChatGPT's scenario: A (14:40, still open) is ingested first; a late backfill then adds an EARLIER signal B
+    (14:35, closed at -2%). B's result must stay with B, never land on A."""
+
+    def run_scenario(self, *rounds):
+        with tempfile.TemporaryDirectory() as h:
+            for sigs in rounds:
+                r4_ingest(h, sigs)
+            return memory.cases(h)
+
+    def test_fixture_without_backfill_keeps_b_result_on_b(self):
+        cs = self.run_scenario([R4_B, R4_A])                    # both present from the start: correct today
+        with_result = [c for c in cs if c.get("result")]
+        self.assertEqual([((c.get("features") or {}).get("score"), c["result"]["ret_pct"]) for c in with_result], [(60.0, -2.0)])
+
+    @unittest.expectedFailure
+    def test_backfilled_earlier_signal_does_not_hand_its_result_to_a(self):
+        cs = self.run_scenario([R4_A], [R4_B, R4_A], [R4_A])
+        # the -2% result must sit on a case carrying B's own features (score 60), not A's (score 70)
+        with_result = [c for c in cs if c.get("result")]
+        self.assertEqual([((c.get("features") or {}).get("score"), c["result"]["ret_pct"]) for c in with_result], [(60.0, -2.0)])
+
+    @unittest.expectedFailure
+    def test_every_ingested_signal_keeps_its_own_case(self):
+        cs = self.run_scenario([R4_A], [R4_B, R4_A])
+        # each signal's features appear on exactly one case (B's signal record must not be dropped as a duplicate id)
+        self.assertEqual(sorted((c.get("features") or {}).get("score") for c in cs), [60.0, 70.0])
+
+
 if __name__ == "__main__":
     unittest.main()
