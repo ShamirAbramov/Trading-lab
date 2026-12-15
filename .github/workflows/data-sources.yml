@@ -1,0 +1,56 @@
+# Research data pulls that need the Tiingo / Alpaca market-data keys (item 30, merged daily set).
+# Kept apart from experiment.yml, which has no keys since #10. Manual only, read-only, never commits.
+# Only scripts under experiments/data_sources/ or the named item-30 scripts can run here.
+name: data-sources
+on:
+  workflow_dispatch:
+    inputs:
+      script:
+        description: "experiments/delisted_probe.py, experiments/delisted_tiingo.py, experiments/tiingo_crosscheck.py or experiments/three_source_check.py"
+        required: true
+      args:
+        description: "Extra arguments"
+        required: false
+        default: ""
+permissions:
+  contents: read
+concurrency:
+  group: data-sources            # one run at a time: Tiingo's free plan allows about 50 requests an hour
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - name: Allow only the item-30 data scripts
+        env:
+          SCRIPT: ${{ inputs.script }}
+        run: |
+          case "$SCRIPT" in
+            experiments/delisted_probe.py|experiments/delisted_tiingo.py|experiments/tiingo_crosscheck.py|experiments/three_source_check.py) ;;
+            *) echo "script not allowed here"; exit 1 ;;
+          esac
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run
+        env:
+          SCRIPT: ${{ inputs.script }}
+          ARGS: ${{ inputs.args }}
+          TIINGO_API_TOKEN: ${{ secrets.TIINGO_API_TOKEN }}
+          ALPACA_API_KEY_ID: ${{ secrets.ALPACA_API_KEY_ID }}
+          ALPACA_API_SECRET_KEY: ${{ secrets.ALPACA_API_SECRET_KEY }}
+          SEC_CONTACT_EMAIL: ${{ secrets.SEC_CONTACT_EMAIL }}
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          python "$SCRIPT" $ARGS 2>&1 | tee out/log.txt
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: data-sources-output
+          path: out/
+          retention-days: 14
