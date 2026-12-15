@@ -801,20 +801,8 @@ class Cloud:
             pass
         from .entry import ADVICE_HE as ENTRY_ADVICE_HE
         sent = 0
-        for sym, t in live.items():
-            if sym in old:
-                continue
-            verb = "הרובוט קנה" if t["side"] == "קנייה" else "הרובוט מכר בחסר"
-            body = (f"מחיר פתיחה: ₪{t['open']:,.2f} · סכום ₪{t['size_ils']:,}\n"
-                    f"לפי ניו יורק המחיר צריך להיות ₪{t['implied']:,.2f} (פער {abs(t['gap_diff']):.1f}%)\n"
-                    + (f"יוצאים לבד כשהמחיר מגיע ל-₪{t['implied']:,.2f}, או בסגירה (17:25)"
-                       if day >= tase.IMPROVED_SINCE else "יוצאים לבד בסגירה (17:25)")
-                    + (f"\nסטופ מגן: {t['stop_pct']:.1f}% מהכניסה · עצירה לכל היום בהפסד 2% מהחשבון"
-                       if t.get("stop_pct") else "")
-                    + f" · עכשיו: ₪{t['last']:,.2f} ({t['ret_pct']:+.2f}%)"
-                    + "\n🕯️ סוכן הכניסה: " + ENTRY_ADVICE_HE)
-            sent += bool(self.alerts().notify("signal", f"🇮🇱 {verb} {t['name']} · ₪{t['size_ils']:,}", body,
-                                              key=f"tase-live-{day}-{sym}", priority=4, phone=True,
+        for key, title, body in tase.live_alerts(day, live, old, ENTRY_ADVICE_HE):
+            sent += bool(self.alerts().notify("signal", title, body, key=key, priority=4, phone=True,
                                               extras=dict(click="https://shamirabramov.github.io/Trading-lab/")))
         return dict(live=len(live), new_alerts=sent)
 

@@ -520,3 +520,62 @@ def morning_alert(rows: List[dict], day: Optional[str] = None) -> Optional[tuple
                                 "\nמחיר צפוי לפי ניו יורק אתמול בערב.")
     title = "🇮🇱 תל אביב — תוכנית לפתיחה" + (f" · {len(big)} עם פער צפוי" if big else "")
     return title, body
+
+
+# ---------------------------------------------------------------- phone alerts for the live Tel Aviv trades
+EXIT_HE = {"ny_price": "הגיע למחיר של ניו יורק", "vwap": "עבר לצד הלא נכון של ממוצע היום (VWAP)",
+           "stop": "סטופ מגן", "manager": "נעילת רווח", "day_stop": "עצירה יומית (הפסד 2% מהחשבון)"}
+
+
+def _il_hm(iso: Optional[str]) -> str:
+    if not iso:
+        return ""
+    from zoneinfo import ZoneInfo
+    try:
+        return datetime.fromisoformat(iso).astimezone(ZoneInfo("Asia/Jerusalem")).strftime("%H:%M")
+    except ValueError:
+        return ""
+
+
+def _pnl(t: dict) -> str:
+    p = t.get("pnl_ils") or 0.0
+    return f"{'+' if p >= 0 else '-'}₪{abs(p):,.0f} ({t.get('ret_pct', 0):+.2f}%)"
+
+
+def live_alerts(il_day: str, live: Dict[str, dict], old: Dict[str, dict], advice: str = "") -> List[tuple]:
+    """(key, title, body) for each phone alert this pass owes. Owner 15.12 "לתקן הלילה":
+    - a trade that is already closed when the robot first sees it gets ONE message with entry and exit (it used to
+      say "we exit when..." about a trade that had already exited);
+    - a trade seen open before and closed now gets an exit message with the result;
+    - when a new trade changes the size of trades already announced (the day's money is split between all the
+      trades of the open), the new message lists the corrected sizes, so the alerts match the account."""
+    out = []
+    improved = il_day >= IMPROVED_SINCE
+    resized = [t for s, t in live.items() if s in old and old[s].get("size_ils") and t.get("size_ils") != old[s]["size_ils"]]
+    fix = ("\nהסכומים עודכנו (כסף היום מתחלק בין כל העסקאות של הפתיחה): "
+           + " · ".join(f"{t['name']} ₪{t['size_ils']:,}" for t in resized)) if resized else ""
+    for sym, t in live.items():
+        verb = "קנה" if t["side"] == "קנייה" else "מכר בחסר"
+        if sym not in old:
+            head = (f"מחיר פתיחה: ₪{t['open']:,.2f} · סכום ₪{t['size_ils']:,}\n"
+                    f"לפי ניו יורק המחיר צריך להיות ₪{t['implied']:,.2f} (פער {abs(t['gap_diff']):.1f}%)")
+            if t.get("exited_at"):
+                body = (head + f"\nכבר יצא ב-{_il_hm(t['exited_at'])}: {EXIT_HE.get(t.get('exit_reason'), t.get('exit_reason') or '')}"
+                        f" · תוצאה {_pnl(t)}")
+                title = f"🇮🇱 הרובוט {verb} {t['name']} ויצא · {_pnl(t)}"
+            else:
+                body = (head + "\n"
+                        + (f"יוצאים לבד כשהמחיר מגיע ל-₪{t['implied']:,.2f}, או בסגירה (17:25)" if improved
+                           else "יוצאים לבד בסגירה (17:25)")
+                        + (f"\nסטופ מגן: {t['stop_pct']:.1f}% מהכניסה · עצירה לכל היום בהפסד 2% מהחשבון"
+                           if t.get("stop_pct") else "")
+                        + f" · עכשיו: ₪{t['last']:,.2f} ({t['ret_pct']:+.2f}%)"
+                        + (("\n🕯️ סוכן הכניסה: " + advice) if advice else ""))
+                title = f"🇮🇱 הרובוט {verb} {t['name']} · ₪{t['size_ils']:,}"
+            out.append((f"tase-live-{il_day}-{sym}", title, body + fix))
+            fix = ""                                       # the correction goes once, on the first new message
+        elif t.get("exited_at") and not old[sym].get("exited_at"):
+            body = (f"יציאה ב-{_il_hm(t['exited_at'])}: {EXIT_HE.get(t.get('exit_reason'), t.get('exit_reason') or '')}\n"
+                    f"כניסה ₪{t['open']:,.2f} · סכום ₪{t['size_ils']:,} · תוצאה {_pnl(t)}")
+            out.append((f"tase-exit-{il_day}-{sym}", f"🇮🇱 הרובוט יצא מ{t['name']} · {_pnl(t)}", body))
+    return out

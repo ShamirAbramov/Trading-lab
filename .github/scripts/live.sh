@@ -26,6 +26,15 @@ now = datetime.now(timezone.utc); s = cal.session(now.astimezone(cal.ET).date())
 raise SystemExit(0 if s and timedelta(0) <= s[0] - now <= timedelta(minutes=40) else 1)
 PY
 }
+tase_opening() {   # 15.12: a ~10-min swing scan started at 10:02 Israel blocked the Tel Aviv live step, so the entry alerts
+                  # came after two of three trades had already closed. Keep 09:45-10:50 Israel (Mon-Fri) free for it.
+  python - <<'PY' 2>/dev/null
+from datetime import datetime
+from zoneinfo import ZoneInfo
+il = datetime.now(ZoneInfo("Asia/Jerusalem")); m = il.hour * 60 + il.minute
+raise SystemExit(0 if il.weekday() <= 4 and 9 * 60 + 45 <= m <= 10 * 60 + 50 else 1)
+PY
+}
 handoff_before_open() {   # $1 = minutes left in this run
   LEFT="$1" python - <<'PY' 2>/dev/null
 import os
@@ -172,7 +181,7 @@ while :; do
     elif [ "$state" = "pre" ] && [ $(( $(date +%s) - last_pre )) -ge 900 ]; then   # pre-market: every 15 min
       out=$(python -m tradinglab cloud premarket 2>&1 | tail -1); last_pre=$(date +%s)
       case "$out" in *checked*) log "premarket: $(echo "$out" | cut -c1-120)"; publish ;; esac
-    elif [ $(( $(date +%s) - last_off )) -ge "$OFF_SEC" ] && ! near_open; then
+    elif [ $(( $(date +%s) - last_off )) -ge "$OFF_SEC" ] && ! near_open && ! tase_opening; then
       run swing; publish; last_off=$(date +%s); kick_research_if_due
       [ $(( $(date +%s) - last_commit )) -ge "$COMMIT_SEC" ] && commit "live off-hours"
     fi
