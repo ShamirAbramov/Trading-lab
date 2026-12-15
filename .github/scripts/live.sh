@@ -81,7 +81,19 @@ sync_kill() {   # kill switch is set from the phone via control.yml (a commit to
     rm -f lab/KILL_SWITCH; log "kill switch OFF (from main)"
   fi
 }
-run() { sync_kill; python -m tradinglab cloud run --mode "$1" > /tmp/run.log 2>&1 || log "$1 scan failed: $(tail -1 /tmp/run.log | cut -c1-160)"; scans=$((scans + 1)); log "$1 scan #$scans: $(tail -1 /tmp/run.log | cut -c1-140)"; }
+# Scan time cap (owner 15.12): the day scan cuts its own data fetch at TRADINGLAB_SCAN_FETCH_SEC (cloud.py) and
+# this outer limit is only a backstop for a hang. Day: 7 min; swing (blocks this loop, so Tel Aviv waits): 25 min.
+SCAN_MAX_DAY=${SCAN_MAX_DAY:-420}
+SCAN_MAX_SWING=${SCAN_MAX_SWING:-1500}
+run() {
+  sync_kill
+  local cap=$SCAN_MAX_SWING; [ "$1" = "day" ] && cap=$SCAN_MAX_DAY
+  timeout --kill-after=20 "$cap" python -m tradinglab cloud run --mode "$1" > /tmp/run.log 2>&1
+  local rc=$?
+  if [ "$rc" = 124 ] || [ "$rc" = 137 ]; then log "$1 scan cut by the time cap ($cap s)"
+  elif [ "$rc" != 0 ]; then log "$1 scan failed: $(tail -1 /tmp/run.log | cut -c1-160)"; fi
+  scans=$((scans + 1)); log "$1 scan #$scans: $(tail -1 /tmp/run.log | cut -c1-140)"
+}
 # GitHub runs scheduled workflows late or skips them (the half-hourly watchdog ran ~2x a day), so while this
 # chain is alive it starts the watchdog itself every 30 min. The watchdog stays a separate job: it still sees
 # this run from outside, and its own cron remains the backup for when the chain is dead.

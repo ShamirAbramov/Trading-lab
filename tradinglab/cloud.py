@@ -24,6 +24,8 @@ from .news.sources import EdgarClient, FinnhubClient, RssClient
 from .paper import PaperBook
 from .scanner import ScanFilters, Scanner, save_scan
 
+SCAN_FETCH_SEC = 180     # day scan: seconds for fetching 5-minute bars (14.12 median scan 228 s, 2 of 64 over 300 s)
+
 UTC = timezone.utc
 STATIC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ui", "static")
 
@@ -240,20 +242,43 @@ class Cloud:
                 mv = movers(self.http, cap=80)
                 from .core.io import write_json
                 write_json(os.path.join(self.ws.home, "market", "movers.json"), dict(updated=self.now.isoformat(), movers=mv))
-                syms = list(dict.fromkeys(list(syms) + [m["symbol"] for m in mv] + self.watchlist()))
+                # scan time cap (owner 15.12): the most important names first, so a cut drops the least important
+                first = list(self.watchlist()) + [m["symbol"] for m in mv]
                 from .core.io import read_json as _rj
                 ow = _rj(os.path.join(self.ws.home, "market", "open_watch.json")) or {}
                 if ow.get("for") == self.now.astimezone(cal.ET).date().isoformat():   # pre/after-hours movers
-                    syms = list(dict.fromkeys(list(syms) + list(ow.get("symbols") or {})))
+                    first += list(ow.get("symbols") or {})
+                syms = list(dict.fromkeys(first + list(syms)))
             except Exception as e:
                 _log(f"movers failed: {type(e).__name__}: {e}")
-            for s, (ok, r) in pmap(lambda x: completed(self.provider.intraday(x, "5m", 3), self.now), syms, workers=10).items():
+            # Scan time cap (owner 15.12; 14.12 a day scan took up to 7.9 min and the next 5-minute candles were
+            # skipped): symbols not fetched by the deadline are left out of THIS scan (logged, counted as fetch
+            # errors) instead of the whole scan running past the next candle. The paper book's own fetch is not cut.
+            try:                                       # open radar trades are followed first of all
+                from . import tracking as _tr0
+                hot = [r.get("symbol") for r in _tr0.load(self.ws.home, "radar") if r.get("status") != "closed"]
+                syms = list(dict.fromkeys([h for h in hot if h] + list(syms)))
+            except Exception:
+                pass
+            import time as _time
+            budget = float(os.environ.get("TRADINGLAB_SCAN_FETCH_SEC") or SCAN_FETCH_SEC)
+            deadline = _time.monotonic() + budget
+
+            def _fetch(x):
+                if _time.monotonic() > deadline:
+                    raise ProviderError("scan time cap")
+                return completed(self.provider.intraday(x, "5m", 3), self.now)
+            for s, (ok, r) in pmap(_fetch, syms, workers=10).items():
                 if ok:
                     intra[s] = r
                 elif isinstance(r, ProviderError):
                     sc.errors[s] = str(r)
                 else:
                     raise r
+            capped = sum(1 for e in sc.errors.values() if "scan time cap" in str(e))
+            if capped:
+                _log(f"scan time cap: {capped} of {len(syms)} symbols left out of this scan ({budget:.0f} s)")
+            self.last_scan_capped = capped
             res = sc.scan_day(intra, daily, always=set(self.watchlist()))
             try:                                      # follow radar breakouts on real 5-minute bars
                 from . import tracking as _tr
@@ -427,7 +452,7 @@ class Cloud:
         with open(path, "w", encoding="utf-8") as f:
             json.dump(dict(updated=self.now.isoformat(), bars=bars), f)
         if intra:
-            out = {}
+            out, last_day = {}, None
             for sym, s in intra.items():
                 if not s.bars:
                     continue
@@ -436,7 +461,7 @@ class Cloud:
                              round(b.close, 4), int(b.volume)] for b in s.bars if cal.to_et(b.time).date() == last_day]
             with open(os.path.join(d, "intraday.json"), "w", encoding="utf-8") as f:
                 json.dump(dict(updated=self.now.isoformat(),
-                               day=last_day.isoformat() if intra else None, bars=out), f)
+                               day=last_day.isoformat() if last_day else None, bars=out), f)
 
     # ------------------------------------------------------------------ fast watch (every ~60s)
     def _arm(self, intra, daily=None):
