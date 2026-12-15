@@ -11,6 +11,7 @@ Every function swallows its own errors and returns None: the desk must never fai
 from __future__ import annotations
 
 import os
+import time
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 
@@ -18,6 +19,7 @@ from ..core.io import read_json
 from . import debrief, decision, enabled, evaluate, ingest, lab, levels, memory, quality
 
 EVAL_EVERY_MIN = 20
+BUDGET_SEC = 30.0   # item 38: the brain's share of one desk run; heavy weekly steps are skipped past it
 K = 8
 
 
@@ -87,7 +89,7 @@ def decide_for(home: str, rv: dict, c: dict, now: Optional[datetime] = None) -> 
         # Pre-merge check R3: the agents' records are recomputed from the journal AS OF THE SIGNAL TIME. The saved
         # brain.json is the newest evaluation and may include results known after this signal, so it is never used here.
         as_of = c.get("signal_time") or rv.get("reviewed_at")
-        ev = evaluate.run(home, as_of=as_of, save=False) if as_of else {}
+        ev = evaluate.agents_at(home, as_of) if as_of else {}
         sim = None
         if c.get("signal_time"):
             s = memory.similar(home, query_features(c), as_of=c["signal_time"], k=40, market=c.get("market"),
@@ -110,8 +112,12 @@ def after_run(home: str, now: Optional[datetime] = None, log=print) -> Optional[
     if not enabled():
         return None
     now = now or datetime.now(timezone.utc)
+    t_start = time.time()
     try:
         added = ingest.run(home, log=log)
+        if time.time() - t_start > BUDGET_SEC:          # never let the brain hold the desk's background job
+            log("brain: time budget used by ingest, evaluation left for the next run")
+            return added
         doc = read_json(os.path.join(home, "brain.json")) or {}
         last = doc.get("evaluated_at")
         if any(v > 0 for v in added.values()) or not last or \
@@ -126,6 +132,13 @@ def after_run(home: str, now: Optional[datetime] = None, log=print) -> Optional[
             last_lab = doc.get("lab_run_at")
             if not last_lab or datetime.fromisoformat(last_lab) < now - timedelta(days=7):   # weekly: every run is a trial
                 ev["lab_last_run"] = lab.run_builtin(home, now)
+                if time.time() - t_start < BUDGET_SEC:   # item 15, weekly: does each agent help? (record only)
+                    try:
+                        ev["ablation"] = evaluate.ablation(memory.cases(home))
+                    except Exception as e:
+                        log(f"brain: ablation failed: {type(e).__name__}")
+                else:
+                    ev["ablation_skipped"] = "time budget"
                 try:                                     # item 33: missing bars / volume in the 1-minute archive
                     from . import coverage
                     from ..core.io import write_json as _w
@@ -135,11 +148,8 @@ def after_run(home: str, now: Optional[datetime] = None, log=print) -> Optional[
                 ev["lab_run_at"] = now.isoformat(timespec="seconds")
             else:
                 ev["lab_run_at"], ev["lab_last_run"] = last_lab, doc.get("lab_last_run")
+                ev["ablation"] = doc.get("ablation")
             ev["hypotheses"] = lab.sync_hypotheses(home, now)
-            try:                                        # item 15: does each agent help? (record only)
-                ev["ablation"] = evaluate.ablation(memory.cases(home))
-            except Exception as e:
-                log(f"brain: ablation failed: {type(e).__name__}")
             ev["lab"] = lab.summary(home)
             ev["evaluated_at"] = now.isoformat(timespec="seconds")
             from ..core.io import write_json

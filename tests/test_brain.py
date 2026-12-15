@@ -739,3 +739,18 @@ class Item33CoverageTest(unittest.TestCase):
         self.assertEqual(p["C"]["zero_volume_share"], 1.0)
         self.assertEqual(p["C"]["missing"], 40)                                       # measured against the market's session
         self.assertEqual(r["usable_symbols"], 1)
+
+
+class Item38RuntimeTest(unittest.TestCase):
+    def test_decision_evaluation_is_cached_until_a_new_result_is_known(self):
+        from test_regression_r3 import journal
+        with tempfile.TemporaryDirectory() as h:
+            journal(h, "2026-12-14T17:00:00+00:00")
+            a = evaluate.agents_at(h, "2026-12-14T18:00:00+00:00")
+            b = evaluate.agents_at(h, "2026-12-14T19:00:00+00:00")       # nothing new known between 18:00 and 19:00
+            self.assertFalse(a.get("cached"))
+            self.assertTrue(b.get("cached"))
+            self.assertEqual(a["agents"]["technical"]["status"], b["agents"]["technical"]["status"])
+            c = evaluate.agents_at(h, "2026-12-14T16:00:00+00:00")       # before the results: a different key
+            self.assertFalse(c.get("cached"))
+            self.assertEqual(c["agents"], {})

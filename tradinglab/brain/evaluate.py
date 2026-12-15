@@ -257,6 +257,32 @@ def ablation(cs: List[dict]) -> dict:
     return out
 
 
+def agents_at(home: str, as_of: str) -> dict:
+    """Only what the decision manager needs (each agent's status and contribution interval) as of a moment, cached.
+    The record can only change when a new result becomes known, so the cache key is the number of results known by
+    as_of and the latest time one became known. Keeps decisions fast as the journal grows (item 38 runtime)."""
+    from ..core.io import read_json, write_json
+    outs = memory.load(home, as_of, kinds=["outcome"])
+    key = f"{len(outs)}|{max((o['t_known'] for o in outs), default='')}"
+    path = os.path.join(home, "memory", "eval_cache.json")
+    cache = read_json(path) or {}
+    if key in cache:
+        return dict(cache[key], cached=True)
+    cs = memory.cases(home, as_of)
+    doc = dict(agents={k: score_agent(v) for k, v in sorted(agent_records(cs).items())},
+               with_result=sum(1 for c in cs if c.get("result")))
+    for a in doc["agents"].values():
+        a.pop("by_regime", None)
+    cache[key] = doc
+    if len(cache) > 60:
+        cache = dict(list(cache.items())[-60:])
+    try:
+        write_json(path, cache)
+    except OSError:
+        pass
+    return doc
+
+
 def run(home: str, as_of: Optional[str] = None, save: bool = True) -> dict:
     cs = memory.cases(home, as_of)
     recs = agent_records(cs)
