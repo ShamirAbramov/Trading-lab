@@ -126,10 +126,20 @@ def after_run(home: str, now: Optional[datetime] = None, log=print) -> Optional[
             last_lab = doc.get("lab_run_at")
             if not last_lab or datetime.fromisoformat(last_lab) < now - timedelta(days=7):   # weekly: every run is a trial
                 ev["lab_last_run"] = lab.run_builtin(home, now)
+                try:                                     # item 33: missing bars / volume in the 1-minute archive
+                    from . import coverage
+                    from ..core.io import write_json as _w
+                    _w(os.path.join(home, "research", "coverage.json"), coverage.archive_report(home))
+                except Exception as e:
+                    log(f"brain: coverage failed: {type(e).__name__}")
                 ev["lab_run_at"] = now.isoformat(timespec="seconds")
             else:
                 ev["lab_run_at"], ev["lab_last_run"] = last_lab, doc.get("lab_last_run")
             ev["hypotheses"] = lab.sync_hypotheses(home, now)
+            try:                                        # item 15: does each agent help? (record only)
+                ev["ablation"] = evaluate.ablation(memory.cases(home))
+            except Exception as e:
+                log(f"brain: ablation failed: {type(e).__name__}")
             ev["lab"] = lab.summary(home)
             ev["evaluated_at"] = now.isoformat(timespec="seconds")
             from ..core.io import write_json
