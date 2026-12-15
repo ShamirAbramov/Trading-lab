@@ -1,0 +1,94 @@
+{
+ "registered": "2026-12-15T12:45:00Z",
+ "rows": 1859,
+ "weeks": 12,
+ "all_signals_net_R": -0.424,
+ "cost_pct": 0.25,
+ "variants": {
+  "logit_win": {
+   "weeks": 9,
+   "mean_weekly_gain_R": 0.0136,
+   "ci90": [
+    -0.0811,
+    0.1251
+   ],
+   "weeks_better": 4,
+   "p_one_sided": 0.422,
+   "p_bonferroni": 1.0,
+   "top_third_net_R": -0.4885,
+   "auc_net_win": 0.5329,
+   "verdict": "does_not_help"
+  },
+  "gbm_win": {
+   "weeks": 9,
+   "mean_weekly_gain_R": 0.0473,
+   "ci90": [
+    -0.0526,
+    0.1508
+   ],
+   "weeks_better": 5,
+   "p_one_sided": 0.22,
+   "p_bonferroni": 1.0,
+   "top_third_net_R": -0.424,
+   "auc_net_win": 0.535,
+   "verdict": "does_not_help"
+  },
+  "logit_net": {
+   "weeks": 9,
+   "mean_weekly_gain_R": 0.0313,
+   "ci90": [
+    -0.064,
+    0.1194
+   ],
+   "weeks_better": 5,
+   "p_one_sided": 0.2802,
+   "p_bonferroni": 1.0,
+   "top_third_net_R": -0.4521,
+   "auc_net_win": 0.5332,
+   "verdict": "does_not_help"
+  },
+  "gbm_net": {
+   "weeks": 9,
+   "mean_weekly_gain_R": 0.1606,
+   "ci90": [
+    0.0722,
+    0.2425
+   ],
+   "weeks_better": 7,
+   "p_one_sided": 0.0018,
+   "p_bonferroni": 0.0105,
+   "top_third_net_R": -0.3498,
+   "auc_net_win": 0.5406,
+   "verdict": "does_not_help"
+  },
+  "logit_net_eng": {
+   "weeks": 9,
+   "mean_weekly_gain_R": -0.0412,
+   "ci90": [
+    -0.1184,
+    0.0086
+   ],
+   "weeks_better": 5,
+   "p_one_sided": 0.8445,
+   "p_bonferroni": 1.0,
+   "top_third_net_R": -0.489,
+   "auc_net_win": 0.5248,
+   "verdict": "does_not_help"
+  },
+  "gbm_net_eng": {
+   "weeks": 9,
+   "mean_weekly_gain_R": 0.1008,
+   "ci90": [
+    -0.0201,
+    0.2292
+   ],
+   "weeks_better": 4,
+   "p_one_sided": 0.091,
+   "p_bonferroni": 0.546,
+   "top_third_net_R": -0.4035,
+   "auc_net_win": 0.5264,
+   "verdict": "does_not_help"
+  }
+ },
+ "baseline": "constant score: top third = all signals, gain 0 by definition"
+}
