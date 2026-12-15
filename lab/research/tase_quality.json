@@ -1,0 +1,99 @@
+{
+ "run": "2026-12-15T12:47:19.720857+00:00",
+ "n": 2494,
+ "n_flagged": 270,
+ "share_flagged": 0.1083,
+ "avg_all": -0.017,
+ "avg_flagged": 0.329,
+ "avg_clean": -0.059,
+ "diff_ci90": [
+  0.15,
+  0.618
+ ],
+ "by_flag": {
+  "zero_vol": {
+   "n": 33,
+   "avg": -0.2
+  },
+  "flat": {
+   "n": 33,
+   "avg": -0.2
+  },
+  "stale_open": {
+   "n": 242,
+   "avg": 0.322
+  },
+  "open_out": {
+   "n": 0,
+   "avg": null
+  },
+  "prev_zero": {
+   "n": 28,
+   "avg": 0.388
+  },
+  "missing": {
+   "n": 0,
+   "avg": null
+  }
+ },
+ "flagged_by_symbol": {
+  "PERI": 39,
+  "ICL": 39,
+  "GILT": 38,
+  "ENLT": 31,
+  "NVMI": 30,
+  "TSEM": 22,
+  "CAMT": 22,
+  "TEVA": 19,
+  "NICE": 13,
+  "FORTY": 10,
+  "ESLT": 5,
+  "ORA": 2
+ },
+ "kind_compared": "gbm",
+ "top_half_move": -0.083,
+ "verdict": "filter_needed",
+ "first_day": "2021-12-14",
+ "last_day": "2026-12-15",
+ "walk_forward_all": {
+  "logit": {
+   "n_test": 2100,
+   "auc": 0.546,
+   "all_avg": 0.008,
+   "top_half_avg": 0.084,
+   "bottom_half_avg": -0.069,
+   "quarters_top_beat": 10,
+   "quarters": 16
+  },
+  "gbm": {
+   "n_test": 2100,
+   "auc": 0.536,
+   "all_avg": 0.008,
+   "top_half_avg": 0.12,
+   "bottom_half_avg": -0.105,
+   "quarters_top_beat": 11,
+   "quarters": 16
+  }
+ },
+ "walk_forward_clean": {
+  "logit": {
+   "n_test": 1880,
+   "auc": 0.538,
+   "all_avg": -0.02,
+   "top_half_avg": 0.027,
+   "bottom_half_avg": -0.068,
+   "quarters_top_beat": 9,
+   "quarters": 16
+  },
+  "gbm": {
+   "n_test": 1880,
+   "auc": 0.518,
+   "all_avg": -0.02,
+   "top_half_avg": 0.037,
+   "bottom_half_avg": -0.078,
+   "quarters_top_beat": 10,
+   "quarters": 16
+  }
+ },
+ "source": "GitHub Actions experiment run 49543212708 (branch feat/ai-model), parsed from its log"
+}
