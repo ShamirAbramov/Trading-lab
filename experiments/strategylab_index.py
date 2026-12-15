@@ -25,12 +25,15 @@ needs a higher CAGR on TEST with Holm p < 0.05, or the same CAGR within 1 point 
 third smaller. 20,000 account = the equity curve scaled to 20,000. Prints 'IX {json}'."""
 import json
 import os
+import subprocess
 import sys
 import time
 import urllib.request
 from datetime import datetime, timezone
 
-import numpy as np
+if not os.environ.get("IX_NO_PIP"):
+    subprocess.run([sys.executable, "-m", "pip", "install", "-q", "numpy"], check=True)
+import numpy as np  # noqa: E402
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from tradinglab.strategylab import stats  # noqa: E402
