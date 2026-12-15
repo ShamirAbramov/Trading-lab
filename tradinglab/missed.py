@@ -202,6 +202,8 @@ def run(home: str, market: str, provider, d: date, symbols: List[str], robot: Di
     got = pmap(lambda s: provider.intraday(s, "5m", 5), symbols, workers=8)
     series = {s: ser.bars for s, (ok, ser) in got.items() if ok and getattr(ser, "bars", None)}
     doc = analyse(market, d, series, robot, names)
+    doc["summary"]["requested"] = len(symbols)
+    doc["summary"]["received"] = len(series)
     doc["notes"] = notes or []
     doc["made_at"] = (now or datetime.now(timezone.utc)).isoformat()
     write_json(os.path.join(_dir(home), f"{d.isoformat()}-{market}.json"), doc)
@@ -217,6 +219,12 @@ def latest(home: str, n: int = 10) -> dict:
 def phone_text(doc: dict) -> tuple:
     s = doc["summary"]
     mk = "תל אביב" if doc["market"] == "tase" else "ניו יורק"
+    if not s.get("stocks"):
+        # no usable data is not "nothing moved": say so instead of reporting 0 movers
+        got = f" (התקבלו נתונים ל-{s.get('received', 0)} מתוך {s['requested']} מניות)" if s.get("requested") else ""
+        return (f"⚠️ {mk}: אין נתונים לדוח ההזדמנויות שפוספסו",
+                "\n".join([f"לא התקבלו נתוני מסחר של היום{got}, אז אין דוח. זה לא אומר שאף מניה לא עלתה."]
+                          + doc.get("notes", [])))
     title = f"📈 {mk}: {s['movers_up']} מניות עלו 3%+ ממחיר הפתיחה, השיטות היו תופסות {s['caught']}"
     lines = []
     for m in doc["movers"][:6]:
