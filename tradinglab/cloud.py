@@ -749,6 +749,16 @@ class Cloud:
             bot.reserve_tase(day)                          # one account: today's Tel Aviv money comes out of the same ₪20,000
             bot.save(self.now)
         a = tase.morning_alert(rows, day)
+        try:                                               # Tel Aviv indices at yesterday's close (record + one line)
+            from . import ta_index
+            snap = ta_index.snapshot(yp, il.date() - timedelta(days=1))
+            ta_index.save(self.ws.home, "morning", snap, self.now)
+            tase.save_market(self.ws.home, day, "market_morning", snap)
+            ln = ta_index.line_he(snap)
+            if ln:
+                a = (a[0], a[1] + "\n" + ln.replace("מדדים:", "מדדים אתמול:", 1))
+        except Exception:
+            pass
         sent = self.alerts().notify("summary", a[0], a[1], key=f"tase-{day}", priority=4, phone=True,
                                     extras=dict(click="https://shamirabramov.github.io/Trading-lab/"))
         return dict(planned=len(rows), sent=bool(sent))
@@ -856,9 +866,20 @@ class Cloud:
             pass
         bot.book_tase(day, trades, self.now)
         bot.save(self.now)
+        mline = ""
+        try:                                               # Tel Aviv indices at today's close (record + one line)
+            from . import ta_index
+            snap = ta_index.snapshot(yp, il.date())
+            if snap.get("day") == day:
+                ta_index.save(self.ws.home, "evening", snap, self.now)
+                tase.save_market(self.ws.home, day, "market", snap)
+                mline = ta_index.line_he(snap)
+        except Exception:
+            pass
         if trades:
             tot = sum(t["pnl_ils"] for t in trades)
             body = "\n".join(f"{t['name']} {t['side']}: {'+' if t['ret_pct'] >= 0 else ''}{t['ret_pct']:.2f}%" for t in trades)
+            body += ("\n" + mline) if mline else ""
             self.alerts().notify("summary", f"🇮🇱 תל אביב היום: {'+' if tot >= 0 else '-'}₪{abs(tot):,.0f} ({len(trades)} עסקאות וירטואליות)",
                                  body, key=f"tase-eve-{day}", priority=4, phone=True)
         return dict(trades=len(trades))
@@ -968,6 +989,15 @@ class Cloud:
                 robot[sym] = f"{x.get('side')} {x.get('ret_pct', 0):+.2f}%" + (" (נסגרה בעצירה יומית)" if x.get("exit_reason") == "day_stop" else "")
             syms = sorted(set(missed.tase_tickers(self.ws.home)) | set(tase.PAIRS.values()))
             notes = []
+            try:                                           # the indices first: how the whole market moved today
+                from . import ta_index
+                snap = ta_index.snapshot(yp, d)
+                if snap.get("day") == d.isoformat():
+                    ta_index.save(self.ws.home, "evening", snap, self.now)
+                    if ta_index.line_he(snap):
+                        notes.append(ta_index.line_he(snap))
+            except Exception:
+                pass
             dk = ((read_json(os.path.join(self.ws.home, "agents.json")) or {}).get("reviews") or {})
             rej = [r for r in dk.values() if r.get("market") == "tase" and r.get("day") == d.isoformat() and r.get("verdict") == "reject"]
             if rej:
@@ -1368,6 +1398,9 @@ def build_site(home: str, out: str, repo: Optional[str] = None) -> str:
     mg_ = _read(os.path.join(ws.home, "manager.json"))
     if mg_:
         dump("manager.json", mg_)
+    ti_ = _read(os.path.join(ws.home, "tase_indices.json"))
+    if ti_:
+        dump("tase_indices.json", ti_)
     ta_ = _read(os.path.join(ws.home, "tase.json"))
     if ta_:
         dump("tase.json", ta_)
