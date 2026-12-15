@@ -63,9 +63,11 @@ def main():
     out = []
     for sym, left, why in SAMPLE:
         listings = [r for r in rows if r.get("ticker", "").upper() == sym]
+        near = sorted({r.get("ticker", "") for r in rows if r.get("ticker", "").upper().startswith(sym)
+                       and r.get("ticker", "").upper() != sym})[:6]
         line = dict(symbol=sym, left_approx=left, reason=why, listings=len(listings),
                     ranges=" | ".join(f"{r.get('exchange')} {r.get('startDate')}..{r.get('endDate')}" for r in listings),
-                    bars=0, last_date="", last_close="", error="")
+                    bars=0, last_date="", last_close="", error="", similar=" ".join(near))
         if not token:
             line["error"] = "no token"
         else:
@@ -79,7 +81,7 @@ def main():
             time.sleep(GAP_SEC)
         out.append(line)
         print(f"{sym:5} left~{left} listings={line['listings']} [{line['ranges']}] bars={line['bars']} "
-              f"last={line['last_date']} close={line['last_close']} {line['error']}", flush=True)
+              f"last={line['last_date']} close={line['last_close']} {line['error']} similar={line['similar']}", flush=True)
     with open("out/tiingo_sample.csv", "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=list(out[0]))
         w.writeheader()
