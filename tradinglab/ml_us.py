@@ -407,7 +407,7 @@ def score_event(doc: Optional[dict], provider, symbol: str, setup: dict, signal_
              above_vwap_pct=setup["above_vwap_pct"], risk_pct=setup["risk_pct"], minutes=setup["minutes"],
              spy_weak=1.0 if setup.get("market_weak") else 0.0,
              gap_open_pct=100 * (today[0].open / df["prev_close"] - 1), prev_ret=df["prev_ret"], vol20=df["vol20"],
-             log_dollar_vol=df["log_dollar_vol"], nth_today=0.0)
+             log_dollar_vol=df["log_dollar_vol"], nth_today=float(setup.get("nth_today") or 0.0))   # was always 0: train/serve skew
     wf = doc.get("walk_forward") or {}
     return dict(prob=round(ml.model_predict(doc["model"], _vec(x)), 3), kind=doc.get("kind", "logit"), n_samples=doc.get("n_samples"), auc=wf.get("auc"),
                 active=bool(doc.get("active")))

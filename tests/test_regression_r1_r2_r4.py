@@ -74,11 +74,11 @@ class R1(unittest.TestCase):
 
 
 class R2(unittest.TestCase):
-    def cases(self, weeks, ai_edge):
+    def cases(self, weeks, ai_edge, seed=4):
         out = []
         t0 = datetime(2026, 1, 5, 15, tzinfo=timezone.utc)
         import random
-        rnd = random.Random(4)
+        rnd = random.Random(seed)
         for w in range(weeks):
             for k in range(3):
                 r = rnd.choice([1.0, -1.0])
@@ -95,7 +95,9 @@ class R2(unittest.TestCase):
 
     def test_few_weeks_prove_nothing_and_coin_is_not_better(self):
         self.assertEqual(evaluate.paired_policy(self.cases(8, True))["verdict"], "not_proven")
-        self.assertNotEqual(evaluate.paired_policy(self.cases(30, False))["verdict"], "ai_better")
+        # a coin-flip AI is called better only by chance: at most ~5% of seeds (one account per book since 15.12)
+        wrong = sum(evaluate.paired_policy(self.cases(30, False, seed))["verdict"] == "ai_better" for seed in range(60))
+        self.assertLessEqual(wrong, 5)
 
 
 class R4(unittest.TestCase):
