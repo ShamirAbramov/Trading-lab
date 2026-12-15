@@ -1,5 +1,7 @@
-"""Reproduce a bounded local inventory and create a zero-copy development view."""
+"""Reproduce a bounded local inventory and create a verified development snapshot."""
 import argparse
+import shutil
+import tempfile
 import hashlib
 import re
 from pathlib import Path
@@ -25,20 +27,42 @@ def index_store(root):
         for name in ('catalog','per_symbol','per_year'):
             db.execute(f'CREATE OR REPLACE TABLE {name} AS SELECT * FROM read_csv_auto(?)',
                        [str(root/'inventory'/(name+'.csv'))])
-        files=[]
-        for symbol,digest in db.execute("SELECT symbol,digest FROM per_symbol ORDER BY symbol").fetchall():
-            if not re.fullmatch(r'[A-Za-z0-9.-]+',symbol):
-                raise ValueError('invalid symbol')
-            path=root.resolve()/'raw'/(symbol+'.parquet')
-            if hashlib.sha256(path.read_bytes()).hexdigest()!=digest:
-                raise ValueError('changed input '+symbol)
-            files.append("'"+str(path).replace("'","''")+"'")
-        raw='['+','.join(files)+']'
-        db.execute(f"""CREATE OR REPLACE VIEW development_minutes AS
-            SELECT symbol, ts, open, high, low, close, volume
-            FROM read_parquet({raw})
-            WHERE ts >= TIMESTAMPTZ '2006-12-15 00:00:00+00'
-            AND ts < TIMESTAMPTZ '2024-01-01 00:00:00+00'""")
+        rows = db.execute("SELECT symbol,digest FROM per_symbol ORDER BY symbol").fetchall()
+        if not rows:
+            raise ValueError("empty manifest")
+        symbols, files = set(), set()
+        raw = (root / "raw").resolve()
+        db.execute("DROP VIEW IF EXISTS development_minutes")
+        db.execute("DROP TABLE IF EXISTS development_snapshot")
+        with tempfile.TemporaryDirectory() as folder:
+            for symbol, digest in rows:
+                if not isinstance(symbol, str) or not re.fullmatch(r'[A-Za-z0-9.-]+', symbol):
+                    raise ValueError("invalid symbol")
+                source = (raw / (symbol + ".parquet")).resolve(strict=True)
+                stat = source.stat()
+                identity = (stat.st_dev, stat.st_ino)
+                if source.parent != raw or symbol in symbols or identity in files:
+                    raise ValueError("duplicate or external manifest entry")
+                symbols.add(symbol)
+                files.add(identity)
+                # Read only a private copy of the exact bytes that passed validation.
+                staged = Path(folder) / f"{len(files)}.parquet"
+                shutil.copyfile(source, staged)
+                with staged.open("rb") as stream:
+                    if hashlib.file_digest(stream, "sha256").hexdigest() != digest:
+                        raise ValueError("changed input " + symbol)
+                db.execute("CREATE OR REPLACE TEMP TABLE bars AS SELECT symbol, ts, open, high, low, close, volume FROM read_parquet(?)", [str(staged)])
+                staged.unlink()
+                if db.execute("SELECT 1 FROM bars WHERE symbol IS DISTINCT FROM ? OR ts IS NULL LIMIT 1", [symbol]).fetchone():
+                    raise ValueError("invalid bar identity " + symbol)
+                if db.execute("SELECT 1 FROM bars GROUP BY ts HAVING count(*) > 1 LIMIT 1").fetchone():
+                    raise ValueError("duplicate timestamp " + symbol)
+                if len(files) == 1:
+                    db.execute("CREATE TABLE development_snapshot AS SELECT * FROM bars LIMIT 0")
+                db.execute("""INSERT INTO development_snapshot SELECT * FROM bars
+                    WHERE ts >= TIMESTAMPTZ '2006-12-15 00:00:00+00'
+                    AND ts < TIMESTAMPTZ '2024-01-01 00:00:00+00'""")
+        db.execute("CREATE VIEW development_minutes AS SELECT * FROM development_snapshot")
         db.execute('COMMIT')
 
 
