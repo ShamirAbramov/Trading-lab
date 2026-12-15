@@ -113,3 +113,31 @@ range 0, up 0.053 and volatile 0.483. The same circular bootstrap now uses
 four Bonferroni contrasts. All intervals contain zero. No promotion.
 No transaction-level data, net returns, estimated slippage or turnover
 are implied by this forecast test. These need a separate execution study.
+
+## Cross-asset replication
+
+Run python panel.py /path/to/research-store output-directory. Requires
+raw/SYMBOL.parquet files and inventory/per_symbol.csv (symbol and digest).
+Run python -m unittest test_study test_regimes test_weekly test_blend test_panel.
+The preselected 11 sector ETFs and 20 stocks are listed in panel.py.
+No SPY, post-2023 scoring, or imputation. Each asset uses its own history
+and regime. Require 200 mature training examples and both classes for each
+annual fit including warm-up. Score 2019–2023. First average within date
+across available assets, then average across dates. Date blocks shared across
+groups preserve cross-asset dependence. Use 10,000 circular draws with seed
+41, Bonferroni across the three contrasts, primary block length 20.
+
+| Group | Windows | Dates | Equal | Expanded | Dynamic | Dynamic minus expanded interval |
+|---|---:|---:|---:|---:|---:|---:|
+| All |35620|1253|.147158|.147725|.147485|[-.001276,.000830]|
+| Sector ETFs |11262|1227|.152053|.152236|.152440|[-.001844,.002082]|
+| Stocks |24358|1253|.144559|.145193|.144862|[-.001441,.000879]|
+
+No promotion. Block lengths 10 and 40 also produced intervals spanning zero.
+26 dates lack eligible sector forecasts. After discovering this gap we retained
+date draws and normalized by each group's observed count within each draw.
+On common dates only, dynamic minus expanded was -.000150 overall, +.000204
+for ETFs and -.000243 for stocks. The equal blend comparison is descriptive.
+This is a static convenience sample subject to survivorship, missingness,
+overlapping windows, corporate-action uncertainty and development reuse.
+No point-in-time membership, executable strategy or returns are established.
