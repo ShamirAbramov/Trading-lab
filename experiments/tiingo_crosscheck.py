@@ -136,10 +136,15 @@ def main():
     delisted = [s for s, _, _ in DELISTED]
     print(f"sample: {len(syms)} listed + {len(delisted)} delisted", flush=True)
     rows, stopped = [], ""
-    mf = gzip.open("out/merged_daily.csv.gz", "wt", newline="")
+    start_at = os.environ.get("START_AT", "").strip().upper()
+    todo = syms + delisted
+    if start_at in todo:
+        todo = todo[todo.index(start_at):]
+        print(f"resuming at {start_at}: {len(todo)} left", flush=True)
+    mf = gzip.open(f"out/merged_daily{'_from_' + start_at if start_at else ''}.csv.gz", "wt", newline="")
     w = csv.writer(mf)
     w.writerow(["date", "symbol", "o", "h", "l", "c", "v", "archive_c", "flag"])
-    for i, sym in enumerate(syms + delisted):
+    for i, sym in enumerate(todo):
         try:
             ti = tiingo(sym, token)
         except urllib.error.HTTPError as e:
