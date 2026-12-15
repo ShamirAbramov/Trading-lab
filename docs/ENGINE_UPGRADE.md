@@ -152,3 +152,6 @@ All pre-registered in each script's docstring; costs 0.25% round trip unless sta
   'S&P 500 only' uses today's membership too (look-ahead: stocks that rose joined the index), which flatters momentum
   most of all - its TEST 69.8% is NOT evidence. Weekly reversal, low volatility and overnight drift all lost to SPY.
   Monthly momentum is now in the forward record (track_daily.py, on the ~250-name live list): the clean test.
+
+### Momentum, 2-year windows (15.12)
+The minute-bar source starts in 2016, so a test from 2000 is not possible with it. In rolling 2-year windows the monthly 12-1 momentum (top 20, 0.25% round trip) beat SPY in 7 of 9 windows. It lost 2017-18 (-5.6% vs +11.9%) and 2018-19 (+5.0% vs +20.6%). The result still depends on 2020 and on today's index members (survivorship), so it stays a forward-record candidate, not a live rule.
