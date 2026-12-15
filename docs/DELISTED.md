@@ -44,3 +44,24 @@ No source above is bought or signed up for by Claude. Paid sources (CRSP, Norgat
   the exchange-era prices is the first thing to check with the token. This is the part that matters most for
   survivorship bias (the losers).
 - Two warnings for any join: HTZ is only the new Hertz (from 2021-07); FB is a different, new listing from 2025.
+
+## Three sources (Tiingo, Alpaca, archive) — run 49597004450, 15.12 17:52 UTC
+
+Alpaca keys work (SIP feed, daily bars since 2016-01-04). Agreement = share of common days with closes within 0.5%,
+raw (unadjusted) prices.
+
+| | Tiingo vs Alpaca | Tiingo vs archive | Alpaca vs archive | coverage |
+|--|--|--|--|--|
+| 10 listed stocks | 100.0% (24,903 days) | 93.3% | 93.8% | Alpaca 10/10 |
+| 22 delisted stocks | 97.8% (17 stocks, 22,727 days) | 72.7% (3 stocks) | 87.9% (3 stocks) | **Alpaca 22/22**, Tiingo 18/22, archive 4/22 |
+
+- **Alpaca has every delisted stock in the sample under its old ticker**, including the four Tiingo lacks (FRC to
+  2023-04-28, RAD, JCP to 2020-05-18, BIG to 2024-09-06) and SIVB to 2023-03-09 (its last exchange day).
+- Alpaca follows renames (FB continues as META's history, TKO from 2016 = WWE before the merger). That is the
+  right history for a company, but a ticker-only join must still check identity.
+- The archive's AMZN is split-adjusted, so raw comparisons show 40% for it; not an error.
+- SBNY: Tiingo vs Alpaca 78.5%, the OTC period after the failure differs between the two.
+
+Decision: **Alpaca is the main source** for daily and intraday New York history 2016 onward, delisted stocks
+included (200 requests a minute on the free plan); Tiingo is the independent cross-check and the list of US
+delistings with end dates (7,939 for 2016-2026). The archive stays research-only with the identity warnings above.
