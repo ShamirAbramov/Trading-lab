@@ -127,6 +127,8 @@ def compare(sym, hf, ti):
 
 
 def main():
+    if len(sys.argv) > 2:                    # minutes to wait first, so the free plan's hourly window clears
+        time.sleep(60 * int(sys.argv[2]))
     token = os.environ.get("TIINGO_API_TOKEN", "").strip()
     if not token:
         print("no TIINGO_API_TOKEN")
