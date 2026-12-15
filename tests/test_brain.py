@@ -721,3 +721,21 @@ class Items12And28HypothesesTest(unittest.TestCase):
             self.assertTrue(api.add_hypothesis(h, "רעיון", "missed"))
             self.assertFalse(api.add_hypothesis(h, "רעיון", "missed"))
             self.assertEqual(list(lab.hypotheses(h).values())[0]["status"], "needs_data")
+
+
+class Item33CoverageTest(unittest.TestCase):
+    def test_missing_bars_and_volume_are_counted(self):
+        from tradinglab.brain import coverage
+        t0 = datetime(2026, 12, 14, 8, 0, tzinfo=timezone.utc)
+        full = [[(t0 + timedelta(minutes=i)).isoformat(), 1, 1, 1, 1, 10] for i in range(100)]
+        holey = [r for i, r in enumerate(full) if not 20 <= i < 50]                   # 30 minutes missing
+        quiet = [r[:5] + [0] for r in full[:60]]                                       # stops trading, no volume
+        r = coverage.day_coverage(dict(A=full, B=holey, C=quiet))
+        p = r["per_symbol"]
+        self.assertEqual(p["A"]["coverage"], 1.0)
+        self.assertEqual(p["B"]["missing"], 30)
+        self.assertEqual(p["B"]["longest_gap_bars"], 30)
+        self.assertFalse(p["B"]["usable"])
+        self.assertEqual(p["C"]["zero_volume_share"], 1.0)
+        self.assertEqual(p["C"]["missing"], 40)                                       # measured against the market's session
+        self.assertEqual(r["usable_symbols"], 1)
