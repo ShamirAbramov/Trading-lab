@@ -17,7 +17,13 @@ Decisions on a close, trades at the next open; equal weight; cash otherwise; cos
 Benchmarks: SPY held, and the equal-weight universe (all eligible stocks, monthly rebalanced).
 Periods: DEV 2016-01..2023-12, TEST 2024-01..2026-10. Statistics: CAGR, max drawdown, 20,000 account, daily excess
 over SPY with a 20-day block bootstrap CI and one-sided p; Holm over the 5 rules on TEST. 'Pass' = TEST CAGR above
-SPY's with Holm p < 0.05 at 0.125% one-way. Prints 'LT {json}'."""
+SPY's with Holm p < 0.05 at 0.125% one-way. Prints 'LT {json}'.
+
+ROBUSTNESS of mom12_1, ADDED 15.12.2026 ~07:40 UTC after the first run showed it beating SPY in both periods but not
+significantly (Holm 0.28); declared before any of these is read, all reported whatever they show:
+  size 10 / 30 / 50 stocks; S&P 500 members only (less survivorship bias: big caps rarely vanish); one-way cost
+  0.5%; skip-month variants none (12-0) and 6-1; by calendar year vs SPY; and the share of the gain from the 5 best
+  single stock-months (concentration). LT_ROBUST=1 runs only this block."""
 import io
 import json
 import os
@@ -123,12 +129,14 @@ def roll_mean(a, n):
     return out_
 
 
-def weights(rule, d, M, spy_c):
+def weights(rule, d, M, spy_c, top=TOP, lb=252, skip=21, only=None):
     """Target weights decided at each day's close (rows), held from the next open."""
     o, h, l, c, v = (M[k] for k in "ohlcv")
     D, N = c.shape
     dv20 = roll_mean(c * v, 20)
     elig = (c >= 5) & (dv20 >= 20e6) & np.isfinite(c)
+    if only is not None:
+        elig = elig & only[None, :]
     W = np.full((D, N), np.nan)                       # NaN = keep previous weights
     m = d.astype("datetime64[M]")
     month_end = np.append(m[1:] != m[:-1], True)
@@ -143,13 +151,13 @@ def weights(rule, d, M, spy_c):
             if rule == "lowvol":
                 score = np.where(elig[i] & np.isfinite(vol60[i]), -vol60[i], -np.inf)
             else:
-                score = np.where(elig[i], c[i - 21] / c[i - 252] - 1, -np.inf)
+                score = np.where(elig[i], c[i - skip] / c[i - lb] - 1, -np.inf)
                 score = np.where(np.isfinite(score), score, -np.inf)
             w = np.zeros(N)
-            top = np.argsort(-score)[:TOP]
-            top = top[np.isfinite(score[top])]
-            if len(top) and not (rule == "mom12_1_t" and not spy_c[i] > spy_s200[i]):
-                w[top] = 1 / len(top)
+            top_ = np.argsort(-score)[:top]
+            top_ = top_[np.isfinite(score[top_])]
+            if len(top_) and not (rule == "mom12_1_t" and not spy_c[i] > spy_s200[i]):
+                w[top_] = 1 / len(top_)
             W[i] = w
         elif rule == "rev5" and week_end[i]:
             r5 = np.where(elig[i] & (c[i] > s200[i]), c[i] / c[i - 5] - 1, np.inf)
@@ -223,7 +231,58 @@ def block_boot(diff, block=20, iters=2000, seed=5):
     return diff[idx].mean(1)
 
 
+def robust(days, M, names, sc, spy_r, sp500):
+    per = {"dev": (days >= DEV_FROM) & (days < TEST_FROM), "test": days >= TEST_FROM}
+    only = np.array([s in sp500 for s in names])
+    variants = [("base_20", {}), ("top10", dict(top=10)), ("top30", dict(top=30)), ("top50", dict(top=50)),
+                ("sp500_only", dict(only=only)), ("12_0", dict(skip=1)), ("6_1", dict(lb=126))]
+    res = {}
+    for name, kw in variants:
+        W = weights("mom12_1", days, M, sc, **kw)
+        for cst in (MAIN, 0.005):
+            r, _ = run_rule(W, M, cst)
+            res[f"{name}|{100 * cst:.3f}%"] = {p: metrics(days[mk], r[mk]) for p, mk in per.items()}
+            if name == "base_20" and cst == MAIN:
+                yr = days.astype("datetime64[Y]").astype(int) + 1970
+                res["by_year_vs_spy"] = {int(y): [round(100 * float(np.prod(1 + r[yr == y]) - 1), 1),
+                                                  round(100 * float(np.prod(1 + spy_r[yr == y]) - 1), 1)]
+                                         for y in np.unique(yr) if y >= 2016}
+                # concentration: monthly contribution of each held stock, share of the total from the top 5
+                c, o = M["c"], M["o"]
+                contrib = []
+                rows = np.where(np.isfinite(W).all(1))[0]
+                for a, b in zip(rows[:-1], rows[1:]):
+                    if days[a] < DEV_FROM or b + 1 >= len(days):
+                        continue
+                    w = W[a]
+                    held = np.where(w > 0)[0]
+                    if len(held):
+                        g = np.nan_to_num(c[b, held] / o[a + 1, held] - 1)
+                        contrib += list(w[held] * g)
+                cs = np.sort(np.array(contrib))[::-1]
+                res["top5_stock_months_share_of_sum_pct"] = round(100 * float(cs[:5].sum() / cs.sum()), 1) if cs.sum() > 0 else None
+    out("robust_mom12_1", res)
+
+
 def main():
+    if os.environ.get("LT_ROBUST"):
+        syms = universe()
+        import csv
+        r = list(csv.reader(io.StringIO(get(f"{BASE}groups/SP500.csv").decode())))
+        h = [x.lower() for x in r[0]]
+        col = h.index("symbol") if "symbol" in h else 0
+        sp500 = {x[col].strip().upper() for x in r[1:] if x and x[col].strip()}
+        _, spy = daily("SPY")
+        with ProcessPoolExecutor(4) as pool:
+            data = {s: x for s, x in pool.map(daily, syms, chunksize=8) if x is not None and len(x["c"]) > 260}
+        days = spy["d"]
+        names, M = panel(data, days)
+        sc = spy["c"]
+        spy_r = np.concatenate([[0.0], sc[1:] / sc[:-1] - 1])
+        out("data", dict(stocks=len(names), sp500_in_data=int(sum(s in sp500 for s in names))))
+        robust(days, M, names, sc, spy_r, sp500)
+        out("done", dict(minutes=round((time.time() - T0) / 60, 1)))
+        return
     out("preregistered", dict(rules=RULES, top=TOP, costs_one_way=COSTS, main=MAIN, dev="2016..2023", test="2024..2026-10"))
     syms = universe()
     _, spy = daily("SPY")
