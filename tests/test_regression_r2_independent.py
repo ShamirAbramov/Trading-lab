@@ -110,6 +110,24 @@ class R2Independent(unittest.TestCase):
         self.assertEqual(p["ai_total_pct"], p["rules_total_pct"])
         self.assertEqual(p["verdict"], "not_proven")
 
+    @unittest.expectedFailure
+    def test_two_full_capital_signals_at_once_cannot_both_be_booked(self):
+        """GAP (ChatGPT 07:11): each signal is one unit of capital, so two signals open at the same time sum two full
+        returns. With one account and 100% per trade, the second cannot be taken. Rules book: +2 per week at most +1."""
+        cs = []
+        for w in range(25):
+            t = T0 + timedelta(weeks=w)
+            cs += [case(f"a{w}", t, 1.0, "bull"), case(f"b{w}", t + timedelta(minutes=1), 1.0, "bull")]
+        self.assertLessEqual(evaluate.paired_policy(cs)["rules_total_pct"], 25.0)
+
+    @unittest.expectedFailure
+    def test_late_case_without_price_stays_in_the_denominator(self):
+        """GAP (ChatGPT 07:11): a late review with no price from the review on is dropped from BOTH books, so a policy
+        is never charged for the trade it took. The primary gate should keep it with each policy's real fallback."""
+        cs = [case(f"w{w}", T0 + timedelta(weeks=w), 1.0, "bull") for w in range(25)]
+        cs.append(case("late", T0 + timedelta(weeks=3, hours=1), -10.0, "bull", lag=30, from_review=None))
+        self.assertEqual(evaluate.paired_policy(cs)["signals"], 26)
+
 
 if __name__ == "__main__":
     unittest.main()
