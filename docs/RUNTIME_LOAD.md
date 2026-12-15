@@ -12,8 +12,11 @@ Source: the job logs of the last 31 completed `live.yml` runs (09.12 to 15.12), 
 | 11.12 | 82 | 130 | 346 | 1 |
 | 14.12 | 76 | 229 | 493 | 12 |
 
-On 14.12 the scan took about twice as long, and 12 of 76 scans (16%) ran past the next
-5-minute bar, so that bar was not scanned. Same day the 20-second watch list grew from about
+On 14.12 the scan took about twice as long, and 12 of 76 scans (16%) took over 280 s.
+**Correction (after ChatGPT's review, 07:11):** a slow scan did NOT lose a bar. Counting the scheduled
+5-minute bars of the session (14:30-20:55 UTC, 78 a day) against the bars a scan actually started in:
+09.12, 10.12 and 11.12 missed 0; 14.12 missed 5 (14:35, 14:55, 15:30, 15:40, 15:55), and every one of
+them falls in a restart (next section), not after a long scan. A slow scan only starts the next one later. Same day the 20-second watch list grew from about
 50 to about 270 stocks, and several new parts were added to the loop (radar no-volume record,
 opening momentum every 30 s, 15 gappers instead of 5). Which of these costs the most is not
 measured yet. The 20-second watch itself kept its pace (about one line every 15 to 25 s).
@@ -26,7 +29,8 @@ the main reason for the 9 to 15 minute silences seen around 14:05 UTC.
 ## Restarts during the session
 
 6 of 31 runs were cancelled while running. On 14.12 the loop was cancelled and restarted
-5 times between 13:31 and 15:52 UTC, the first 80 minutes of the US session, while code was
+5 times between 14:39 and 15:52 UTC (the US session opens 14:30 UTC in December), so within its
+first 82 minutes, and each restart cost one scanned bar (above), while code was
 being changed on main. Each restart costs about 40 seconds to a minute and drops in-memory
 state (pending scan, last watch time). The normal handoff between runs has a median gap of
 41 s (max 1158 s, on 13.12, a weekend).

@@ -26,7 +26,7 @@ def pct(v, q):
 
 def main(folder):
     scans = {'day': [], 'swing': []}
-    runs, silences, byday = [], [], {}
+    runs, silences, byday, bar_ids = [], [], {}, {}
     for f in sorted(glob.glob(os.path.join(folder, '*.log'))):
         raw = open(f, errors='ignore').read().splitlines()
         body = [(t(m.group(1)), m.group(3)) for m in map(LINE.match, raw) if m]
@@ -44,11 +44,20 @@ def main(folder):
                 sec = (when - t(m.group(2))).total_seconds()
                 scans[m.group(1)].append(sec)
                 byday.setdefault((m.group(1), when.strftime('%d.%m')), []).append(sec)
+                if m.group(1) == 'day':
+                    st0 = t(m.group(2))
+                    bar_ids.setdefault(st0.strftime('%d.%m'), set()).add((st0.hour * 60 + st0.minute) // 5)
     for k, v in scans.items():
         if v:
             print(f'{k} scan seconds: n={len(v)} median={st.median(v):.0f} p90={pct(v, .9):.0f} max={max(v):.0f}')
     for (k, day), v in sorted(byday.items(), key=lambda x: (x[0][0], x[0][1][3:], x[0][1])):
         print(f'  {k} {day}: n={len(v)} median={st.median(v):.0f} max={max(v):.0f}')
+    print('5-minute bars of the US session (14:30-20:55 UTC) with no scan started in them:')
+    for day, ids in sorted(bar_ids.items()):
+        exp = set(range((14 * 60 + 30) // 5, (21 * 60) // 5))
+        miss = sorted(exp - ids)
+        print(f'  {day}: expected {len(exp)}, scanned {len(exp & ids)}, missed {len(miss)} '
+              + ' '.join(f'{i * 5 // 60:02d}:{i * 5 % 60:02d}' for i in miss))
     runs.sort()
     print(f'runs read: {len(runs)}, cancelled while running: {sum(r[2] for r in runs)}')
     for a, b, c, name in runs:
