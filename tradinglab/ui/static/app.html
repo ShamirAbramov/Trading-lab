@@ -194,7 +194,7 @@ async function liveOverlay() {
 // ------------------------------------------------------------------ data
 const D = {};
 async function load() {
-  const files = ["overview", "paper_swing", "paper_day", "scan_swing", "scan_day", "evidence_swing", "evidence_day", "market_daily", "market_intraday", "calendar", "market_live", "market_premarket", "market_breadth", "track_swing", "track_day", "ai_swing", "ai_day", "names", "market_movers", "market_surges", "track_surge", "market_context", "market_radar", "track_radar", "radar_book", "momentum", "forecasts", "market_afterhours", "market_open_watch", "combined", "robot", "tase", "tase_indices", "agents", "desk", "authority", "missed", "opening", "opening_novol", "strategy_lab", "manager", "alerts", "settings"];
+  const files = ["overview", "paper_swing", "paper_day", "scan_swing", "scan_day", "evidence_swing", "evidence_day", "market_daily", "market_intraday", "calendar", "market_live", "market_premarket", "market_breadth", "track_swing", "track_day", "ai_swing", "ai_day", "names", "market_movers", "market_surges", "track_surge", "market_context", "market_radar", "track_radar", "radar_book", "momentum", "forecasts", "market_afterhours", "market_open_watch", "combined", "robot", "tase", "tase_indices", "agents", "desk", "authority", "missed", "opening", "opening_novol", "strategy_lab", "strategy_track_daily", "manager", "alerts", "settings"];
   const res = await Promise.all(files.map(f => get(`data/${f}.json`)));
   let failed = 0;
   files.forEach((f, i) => { if (res[i] != null) D[f] = res[i]; else failed++; });   // a failed refresh keeps the previous data
@@ -1149,6 +1149,20 @@ function renderLab() {   // strategy lab (owner's spec 14.12): stages, A-D accou
     const FN = {rvol_1_5: "מחזור יחסי 1.5+", vwap_side: "בצד הנכון של VWAP", spy_with_trade: "S&P בכיוון העסקה", price_ge_10: "מחיר $10+", price_le_100: "מחיר עד $100", atr_2_8pct: "תנודתיות יומית 2-8%", liq_ge_50m: "מחזור כספי $50M+", first_2h: "רק בשעתיים הראשונות", gap_ge_2pct: "פער פתיחה 2%+", rs_with_trade: "חזקה מהנאסד״ק"};
     h += `<div class="card"><b>מסננים: עוזרים או חוסמים?</b><div class="mut" style="font-size:12px;margin:4px 0">עסקאות שעברו את המסנן מול אלה שנחסמו (אותן שיטות, יציאה פי 2).</div>` +
       L.filters.map(x => `<div style="display:flex;justify-content:space-between;padding:5px 0;border-top:1px solid var(--line);font-size:13px"><span>${FN[x.filter] || x.filter}</span><span class="num">עברו ${r2(x.pass_r)} · נחסמו ${r2(x.fail_r)}</span></div>`).join("") + `</div>`;
+  }
+  const TD = D.strategy_track_daily;   // after-close record of the daily-bar rules (track_daily.py), record-only
+  if (TD?.indices && Object.keys(TD.indices).length) {
+    const IXN = {"^TA125.TA": "ת״א 125", "TA35.TA": "ת״א 35", "TA90.TA": "ת״א 90", "^GSPC": "S&P 500", "SPY": "SPY", "QQQ": "נאסד״ק 100 (QQQ)"};
+    const RN = {sma200: "מעל ממוצע 200", sma50_200: "ממוצע 50 מעל 200", donchian: "פריצה/שבירה", monthly10: "10 חודשים", dip: "קנייה בירידה"};
+    h += `<div class="card"><b>📊 מדדים: באיזה כלל נמצאים בשוק עכשיו</b><div class="mut" style="font-size:12px;margin:4px 0">רישום בלבד. במחקר על 10-34 שנים, החזקה פשוטה הרוויחה יותר מכל כלל; הכללים חתכו בערך חצי מהירידות.</div>` +
+      Object.entries(TD.indices).map(([s, hist]) => { const x = hist[hist.length - 1];
+        return `<div style="padding:6px 0;border-top:1px solid var(--line);font-size:13px"><b>${IXN[s] || esc(s)}</b> <span class="mut num">${x.close} · ${x.day}</span><div class="mut" style="font-size:12px">${Object.keys(RN).map(r => `${x[r] ? "🟢" : "⚪"} ${RN[r]}`).join(" · ")}</div></div>`; }).join("") + `</div>`;
+  }
+  if (TD?.by_rule && Object.keys(TD.by_rule).length) {
+    const EN = {pullback: "תיקון במגמה עולה", base_bo: "פריצה מבסיס", event: "אחרי אירוע", oversold: "אחרי ירידה חדה"}, XN = {t5: "יעד 5%", t75: "יעד 7.5%", t10: "יעד 10%", trail: "סטופ נגרר"};
+    h += `<div class="card"><b>סווינג של כמה ימים: תוצאות מהרישום</b><div class="mut" style="font-size:12px;margin:4px 0">מ-${TD.days?.[0] || ""} · ${TD.open || 0} פתוחות · אחרי עלות 0.25%</div>` +
+      Object.entries(TD.by_rule).map(([k, v]) => { const [e, x] = k.split(":");
+        return `<div style="display:flex;justify-content:space-between;padding:5px 0;border-top:1px solid var(--line);font-size:13px"><span>${EN[e] || e} · ${XN[x] || x} <span class="mut">(${v.n})</span></span><span class="num ${cls(v.sum_net)}">${p1(100 * v.sum_net / Math.max(v.n, 1))} לעסקה</span></div>`; }).join("") + `</div>`;
   }
   const mv = L.movers;
   if (mv?.n) h += `<div class="card"><b>תחקיר: מניות שזזו 6%+ במהלך היום</b><div style="font-size:13px;line-height:1.7;margin-top:4px">${mv.n.toLocaleString()} מקרים. איתות של שיטה כלשהי לפני חצי מהתנועה: ${Math.round(100 * mv.share_signal_before_half)}% · פעילות חריגה זוהתה לפני חצי מהתנועה: ${Math.round(100 * mv.share_unusual_before_half)}% · מחיר מעל $100: ${Math.round(100 * mv.share_price_over_100)}% · בלי פער פתיחה: ${Math.round(100 * mv.share_gap_under_2)}%</div></div>`;
