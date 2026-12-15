@@ -1,0 +1,9 @@
+# Independent end-of-day paper replay
+Run from this directory with Python 3.11+ and IANA time zones.
+Use only a completed normal 09:30–16:00 New York session. Check holidays, early closes and individual symbol dates externally. The chart snapshot has a shared date and cannot establish every bar's date or availability independently.
+ 
+    python3 -B -m unittest
+    python3 replay.py track_radar.json market_intraday.json > review.json
+
+Use lab/signals/track_radar.json and the matching Pages data/market_intraday.json. Keep input and output local. No external requests, scheduling, broker, risk configuration or production state writes.
+One independent long scenario per symbol and strategy, first eligible signal even if fill fails. First five-minute open strictly after signal and observation. Stop before target on ambiguous bars, gap exit at open, otherwise close at session end. Zero volume or missing bar prevents fills or leaves an unresolved position. Signal prices are rounded by the source. Estimated round trip 25 bp, stress 50 bp. This is a retrospective chart approximation without quote depth, capital limits, FX or a portfolio return. Repeated names across strategies are correlated. Post-close corrections and incomplete coverage can bias estimates.
