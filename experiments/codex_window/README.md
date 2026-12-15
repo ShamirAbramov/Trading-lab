@@ -82,3 +82,34 @@ block intervals (family error 5%, three contrasts, same parameters as above):
 The gate required all three upper bounds below zero. It failed. Correction
 covers these three contrasts only. Repeated use of development data means
 this remains exploratory.
+
+## Weekly probability blend
+
+Run python blend.py with the same SPY path. Run python -m unittest
+test_study test_regimes test_weekly test_blend (17 tests). Inputs are the
+same historical forecasts, now retained as probabilities as well as losses.
+At each Monday and per regime, d = expanded minus distance probability.
+Minimize sum((event - distance - w*d)^2) + (w - 0.5)^2 over w in [0,1]
+using only outcomes available strictly before Monday. Below 50 mature
+examples weight both forecasts equally. Blend probabilities before scoring.
+
+The 2019-08-12 regular session has 360 observed bars ending at 19:31 UTC.
+The 19:59 UTC minute is absent. No price imputation. Of 1,258 scheduled
+2019–2023 dates, 26 were excluded for the missing close (five earlier labels,
+the date and 20 subsequent feature windows), and five final labels censored.
+626 of 1,227 windows (51.02%) had a breakout. These are overlapping events.
+
+| Forecast | Brier | Mean probability | ECE10 | Blend minus comparator (adjusted interval) |
+|---|---:|---:|---:|---:|
+| Distance | .154996 | .440553 | .069634 | -.002597 [-.006753, .000880] |
+| Expanded | .149991 | .470301 | .054682 | .002408 [-.002263, .008622] |
+| Weekly choice | .153434 | .457385 | .063058 | -.001035 [-.004896, .001624] |
+| Equal | .150915 | .455427 | .059235 | .001484 [-.000777, .004478] |
+| Weekly blend | .152399 | .452563 | .059063 | reference |
+
+ECE10 averages absolute calibration gaps in ten equal-width probability
+bins weighted by count. Mean expanded weights by regime were down 0.507,
+range 0, up 0.053 and volatile 0.483. The same circular bootstrap now uses
+four Bonferroni contrasts. All intervals contain zero. No promotion.
+No transaction-level data, net returns, estimated slippage or turnover
+are implied by this forecast test. These need a separate execution study.
