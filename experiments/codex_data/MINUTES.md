@@ -32,7 +32,12 @@ minute slots within first/last observed sessions. No symbol spans the grid
 without holes. This is not a market completeness percentage.
 
 minute_index.duckdb uses a manifest of explicit local paths, checking hashes
-when indexing. Keep those files immutable. Rebuild after moving the store.
+when indexing. Rebuild before using a legacy index. Indexing copies each file to temporary
+storage, validates its SHA-256, symbol and timestamp uniqueness, and materializes
+a transactionally frozen development snapshot. Allow extra disk space for
+the snapshot, transaction log and largest input. Changes require an explicit
+rebuild. Failed rebuilds preserve the last committed snapshot. Unlisted files
+are excluded.
 development_minutes includes extended hours and filters strictly before
 2024 UTC. Timestamp auditing after that cutoff reads no prices for scoring.
 Do not train on coverage metadata from the future. Reconcile historical
