@@ -31,6 +31,8 @@ class StockDays:
     quality: np.ndarray
     splits: list = field(default_factory=list)
     source: str = ""
+    reverse_splits: list = field(default_factory=list)      # (date, n) for 1:n reverse splits adjusted
+    split_rejected: list = field(default_factory=list)      # (date, n, 'fwd'|'rev') price jumps volume did not confirm
 
     @property
     def n(self) -> int:
@@ -104,15 +106,42 @@ def from_minutes(symbol: str, et_minutes: np.ndarray, dates: np.ndarray, o, h, l
 
 
 def back_adjust(sd: StockDays) -> None:
-    """Divide prices (multiply volume) of every day before an unadjusted n:1 split (clean overnight drop)."""
+    """Adjust earlier days for splits so prices are continuous (41-item list, item 31).
+
+    n:1 split: a clean overnight DROP (previous close / next open within 6% of n). 1:n reverse split: a clean
+    overnight JUMP of n. Raw share volume confirms a split: after an n:1 split the median daily volume of the next
+    sessions (the split day included, up to 10) is at least 0.4 n times the median of the 10 before; after a 1:n
+    reverse split it is at most 2.5 / n times. A drop or jump that volume does not confirm is a real move or a data
+    error, not a split: it is left as it is and listed in split_rejected. Where there is no volume before the jump,
+    an n:1 drop is still adjusted (as before) and a 1:n jump is left as it is and listed."""
     f = np.ones(sd.n)
-    found = []
+    found, rev, rejected = [], [], []
+    dv = sd.V.sum(axis=1)
     for i in range(1, sd.n):
-        k = split_ratio(sd.C[i - 1, -1], sd.O[i, 0])
+        pc, op = sd.C[i - 1, -1], sd.O[i, 0]
+        k = split_ratio(pc, op)
+        kr = None if k else split_ratio(op, pc)
+        if not k and not kr:
+            continue
+        before = dv[max(0, i - 10):i]
+        before = before[before > 0]
+        after = dv[i:i + 10]
+        after = after[after > 0]
+        vr = float(np.median(after) / np.median(before)) if len(before) and len(after) else None
         if k:
-            found.append((str(sd.dates[i]), k))
-            f[:i] *= k
-    if not found:
+            if vr is None or vr >= 0.4 * k:
+                found.append((str(sd.dates[i]), k))
+                f[:i] *= k
+            else:
+                rejected.append((str(sd.dates[i]), k, "fwd"))
+        else:
+            if vr is not None and vr <= 2.5 / kr:
+                rev.append((str(sd.dates[i]), kr))
+                f[:i] /= kr
+            else:
+                rejected.append((str(sd.dates[i]), kr, "rev"))
+    sd.reverse_splits, sd.split_rejected = rev, rejected
+    if not found and not rev:
         return
     for n in ("O", "H", "L", "C"):
         setattr(sd, n, getattr(sd, n) / f[:, None])

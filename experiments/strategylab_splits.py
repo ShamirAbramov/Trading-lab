@@ -80,7 +80,20 @@ def worker(sym):
     d = sd.dates[ok]
     o, c = sd.O[ok, 0], sd.C[ok, -1]
     v = np.nansum(sd.V[ok], 1)
-    res = dict(sym=sym, days=int(len(d)), detected=[], unconfirmed=[], reverse_like=[], big_moves=[])
+    res = dict(sym=sym, days=int(len(d)), detected=[], unconfirmed=[], reverse_like=[], big_moves=[],
+               rev_adjusted=list(getattr(sd, "reverse_splits", [])), rejected=list(getattr(sd, "split_rejected", [])))
+    if sym in KNOWN:                                   # raw prices around each known split: is the source adjusted?
+        res["known_raw"] = []
+        for day, k in KNOWN[sym]:
+            i = int(np.searchsorted(d, np.datetime64(day)))
+            if 0 < i < len(d):
+                f = 1.0
+                for dd, kk in sd.splits:
+                    if np.datetime64(dd) > d[i - 1]:
+                        f *= kk
+                res["known_raw"].append(dict(day=day, ratio=k, prev_close_adjusted=round(float(c[i - 1]), 2),
+                                             open=round(float(o[i]), 2), vol_ratio=round(float(np.median(v[i:i + 10]) /
+                                                                                       np.median(v[max(0, i - 10):i])), 2)))
     # 1-2: detections (back_adjust already applied: volume before the split was multiplied, so compare raw shares
     # via the adjustment: after adjustment, a real split leaves volume continuous; a false one makes it jump k-fold)
     for day, k in sd.splits:
@@ -133,6 +146,13 @@ def main():
         det = {(a, k) for a, k, _ in (r or {}).get("detected", [])}
         known[s] = [dict(day=day, ratio=k, found=(day, k) in det,
                          found_other=[x for x in det if x[1] == k and x != (day, k)]) for day, k in lst]
+    out("known_raw_prices", {r["sym"]: r.get("known_raw") for r in ok if r.get("known_raw")})
+    out("new_adjuster", dict(reverse_adjusted=sum(len(r["rev_adjusted"]) for r in ok),
+                             rejected_fwd=sum(1 for r in ok for x in r["rejected"] if x[2] == "fwd"),
+                             rejected_rev=sum(1 for r in ok for x in r["rejected"] if x[2] == "rev"),
+                             stocks_touched=sum(1 for r in ok if r["rev_adjusted"] or r["rejected"]),
+                             sample={r["sym"]: dict(rev=r["rev_adjusted"], rej=r["rejected"]) for r in ok
+                                     if r["rev_adjusted"] or r["rejected"]}))
     out("known_splits", dict(results=known, all_found=all(x["found"] for v in known.values() for x in v)))
     n_det = sum(len(r["detected"]) for r in ok)
     unconf = {r["sym"]: r["unconfirmed"] for r in ok if r["unconfirmed"]}
