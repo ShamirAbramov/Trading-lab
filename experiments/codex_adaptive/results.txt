@@ -1,0 +1,48 @@
+0 bps 1045 sessions 2019-11-04 00:00:00 2023-12-29 00:00:00
+          total_pct  dd_pct  exposure_pct  one_way
+trend         34.52  -21.52         69.19    68.00
+revert        28.37  -35.13         41.05   282.00
+adaptive      41.34  -19.07         64.50   128.00
+global        12.55  -26.31         63.83   134.00
+blend         33.95  -21.98         55.12   145.00
+hold          54.67  -34.23        100.00     2.00
+matched       35.74  -23.11         64.50     1.29
+10 bps 1045 sessions 2019-11-04 00:00:00 2023-12-29 00:00:00
+          total_pct  dd_pct  exposure_pct  one_way
+trend         25.67  -24.53         69.19    68.00
+revert        -3.20  -35.66         41.05   282.00
+adaptive      28.30  -21.73         62.39   110.00
+global         9.46  -26.47         64.50   106.00
+blend         15.87  -22.29         55.12   145.00
+hold          54.36  -34.23        100.00     2.00
+matched       34.41  -22.42         62.39     1.25
+decisions {'trend': 695, 'cash': 219, 'revert': 131}
+annual net % by realization year
+       trend  revert  adaptive  global  blend   hold  matched
+known                                                        
+2019    4.63    2.54      4.63    4.63   3.59   4.63     2.87
+2020   15.25   -8.85      7.08   15.25   4.45  16.14    11.33
+2021   16.92   13.21     14.67   16.92  15.64  27.02    16.33
+2022  -19.61   -9.33     -7.75  -19.61 -13.16 -19.47   -12.04
+2023   10.87    0.89      8.26   -3.43   6.64  24.17    14.69
+daily delta bp vs blend 0.955 95% interval [-2.343  4.306]
+daily delta bp vs global 1.482 95% interval [-2.332  5.111]
+daily delta bp vs hold -2.492 95% interval [-7.91   3.087]
+daily delta bp vs trend 0.154 95% interval [-3.331  3.596]
+daily delta bp vs matched -0.549 95% interval [-4.344  3.152]
+transition vs stable (count, mean delta bp vs blend)
+       count      mean
+state                 
+False    976  0.763089
+True      69  3.675042
+fixed base decisions at 0 bp: 43.22
+fixed base decisions at 25 bp: 8.76
+25 bps 1045 sessions 2019-11-04 00:00:00 2023-12-29 00:00:00
+          total_pct  dd_pct  exposure_pct  one_way
+trend         13.46  -28.89         69.19    68.00
+revert       -36.65  -39.79         41.05   282.00
+adaptive      -3.01  -33.60         58.47    82.00
+global         0.12  -28.89         58.85    60.00
+blend         -6.80  -22.77         55.12   145.00
+hold          53.89  -34.23        100.00     2.00
+matched       32.03  -21.11         58.47     1.17
