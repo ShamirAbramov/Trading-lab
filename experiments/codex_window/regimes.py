@@ -19,7 +19,7 @@ def choose(past):
     return 'full' if past.full.mean() < past.distance.mean() else 'distance'
 
 
-def evaluate(s):
+def evaluate(s, *, include_warmup=False):
     rows = examples(s)
     rows['trend'] = s.pct_change(20, fill_method=None).reindex(rows.index)
     history = []
@@ -41,7 +41,8 @@ def evaluate(s):
         f['adaptive'] = f.full.where(f.pick == 'full', f.distance)
         f['global_choice'] = f[global_choice]
         history.append(f)
-    return pd.concat(history).loc['2019':]
+    result = pd.concat(history)
+    return result if include_warmup else result.loc['2019':]
 
 
 if __name__ == '__main__':
