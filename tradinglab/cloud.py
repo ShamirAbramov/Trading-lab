@@ -947,24 +947,33 @@ class Cloud:
         sess = cal.session(et.date())
         if not sess or et < sess[1] + timedelta(minutes=45):
             return dict(skipped="not after the close")
-        if os.path.exists(os.path.join(self.ws.home, "strategy_track", f"{et.date().isoformat()}.json")):
-            return dict(skipped="done today")
         op = ((read_json(os.path.join(self.ws.home, "opening.json")) or {}).get("days") or {}).get(et.date().isoformat()) or {}
         mi = read_json(os.path.join(self.ws.home, "missed", f"{et.date().isoformat()}-us.json")) or {}
         syms = list(dict.fromkeys([w["symbol"] for w in op.get("watch", [])] +
                                   [m["symbol"] for m in mi.get("movers", []) if m.get("symbol")] +
                                   self.universe("day")))[:250]
-        try:
-            res = track.run(self.ws.home, yp, et.date(), syms, self.now.isoformat(), budget_sec=420)
-        except Exception as e:  # noqa: BLE001  (counted as an attempt in the partial file; closes the day after 6)
-            return dict(skipped="error", error=str(e)[:120])
-        if "partial" in res or "skipped" in res:
+        res = {}
+        if not os.path.exists(os.path.join(self.ws.home, "strategy_track", f"{et.date().isoformat()}.json")):
+            try:
+                res = track.run(self.ws.home, yp, et.date(), syms, self.now.isoformat(), budget_sec=420)
+            except Exception as e:  # noqa: BLE001  (counted as an attempt in the partial file; closes the day after 6)
+                return dict(skipped="error", error=str(e)[:120], new_alerts=0)
+            if "partial" in res or "skipped" in res:
+                return dict(res, new_alerts=0)
+            try:
+                from .strategylab import report
+                report.add_forward(self.ws.home)
+            except Exception as e:  # noqa: BLE001
+                res["report_error"] = str(e)[:120]
             return dict(res, new_alerts=0)
+        # second part, on the next passes: daily-bar swings and index rules (track_daily.py), also record-only
+        if os.path.exists(os.path.join(self.ws.home, "strategy_track_daily", f"{et.date().isoformat()}.json")):
+            return dict(skipped="done today", new_alerts=0)
         try:
-            from .strategylab import report
-            report.add_forward(self.ws.home)
+            from .strategylab import track_daily
+            res = dict(daily=track_daily.run(self.ws.home, yp, et.date(), syms, self.now.isoformat(), budget_sec=240))
         except Exception as e:  # noqa: BLE001
-            res["report_error"] = str(e)[:120]
+            res = dict(daily_error=str(e)[:120])
         return dict(res, new_alerts=0)
 
     def missed(self) -> dict:
