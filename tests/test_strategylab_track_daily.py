@@ -63,6 +63,20 @@ class TrackDaily(unittest.TestCase):
                 self.assertAlmostEqual(r["ret"], t["ret"], places=4)
             self.assertIn("^TA125.TA", summ["indices"])
 
+    def test_monthly_momentum_record(self):
+        syms = [f"S{i}" for i in range(30)]
+        with tempfile.TemporaryDirectory() as home:
+            days = [np.busday_offset(np.datetime64("2023-01-02"), k).astype(object) for k in range(560, 640)]
+            for d in days:
+                track_daily.run(home, FakeDaily(d), d, syms, f"{d}T22:00:00+00:00", budget_sec=1e9)
+            mom = read_json(os.path.join(home, "strategy_track_daily.json"))["momentum"]
+            self.assertEqual(len(mom["open"]["symbols"]), 20)
+            self.assertGreaterEqual(len(mom["months"]), 2)
+            ends = [m["closed"] for m in mom["months"]]
+            for e in ends:                               # recorded on month ends only
+                nxt = np.busday_offset(np.datetime64(e), 1, roll="forward")
+                self.assertNotEqual(nxt.astype("datetime64[M]"), np.datetime64(e, "M"))
+
     def test_stale_bars_give_no_new_signal(self):
         with tempfile.TemporaryDirectory() as home:
             d = np.busday_offset(np.datetime64("2023-01-02"), 620).astype(object)

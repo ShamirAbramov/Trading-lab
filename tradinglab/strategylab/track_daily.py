@@ -3,7 +3,11 @@
 Swings (tradinglab/strategylab/swing.py, research: experiments/strategylab_swing2.py): every entry signal on
 today's close is written down with its planned fill (tomorrow's open); on later days each open record is resolved
 with each exit (5%, 7.5%, 10% target or the trailing stop) from the daily bars that followed, exactly as in the
-research. Indices (research: experiments/strategylab_index.py): the position of every rule on TA-125, TA-35, TA-90,
+research. Monthly 12-1 momentum (research: experiments/strategylab_lowturn.py, the only family that beat SPY in both
+research periods, not yet significant): on each month's last session the 20 stocks of the day's list with the best
+return from 252 to 21 sessions ago are recorded as held from the next open; at the next month end the record's
+return (next open -> this close, 0.25% round trip) is written. The live list is ~250 liquid names, not the research
+universe of ~1,900, so the record is the same rule on a smaller list. Indices (research: experiments/strategylab_index.py): the position of every rule on TA-125, TA-35, TA-90,
 S&P 500, SPY and QQQ after today's close, and whether it changed.
 
 Files: lab/strategy_track_daily/DAY.json (today's signals, trades resolved today, index states),
@@ -50,7 +54,15 @@ def run(home: str, provider, day: date, symbols: List[str], now_iso: str, budget
     part["attempts"] += 1
     open_p = os.path.join(d_dir, "open.json")
     opened = read_json(open_p) or dict(trades=[])
-    todo = list(dict.fromkeys(list(symbols) + [t["symbol"] for t in opened["trades"]]))
+    summ_p = os.path.join(home, "strategy_track_daily.json")
+    summ0 = read_json(summ_p) or {}
+    mom_open = (summ0.get("momentum") or {}).get("open")          # holdings decided at the last month end
+    nxt = np.busday_offset(np.datetime64(day, "D"), 1, roll="forward")
+    month_end = nxt.astype("datetime64[M]") != np.datetime64(day, "M")
+    part.setdefault("mom_scores", {})
+    part.setdefault("mom_rets", {})
+    todo = list(dict.fromkeys(list(symbols) + [t["symbol"] for t in opened["trades"]] +
+                              (list(mom_open["symbols"]) if mom_open and month_end else [])))
 
     def get(sym, days=500):
         try:
@@ -82,6 +94,13 @@ def run(home: str, provider, day: date, symbols: List[str], now_iso: str, budget
         if b is None:
             part["missing"] += 1
             continue
+        if month_end and str(b["d"][-1]) == day.isoformat():
+            if len(b["c"]) > 252 and b["c"][-1] >= 5 and np.mean((b["c"] * b["v"])[-20:]) >= 20e6:
+                part["mom_scores"][sym] = float(b["c"][-22] / b["c"][-253] - 1)
+            if mom_open and sym in mom_open["symbols"]:
+                f = int(np.searchsorted(b["d"], np.datetime64(mom_open["decided"]), side="right"))
+                if f < len(b["c"]):
+                    part["mom_rets"][sym] = float(b["c"][-1] / b["o"][f] - 1)
         mine = [t for t in opened["trades"] if t["symbol"] == sym]
         for t in mine:                                    # resolve records from earlier days
             f = int(np.searchsorted(b["d"], np.datetime64(t["signal_day"]), side="right"))
@@ -114,8 +133,18 @@ def run(home: str, provider, day: date, symbols: List[str], now_iso: str, budget
     write_json(open_p, dict(trades=still_open, updated=now_iso))
     if os.path.exists(part_p):
         os.remove(part_p)
-    summ_p = os.path.join(home, "strategy_track_daily.json")
-    summ = read_json(summ_p) or dict(days=[], by_rule={}, indices={})
+    summ = summ0 or dict(days=[], by_rule={}, indices={})
+    if month_end:
+        mom = summ.setdefault("momentum", dict(months=[], open=None))
+        if mom_open and mom_open.get("decided") != day.isoformat():
+            rets = [part["mom_rets"][x] for x in mom_open["symbols"] if x in part["mom_rets"]]
+            if rets:
+                mom["months"].append(dict(decided=mom_open["decided"], closed=day.isoformat(), n=len(rets),
+                                          ret_pct=round(100 * (float(np.mean(rets)) - COST), 2)))
+        top = sorted(part["mom_scores"], key=lambda k: -part["mom_scores"][k])[:20]
+        if top:
+            mom["open"] = dict(decided=day.isoformat(), symbols=top,
+                               scores={k: round(100 * part["mom_scores"][k], 1) for k in top})
     if day.isoformat() not in summ["days"]:
         summ["days"].append(day.isoformat())
         for t in part["closed"]:

@@ -1158,6 +1158,13 @@ function renderLab() {   // strategy lab (owner's spec 14.12): stages, A-D accou
       Object.entries(TD.indices).map(([s, hist]) => { const x = hist[hist.length - 1];
         return `<div style="padding:6px 0;border-top:1px solid var(--line);font-size:13px"><b>${IXN[s] || esc(s)}</b> <span class="mut num">${x.close} · ${x.day}</span><div class="mut" style="font-size:12px">${Object.keys(RN).map(r => `${x[r] ? "🟢" : "⚪"} ${RN[r]}`).join(" · ")}</div></div>`; }).join("") + `</div>`;
   }
+  const MO = TD?.momentum;
+  if (MO?.open || (MO?.months || []).length) {
+    const tot = (MO.months || []).reduce((a, m) => a * (1 + m.ret_pct / 100), 1);
+    h += `<div class="card"><b>מומנטום 12 חודשים (פעם בחודש, 20 מניות)</b><div class="mut" style="font-size:12px;margin:4px 0">רישום בלבד. במחקר ניצח את S&P 500 בשתי התקופות, אבל עוד לא מובהק וירידה מקסימלית גדולה.</div>` +
+      ((MO.months || []).length ? `<div style="font-size:13px">${MO.months.length} חודשים · מצטבר <span class="num ${cls(tot - 1)}">${p1(100 * (tot - 1))}</span></div>` : "") +
+      (MO.open ? `<div class="mut" style="font-size:12px;margin-top:4px" dir="ltr">${esc(MO.open.symbols.join(" · "))}</div><div class="mut" style="font-size:12px">נבחרו ב-${esc(MO.open.decided)}</div>` : "") + `</div>`;
+  }
   if (TD?.by_rule && Object.keys(TD.by_rule).length) {
     const EN = {pullback: "תיקון במגמה עולה", base_bo: "פריצה מבסיס", event: "אחרי אירוע", oversold: "אחרי ירידה חדה"}, XN = {t5: "יעד 5%", t75: "יעד 7.5%", t10: "יעד 10%", trail: "סטופ נגרר"};
     h += `<div class="card"><b>סווינג של כמה ימים: תוצאות מהרישום</b><div class="mut" style="font-size:12px;margin:4px 0">מ-${TD.days?.[0] || ""} · ${TD.open || 0} פתוחות · אחרי עלות 0.25%</div>` +
