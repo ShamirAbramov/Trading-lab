@@ -37,7 +37,9 @@ def evaluate(s, *, include_warmup=False):
         f['pick'] = f.regime.map(picks)
         for name, cols in [('distance', ['distance']),
                            ('full', ['distance','one','five','vol'])]:
-            f[name] = (logistic(train, test, cols) - test.y)**2
+            f["p_"+name] = logistic(train, test, cols)
+            f[name] = (f["p_"+name] - test.y)**2
+        f["event"] = test.y
         f['adaptive'] = f.full.where(f.pick == 'full', f.distance)
         f['global_choice'] = f[global_choice]
         history.append(f)
