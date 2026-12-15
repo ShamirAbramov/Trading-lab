@@ -19,33 +19,45 @@ def prices(path):
 
 
 def run(s):
-    # Close signal, next close entry, following close exit; no same-close fill.
+    # Exploratory v2, fixed specification before execution.
     trend=s.pct_change(20,fill_method=None)
     daily=s.pct_change(fill_method=None)
+    valid=s.rolling(21).count().eq(21)
     regime=pd.Series(np.select([trend>.02,trend<-.02],['up','down'],default='range'),index=s.index)
-    valid=trend.notna() & daily.notna() & s.shift(-1).notna() & s.shift(-2).notna()
-    positions=pd.DataFrame({'momentum':(trend>0).astype(float),'reversal':(daily<0).astype(float),'long':1.0,'cash':0.0},index=s.index)
+    pos=pd.DataFrame({'momentum':(trend>0).astype(float),'reversal':(daily<0).astype(float),'long':1.,'cash':0.},index=s.index)
+    pos.loc[~valid,:]=0.
     gross=s.shift(-2)/s.shift(-1)-1
-    net=positions.mul(gross,axis=0)-positions*.001
-    results=[]
-    for i in range(252,len(s)-2):
-        if not valid.iloc[i] or s.index[i].year<2019: continue
-        # Strictly matured before decision; exclude i-2 as conservative.
-        hist=net.iloc[:i-2].loc[valid.iloc[:i-2]]
-        local=hist.loc[regime.reindex(hist.index)==regime.iloc[i]]
-        if len(local)<60: pick='cash'
-        else:
-            score=local.mean()-1.96*local.std()/np.sqrt(len(local))
-            pick=score.idxmax() if score.max()>0 else 'cash'
-        fixed=hist.mean().idxmax()
-        row=net.iloc[i].to_dict()
-        row.update(adaptive=row[pick],trained_fixed=row[fixed],equal=net.iloc[i][['momentum','reversal','long']].mean(),pick=pick)
-        results.append(row)
-    f=pd.DataFrame(results)
-    print('observations',len(f),'choices',f.pick.value_counts().to_dict())
-    print('mean net daily',f.drop(columns='pick').mean().to_dict())
-    print('compound',((1+f.drop(columns='pick')).prod()-1).to_dict())
-    print('Exploratory only; assumed 10bp round trip, no intraday execution or statistical promotion.')
+    # Standalone strategy historical returns, one-way cost per exposure change.
+    histnet=pos.mul(gross,axis=0)-pos.diff().abs().fillna(pos)*.0005
+    histnet=histnet.where(gross.notna(),np.nan)
+    frozen=histnet.loc[histnet.index.year<2019].iloc[:-2].mean().idxmax()
+    prev=dict.fromkeys(['adaptive','frozen','equal',*pos.columns],0.)
+    rows=[]
+    for i in range(len(s)-2):
+        if s.index[i].year<2019: continue
+        past=histnet.iloc[:max(0,i-2)]
+        local=past.loc[regime.reindex(past.index)==regime.iloc[i]].dropna()
+        pick='cash'
+        if valid.iloc[i] and len(local)>=60:
+            # Nonoverlapping 20-observation blocks, conservative heuristic only.
+            blocks=local.groupby(np.arange(len(local))//20).mean()
+            if len(blocks)>=3:
+                score=blocks.mean()-1.96*blocks.std()/np.sqrt(len(blocks))
+                if score.max()>0: pick=score.idxmax()
+        targets=pos.iloc[i].to_dict()
+        targets.update(adaptive=targets[pick],frozen=targets[frozen],equal=np.mean([targets[k] for k in ['momentum','reversal','long']]))
+        row={'pick':pick,'missing_outcome':not np.isfinite(gross.iloc[i])}
+        for k,p in targets.items():
+            # Missing marks are unresolved, never silently counted as zero.
+            row[k]=p*gross.iloc[i]-.0005*abs(p-prev[k]) if np.isfinite(gross.iloc[i]) else np.nan
+            prev[k]=p
+        rows.append(row)
+    f=pd.DataFrame(rows)
+    print('decisions',len(f),'missing outcomes',int(f.missing_outcome.sum()),'choices',f.pick.value_counts().to_dict(),'frozen',frozen)
+    cols=list(prev)
+    print('observed interval mean',f[cols].mean().to_dict())
+    print('observed interval coverage',f[cols].count().to_dict())
+    print('No full-period compounded return if any marks missing; no promotion. Proxy close fills, no dividends, assumed 5bp one way, no terminal liquidation, block heuristic not formal inference.')
 
 if __name__=='__main__':
     run(prices(sys.argv[1]))
