@@ -51,6 +51,7 @@ import pandas as pd  # noqa: E402
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from tradinglab.strategylab import data as sdata  # noqa: E402
+from tradinglab.strategylab import regime  # noqa: E402
 from tradinglab.strategylab import stats  # noqa: E402
 
 BASE = "https://huggingface.co/datasets/syncster-data/historical-market-data/resolve/main/"
@@ -352,6 +353,18 @@ def main():
         g = df[(df.entry == en) & (df.xn == "t75")]
         byy[en] = {int(y): round(100 * float((gg["ret"] - MAIN).mean()), 2) for y, gg in g.groupby("year")}
     out("by_year_t75_avg_net_pct", byy)
+    # item 20: results by market regime (SPY trend and volatility, known at the previous close)
+    df["regime"] = regime.for_dates(spy["d"], spy["c"], df["fill"].to_numpy().astype("datetime64[D]"))
+    df["trend"] = [x.split("_")[0] for x in df["regime"]]
+    byr = {}
+    for en in ENTRIES:
+        for xn in ("t75", "trail"):
+            g = df[(df.entry == en) & (df.xn == xn)]
+            byr[f"{en}:{xn}"] = {f"{per}|{k}": dict(n=len(gg), avg_net_pct=round(100 * float((gg["ret"] - MAIN).mean()), 3))
+                                 for (per, k), gg in g.groupby(["period", "regime"]) if len(gg) >= 30}
+            byr[f"{en}:{xn}"].update({f"{per}|trend_{k}": dict(n=len(gg), avg_net_pct=round(100 * float((gg["ret"] - MAIN).mean()), 3))
+                                      for (per, k), gg in g.groupby(["period", "trend"]) if len(gg) >= 30})
+    out("by_regime", byr)
     passed = [f"{en}:{xn}" for (en, xn) in keys
               if res[(en, xn)]["test"][f"{100 * MAIN:.2f}%"]["avg_net_pct"] > 0 and adj[(en, xn)][0] < 0.05
               and adj[(en, xn)][1] < 0.05 and res[(en, xn)]["test"][f"{100 * MAIN:.2f}%"]["weeks"] >= 20]
