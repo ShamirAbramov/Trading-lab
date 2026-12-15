@@ -71,23 +71,38 @@ def fetch(al, syms, adjustment):
     return pd.concat(frames) if frames else pd.DataFrame(columns=["symbol", "t", "c", "v"])
 
 
+def fetch_safe(al, syms, adjustment, bad):
+    """Fetch a batch; on HTTP 400 split it in halves to isolate symbols Alpaca rejects (kept in `bad`)."""
+    try:
+        return fetch(al, syms, adjustment)
+    except Exception as e:
+        if "HTTP 400" not in str(e):
+            raise
+        if len(syms) == 1:
+            bad.add(syms[0])
+            return pd.DataFrame(columns=["symbol", "t", "c", "v"])
+        h = len(syms) // 2
+        return pd.concat([fetch_safe(al, syms[:h], adjustment, bad), fetch_safe(al, syms[h:], adjustment, bad)])
+
+
 def build(al):
     rows = listings()
     df_l = pd.DataFrame(rows)[["ticker", "exchange", "startDate", "endDate"]]
-    df_l["ticker"] = df_l["ticker"].str.upper()
+    df_l["ticker"] = df_l["ticker"].str.upper().str.replace("-", ".", regex=False)   # BRK-B -> BRK.B (Alpaca)
     print(f"listings in universe: {len(df_l)} ({df_l['ticker'].nunique()} tickers); ended before 2026-11: "
           f"{(df_l['endDate'] < '2026-11-01').sum()}", flush=True)
     syms = sorted(df_l["ticker"].unique())
-    parts = []
+    parts, bad = [], set()
     t0 = time.time()
     for i in range(0, len(syms), BATCH):
         b = syms[i:i + BATCH]
-        s = fetch(al, b, "split").rename(columns={"c": "close_split"})
-        r = fetch(al, b, "raw").rename(columns={"c": "close_raw"})[["symbol", "t", "close_raw"]]
+        s = fetch_safe(al, b, "split", bad).rename(columns={"c": "close_split"})
+        r = fetch_safe(al, b, "raw", bad).rename(columns={"c": "close_raw"})[["symbol", "t", "close_raw"]]
         if len(s):
             parts.append(s.merge(r, on=["symbol", "t"], how="left"))
         if i % 2000 == 0:
             print(f"  fetched {i + len(b)}/{len(syms)} tickers, {time.time() - t0:.0f}s, calls {al.calls}", flush=True)
+    print(f"tickers Alpaca rejected: {len(bad)} (e.g. {sorted(bad)[:8]})", flush=True)
     d = pd.concat(parts)
     d["date"] = pd.to_datetime(d["t"]).dt.tz_convert("America/New_York").dt.date.astype(str)
     d = d.drop(columns="t").rename(columns={"v": "volume"})
