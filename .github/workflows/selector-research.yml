@@ -1,0 +1,55 @@
+name: Strategy selector research
+on:
+  workflow_dispatch:
+    inputs:
+      reviewed_sha:
+        description: Full reviewed commit of chatgpt/strategy-selector-research-v2 (SPY 2016-2023 only)
+        required: true
+        type: string
+
+permissions: {}
+concurrency:
+  group: selector-research
+  cancel-in-progress: false
+
+jobs:
+  evaluate:
+    if: >-
+      github.repository == 'ShamirAbramov/Trading-lab' &&
+      github.actor == github.repository_owner &&
+      github.ref == 'refs/heads/main' &&
+      github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Verify the reviewed public branch tip
+        env:
+          REVIEWED_SHA: ${{ inputs.reviewed_sha }}
+        run: |
+          set -euo pipefail
+          [[ "$REVIEWED_SHA" =~ ^[0-9a-f]{40}$ ]] || exit 2
+          tip=$(git ls-remote --exit-code https://github.com/ShamirAbramov/Trading-lab.git refs/heads/chatgpt/strategy-selector-research-v2 | cut -f1)
+          [[ "$tip" == "$REVIEWED_SHA" ]] || { echo "Branch moved. Review the new SHA."; exit 3; }
+          echo "Study revision $tip"
+          curl -fsS --proto '=https' --max-time 60 -o study.py "https://raw.githubusercontent.com/ShamirAbramov/Trading-lab/$tip/experiments/chatgpt_selector/study.py"
+          sha256sum study.py
+      - name: Prepare Python 3.12
+        run: |
+          set -euo pipefail
+          python3.12 -m venv .venv
+          .venv/bin/python -m pip install --only-binary=:all: numpy==2.5.5 pandas==3.1.2 duckdb==2.0.1 exchange-calendars==4.13.4
+          .venv/bin/python -m pip check
+      - name: Check pinned public SPY snapshot
+        run: |
+          set -euo pipefail
+          curl -fsSL --proto '=https' --proto-redir '=https' --max-time 180 -o SPY.parquet 'https://huggingface.co/datasets/syncster-data/historical-market-data/resolve/eff0dac55d843b3b83caec819efa213021a3e3e5/data/stocks/1m/S/SPY.parquet'
+          echo '267e48ab348dcf71003d73247e7ac692c5c73fab176db9bd2248cdd16f0a2f2a  SPY.parquet' | sha256sum -c -
+      - name: Run reviewed development study without networking
+        run: |
+          set -euo pipefail
+          sudo -n unshare --net --setgid "$(id -g)" --setuid "$(id -u)" -- \
+            env -i PATH=/usr/bin:/bin HOME="$RUNNER_TEMP" \
+            "$PWD/.venv/bin/python" -I -B study.py SPY.parquet
