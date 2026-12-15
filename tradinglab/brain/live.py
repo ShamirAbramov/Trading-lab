@@ -149,6 +149,14 @@ def after_run(home: str, now: Optional[datetime] = None, log=print) -> Optional[
             else:
                 ev["lab_run_at"], ev["lab_last_run"] = last_lab, doc.get("lab_last_run")
                 ev["ablation"] = doc.get("ablation")
+            try:                                         # section 14: daily report every refresh, weekly with the lab
+                from . import report
+                report.write(home, "day", now)
+                if ev.get("lab_run_at") == now.isoformat(timespec="seconds") or \
+                        not os.path.exists(os.path.join(home, "reports", "ai-week-latest.json")):
+                    report.write(home, "week", now)
+            except Exception as e:
+                log(f"brain: report failed: {type(e).__name__}")
             ev["hypotheses"] = lab.sync_hypotheses(home, now)
             ev["lab"] = lab.summary(home)
             ev["evaluated_at"] = now.isoformat(timespec="seconds")
