@@ -65,3 +65,20 @@ raw (unadjusted) prices.
 Decision: **Alpaca is the main source** for daily and intraday New York history 2016 onward, delisted stocks
 included (200 requests a minute on the free plan); Tiingo is the independent cross-check and the list of US
 delistings with end dates (7,939 for 2016-2026). The archive stays research-only with the identity warnings above.
+
+## Survivorship-free daily set + 12-1 momentum — run 49658805646 (15.12 22:5x UTC)
+
+- Universe: 15,664 Tiingo listings of US common stocks active 2016-2026 (7,859 ended before 2026-11).
+  Alpaca bars for 13,757 listings, 15,859,347 daily rows: listed 7,279/7,797, **delisted 5,959/7,186 (83%)**,
+  71-94% per delisting year. 12 tickers rejected by Alpaca (suffix forms). SBUX 2018-2020: 756 days (the archive's hole).
+- Momentum 12-1, top decile, $5 and $20M filters point in time, 0.25% per side, monthly, vs SPY:
+
+| period | momentum net, mean/month | SPY | excess (t) | max drawdown (SPY) |
+|--|--|--|--|--|
+| dev 2016-12..2023-12 (83 months) | 1.46% | 1.15% | +0.31% (t 0.54) | -27.1% (-23.9%) |
+| test 2024-01..2026-11 (35 months) | 1.78% | 1.38% | +0.40% (t 0.40) | -29.1% (-7.6%) |
+| 2017-18 / 19-20 / 21-22 / 23-24 / 25-26 | | | -0.15 / +1.35 / +0.29 / -0.31 / +0.48 | |
+
+- Survivors only: dev excess +0.39%/month, test +0.45%: the survivorship bias here is about 0.05-0.08% a month.
+- Verdict: **not proven**. Ahead of SPY on average, far from significant (t ≤ 0.54), behind in 2 of 5 two-year
+  windows, and with drawdowns up to 4 times SPY's in the test period. Not a candidate for paper on its own.
