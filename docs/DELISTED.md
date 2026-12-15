@@ -29,3 +29,18 @@ glue two companies under one ticker.
 4. **EDGAR Form 25** gives who left and when (no prices); useful to measure how much our list misses.
 
 No source above is bought or signed up for by Claude. Paid sources (CRSP, Norgate, Sharadar) are out of scope.
+
+## Tiingo (owner chose it, 15.12 14:05) — public ticker list measured, prices wait for the token
+
+`experiments/delisted_tiingo.py`, experiment runs on `ai/delisted-source`. Token: repository secret
+`TIINGO_API_TOKEN` (header only, never printed). This branch's `experiment.yml` passes it.
+
+- The public list has 7,939 US stocks (NYSE / NASDAQ / AMEX) whose listing ended 2016 to 2026:
+  2016 429, 2017 612, 2018 609, 2019 551, 2020 541, 2021 890, 2022 1003, 2023 1167, 2024 757, 2025 538, 2026 842.
+- Mergers and take-privates are listed under their own ticker with the right end date: TWTR, ATVI, CELG,
+  XLNX, TIF, LVLT, PXD, YHOO, WORK, NKLA (11 of 22 sample).
+- Failures and bankruptcies are NOT under the old ticker: SIVB and BBBY appear as SIVBQ and BBBYQ (the OTC
+  ticker after the bankruptcy); FRC, RAD, WE, JCP, LK, BIG were not found by ticker. Whether the Q tickers carry
+  the exchange-era prices is the first thing to check with the token. This is the part that matters most for
+  survivorship bias (the losers).
+- Two warnings for any join: HTZ is only the new Hertz (from 2021-07); FB is a different, new listing from 2025.
