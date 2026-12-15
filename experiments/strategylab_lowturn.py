@@ -46,15 +46,17 @@ from tradinglab.strategylab import data as sdata  # noqa: E402
 from tradinglab.strategylab import stats  # noqa: E402
 
 BASE = "https://huggingface.co/datasets/syncster-data/historical-market-data/resolve/main/"
-START = pd.Timestamp("2015-01-01", tz="UTC")
+START = pd.Timestamp(os.environ.get("LT_START", "2015-01-01"), tz="UTC")
 END = pd.Timestamp("2026-10-24", tz="UTC")
-DEV_FROM, TEST_FROM = np.datetime64("2016-01-01"), np.datetime64("2024-01-01")
+DEV_FROM = np.datetime64(os.environ.get("LT_DEV_FROM", "2016-01-01"))
+TEST_FROM = np.datetime64("2024-01-01")
 COSTS = (0.0005, 0.00125, 0.0025)
 MAIN = 0.00125
 TOP = 20
 RULES = ("mom12_1", "mom12_1_t", "rev5", "lowvol", "ovn")
 MAX_SYMS = int(os.environ.get("LT_MAX_SYMS", "0") or 0)
 T0 = time.time()
+G_FIRST = []
 
 
 def out(tag, obj):
@@ -81,6 +83,8 @@ def daily(sym):
         df = df[(df["ts"] >= START) & (df["ts"] < END)]
         if len(df) < 20000:
             return sym, None
+        if sym == "SPY":
+            G_FIRST.append(str(df["ts"].iloc[0])[:10])
         sd = sdata.from_dataframe(sym, df)
         ok = sd.quality >= 0.5
         bad = np.array([np.datetime64(x[0]) for x in sd.split_rejected], dtype="datetime64[D]")
@@ -261,6 +265,17 @@ def robust(days, M, names, sc, spy_r, sp500):
                         contrib += list(w[held] * g)
                 cs = np.sort(np.array(contrib))[::-1]
                 res["top5_stock_months_share_of_sum_pct"] = round(100 * float(cs[:5].sum() / cs.sum()), 1) if cs.sum() > 0 else None
+    # every 2-year window (rolling yearly), base rule vs SPY: how often does it win?
+    W = weights("mom12_1", days, M, sc)
+    r, _ = run_rule(W, M, MAIN)
+    yr = days.astype("datetime64[Y]").astype(int) + 1970
+    wins = {}
+    for y in range(int(yr[0]) + 1, int(yr[-1])):
+        mk = (yr == y) | (yr == y + 1)
+        if mk.sum() > 300:
+            wins[f"{y}-{y + 1}"] = [round(100 * float(np.prod(1 + r[mk]) - 1), 1), round(100 * float(np.prod(1 + spy_r[mk]) - 1), 1)]
+    res["two_year_windows_vs_spy"] = wins
+    res["windows_won"] = f"{sum(a > b for a, b in wins.values())}/{len(wins)}"
     out("robust_mom12_1", res)
 
 
@@ -279,7 +294,8 @@ def main():
         names, M = panel(data, days)
         sc = spy["c"]
         spy_r = np.concatenate([[0.0], sc[1:] / sc[:-1] - 1])
-        out("data", dict(stocks=len(names), sp500_in_data=int(sum(s in sp500 for s in names))))
+        out("data", dict(stocks=len(names), sp500_in_data=int(sum(s in sp500 for s in names)), first_day=str(days[0]),
+                         start_requested=str(START.date())))
         robust(days, M, names, sc, spy_r, sp500)
         out("done", dict(minutes=round((time.time() - T0) / 60, 1)))
         return
