@@ -65,8 +65,10 @@ def get(url, tries=4):
 
 def load(sym):
     raw = get(f"{BASE}data/stocks/1m/{sym[0] if sym[0].isalpha() else '0-9'}/{sym}.parquet")
-    df = pd.read_parquet(io.BytesIO(raw), columns=["ts", "open", "high", "low", "close", "volume"])
-    df["ts"] = pd.to_datetime(df["ts"], utc=True)
+    df = pd.read_parquet(io.BytesIO(raw))  # retain symbol/ticker for validation
+    if pd.api.types.is_numeric_dtype(df["ts"]):
+        raise ValueError("Expected UTC timestamps with explicit units")
+    df["ts"] = pd.to_datetime(df["ts"], utc=True, errors="coerce")
     df = df[(df["ts"] >= START) & (df["ts"] < END)]
     if len(df) < 5000:
         return None
@@ -126,15 +128,18 @@ def worker(sym):
         return dict(sym=sym, err=str(e)[:80])
     if sd is None:
         return dict(sym=sym, err="no data")
+    splits = sd.splits
+    sd = sd.raw or sd
     spy, qqq = G["SPY"], G["QQQ"]
     f = feat.build(sd, spy, qqq)
     D = sd.n
     days_i = sd.dates.astype("int64")
     q_prev = np.concatenate([[0.0], sd.quality[:-1]])           # previous day: today's share is known only at the close
-    elig = ((q_prev >= 0.9) & (np.nan_to_num(f["pc"]) >= 5) & (np.nan_to_num(f["adv20"]) >= 20e6)
+    q_prev[~sdata.consecutive(sd)] = 0
+    elig = (np.isfinite(f["open"]) & (q_prev >= 0.9) & (np.nan_to_num(f["pc"]) >= 5) & (np.nan_to_num(f["adv20"]) >= 20e6)
             & np.isfinite(f["atr_d"]) & np.isfinite(f["atr5"]) & (sd.dates >= DEV_FROM)
             & np.isfinite(f["spy_ret"][:, 0]) & np.isfinite(f["qqq_ret"][:, 0]))
-    res = dict(sym=sym, elig_days=int(elig.sum()), splits=sd.splits)
+    res = dict(sym=sym, elig_days=int(elig.sum()), splits=splits)
     if not elig.any():
         return res
     m1 = st.minute_arrays(sd, f)
@@ -216,6 +221,7 @@ def worker(sym):
     # ---- move-phase study: join at the first bar of each state (long), next minute open; to +30 min and to 15:55
     agg = {}
     ed = np.where(elig)[0]
+    executable = np.isfinite(m1["V"]) & (m1["V"] > 0)
     for k in range(2, 11):
         hit = (P[ed] == k)
         hit[:, 71:] = False
@@ -223,6 +229,8 @@ def worker(sym):
         dd = ed[has]
         j = hit[has].argmax(1)
         fm = 5 * j + 5
+        ok = executable[dd, fm] & executable[dd, np.minimum(fm + 29, ex.EOD)] & executable[dd, ex.EOD]
+        dd, fm = dd[ok], fm[ok]
         e = m1["O"][dd, fm] * (1 + ex.SLIP)
         x30 = m1["C"][dd, np.minimum(fm + 29, ex.EOD)] * (1 - ex.SLIP)
         xe = m1["C"][dd, ex.EOD] * (1 - ex.SLIP)
@@ -242,6 +250,10 @@ def worker(sym):
         js = np.arange(3, 64, 3)
         dd = np.repeat(samp, len(js))
         jj = np.tile(js, len(samp))
+        # Never label an incomplete future window as a negative example.
+        complete = np.isfinite(f["V5"]) & (f["V5"] > 0)
+        ok = np.lib.stride_tricks.sliding_window_view(complete, 13, axis=1)[dd, jj].all(axis=1)
+        dd, jj = dd[ok], jj[ok]
         fwdmax = np.array([f["H5"][a, b + 1:b + 13].max() for a, b in zip(dd, jj)])
         c = f["C5"][dd, jj]
         res["prec"] = dict(

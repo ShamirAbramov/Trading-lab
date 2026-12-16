@@ -62,6 +62,13 @@ def gather(m1: Dict[str, np.ndarray], f: Dict[str, np.ndarray], d: np.ndarray, s
     pos = s1 > 0
     O, H, L, C = (m1[k][d] for k in "OHLC")
     g = dict(O=s1 * O, C=s1 * C, H=np.where(pos, H, -L), L=np.where(pos, L, -H))
+    volume = m1["V"][d]
+    g["tradable"] = np.isfinite(volume) & (volume > 0)
+    if "observed" in m1:
+        g["tradable"] &= m1["observed"][d]
+    # Synthetic mirror tests use signed paths. Raw prices are validated at ingestion.
+    for price in (O, H, L, C):
+        g["tradable"] &= np.isfinite(price) & (price != 0)
     g["C5"] = s1 * f["C5"][d]
     g["L5"] = np.where(pos, f["L5"][d], -f["H5"][d])
     g["vwap5"] = s1 * f["vwap5"][d]
@@ -110,7 +117,7 @@ def entry_fill(g: Dict[str, np.ndarray], sig: np.ndarray, level_s: np.ndarray, s
             take = okj & cond
             fill = np.where(take, 5 * jj + 5, fill)
     fill = np.where((fill > 0) & (fill <= LAST_FILL), fill, -1)
-    return fill
+    return np.where(g["tradable"][np.arange(n), np.maximum(fill, 0)], fill, -1)
 
 
 def simulate(g: Dict[str, np.ndarray], fill: np.ndarray, stop_s: np.ndarray, level_s: np.ndarray, exit_name: str,
@@ -120,6 +127,7 @@ def simulate(g: Dict[str, np.ndarray], fill: np.ndarray, stop_s: np.ndarray, lev
     i = np.arange(n)
     valid = fill > 0
     fm = np.where(valid, fill, 0)
+    valid &= g["tradable"][i, fm]
     raw = g["O"][i, fm]
     e = raw + np.abs(raw) * SLIP
     stop0 = stop_s.copy()
@@ -139,6 +147,7 @@ def simulate(g: Dict[str, np.ndarray], fill: np.ndarray, stop_s: np.ndarray, lev
     part_px = np.where(X.get("partial_r") is not None, e + (X.get("partial_r") or 0) * risk_px, np.inf)
     part_done = np.zeros(n, bool)
     part_exit = np.full(n, np.nan)
+    entered = valid.copy()
     active = valid.copy()
     out_px = np.full(n, np.nan)
     out_min = np.full(n, -1)
@@ -152,6 +161,11 @@ def simulate(g: Dict[str, np.ndarray], fill: np.ndarray, stop_s: np.ndarray, lev
     t0 = int(fm[valid].min()) if valid.any() else N
     for t in range(t0, N):
         live = active & (t >= fm)
+        # No path through an unobserved minute can establish a stop,
+        # target or pending exit. Preserve the entry for audit only.
+        unknown = live & ~g["tradable"][:, t]
+        valid[unknown] = active[unknown] = False
+        live &= ~unknown
         if not live.any():
             if not (active & (t < fm)).any():
                 break
@@ -242,9 +256,7 @@ def simulate(g: Dict[str, np.ndarray], fill: np.ndarray, stop_s: np.ndarray, lev
             pending = np.where(cond, True, pending)
             pend_reason = np.where(cond, why, pend_reason)
     still = active & np.isnan(out_px)
-    out_px = np.where(still, g["C"][:, EOD], out_px)
-    out_min = np.where(still, EOD, out_min)
-    reason = np.where(still, "eod", reason)
+    valid[still] = False
     x = out_px - np.abs(out_px) * SLIP
     ret = (x - e) / np.abs(e)
     if X.get("partial_r") is not None:
@@ -254,10 +266,10 @@ def simulate(g: Dict[str, np.ndarray], fill: np.ndarray, stop_s: np.ndarray, lev
     with np.errstate(invalid="ignore", divide="ignore"):
         mfe = (peak_h - e) / risk_px
         mae = (trough_l - e) / risk_px
-    return dict(valid=valid, fill_min=np.where(valid, fm, -1), exit_min=np.where(valid, out_min, -1),
+    return dict(valid=valid, fill_min=np.where(entered, fm, -1), exit_min=np.where(valid, out_min, -1),
                 ret=np.where(valid, ret, np.nan), risk=np.where(valid, risk, np.nan),
-                reason=np.where(valid, reason, ""), mfe=np.where(valid, mfe, np.nan),
-                mae=np.where(valid, mae, np.nan), stop_final=stop, stop0=stop0, entry=e)
+                reason=np.where(valid, reason, np.where(entered, "unresolved", "")), mfe=np.where(valid, mfe, np.nan),
+                mae=np.where(valid, mae, np.nan), stop_final=stop, stop0=stop0, entry=np.where(entered, e, np.nan))
 
 
 def r_multiple(ret: np.ndarray, risk: np.ndarray, fee_rt: float = FEE_RT) -> np.ndarray:

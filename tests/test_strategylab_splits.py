@@ -11,7 +11,8 @@ from tradinglab.strategylab import data  # noqa: E402
 
 def make(prices, vols):
     """One flat price and volume per day, 390 minutes each."""
-    days = np.arange(np.datetime64("2024-01-01"), np.datetime64("2024-01-01") + len(prices))
+    # Use actual sessions, including for the final-day split fixture.
+    days = np.busday_offset("2023-03-01", np.arange(len(prices)))
     mins = np.tile(np.arange(570, 960), len(prices))
     dates = np.repeat(days, 390)
     p = np.repeat(np.asarray(prices, float), 390)
