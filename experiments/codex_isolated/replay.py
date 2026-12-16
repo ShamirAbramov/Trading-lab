@@ -1,11 +1,12 @@
 """Offline, one independent long simulation per setup and symbol on a full NY session.
 python replay.py track_radar.json market_intraday.json > review.json
-The chart file has one shared day, not per-symbol dates. Verify provenance before use.
+Unverified chart dates are quarantined. See README for the dated input format.
 """
 import json
 import math
+import re
 import sys
-from datetime import datetime, time, timedelta
+from datetime import date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
 NY = ZoneInfo('America/New_York')
@@ -13,6 +14,9 @@ STEP = timedelta(minutes=5)
 
 
 def instant(value):
+    if not isinstance(value, str) or not re.fullmatch(
+            r'\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})', value):
+        raise ValueError('requires ISO timestamp with offset and at most microsecond precision')
     dt = datetime.fromisoformat(value)
     if dt.tzinfo is None:
         raise ValueError('timestamp without offset')
@@ -64,8 +68,46 @@ def simulate(signal, bars, start, close):
     return dict(status='outside_session')
 
 
+def session_bars(chart, symbol, day):
+    """Accept dated bars or a provider-supplied date for a single-session series."""
+    rows = chart['bars'].get(symbol, [])
+    if not rows:
+        return [], None
+    declared = chart.get('session_by_symbol', {}).get(symbol)
+    if declared is not None and declared != day.isoformat():
+        return [], 'wrong_session'
+    normalized = []
+    for row in rows:
+        if not isinstance(row, list) or len(row) != 6 or not isinstance(row[0], str):
+            return [], 'invalid_bar'
+        label = row[0]
+        if len(label) == 5:
+            if not declared:
+                return [], 'unverified_session'
+            try:
+                wall = time.fromisoformat(label)
+            except ValueError:
+                return [], 'invalid_time'
+            if wall.strftime('%H:%M') != label:
+                return [], 'invalid_time'
+        else:
+            try:
+                stamp = instant(label)
+            except ValueError:
+                return [], 'invalid_time'
+            if stamp.date() != day:
+                return [], 'wrong_session'
+            wall = stamp.time()
+        if wall.minute % 5 or wall.second or wall.microsecond:
+            return [], 'invalid_time'
+        normalized.append([wall.strftime('%H:%M'), *row[1:]])
+    return normalized, None
+
+
 def replay(records, chart):
-    day = datetime.fromisoformat(chart['day']).date()
+    day = date.fromisoformat(chart['day'])
+    if day.weekday() >= 5:
+        raise ValueError('weekend')
     opening = datetime.combine(day, time(9, 30), NY)
     close = datetime.combine(day, time(16), NY)
     if instant(chart['updated']) < close:
@@ -92,7 +134,11 @@ def replay(records, chart):
             result = dict(status='repeat')
         else:
             seen.add(key[:2])
-            result = simulate(dict(stop=stop, target=target), chart['bars'].get(symbol, []), start, close)
+            bars, problem = session_bars(chart, symbol, day)
+            if problem:
+                result = dict(status=problem)
+            else:
+                result = simulate(dict(stop=stop, target=target), bars, start, close)
         ledger.append(dict(strategy=strategy, symbol=symbol, signal=stamp.isoformat(),
                            available=known.isoformat(), **result))
     return ledger
