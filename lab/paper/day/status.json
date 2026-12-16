@@ -8,8 +8,8 @@
   "yahoo"
  ],
  "created": "2026-12-01T22:34:53.870359+00:00",
- "last_step": "2026-12-16T20:00:25.884168+00:00",
- "last_bar": "2026-12-16T19:55:00+00:00",
+ "last_step": "2026-12-16T21:05:24.484593+00:00",
+ "last_bar": "2026-12-16T20:55:00+00:00",
  "fetch_errors": {},
  "portfolio": {
   "cash_settled_usd": 5800.52,
@@ -50,34 +50,15 @@
    "start_equity_usd": 6125.27
   },
   "rejections": {
-   "max_positions": 5238,
+   "max_positions": 5249,
    "no_cash": 65,
-   "max_trades": 432,
+   "max_trades": 438,
    "cooldown": 159,
    "news_risk": 1,
    "weekly_loss": 296
   }
  },
- "pending": [
-  {
-   "symbol": "NEE",
-   "strategy": "ema_pullback",
-   "created": "2026-12-16T19:55:00+00:00",
-   "stop_hint": 79.9076924154344
-  },
-  {
-   "symbol": "WELL",
-   "strategy": "ema_pullback",
-   "created": "2026-12-16T19:55:00+00:00",
-   "stop_hint": 253.61890604466768
-  },
-  {
-   "symbol": "CLS",
-   "strategy": "ema_pullback",
-   "created": "2026-12-16T19:55:00+00:00",
-   "stop_hint": 225.83707858873748
-  }
- ],
+ "pending": [],
  "trades": [
   {
    "symbol": "ABBV",
@@ -785,92 +766,6 @@
   }
  ],
  "events": [
-  {
-   "seq": 1816,
-   "time": "2026-12-16T17:10:00+00:00",
-   "kind": "signal",
-   "symbol": "MDLZ",
-   "message": "איתות קנייה MDLZ — פריצה מכיווץ בולינגר (bb_squeeze)",
-   "strategy": "bb_squeeze",
-   "price": 63.334999084472656,
-   "score": 0.5
-  },
-  {
-   "seq": 1817,
-   "time": "2026-12-16T17:10:00+00:00",
-   "kind": "signal",
-   "symbol": "NFLX",
-   "message": "איתות קנייה NFLX — קפיצה מ-VWAP במגמה (vwap_bounce)",
-   "strategy": "vwap_bounce",
-   "price": 59.07500076293945,
-   "score": 0.5
-  },
-  {
-   "seq": 1818,
-   "time": "2026-12-16T17:15:00+00:00",
-   "kind": "rejected",
-   "symbol": "DE",
-   "message": "DE: כניסה נדחתה — מקסימום עסקאות ליום",
-   "strategy": "bb_squeeze",
-   "reason": "max_trades"
-  },
-  {
-   "seq": 1819,
-   "time": "2026-12-16T17:15:00+00:00",
-   "kind": "rejected",
-   "symbol": "MDLZ",
-   "message": "MDLZ: כניסה נדחתה — מקסימום עסקאות ליום",
-   "strategy": "bb_squeeze",
-   "reason": "max_trades"
-  },
-  {
-   "seq": 1820,
-   "time": "2026-12-16T17:15:00+00:00",
-   "kind": "rejected",
-   "symbol": "NFLX",
-   "message": "NFLX: כניסה נדחתה — מקסימום עסקאות ליום",
-   "strategy": "vwap_bounce",
-   "reason": "max_trades"
-  },
-  {
-   "seq": 1821,
-   "time": "2026-12-16T17:15:00+00:00",
-   "kind": "signal",
-   "symbol": "PSX",
-   "message": "איתות קנייה PSX — תיקון לממוצע נע במגמה (ema_pullback)",
-   "strategy": "ema_pullback",
-   "price": 233.5749969482422,
-   "score": 0.77
-  },
-  {
-   "seq": 1822,
-   "time": "2026-12-16T17:15:00+00:00",
-   "kind": "signal",
-   "symbol": "AMZN",
-   "message": "איתות קנייה AMZN — קפיצה מ-VWAP במגמה (vwap_bounce)",
-   "strategy": "vwap_bounce",
-   "price": 247.7799072265625,
-   "score": 0.5
-  },
-  {
-   "seq": 1823,
-   "time": "2026-12-16T17:15:00+00:00",
-   "kind": "signal",
-   "symbol": "ACN",
-   "message": "איתות קנייה ACN — תיקון לממוצע נע במגמה (ema_pullback)",
-   "strategy": "ema_pullback",
-   "price": 217.6649932861328,
-   "score": 0.06
-  },
-  {
-   "seq": 1824,
-   "time": "2026-12-16T17:20:00+00:00",
-   "kind": "rejected",
-   "symbol": "ACN",
-   "message": "ACN: כניסה נדחתה — מקסימום עסקאות ליום",
-   "strategy": "ema_pullback",
-   "reason": "max_trades"
-  },
   {
    "seq": 1825,
    "time": "2026-12-16T17:20:00+00:00",
@@ -2685,6 +2580,90 @@
    "strategy": "ema_pullback",
    "price": 227.91000366210938,
    "score": 0.89
+  },
+  {
+   "seq": 2016,
+   "time": "2026-12-16T20:00:00+00:00",
+   "kind": "rejected",
+   "symbol": "CLS",
+   "message": "CLS: כניסה נדחתה — מקסימום עסקאות ליום",
+   "strategy": "ema_pullback",
+   "reason": "max_trades"
+  },
+  {
+   "seq": 2017,
+   "time": "2026-12-16T20:00:00+00:00",
+   "kind": "rejected",
+   "symbol": "NEE",
+   "message": "NEE: כניסה נדחתה — מקסימום עסקאות ליום",
+   "strategy": "ema_pullback",
+   "reason": "max_trades"
+  },
+  {
+   "seq": 2018,
+   "time": "2026-12-16T20:00:00+00:00",
+   "kind": "rejected",
+   "symbol": "WELL",
+   "message": "WELL: כניסה נדחתה — מקסימום עסקאות ליום",
+   "strategy": "ema_pullback",
+   "reason": "max_trades"
+  },
+  {
+   "seq": 2019,
+   "time": "2026-12-16T20:00:00+00:00",
+   "kind": "signal",
+   "symbol": "RTX",
+   "message": "איתות קנייה RTX — תיקון לממוצע נע במגמה (ema_pullback)",
+   "strategy": "ema_pullback",
+   "price": 197.18209838867188,
+   "score": 0.6
+  },
+  {
+   "seq": 2020,
+   "time": "2026-12-16T20:00:00+00:00",
+   "kind": "signal",
+   "symbol": "OKTA",
+   "message": "איתות קנייה OKTA — חזרה מעל VWAP (vwap_reclaim)",
+   "strategy": "vwap_reclaim",
+   "price": 207.02999877929688,
+   "score": 0.58
+  },
+  {
+   "seq": 2021,
+   "time": "2026-12-16T20:00:00+00:00",
+   "kind": "signal",
+   "symbol": "BMY",
+   "message": "איתות קנייה BMY — פריצה מכיווץ בולינגר (bb_squeeze)",
+   "strategy": "bb_squeeze",
+   "price": 53.595001220703125,
+   "score": 0.5
+  },
+  {
+   "seq": 2022,
+   "time": "2026-12-16T20:05:00+00:00",
+   "kind": "rejected",
+   "symbol": "BMY",
+   "message": "BMY: כניסה נדחתה — מקסימום עסקאות ליום",
+   "strategy": "bb_squeeze",
+   "reason": "max_trades"
+  },
+  {
+   "seq": 2023,
+   "time": "2026-12-16T20:05:00+00:00",
+   "kind": "rejected",
+   "symbol": "OKTA",
+   "message": "OKTA: כניסה נדחתה — מקסימום עסקאות ליום",
+   "strategy": "vwap_reclaim",
+   "reason": "max_trades"
+  },
+  {
+   "seq": 2024,
+   "time": "2026-12-16T20:05:00+00:00",
+   "kind": "rejected",
+   "symbol": "RTX",
+   "message": "RTX: כניסה נדחתה — מקסימום עסקאות ליום",
+   "strategy": "ema_pullback",
+   "reason": "max_trades"
   }
  ],
  "daily_equity": {
@@ -2707,7 +2686,7 @@
   ],
   "mode": "day",
   "start": "2026-12-02T14:30:00+00:00",
-  "end": "2026-12-16T19:55:00+00:00",
+  "end": "2026-12-16T20:55:00+00:00",
   "trading_days": 11,
   "trades": 32,
   "start_ils": 20000,
@@ -2737,9 +2716,9 @@
    "session_flat": 11
   },
   "rejections": {
-   "max_positions": 5238,
+   "max_positions": 5249,
    "no_cash": 65,
-   "max_trades": 432,
+   "max_trades": 438,
    "cooldown": 159,
    "news_risk": 1,
    "weekly_loss": 296
