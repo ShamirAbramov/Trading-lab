@@ -12,7 +12,8 @@ from typing import Dict, Optional
 
 import numpy as np
 
-from .data import StockDays, to5
+from .data import StockDays, candidates, consecutive, to5
+from dataclasses import replace
 
 NB = 78
 
@@ -72,6 +73,8 @@ def rsi_flat(c: np.ndarray, n: int = 14) -> np.ndarray:
     """Wilder RSI over the flattened bar sequence (continues across days; uses only past bars)."""
     f = c.reshape(-1)
     d = np.diff(f, prepend=f[0])
+    missing = ~np.isfinite(d)
+    d[missing] = 0
     up, dn = np.maximum(d, 0), np.maximum(-d, 0)
     au = np.empty_like(f)
     ad = np.empty_like(f)
@@ -83,6 +86,7 @@ def rsi_flat(c: np.ndarray, n: int = 14) -> np.ndarray:
     with np.errstate(invalid="ignore", divide="ignore"):
         r = 100 - 100 / (1 + au / ad)
     r = np.where(ad == 0, 100.0, r)
+    r[missing] = np.nan
     r[:n] = np.nan
     return r.reshape(c.shape)
 
@@ -105,6 +109,7 @@ def index_frame(ix: Optional[StockDays], dates: np.ndarray) -> Dict[str, np.ndar
     rv20 = np.full(D, np.nan)
     if ix is None:
         return dict(ret=ret, above=above, trend=trend, rv20=rv20)
+    ix = ix.raw or ix
     f = basic(ix)
     pos = np.searchsorted(ix.dates, dates)
     pos = np.minimum(pos, ix.n - 1)
@@ -126,7 +131,7 @@ def index_frame(ix: Optional[StockDays], dates: np.ndarray) -> Dict[str, np.ndar
 def basic(sd: StockDays) -> Dict[str, np.ndarray]:
     O5, H5, L5, C5, V5 = to5(sd.O, "first"), to5(sd.H, "max"), to5(sd.L, "min"), to5(sd.C, "last"), to5(sd.V, "sum")
     tp1 = (sd.H + sd.L + sd.C) / 3
-    cpv = np.cumsum(tp1 * sd.V, axis=1)
+    cpv = np.cumsum(np.where(sd.V > 0, tp1 * sd.V, 0), axis=1)
     cv = np.cumsum(sd.V, axis=1)
     with np.errstate(invalid="ignore", divide="ignore"):
         vw1 = np.where(cv > 0, cpv / cv, np.nan)
@@ -139,13 +144,32 @@ def basic(sd: StockDays) -> Dict[str, np.ndarray]:
 
 
 def build(sd: StockDays, spy: Optional[StockDays] = None, qqq: Optional[StockDays] = None) -> Dict[str, np.ndarray]:
+    # Restart indicators at candidate splits instead of revising previous
+    # features using later volume. A rejected jump also requires fresh history.
+    sd = sd.raw or sd
+    edges = [i for i, _, _ in candidates(sd)]
+    if edges:
+        chunks = []
+        for a, b in zip([0] + edges, edges + [sd.n]):
+            arrays = {k: v[a:b] for k, v in vars(sd).items() if isinstance(v, np.ndarray)}
+            chunks.append(build(replace(sd, **arrays), spy, qqq))
+        return {k: np.concatenate([chunk[k] for chunk in chunks]) for k in chunks[0]}
     f = basic(sd)
     O5, H5, L5, C5, V5 = (f[k] for k in ("O5", "H5", "L5", "C5", "V5"))
     D = sd.n
     dO, dH, dL, dC, dV = O5[:, 0], H5.max(1), L5.min(1), C5[:, -1], V5.sum(1)
     pc = np.concatenate([[np.nan], dC[:-1]])
+    linked = consecutive(sd)
+    if sd.observed is not None:
+        linked[1:] &= sd.observed[:-1, -1]
+        complete = sd.observed.reshape(D, NB, 5).all(axis=2)
+        V5 = np.where(complete, V5, np.nan)
+        f["V5"] = V5
+        dV = V5.sum(axis=1)
+    pc[~linked] = np.nan
     pdh = np.concatenate([[np.nan], dH[:-1]])
     pdl = np.concatenate([[np.nan], dL[:-1]])
+    pdh[~linked] = pdl[~linked] = np.nan
     tr = np.fmax(dH - dL, np.fmax(np.abs(dH - pc), np.abs(dL - pc)))
     f.update(pc=pc, pdh=pdh, pdl=pdl, open=dO, gap=dO / pc - 1)
     f["atr_d"] = prior_mean(tr, 14, 10)
