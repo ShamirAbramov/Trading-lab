@@ -17,6 +17,7 @@ from ..core import calendar as cal
 N_MIN = 390                 # regular-session minutes
 OPEN_MIN = 570              # 09:30 ET in minutes after midnight
 PM_FROM = 240               # 04:00 ET
+REVIEW_ONLY = (1.5, 7)  # reset features but never rescale from price alone
 SPLITS = (2, 3, 4, 5, 8, 10, 15, 20, 25, 30, 40, 50)
 
 
@@ -46,14 +47,22 @@ class StockDays:
         return len(self.dates)
 
 
-def split_ratio(prev_close: float, open_: float, tol: float = 0.06) -> Optional[int]:
+def split_ratio(prev_close: float, open_: float, tol: float = 0.06) -> Optional[float]:
     if not np.isfinite(prev_close) or not np.isfinite(open_) or prev_close <= 0 or open_ <= 0:
         return None
     r = prev_close / open_
-    for k in SPLITS:
+    for k in SPLITS + REVIEW_ONLY:
         if abs(r / k - 1) < tol:
             return k
     return None
+
+
+def _values(column):
+    a = np.asarray(column)
+    if a.dtype.kind == "b" or (a.dtype.kind == "O" and
+            any(isinstance(x, (bool, np.bool_)) for x in a)):
+        raise ValueError("Boolean OHLCV data")
+    return a.astype(np.float64, copy=False)
 
 
 def from_minutes(symbol: str, et_minutes: np.ndarray, dates: np.ndarray, o, h, l, c, v, source: str = "",
@@ -63,7 +72,7 @@ def from_minutes(symbol: str, et_minutes: np.ndarray, dates: np.ndarray, o, h, l
     mins = np.asarray(et_minutes)
     if not np.issubdtype(mins.dtype, np.integer) or np.isnat(dates).any():
         raise ValueError("Expected dated integer ET minutes")
-    o, h, l, c, v = (np.asarray(x, dtype=np.float64) for x in (o, h, l, c, v))
+    o, h, l, c, v = (_values(x) for x in (o, h, l, c, v))
     # Exclude shortened days entirely: the simulator assumes a 15:54 exit.
     unique, inverse = np.unique(dates, return_inverse=True)
     full = np.array([cal.is_trading_day(d) and d not in cal.early_closes(d.year)
@@ -142,7 +151,9 @@ def back_adjust(sd: StockDays) -> None:
     f = np.ones(sd.n)
     found, rev, rejected = [], [], []
     dv = sd.V.sum(axis=1)
-    complete = (sd.quality == 1) & (dv > 0)
+    # A fully populated grid may still contain provider padding. Zero
+    # volume can be legitimate, but is insufficient for split inference.
+    complete = (sd.quality == 1) & (sd.V > 0).all(axis=1) & np.isfinite(dv)
     events = list(candidates(sd))
     edges = [0] + [i for i, _, _ in events] + [sd.n]
     linked = consecutive(sd)
@@ -150,7 +161,7 @@ def back_adjust(sd: StockDays) -> None:
         start, end = max(i - 10, edges[j]), min(i + 10, edges[j + 2])
         before = dv[start:i][complete[start:i]]
         after = dv[i:end][complete[i:end]]
-        if not linked[i] or not complete[i-1:i+1].all() or not len(before) or not len(after):
+        if k in REVIEW_ONLY or not linked[i] or not complete[i-1:i+1].all() or not len(before) or not len(after):
             rejected.append((str(sd.dates[i]), k, direction))
             continue
         ratio = np.median(after) / np.median(before)
@@ -195,9 +206,17 @@ def from_dataframe(symbol: str, df, source: str = "huggingface-syncster") -> Opt
     for key in ("symbol", "ticker"):
         if key in df and (df[key].isna().any() or not df[key].eq(symbol).all()):
             raise ValueError("Unexpected symbol in minute data")
-    if pd.api.types.is_numeric_dtype(df["ts"]):
+    from numbers import Number
+    raw = df["ts"]
+    if pd.api.types.is_numeric_dtype(raw) or (
+            not pd.api.types.is_datetime64_any_dtype(raw)
+            and any(isinstance(x, (Number, np.bool_)) for x in raw.dropna())):
         raise ValueError("Convert epoch values to UTC with explicit units")
-    ts = pd.to_datetime(df["ts"], utc=True, errors="coerce")
+    # Parse ISO precision per row, independently of the first timestamp.
+    opts = {}
+    if int(pd.__version__.split(".")[0]) >= 2 and not pd.api.types.is_datetime64_any_dtype(raw):
+        opts["format"] = "ISO8601"
+    ts = pd.to_datetime(raw, utc=True, errors="coerce", **opts)
     good = ts.notna() & ts.eq(ts.dt.floor("min"))
     if not good.all():
         warnings.warn(f"Excluded {(~good).sum()} missing or off-grid timestamps", RuntimeWarning)
@@ -205,8 +224,15 @@ def from_dataframe(symbol: str, df, source: str = "huggingface-syncster") -> Opt
     ts = ts.dt.tz_convert("America/New_York")
     mins = (ts.dt.hour * 60 + ts.dt.minute).to_numpy()
     dates = ts.dt.tz_localize(None).dt.normalize().to_numpy().astype("datetime64[D]")
-    return from_minutes(symbol, mins, dates, df["open"].to_numpy(), df["high"].to_numpy(), df["low"].to_numpy(),
-                        df["close"].to_numpy(), df["volume"].to_numpy(), source=source)
+    if "is_padded" in df:
+        flags = df["is_padded"]
+        if not pd.api.types.is_bool_dtype(flags) or flags.isna().any():
+            raise ValueError("Expected boolean is_padded flags")
+        keep = ~flags.to_numpy(dtype=bool)
+        df, mins, dates = df.iloc[keep], mins[keep], dates[keep]
+    cols = [df[key].to_numpy(dtype=object, na_value=np.nan) if df[key].isna().any() else df[key].to_numpy()
+            for key in ("open", "high", "low", "close", "volume")]
+    return from_minutes(symbol, mins, dates, *cols, source=source)
 
 
 def align(sd: StockDays, dates: np.ndarray) -> Dict[str, np.ndarray]:

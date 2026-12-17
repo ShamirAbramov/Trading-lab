@@ -185,3 +185,76 @@ class ResearchRunner(unittest.TestCase):
             for sd, expected in ((base, 13), (missing, 11), (late, 12)):
                 with patch.object(run, "load", return_value=sd):
                     self.assertEqual(run.worker("AAA")["elig_days"], expected)
+
+
+@unittest.skipIf(pd is None, "requires pandas")
+class FeedBoundary(unittest.TestCase):
+    def setUp(self):
+        self.frame = pd.DataFrame(dict(ts=pd.date_range("2023-03-13 13:30Z", periods=390, freq="min"),
+                                       open=100, high=100, low=100, close=100, volume=100))
+
+    def test_mixed_precision(self):
+        df = self.frame.iloc[:2].copy()
+        df["ts"] = ["2023-03-10T14:30:00Z", "2023-03-13T13:30:00.000Z"]
+        for frame in (df, df.iloc[::-1]):
+            self.assertEqual(data.from_dataframe("AAA", frame).n, 2)
+        df.loc[0, "ts"] = "2023-03-13T13:30:00Z"
+        with self.assertRaises(ValueError):
+            data.from_dataframe("AAA", df)
+
+    def test_object_epoch(self):
+        self.frame["ts"] = self.frame.ts.astype(object)
+        self.frame.loc[0, "ts"] = 1678714200000000000
+        with self.assertRaises(ValueError):
+            data.from_dataframe("AAA", self.frame)
+
+    def test_missing_volume(self):
+        for kind in ("Int64", "object", "string", "float64"):
+            df = self.frame.astype({"volume": kind})
+            df.loc[195, "volume"] = pd.NA
+            sd = data.from_dataframe("AAA", df)
+            self.assertEqual(sd.V.sum(), 38900)
+            self.assertFalse(sd.observed[0, 195])
+
+    def test_boolean(self):
+        for key in ("low", "volume"):
+            for flag in (True, np.bool_(False)):
+                df = self.frame.astype({key: object})
+                df.loc[195, key] = flag
+                with self.assertRaises(ValueError):
+                    data.from_dataframe("AAA", df)
+
+    def test_padding(self):
+        self.frame["is_padded"] = False
+        self.frame.loc[95:294, "is_padded"] = True
+        sd = data.from_dataframe("AAA", self.frame)
+        self.assertEqual(sd.observed.sum(), 190)
+        self.assertEqual(sd.V.sum(), 19000)
+
+
+class HistoryBoundary(unittest.TestCase):
+    def test_review_ratios(self):
+        for k in (1.5, 7, 1/7):
+            sd = days([140, 140/k], [700, 700*k])
+            self.assertTrue(sd.split_rejected)
+            self.assertEqual(sd.C[0, -1], 140)
+            self.assertIsNone(sd.raw)
+
+    def test_zero_volume(self):
+        for mask in (389, 390, slice(95, 295)):
+            sd = days([100, 50], [100, 200], adjust=False)
+            sd.V.reshape(-1)[mask] = 0
+            data.back_adjust(sd)
+            self.assertTrue(sd.split_rejected)
+            self.assertFalse(sd.splits)
+
+    def test_ford(self):
+        sd = days([100]*3, [100]*3, ["2006-12-29", "2007-01-02", "2007-01-03"])
+        np.testing.assert_equal(data.consecutive(sd), [False, True])
+
+    def test_dst(self):
+        from datetime import datetime, timedelta, timezone
+        for start in ("2023-11-05T05:00", "2023-03-12T06:00"):
+            for i in range(120):
+                t = datetime.fromisoformat(start).replace(tzinfo=timezone.utc) + timedelta(minutes=i)
+                self.assertEqual(data.cal.to_et(t).astimezone(timezone.utc), t)
