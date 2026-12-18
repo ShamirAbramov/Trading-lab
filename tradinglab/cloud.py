@@ -26,6 +26,7 @@ from .news.sources import EdgarClient, FinnhubClient, RssClient
 from .paper import PaperBook
 from .scanner import ScanFilters, Scanner, save_scan
 
+DAY_ENRICH_SEC = 20
 SCAN_FETCH_SEC = 180     # day scan: seconds for fetching 5-minute bars (14.12 median scan 228 s, 2 of 64 over 300 s)
 
 UTC = timezone.utc
@@ -160,7 +161,14 @@ class Cloud:
             if mode != "day" or out.get("scan_status") == "complete":
                 h.update(last_ok=self.now.isoformat(), error=None, fails=0)
             if "scan_status" in out:
-                h["scan_status"] = out["scan_status"]
+                h.update(scan_status=out["scan_status"], last_scan_attempt=self.now.isoformat())
+                if out.get("market_as_of"):
+                    h.update(last_core_ok=self.now.isoformat(), scan_market_as_of=out["market_as_of"],
+                             enrichment_status=out["enrichment_status"], error=None, fails=0)
+                elif out["scan_status"] == "empty":
+                    h["consecutive_empty_scans"] = (h.get("consecutive_empty_scans") or 0) + 1
+                if out.get("market_as_of"):
+                    h["consecutive_empty_scans"] = 0
             h.update(session=out.get("session"), fetch_errors=out.get("fetch_errors", 0),
                      stale=out.get("stale", []))
             write_json(hp, health, indent=1)
@@ -207,7 +215,8 @@ class Cloud:
         _log(f"{mode} phase: paper done; scan starting")
         out["scan"] = self.scan(mode, hub)
         if mode == "day":
-            out["scan_status"] = self.last_scan_status
+            out.update(scan_status=self.last_scan_status, market_as_of=self.last_scan_market_as_of,
+                       enrichment_status=self.last_enrichment_status)
         if mode == "swing" and state == "post":          # trading days only (weekends sent a "+₪0" summary)
             self.daily_summary(hub)
             et_day = self.now.astimezone(cal.ET).date()
@@ -216,8 +225,10 @@ class Cloud:
         return out
 
     def scan(self, mode: str, hub=None) -> int:
-        if mode != "day" or not isinstance(self.http, HttpClient):
+        if mode != "day":
             return self._scan(mode, hub)
+        self.last_scan_market_as_of = None
+        self.last_enrichment_status = None
         with self.http.with_deadline(time.monotonic() + SCAN_FETCH_SEC + 65):
             return self._scan(mode, hub)
 
@@ -318,8 +329,16 @@ class Cloud:
             phase(f"intraday fetch done ({len(intra)}/{len(syms)} fresh)")
             if not intra:
                 return 0  # retain the last valid publication, not a newly dated empty scan
-            # Restrict daily lookups to names with current intraday data and bound the optional phase.
-            # Scanner has always supported intraday-only metrics when no daily series is available.
+            # A short/stale daily history caused the scanner to fall back to intraday-only metrics
+            # and silently bypass the configured liquidity/ATR screens.
+            final_daily = (session_date if sess and self.now >= sess[1] + timedelta(minutes=20)
+                           else cal.prev_trading_day(session_date))
+            def valid_daily(r):
+                return (r.timeframe == "1d" and not r.synthetic and len(r.bars) >= 30
+                        and cal.to_et(r.bars[-1].time).date() == final_daily
+                        and all(cal.to_et(cur.time).date() == cal.next_trading_day(cal.to_et(prev.time).date())
+                                for prev, cur in zip(r.bars[-30:-1], r.bars[-29:])))
+
             def fetch_daily(sym):
                 if time.monotonic() >= daily_deadline:
                     raise ProviderError("daily scan time cap")
@@ -327,7 +346,7 @@ class Cloud:
             daily_deadline = time.monotonic() + 35
             with self.http.with_deadline(daily_deadline):
                 for sym, (ok, r) in pmap(fetch_daily, intra, workers=10).items():
-                    if ok and r.bars:
+                    if ok and valid_daily(r):
                         daily[sym] = r
                     else:
                         sc.errors[sym] = "daily context unavailable"
@@ -342,19 +361,16 @@ class Cloud:
             res["scan_status"] = self.last_scan_status
             res["coverage"] = dict(requested=len(syms), fresh=len(intra), daily=len(daily), capped=capped)
             res["market_as_of"] = max(x.bars[-1].time for x in scored.values()).isoformat()
-            save_scan(res, os.path.join(self.ws.home, "scans", "latest_day.json"))
+            res["enrichment_status"] = "pending"
+            if not self._save_day_checkpoint(res):
+                self.last_scan_status = "superseded"
+                phase("candidate older or lower coverage than published core; left current scan untouched")
+                return 0
+            self.last_scan_market_as_of = res["market_as_of"]
             phase("core scan checkpoint saved; enrichment starting")
-            try:                                      # follow radar breakouts on real 5-minute bars
-                from . import tracking as _tr
-                if any(r.get("status") != "closed" for r in _tr.load(self.ws.home, "radar")):
-                    _tr.update(self.ws.home, "radar", intra, self.now)
-                    pass   # exit alerts now come from the robot's real fills (robot.py)
-            except Exception as e:
-                _log(f"radar tracking failed: {type(e).__name__}: {e}")
-            try:
-                self._surges(intra, hub)
-            except Exception as e:
-                _log(f"surge detector failed: {type(e).__name__}: {e}")
+            self._enrich_day(res, daily, intra, hub, news_fn)
+            self.last_enrichment_status = res["enrichment_status"]
+            return len(res["opportunities"])
         self._snapshot(daily, intra if mode == "day" else None)
         if mode == "day":
             self._arm(intra, daily)
@@ -424,7 +440,99 @@ class Cloud:
                        key=f"scan-{mode}-{res['opportunities'][0]['signal_time']}-{len(res['opportunities'])}")
         return len(res["opportunities"])
 
-    def _surges(self, intra, hub):
+    def _save_day_checkpoint(self, res: dict) -> bool:
+        """Publish only a non-regressing market watermark, atomically across local writers."""
+        from .core.io import locked, read_json
+        path = os.path.join(self.ws.home, "scans", "latest_day.json")
+        with locked(path):
+            old = read_json(path, {}) or {}
+            try:
+                old_time = datetime.fromisoformat(old["market_as_of"])
+                if old_time.utcoffset() is None or old_time > self.now:
+                    old_time = None
+            except (KeyError, TypeError, ValueError):
+                old_time = None
+            new_time = datetime.fromisoformat(res["market_as_of"])
+            if old_time and new_time < old_time:
+                return False
+            if old_time == new_time:
+                def coverage(doc):
+                    scored = (doc.get("coverage") or {}).get("daily", doc.get("fetched", 0))
+                    return (scored or 0, doc.get("scan_status") == "complete")
+                if coverage(res) < coverage(old):
+                    return False
+                if old.get("created"):
+                    res["created"] = old["created"]
+            save_scan(res, path)
+        return True
+
+    def _enrich_day(self, res: dict, daily: dict, intra: dict, hub, news_fn) -> None:
+        """Bound optional stages independently of the scored core; retain cached fields on failure."""
+        from . import context, forecasts, tracking
+        deadline = time.monotonic() + DAY_ENRICH_SEC
+        incomplete = []
+
+        def stage(name, action):
+            if time.monotonic() >= deadline:
+                incomplete.append(name)
+                return
+            try:
+                action()
+            except Exception as exc:
+                incomplete.append(name)
+                _log(f"day enrichment {name} failed: {type(exc).__name__}")
+
+        def radar_tracking():
+            if any(r.get("status") != "closed" for r in tracking.load(self.ws.home, "radar")):
+                tracking.update(self.ws.home, "radar", intra, self.now)
+
+        def update_news():
+            for o in res["opportunities"][:8]:
+                if time.monotonic() >= deadline:
+                    raise TimeoutError("news budget exhausted")
+                rep = self.news.report(o["symbol"], self.now)
+                o.update(news_level=rep.risk_level, news_summary=rep.summary_he, earnings_date=rep.earnings_date)
+
+        def update_context():
+            ctx = context.load(self.ws.home)
+            if not ctx or ctx.get("day") != self.now.astimezone(cal.ET).date().isoformat() or \
+                    (self.now - datetime.fromisoformat(ctx["updated"])).total_seconds() > 3 * 3600:
+                ctx = context.refresh(self.http, self.ws.home, self.now)
+            context.apply(res["opportunities"], "day", ctx, news_fn, self.now)
+
+        def record_signals():
+            tracking.record(self.ws.home, "day", res["opportunities"], self.now)
+            tracking.update(self.ws.home, "day", intra, self.now)
+
+        def notify():
+            if not hub or not res["opportunities"]:
+                return
+            top = res["opportunities"][:5]
+            body = "\n".join(f"{o['symbol']} · {o['strategy_he']} · ציון {o['score']} · "
+                             f"{'הוכח' if o['proven'] else 'לא הוכח'}" for o in top)
+            hub.notify("scan", f"הזדמנויות יומי ({len(res['opportunities'])})", body,
+                       key=f"scan-day-{top[0]['signal_time']}-{len(res['opportunities'])}")
+
+        with self.http.with_deadline(deadline):
+            stage("charts", lambda: self._snapshot(daily, intra))
+            stage("levels", lambda: self._arm(intra, daily))
+            stage("radar", radar_tracking)
+            stage("ai", lambda: self._ai("day", res, intra))
+            stage("tracking", record_signals)
+            if res["opportunities"]:
+                stage("news", update_news)
+                stage("context", update_context)
+                stage("alerts", notify)
+                stage("forecasts", lambda: forecasts.save(self.ws.home, forecasts.apply(res["opportunities"], self.http),
+                                                          self.now))
+            stage("surges", lambda: self._surges(intra, hub, daily=daily))
+        res["enrichment_status"] = "partial" if incomplete else "complete"
+        res["enrichment_incomplete"] = incomplete
+        self._save_day_checkpoint(res)
+        _log(f"scan day: {res['passed']}/{res['fetched']} passed, {len(res['opportunities'])} opportunities, "
+             f"{len(res['errors'])} data errors, enrichment {res['enrichment_status']}")
+
+    def _surges(self, intra, hub, daily=None):
         """Volume surges among today's whole-market movers + watchlist: alert, publish, track outcomes."""
         from datetime import timedelta as _td
 
@@ -439,10 +547,15 @@ class Cloud:
             bars = [b for b in intra[sym].bars if cal.to_et(b.time).date() == cal.to_et(intra[sym].bars[-1].time).date()]
             if not bars:
                 continue
-            try:
-                d = self.provider.daily(sym, today - _td(days=120), today)
-            except Exception:
-                continue
+            if daily is not None:
+                d = daily.get(sym)
+                if d is None:
+                    continue
+            else:
+                try:
+                    d = self.provider.daily(sym, today - _td(days=120), today)
+                except Exception:
+                    continue
             day0 = cal.to_et(bars[0].time).date()
             hist = [b for b in d.bars if cal.to_et(b.time).date() < day0]
             daily_cache[sym] = d
@@ -471,6 +584,10 @@ class Cloud:
             tracking.record(self.ws.home, "surge", [surge.as_opportunity(s, s["time"]) for s in found], self.now)
         open_syms = {r["symbol"] for r in tracking.load(self.ws.home, "surge") if r.get("status") != "closed"}
         for sym in open_syms - set(daily_cache):
+            if daily is not None:
+                if sym in daily:
+                    daily_cache[sym] = daily[sym]
+                continue
             try:
                 daily_cache[sym] = self.provider.daily(sym, today - _td(days=60), today)
             except Exception:
@@ -1384,20 +1501,37 @@ def publish_if_alerted(home: str, min_gap: int = 90) -> bool:
             n = sum(1 for _ in f)
     except OSError:
         return False
+    # GitHub Actions uses GNU timeout on Linux. Bound the entire subprocess group, not only bash:
+    # the publish may be waiting on its shell lock or on a slow git process.
+    import fcntl
+    from .core.io import write_json
     mp = os.path.join(home, "market", "alerts_published.json")
-    m = _read(mp) or {}
-    if "n" not in m:                                   # first call of this run: just remember where we are
-        os.makedirs(os.path.dirname(mp), exist_ok=True)
-        with open(mp, "w") as f:
-            json.dump(dict(n=n, t=_t.time()), f)
-        return False
-    if n <= m["n"] or _t.time() - m.get("t", 0) < min_gap:
-        return False
-    ok = subprocess.run(["bash", script], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=240).returncode == 0
-    with open(mp, "w") as f:
-        json.dump(dict(n=n, t=_t.time()), f)
-    _log(f"new alert → app republished ({'ok' if ok else 'failed'})")
-    return ok
+    os.makedirs(os.path.dirname(mp), exist_ok=True)
+    with open(mp + ".lock", "a") as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            return False
+        m = _read(mp) or {}
+        now = _t.time()
+        if "n" not in m:
+            write_json(mp, dict(n=n, t=now))
+            return False
+        if n <= m["n"] or now - m.get("attempted", m.get("t", 0)) < min_gap:
+            return False
+        try:
+            ok = subprocess.run(["timeout", "--kill-after=3", "25s", "bash", script],
+                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                timeout=32).returncode == 0
+        except (OSError, subprocess.TimeoutExpired):
+            ok = False
+        # Never consume alerts on a failed/timed-out publish. Back off retries independently.
+        m["attempted"] = now
+        if ok:
+            m.update(n=n, t=now)
+        write_json(mp, m)
+        _log(f"new alert → app republish ({'ok' if ok else 'failed; will retry'})")
+        return ok
 
 
 def build_site(home: str, out: str, repo: Optional[str] = None) -> str:

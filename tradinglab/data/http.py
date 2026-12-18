@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import tempfile
 import threading
 import time
 import urllib.error
@@ -98,9 +99,19 @@ class HttpClient:
                 return f.read()
         data = self.request(url, headers=headers)
         if cp:
-            with open(cp + ".part", "wb") as f:
-                f.write(data)
-            os.replace(cp + ".part", cp)
+            # Separate staging paths: parallel consumers of the same URL must never write the same inode.
+            tmp = None
+            try:
+                with tempfile.NamedTemporaryFile(dir=self.cache_dir, prefix=".cache-", delete=False) as f:
+                    tmp = f.name
+                    f.write(data)
+                os.replace(tmp, cp)
+            finally:
+                if tmp is not None:
+                    try:
+                        os.unlink(tmp)
+                    except FileNotFoundError:
+                        pass
         return data
 
     def request(self, url: str, headers: Optional[Dict[str, str]] = None, body: Optional[bytes] = None) -> bytes:
