@@ -11,6 +11,9 @@ from ..core import calendar as cal
 from ..core.bars import Series
 
 MIN_TRADES_FOR_EVIDENCE = 30
+# A "positive" grade also needs enough INDEPENDENT clusters (weeks when entry times are given). With ~10 weeks
+# the bootstrap tail used for the multiple-testing bound is a handful of resampled weeks, too coarse to trust.
+MIN_CLUSTERS_FOR_POSITIVE = 20
 
 
 def max_drawdown(values: List[float]):
@@ -98,6 +101,8 @@ def evidence(rs: List[float], times: Optional[List] = None, n_tests: int = 1, al
             p = (sum(1 for x in dist if x <= 0) + 1) / (it + 1)       # one-sided bootstrap p-value
     if n < MIN_TRADES_FOR_EVIDENCE:
         g, he = "insufficient", f"מדגם קטן ({n} עסקאות) — לא ניתן להסיק"
+    elif lo_adj is not None and lo_adj > 0 and n_cl < MIN_CLUSTERS_FOR_POSITIVE:
+        g, he = "inconclusive", (f"חיובי, אבל רק {n_cl} שבועות בלתי תלויים (צריך {MIN_CLUSTERS_FOR_POSITIVE}) — עדיין לא הוכח")
     elif lo_adj is not None and lo_adj > 0:
         g, he = "positive", "תוחלת חיובית מובהקת (90%, אחרי תיקון לבדיקות מרובות) בבדיקה היסטורית"
     elif lo is not None and lo > 0:
@@ -134,8 +139,18 @@ def _max_streak(flags) -> int:
     return best
 
 
-def summarize(res: dict, benchmark: Optional[Series] = None, fx=None) -> dict:
+def _times(ts: List[dict]):
+    ts = [t for t in ts if t.get("r_multiple") is not None]
+    tt = [t.get("entry_time") for t in ts]
+    return tt if tt and all(x is not None for x in tt) else None
+
+
+def summarize(res: dict, benchmark: Optional[Series] = None, fx=None, n_tests: Optional[int] = None) -> dict:
+    """n_tests: size of the strategy family for the multiple-testing bound. Default: every strategy the run was
+    configured with (res["strategies"]), not only the ones that happened to trade."""
     trades = res["trades"]
+    if n_tests is None:
+        n_tests = max(1, len(res.get("strategies") or []) or len({t["strategy"] for t in trades}) or 1)
     start_ils = res["start_ils"]
     eq_daily = list(res["daily_equity"].values())
     pnls = [t["pnl_ils"] for t in trades]
@@ -165,7 +180,7 @@ def summarize(res: dict, benchmark: Optional[Series] = None, fx=None) -> dict:
         p = [t["pnl_ils"] for t in ts]
         strat_rows[name] = dict(trades=len(ts), net_pnl_ils=round(sum(p), 2),
                                 win_rate_pct=round(100 * sum(1 for x in p if x > 0) / len(p), 1),
-                                evidence=evidence(r))
+                                evidence=evidence(r, _times(ts), n_tests=n_tests))
     pf = res.get("portfolio") or {}
     fxs = fx
     return dict(
@@ -194,7 +209,7 @@ def summarize(res: dict, benchmark: Optional[Series] = None, fx=None) -> dict:
         exit_reasons=dict(Counter(t["reason"] for t in trades)),
         rejections=(res.get("risk") or {}).get("rejections", {}),
         halted=(res.get("risk") or {}).get("halted", False),
-        evidence=evidence(rs),
+        evidence=evidence(rs, _times(trades), n_tests=n_tests),
         by_strategy=strat_rows,
         benchmark=_benchmark(benchmark, res.get("start"), res.get("end"), fxs) if fxs else None,
     )
