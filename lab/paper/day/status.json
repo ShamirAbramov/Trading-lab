@@ -8,8 +8,8 @@
   "yahoo"
  ],
  "created": "2026-12-01T22:34:53.870359+00:00",
- "last_step": "2026-12-17T21:12:56.766972+00:00",
- "last_bar": "2026-12-17T20:55:00+00:00",
+ "last_step": "2026-12-18T14:35:30.506446+00:00",
+ "last_bar": "2026-12-18T14:30:00+00:00",
  "fetch_errors": {},
  "portfolio": {
   "cash_settled_usd": 5800.52,
@@ -17,10 +17,10 @@
   "unsettled": [],
   "positions_value_usd": 0,
   "equity_usd": 5800.52,
-  "fx_rate": 3.363,
+  "fx_rate": 3.321,
   "fx_source": "bank-of-israel",
-  "equity_ils": 19507.16,
-  "liquidation_ils": 19458.39,
+  "equity_ils": 19263.54,
+  "liquidation_ils": 19215.38,
   "exposure_pct": 0.0,
   "fees_usd": 65.06,
   "fx_costs_usd": 15.35,
@@ -50,7 +50,7 @@
    "start_equity_usd": 6125.27
   },
   "rejections": {
-   "max_positions": 6614,
+   "max_positions": 6650,
    "no_cash": 65,
    "max_trades": 639,
    "cooldown": 159,
@@ -58,7 +58,26 @@
    "weekly_loss": 296
   }
  },
- "pending": [],
+ "pending": [
+  {
+   "symbol": "ANET",
+   "strategy": "red_to_green",
+   "created": "2026-12-18T14:30:00+00:00",
+   "stop_hint": 217.59500122070312
+  },
+  {
+   "symbol": "HPE",
+   "strategy": "red_to_green",
+   "created": "2026-12-18T14:30:00+00:00",
+   "stop_hint": 46.599998474121094
+  },
+  {
+   "symbol": "TT",
+   "strategy": "red_to_green",
+   "created": "2026-12-18T14:30:00+00:00",
+   "stop_hint": 386.1000061035156
+  }
+ ],
  "trades": [
   {
    "symbol": "ABBV",
@@ -766,34 +785,6 @@
   }
  ],
  "events": [
-  {
-   "seq": 2227,
-   "time": "2026-12-17T17:20:00+00:00",
-   "kind": "rejected",
-   "symbol": "AZO",
-   "message": "AZO: כניסה נדחתה — מקסימום עסקאות ליום",
-   "strategy": "vwap_bounce",
-   "reason": "max_trades"
-  },
-  {
-   "seq": 2228,
-   "time": "2026-12-17T17:20:00+00:00",
-   "kind": "rejected",
-   "symbol": "MSI",
-   "message": "MSI: כניסה נדחתה — מקסימום עסקאות ליום",
-   "strategy": "ema_pullback",
-   "reason": "max_trades"
-  },
-  {
-   "seq": 2229,
-   "time": "2026-12-17T17:20:00+00:00",
-   "kind": "signal",
-   "symbol": "XLF",
-   "message": "איתות קנייה XLF — תיקון לממוצע נע במגמה (ema_pullback)",
-   "strategy": "ema_pullback",
-   "price": 54.01499938964844,
-   "score": 0.97
-  },
   {
    "seq": 2230,
    "time": "2026-12-17T17:20:00+00:00",
@@ -2664,6 +2655,36 @@
    "message": "KMB: כניסה נדחתה — מקסימום עסקאות ליום",
    "strategy": "vwap_reclaim",
    "reason": "max_trades"
+  },
+  {
+   "seq": 2427,
+   "time": "2026-12-18T14:30:00+00:00",
+   "kind": "signal",
+   "symbol": "ANET",
+   "message": "איתות קנייה ANET — מאדום לירוק (red_to_green)",
+   "strategy": "red_to_green",
+   "price": 219.9550018310547,
+   "score": 1.0
+  },
+  {
+   "seq": 2428,
+   "time": "2026-12-18T14:30:00+00:00",
+   "kind": "signal",
+   "symbol": "HPE",
+   "message": "איתות קנייה HPE — מאדום לירוק (red_to_green)",
+   "strategy": "red_to_green",
+   "price": 47.66999816894531,
+   "score": 1.0
+  },
+  {
+   "seq": 2429,
+   "time": "2026-12-18T14:30:00+00:00",
+   "kind": "signal",
+   "symbol": "TT",
+   "message": "איתות קנייה TT — מאדום לירוק (red_to_green)",
+   "strategy": "red_to_green",
+   "price": 390.2349853515625,
+   "score": 1.0
   }
  ],
  "daily_equity": {
@@ -2678,7 +2699,8 @@
   "2026-12-14": 19222.94,
   "2026-12-15": 19466.56,
   "2026-12-16": 19599.97,
-  "2026-12-17": 19507.16
+  "2026-12-17": 19507.16,
+  "2026-12-18": 19263.54
  },
  "stats": {
   "synthetic": false,
@@ -2687,13 +2709,13 @@
   ],
   "mode": "day",
   "start": "2026-12-02T14:30:00+00:00",
-  "end": "2026-12-17T20:55:00+00:00",
-  "trading_days": 12,
+  "end": "2026-12-18T14:30:00+00:00",
+  "trading_days": 13,
   "trades": 32,
   "start_ils": 20000,
-  "end_ils": 19507.16,
-  "net_pnl_ils": -492.84,
-  "return_pct": -2.46,
+  "end_ils": 19263.54,
+  "net_pnl_ils": -736.46,
+  "return_pct": -3.68,
   "cagr_pct": null,
   "realized_pnl_ils": -1068.56,
   "win_rate_pct": 15.6,
@@ -2717,7 +2739,7 @@
    "session_flat": 11
   },
   "rejections": {
-   "max_positions": 6614,
+   "max_positions": 6650,
    "no_cash": 65,
    "max_trades": 639,
    "cooldown": 159,
