@@ -129,6 +129,8 @@ class Gemini:
                                      "responseMimeType": "application/json"}}
         headers = {"x-goog-api-key": self.key, "Content-Type": "application/json"}
         for attempt in range(3):
+            if self.calls_today() >= self.cap:              # every attempt counts, retries included: never above the cap
+                raise QuotaError(f"daily cap {self.cap} reached")
             self._last = time.time()
             self.usage[_today(self.now)] = self.calls_today() + 1
             try:
