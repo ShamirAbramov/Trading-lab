@@ -8,25 +8,20 @@
   "yahoo"
  ],
  "created": "2026-12-01T21:48:54.446234+00:00",
- "last_step": "2026-12-18T12:33:56.474366+00:00",
- "last_bar": "2026-12-17T09:30:00-05:00",
+ "last_step": "2026-12-18T23:04:38.746603+00:00",
+ "last_bar": "2026-12-18T09:30:00-05:00",
  "fetch_errors": {},
  "portfolio": {
-  "cash_settled_usd": 4075.63,
-  "cash_unsettled_usd": 608.45,
-  "unsettled": [
-   [
-    "2026-12-18",
-    608.45
-   ]
-  ],
-  "positions_value_usd": 1360.69,
-  "equity_usd": 6044.77,
-  "fx_rate": 3.363,
+  "cash_settled_usd": 4684.08,
+  "cash_unsettled_usd": 0,
+  "unsettled": [],
+  "positions_value_usd": 1372.17,
+  "equity_usd": 6056.25,
+  "fx_rate": 3.321,
   "fx_source": "bank-of-israel",
-  "equity_ils": 20328.56,
-  "liquidation_ils": 20265.81,
-  "exposure_pct": 22.5,
+  "equity_ils": 20112.81,
+  "liquidation_ils": 20050.73,
+  "exposure_pct": 22.7,
   "fees_usd": 7.03,
   "fx_costs_usd": 15.35,
   "positions": [
@@ -34,39 +29,39 @@
     "symbol": "AMGN",
     "qty": 1.0,
     "entry": 482.3246,
-    "last": 471.95,
+    "last": 475.54,
     "stop": 456.5397,
     "target": null,
     "strategy": "donchian",
     "opened": "2026-12-03T09:30:00-05:00",
-    "bars_held": 11,
-    "unrealized_usd": -11.37,
+    "bars_held": 12,
+    "unrealized_usd": -7.78,
     "risk_usd": 28.16
    },
    {
     "symbol": "DGX",
     "qty": 2.0,
     "entry": 267.6037,
-    "last": 271.33,
+    "last": 271.81,
     "stop": 256.3194,
     "target": null,
     "strategy": "donchian",
     "opened": "2026-12-03T09:30:00-05:00",
-    "bars_held": 11,
-    "unrealized_usd": 6.45,
+    "bars_held": 12,
+    "unrealized_usd": 7.41,
     "risk_usd": 25.1
    },
    {
     "symbol": "XLY",
     "qty": 3.0,
     "entry": 119.996,
-    "last": 115.36,
+    "last": 117.67,
     "stop": 112.3314,
     "target": null,
     "strategy": "golden_cross",
     "opened": "2026-12-03T09:30:00-05:00",
-    "bars_held": 11,
-    "unrealized_usd": -14.91,
+    "bars_held": 12,
+    "unrealized_usd": -7.98,
     "risk_usd": 25.27
    }
   ]
@@ -74,7 +69,7 @@
  "risk": {
   "halted": false,
   "kill_switch": false,
-  "day_pnl_usd": -29.58,
+  "day_pnl_usd": 0.0,
   "week_pnl_usd": -60.67,
   "consecutive_losses": 2,
   "cooldown_until": null,
@@ -295,6 +290,13 @@
    "reason": "gap_stop",
    "pnl_usd": -29.58,
    "pnl_ils": -99.47
+  },
+  {
+   "seq": 15,
+   "time": "2026-12-18T09:30:00-05:00",
+   "kind": "settlement",
+   "symbol": null,
+   "message": "סליקה: $608.45 הפכו לזמינים"
   }
  ],
  "daily_equity": {
@@ -309,7 +311,8 @@
   "2026-12-14": 20097.7,
   "2026-12-15": 20261.8,
   "2026-12-16": 20387.96,
-  "2026-12-17": 20328.56
+  "2026-12-17": 20328.56,
+  "2026-12-18": 20112.81
  },
  "stats": {
   "synthetic": false,
@@ -318,21 +321,21 @@
   ],
   "mode": "swing",
   "start": "2026-12-02T09:30:00-05:00",
-  "end": "2026-12-17T09:30:00-05:00",
-  "trading_days": 12,
+  "end": "2026-12-18T09:30:00-05:00",
+  "trading_days": 13,
   "trades": 2,
   "start_ils": 20000,
-  "end_ils": 20328.56,
-  "net_pnl_ils": 328.56,
-  "return_pct": 1.64,
+  "end_ils": 20112.81,
+  "net_pnl_ils": 112.81,
+  "return_pct": 0.56,
   "cagr_pct": null,
   "realized_pnl_ils": -204.53,
   "win_rate_pct": 0.0,
   "profit_factor": 0.0,
   "avg_win_ils": null,
   "avg_loss_ils": -102.27,
-  "max_drawdown_ils": 228.89,
-  "max_drawdown_pct": 1.13,
+  "max_drawdown_ils": 275.15,
+  "max_drawdown_pct": 1.35,
   "sharpe": null,
   "sortino": null,
   "fees_usd": 7.03,
