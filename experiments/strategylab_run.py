@@ -18,7 +18,8 @@ import time
 import urllib.request
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 
-if not os.environ.get("SL_NO_PIP"):
+# Importing research helpers must not invoke a network installer.
+if __name__ == "__main__" and not os.environ.get("SL_NO_PIP"):
     subprocess.run([sys.executable, "-m", "pip", "install", "-q", "pandas", "pyarrow", "numpy"], check=True)
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
@@ -132,10 +133,16 @@ def worker(sym):
     D = sd.n
     days_i = sd.dates.astype("int64")
     q_prev = np.concatenate([[0.0], sd.quality[:-1]])           # previous day: today's share is known only at the close
+    from tradinglab.core.calendar import prev_trading_day
+    calendar_days = sd.dates.astype("datetime64[D]").tolist()
+    consecutive = np.array([False] + [
+        prev_trading_day(day) == prior for prior, day in zip(calendar_days, calendar_days[1:])
+    ], dtype=bool)
+    q_prev[~consecutive] = 0
     elig = (f["opening_ok"] & (q_prev >= 0.9) & (np.nan_to_num(f["pc"]) >= 5) & (np.nan_to_num(f["adv20"]) >= 20e6)
             & np.isfinite(f["atr_d"]) & np.isfinite(f["atr5"]) & (sd.dates >= DEV_FROM)
             & np.isfinite(f["spy_ret"][:, 0]) & np.isfinite(f["qqq_ret"][:, 0]))
-    res = dict(sym=sym, elig_days=int(elig.sum()), splits=sd.splits)
+    res = dict(sym=sym, elig_days=int(elig.sum()), splits=sd.splits, unresolved={})
     if not elig.any():
         return res
     m1 = st.minute_arrays(sd, f)
@@ -178,6 +185,7 @@ def worker(sym):
         for xn in EXITS:
             valid_fill = np.where(f["resist_ok"][d], fill_b, -1) if xn == "resist" else fill_b
             r = ex.simulate(g, valid_fill, sp_s, lv_s, xn, resist_s=resist)
+            res["unresolved"]["break:" + xn] = int(np.sum(r["reason"] == "unresolved"))
             R["ret_" + xn] = r["ret"].astype(np.float32)
             R["xm_" + xn] = r["exit_min"].astype(np.int16)
             if xn == "fixed2r":
@@ -189,6 +197,7 @@ def worker(sym):
         for en in ENTRIES:
             fl = ex.entry_fill(g, sig, lv_s, sp_s, en)
             r = ex.simulate(g, fl, sp_s, lv_s, "fixed2r")
+            res["unresolved"][en + ":fixed2r"] = int(np.sum(r["reason"] == "unresolved"))
             R["ret_e_" + en] = r["ret"].astype(np.float32)
             R["risk_e_" + en] = r["risk"].astype(np.float32)
             R["fill_e_" + en] = r["fill_min"].astype(np.int16)
@@ -218,6 +227,7 @@ def worker(sym):
     # ---- move-phase study: join at the first bar of each state (long), next minute open; to +30 min and to 15:55
     agg = {}
     ed = np.where(elig)[0]
+    executable = np.isfinite(m1["V"]) & (m1["V"] > 0)
     for k in range(2, 11):
         hit = (P[ed] == k)
         hit[:, 71:] = False
@@ -225,6 +235,8 @@ def worker(sym):
         dd = ed[has]
         j = hit[has].argmax(1)
         fm = 5 * j + 5
+        ok = executable[dd, fm] & executable[dd, np.minimum(fm + 29, ex.EOD)] & executable[dd, ex.EOD]
+        dd, fm = dd[ok], fm[ok]
         e = m1["O"][dd, fm] * (1 + ex.SLIP)
         x30 = m1["C"][dd, np.minimum(fm + 29, ex.EOD)] * (1 - ex.SLIP)
         xe = m1["C"][dd, ex.EOD] * (1 - ex.SLIP)
@@ -244,6 +256,10 @@ def worker(sym):
         js = np.arange(3, 64, 3)
         dd = np.repeat(samp, len(js))
         jj = np.tile(js, len(samp))
+        # A 60-minute training label requires every minute in the sampled window.
+        complete = executable.reshape(sd.n, 78, 5).all(axis=2)
+        ok = np.lib.stride_tricks.sliding_window_view(complete, 13, axis=1)[dd, jj].all(axis=1)
+        dd, jj = dd[ok], jj[ok]
         fwdmax = np.array([f["H5"][a, b + 1:b + 13].max() for a, b in zip(dd, jj)])
         c = f["C5"][dd, jj]
         res["prec"] = dict(
@@ -599,6 +615,8 @@ def main():
     out("start", dict(universe=len(syms), spy_days=spy.n, qqq_days=qqq.n, strategies=SIDS, exits=EXITS,
                       entries=ENTRIES, fee_rt=ex.FEE_RT, slip=ex.SLIP))
     trades, phase_agg, prec, movers, errs, elig = [], {}, [], [], 0, 0
+    from collections import Counter
+    unresolved = Counter()
     with ProcessPoolExecutor(4, initializer=init, initargs=(spy, qqq)) as pool:
         futs = {}
         it = iter(syms)
@@ -623,6 +641,7 @@ def main():
                 if r.get("err"):
                     errs += 1
                 elig += r.get("elig_days", 0)
+                unresolved.update(r.get("unresolved") or {})
                 if "trades" in r:
                     trades.append(pd.DataFrame(r["trades"]))
                 for k, v in (r.get("phase") or {}).items():
@@ -639,6 +658,11 @@ def main():
                         futs[pool.submit(worker, s)] = s
                 if done_n % 200 == 0:
                     print(f"progress {done_n}/{len(syms)} min {(time.time() - T0) / 60:.1f}", flush=True)
+    out("unresolved", dict(by_config=dict(unresolved), note="Overlapping exit/entry configurations; not unique trades"))
+    if not trades:
+        out("loaded", dict(stocks_done=done_n, errors=errs, eligible_stock_days=elig, signals=0,
+                           stopped_early=stop_submit))
+        return
     df = pd.concat(trades, ignore_index=True)
     out("loaded", dict(stocks_done=done_n, errors=errs, eligible_stock_days=elig, signals=len(df),
                        minutes=round((time.time() - T0) / 60, 1), stopped_early=stop_submit,
@@ -673,40 +697,43 @@ def main():
         pr = pd.concat(prec, ignore_index=True)
         pd_dev = pr[pr.day < HOLD_FROM.astype("int64")]
         pd_hold = pr[pr.day >= HOLD_FROM.astype("int64")]
-        lift = {}
-        base_rate = float(pd_dev.up.mean())
-        for c in ("rvol_bar", "rvol_cum", "z", "comp", "rs", "dist_hod", "slope", "ext", "minute", "gap", "day_ret",
-                  "pc", "atr_pct", "phase"):
-            v = pd_dev[c].astype(float)
-            ok = np.isfinite(v)
-            if c == "phase":
-                g = pd_dev[ok].groupby(v[ok].astype(int))
-            else:
-                q = pd.qcut(v[ok], 10, duplicates="drop")
-                g = pd_dev[ok].groupby(q, observed=True)
-            lift[c] = [dict(bin=str(i), n=int(len(gg)), p_up=round(float(gg.up.mean()), 4),
-                            fwd60_pct=round(float(100 * gg.fwd60.mean()), 4)) for i, gg in g]
-        feats = ["rvol_bar", "rvol_cum", "z", "comp", "rs", "dist_hod", "slope", "ext", "minute", "gap", "day_ret",
-                 "atr_pct"]
+        if pd_dev.empty or pd_hold.empty:
+            out("precursors", dict(status="insufficient_complete_windows", rows_dev=len(pd_dev), rows_hold=len(pd_hold)))
+        else:
+            lift = {}
+            base_rate = float(pd_dev.up.mean())
+            for c in ("rvol_bar", "rvol_cum", "z", "comp", "rs", "dist_hod", "slope", "ext", "minute", "gap", "day_ret",
+                      "pc", "atr_pct", "phase"):
+                v = pd_dev[c].astype(float)
+                ok = np.isfinite(v)
+                if c == "phase":
+                    g = pd_dev[ok].groupby(v[ok].astype(int))
+                else:
+                    q = pd.qcut(v[ok], 10, duplicates="drop")
+                    g = pd_dev[ok].groupby(q, observed=True)
+                lift[c] = [dict(bin=str(i), n=int(len(gg)), p_up=round(float(gg.up.mean()), 4),
+                                fwd60_pct=round(float(100 * gg.fwd60.mean()), 4)) for i, gg in g]
+            feats = ["rvol_bar", "rvol_cum", "z", "comp", "rs", "dist_hod", "slope", "ext", "minute", "gap", "day_ret",
+                     "atr_pct"]
 
-        def X(dfx):
-            M = np.column_stack([np.clip(np.nan_to_num(dfx[c].astype(float).to_numpy()), -50, 50) for c in feats])
-            M = np.column_stack([M, np.log(np.clip(dfx.pc.astype(float).to_numpy(), 1, 5000))])
-            return M
-        Xd, Xh = X(pd_dev), X(pd_hold)
-        mu, sdv = Xd.mean(0), Xd.std(0) + 1e-9
-        Xd, Xh = (Xd - mu) / sdv, (Xh - mu) / sdv
-        Xd, Xh = np.column_stack([np.ones(len(Xd)), Xd]), np.column_stack([np.ones(len(Xh)), Xh])
-        w = models.logistic(Xd, pd_dev.up.to_numpy().astype(float))
-        sh = Xh @ w
-        top = sh >= np.percentile(sh, 90)
-        out("precursors", dict(base_rate_dev=round(base_rate, 4), rows_dev=len(pd_dev), rows_hold=len(pd_hold),
-                               lift_dev=lift, weights=dict(zip(["const"] + feats + ["log_price"], np.round(w, 4).tolist())),
-                               auc_hold=round(models.auc(sh, pd_hold.up.to_numpy()), 4),
-                               hold_top10_p_up=round(float(pd_hold.up[top].mean()), 4),
-                               hold_base_p_up=round(float(pd_hold.up.mean()), 4),
-                               hold_top10_fwd60_pct=round(float(100 * pd_hold.fwd60[top].mean()), 4),
-                               hold_base_fwd60_pct=round(float(100 * pd_hold.fwd60.mean()), 4)))
+            def X(dfx):
+                M = np.column_stack([np.clip(np.nan_to_num(dfx[c].astype(float).to_numpy()), -50, 50) for c in feats])
+                M = np.column_stack([M, np.log(np.clip(dfx.pc.astype(float).to_numpy(), 1, 5000))])
+                return M
+            Xd, Xh = X(pd_dev), X(pd_hold)
+            mu, sdv = Xd.mean(0), Xd.std(0) + 1e-9
+            Xd, Xh = (Xd - mu) / sdv, (Xh - mu) / sdv
+            Xd, Xh = np.column_stack([np.ones(len(Xd)), Xd]), np.column_stack([np.ones(len(Xh)), Xh])
+            w = models.logistic(Xd, pd_dev.up.to_numpy().astype(float))
+            sh = Xh @ w
+            top = sh >= np.percentile(sh, 90)
+            out("precursors", dict(base_rate_dev=round(base_rate, 4), rows_dev=len(pd_dev), rows_hold=len(pd_hold),
+                                   lift_dev=lift, weights=dict(zip(["const"] + feats + ["log_price"], np.round(w, 4).tolist())),
+                                   auc_hold=round(models.auc(sh, pd_hold.up.to_numpy()), 4),
+                                   hold_top10_p_up=round(float(pd_hold.up[top].mean()), 4),
+                                   hold_base_p_up=round(float(pd_hold.up.mean()), 4),
+                                   hold_top10_fwd60_pct=round(float(100 * pd_hold.fwd60[top].mean()), 4),
+                                   hold_base_fwd60_pct=round(float(100 * pd_hold.fwd60.mean()), 4)))
     # 6. movers debrief
     mv = pd.DataFrame(movers, columns=["sym", "date", "gap", "gain", "pc", "t_half", "on2", "on3", "on4", "first_sig",
                                        "first_id"])

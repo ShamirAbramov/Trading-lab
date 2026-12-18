@@ -34,7 +34,12 @@ class _USEastern(tzinfo):
         if dt is None:
             return ZERO
         start, end = self._dst_bounds(dt.year)
-        return HOUR if start <= dt.replace(tzinfo=None) < end else ZERO
+        local = dt.replace(tzinfo=None)
+        if end <= local < end + HOUR:
+            return ZERO if dt.fold else HOUR
+        if start <= local < start + HOUR:
+            return HOUR if dt.fold else ZERO
+        return HOUR if start <= local < end else ZERO
 
     def utcoffset(self, dt):
         return timedelta(hours=-5) + self.dst(dt)
@@ -48,8 +53,9 @@ class _USEastern(tzinfo):
         naive = dt.replace(tzinfo=None)
         # DST in UTC: from 07:00 UTC on start day to 06:00 UTC on end day
         if start + timedelta(hours=5) <= naive < end + timedelta(hours=5):
-            return (naive - timedelta(hours=4)).replace(tzinfo=self)
-        return (naive - timedelta(hours=5)).replace(tzinfo=self)
+            return (naive - timedelta(hours=4)).replace(tzinfo=self, fold=0)
+        standard = naive - timedelta(hours=5)
+        return standard.replace(tzinfo=self, fold=int(end <= standard < end + HOUR))
 
     def __repr__(self):
         return "US/Eastern"
@@ -69,6 +75,7 @@ ET = _ET
 UTC = timezone.utc
 
 SPECIAL_CLOSURES = {
+    date(2007, 1, 2),                         # President Ford
     date(2012, 10, 29), date(2012, 10, 30),  # Hurricane Sandy
     date(2018, 12, 5),                        # President G.H.W. Bush
     date(2025, 1, 9),                         # President Carter

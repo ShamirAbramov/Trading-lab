@@ -6,12 +6,15 @@ import unittest
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from tradinglab.core import calendar
 from tradinglab.strategylab import data  # noqa: E402
 
 
 def make(prices, vols):
     """One flat price and volume per day, 390 minutes each."""
-    days = np.arange(np.datetime64("2024-01-01"), np.datetime64("2024-01-01") + len(prices))
+    from datetime import date
+    sessions = calendar.trading_days(date(2024, 1, 1), date(2025, 1, 1))
+    days = np.array(list(sessions)[:len(prices)], dtype="datetime64[D]")
     mins = np.tile(np.arange(570, 960), len(prices))
     dates = np.repeat(days, 390)
     p = np.repeat(np.asarray(prices, float), 390)
