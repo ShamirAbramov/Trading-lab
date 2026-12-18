@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       script:
-        description: "experiments/delisted_probe.py, experiments/delisted_tiingo.py, experiments/tiingo_crosscheck.py or experiments/three_source_check.py"
+        description: "experiments/delisted_probe.py, experiments/delisted_tiingo.py, experiments/tiingo_crosscheck.py, experiments/three_source_check.py or experiments/us_daily_build.py"
         required: true
       args:
         description: "Extra arguments"
@@ -27,7 +27,7 @@ jobs:
           SCRIPT: ${{ inputs.script }}
         run: |
           case "$SCRIPT" in
-            experiments/delisted_probe.py|experiments/delisted_tiingo.py|experiments/tiingo_crosscheck.py|experiments/three_source_check.py) ;;
+            experiments/delisted_probe.py|experiments/delisted_tiingo.py|experiments/tiingo_crosscheck.py|experiments/three_source_check.py|experiments/us_daily_build.py) ;;
             *) echo "script not allowed here"; exit 1 ;;
           esac
       - uses: actions/checkout@v4
