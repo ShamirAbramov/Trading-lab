@@ -113,9 +113,21 @@ def assess(now: datetime, live_runs: Optional[List[dict]], site: Dict[str, Optio
     mins = minutes_since_open(now)
     if state == "open" and mins is not None and mins > 15:
         dy = _age_min(now, (health.get("day") or {}).get("last_ok"))
-        if dy is None or dy > DAY_SCAN_MAX_AGE:
+        scan = site.get("scan_day") or {}
+        market_age = _age_min(now, scan.get("market_as_of"))
+        recent_core = market_age is not None and 0 <= market_age <= DAY_SCAN_MAX_AGE + lim
+        if (dy is None or dy > DAY_SCAN_MAX_AGE) and not recent_core:
             add("critical", "day_scan_stale", f"Market is open but the last day scan was "
                 f"{('%.0f min' % dy) if dy is not None else 'never'} ago (expected every 5 min).")
+        # A paper heartbeat or a successful process is not proof a scan was actually published.
+        if "scan_day" in site:
+            data_age = _age_min(now, scan.get("market_as_of") or scan.get("created"))
+            if data_age is None or not 0 <= data_age <= DAY_SCAN_MAX_AGE + lim:
+                add("critical", "day_publication_stale", "The published day scan has no fresh market data.")
+            elif scan.get("scan_status") == "partial":
+                cov = scan.get("coverage") or {}
+                add("warning", "day_publication_partial", f"Partial day scan: {cov.get('fresh', 0)} fresh "
+                    f"of {cov.get('requested', 0)} requested, daily context for {cov.get('daily', 0)}.")
         lv = site.get("market_live")
         la = _age_min(now, (lv or {}).get("updated"))
         if la is None or la > WATCH_MAX_AGE + lim:          # the file is only as fresh as the last publish
@@ -195,7 +207,7 @@ def main(argv=None) -> int:
                 runs = json.load(f).get("workflow_runs")
         except (OSError, ValueError, AttributeError):
             runs = None
-    site = {k: _load(a.site, k) for k in ("overview", "settings", "market_live")}
+    site = {k: _load(a.site, k) for k in ("overview", "settings", "market_live", "scan_day")}
     fs = assess(now, runs, site)
     issue = None
     if a.issue:

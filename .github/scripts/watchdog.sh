@@ -10,7 +10,7 @@ export WD_TITLE="Trading Lab watchdog"
 
 curl -sf -H "$AUTH" -H "$ACC" "$API/actions/workflows/live.yml/runs?per_page=10" -o "$W/runs.json" || rm -f "$W/runs.json"
 if git fetch -q --depth 1 origin gh-pages 2>/dev/null; then
-  for f in overview settings market_live; do
+  for f in overview settings market_live scan_day; do
     git show "FETCH_HEAD:data/$f.json" > "$W/site/$f.json" 2>/dev/null || rm -f "$W/site/$f.json"
   done
 fi

@@ -90,7 +90,9 @@ run() {
   local cap=$SCAN_MAX_SWING; [ "$1" = "day" ] && cap=$SCAN_MAX_DAY
   timeout --kill-after=20 "$cap" python -m tradinglab cloud run --mode "$1" > /tmp/run.log 2>&1
   local rc=$?
-  if [ "$rc" = 124 ] || [ "$rc" = 137 ]; then log "$1 scan cut by the time cap ($cap s)"
+  if [ "$rc" = 124 ] || [ "$rc" = 137 ]; then
+    log "$1 scan cut by the time cap ($cap s)"
+    grep -E "^([0-9]{2}:){2}[0-9]{2} (day|swing) phase: (paper done; scan starting|intraday fetch starting|intraday fetch done|daily context done|core scan checkpoint saved; enrichment starting)" /tmp/run.log | tail -5 | while IFS= read -r phase; do log "$phase"; done
   elif [ "$rc" != 0 ]; then log "$1 scan failed: $(tail -1 /tmp/run.log | cut -c1-160)"; fi
   scans=$((scans + 1)); log "$1 scan #$scans: $(tail -1 /tmp/run.log | cut -c1-140)"
 }

@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import os
 import shutil
+import time
 from datetime import date, datetime, timedelta, timezone
 from typing import List, Optional
 
@@ -16,7 +17,8 @@ from .backtest.research import load_evidence, research, save_evidence
 from .backtest.runner import backtest, load_series
 from .config import Workspace
 from .core import calendar as cal
-from .data.http import HttpClient
+from .core.bars import Series
+from .data.http import HttpClient, HttpError
 from .data.providers import ProviderError, build_chain
 from .data.universe import load_universe
 from .news.analyzer import NewsEngine
@@ -155,8 +157,12 @@ class Cloud:
         h = health.setdefault(mode, {})
         try:
             out = self._run(mode)
-            h.update(last_ok=self.now.isoformat(), error=None, fails=0, session=out.get("session"),
-                     fetch_errors=out.get("fetch_errors", 0), stale=out.get("stale", []))
+            if mode != "day" or out.get("scan_status") == "complete":
+                h.update(last_ok=self.now.isoformat(), error=None, fails=0)
+            if "scan_status" in out:
+                h["scan_status"] = out["scan_status"]
+            h.update(session=out.get("session"), fetch_errors=out.get("fetch_errors", 0),
+                     stale=out.get("stale", []))
             write_json(hp, health, indent=1)
             return out
         except Exception as e:
@@ -198,7 +204,10 @@ class Cloud:
                 hub.notify("data_warning", "Trading Lab — בעיית נתונים",
                            f"{out['fetch_errors']} מתוך {n_sym} מניות לא התקבלו מספק הנתונים בהרצה האחרונה.",
                            key=f"fetchfail-{mode}-{self.now:%Y%m%d%H}")
+        _log(f"{mode} phase: paper done; scan starting")
         out["scan"] = self.scan(mode, hub)
+        if mode == "day":
+            out["scan_status"] = self.last_scan_status
         if mode == "swing" and state == "post":          # trading days only (weekends sent a "+₪0" summary)
             self.daily_summary(hub)
             et_day = self.now.astimezone(cal.ET).date()
@@ -207,6 +216,16 @@ class Cloud:
         return out
 
     def scan(self, mode: str, hub=None) -> int:
+        if mode != "day" or not isinstance(self.http, HttpClient):
+            return self._scan(mode, hub)
+        with self.http.with_deadline(time.monotonic() + SCAN_FETCH_SEC + 65):
+            return self._scan(mode, hub)
+
+    def _scan(self, mode: str, hub=None) -> int:
+        started = time.monotonic()
+        def phase(name):
+            _log(f"{mode} phase: {name} ({time.monotonic() - started:.1f}s)")
+
         ev = load_evidence(os.path.join(self.ws.home, f"evidence_{mode}.json"))
         rk = self.ws.risk(mode)
         news_dir = os.path.join(self.ws.home, "news")
@@ -230,16 +249,19 @@ class Cloud:
         flt = ScanFilters(min_price=1.0, min_avg_dollar_volume=2e6 if mode == "swing" else 5e6)
         sc = Scanner(self.provider, syms, flt, ev, news_fn,
                      equity_usd=eq_usd, risk_pct=rk.risk_per_trade_pct, log=_log)
-        daily = {k: completed(v, self.now) for k, v in sc.fetch_daily(self.now.astimezone(cal.ET).date()).items()}
-        intra = {}
+        session_date = self.now.astimezone(cal.ET).date()
+        daily, intra = {}, {}
+        sc.errors = {}
         if mode == "swing":
+            daily = {k: completed(v, self.now) for k, v in sc.fetch_daily(session_date).items()}
             res = sc.scan_swing(daily, always=set(self.watchlist()))
             self._pick_day_universe(daily)
         else:
             from .core.parallel import pmap
             try:                                       # what is moving today across the WHOLE market
                 from .data.market_universe import movers
-                mv = movers(self.http, cap=80)
+                with self.http.with_deadline(time.monotonic() + 15):
+                    mv = movers(self.http, cap=80)
                 from .core.io import write_json
                 write_json(os.path.join(self.ws.home, "market", "movers.json"), dict(updated=self.now.isoformat(), movers=mv))
                 # scan time cap (owner 15.12): the most important names first, so a cut drops the least important
@@ -260,26 +282,68 @@ class Cloud:
                 syms = list(dict.fromkeys([h for h in hot if h] + list(syms)))
             except Exception:
                 pass
-            import time as _time
             budget = float(os.environ.get("TRADINGLAB_SCAN_FETCH_SEC") or SCAN_FETCH_SEC)
-            deadline = _time.monotonic() + budget
+            deadline = time.monotonic() + budget
+            phase("intraday fetch starting")
 
             def _fetch(x):
-                if _time.monotonic() > deadline:
+                if time.monotonic() >= deadline:
                     raise ProviderError("scan time cap")
                 return completed(self.provider.intraday(x, "5m", 3), self.now)
-            for s, (ok, r) in pmap(_fetch, syms, workers=10).items():
-                if ok:
-                    intra[s] = r
-                elif isinstance(r, ProviderError):
-                    sc.errors[s] = str(r)
-                else:
-                    raise r
-            capped = sum(1 for e in sc.errors.values() if "scan time cap" in str(e))
+
+            sess = cal.session(session_date)
+            floor = max(sess[0], min(self.now, sess[1]) - timedelta(minutes=25)) if sess else self.now
+            def fresh(series):
+                return not series.synthetic and sess and any(
+                    floor <= b.time < sess[1] for b in series.bars[-32:])
+
+            with self.http.with_deadline(deadline):
+                for sym, (ok, r) in pmap(_fetch, syms, workers=10).items():
+                    if ok and fresh(r):
+                        # Strip pre/post-market bars from the current regular session.
+                        intra[sym] = Series(r.symbol, r.timeframe, [b for b in r.bars
+                            if b.time < sess[1]], r.source, r.synthetic, r.adjusted)
+                    elif ok:
+                        sc.errors[sym] = "no fresh completed regular-session bar"
+                    elif isinstance(r, (ProviderError, HttpError)):
+                        sc.errors[sym] = ("scan time cap" if ("deadline" in str(r) or "scan time cap" in str(r))
+                                          else "intraday data unavailable")
+                    else:
+                        raise r
+            capped = sum(1 for e in sc.errors.values() if "deadline" in str(e) or "scan time cap" in str(e))
             if capped:
                 _log(f"scan time cap: {capped} of {len(syms)} symbols left out of this scan ({budget:.0f} s)")
             self.last_scan_capped = capped
-            res = sc.scan_day(intra, daily, always=set(self.watchlist()))
+            self.last_scan_status = "empty" if not intra else "partial" if sc.errors else "complete"
+            phase(f"intraday fetch done ({len(intra)}/{len(syms)} fresh)")
+            if not intra:
+                return 0  # retain the last valid publication, not a newly dated empty scan
+            # Restrict daily lookups to names with current intraday data and bound the optional phase.
+            # Scanner has always supported intraday-only metrics when no daily series is available.
+            def fetch_daily(sym):
+                if time.monotonic() >= daily_deadline:
+                    raise ProviderError("daily scan time cap")
+                return completed(self.provider.daily(sym, session_date - timedelta(days=420), session_date), self.now)
+            daily_deadline = time.monotonic() + 35
+            with self.http.with_deadline(daily_deadline):
+                for sym, (ok, r) in pmap(fetch_daily, intra, workers=10).items():
+                    if ok and r.bars:
+                        daily[sym] = r
+                    else:
+                        sc.errors[sym] = "daily context unavailable"
+            if sc.errors:
+                self.last_scan_status = "partial"
+            phase(f"daily context done ({len(daily)}/{len(intra)})")
+            scored = {sym: r for sym, r in intra.items() if sym in daily}
+            res = sc.scan_day(scored, daily, always=set(self.watchlist()))
+            if not daily:
+                self.last_scan_status = "empty"
+                return 0
+            res["scan_status"] = self.last_scan_status
+            res["coverage"] = dict(requested=len(syms), fresh=len(intra), daily=len(daily), capped=capped)
+            res["market_as_of"] = max(x.bars[-1].time for x in scored.values()).isoformat()
+            save_scan(res, os.path.join(self.ws.home, "scans", "latest_day.json"))
+            phase("core scan checkpoint saved; enrichment starting")
             try:                                      # follow radar breakouts on real 5-minute bars
                 from . import tracking as _tr
                 if any(r.get("status") != "closed" for r in _tr.load(self.ws.home, "radar")):
@@ -452,11 +516,12 @@ class Cloud:
         with open(path, "w", encoding="utf-8") as f:
             json.dump(dict(updated=self.now.isoformat(), bars=bars), f)
         if intra:
-            out, last_day = {}, None
+            old = _read(os.path.join(d, "intraday.json")) or {}
+            last_day = self.now.astimezone(cal.ET).date()
+            out = dict(old.get("bars") or {}) if old.get("day") == last_day.isoformat() else {}
             for sym, s in intra.items():
-                if not s.bars:
+                if not s.bars or cal.to_et(s.bars[-1].time).date() != last_day:
                     continue
-                last_day = cal.to_et(s.bars[-1].time).date()
                 out[sym] = [[cal.to_et(b.time).strftime("%H:%M"), round(b.open, 4), round(b.high, 4), round(b.low, 4),
                              round(b.close, 4), int(b.volume)] for b in s.bars if cal.to_et(b.time).date() == last_day]
             with open(os.path.join(d, "intraday.json"), "w", encoding="utf-8") as f:

@@ -10,6 +10,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from contextlib import contextmanager
 from typing import Callable, Dict, Optional
 
 
@@ -46,6 +47,28 @@ class HttpClient:
         self._last: Dict[str, float] = {}
         self._lock = threading.Lock()
         self.calls = 0
+        self._deadline = None
+
+    @contextmanager
+    def with_deadline(self, deadline: float):
+        """Bound one stage including worker threads, pacing and retries.
+
+        Nested scopes may tighten but never extend the active deadline.
+        Scope covers one batch on a single client, not competing callers.
+        """
+        old = self._deadline
+        self._deadline = deadline if old is None else min(old, deadline)
+        try:
+            yield
+        finally:
+            self._deadline = old
+
+    def _remaining(self) -> float:
+        left = float("inf") if self._deadline is None else self._deadline - time.monotonic()
+        if left <= 0:
+            # Do not copy endpoint URLs or query strings to the published scanner status.
+            raise HttpError("", None, "scan deadline exhausted")
+        return left
 
     def _pace(self, host: str):
         """Thread-safe per-host rate limit: each request reserves the next free slot, then waits for it,
@@ -56,9 +79,11 @@ class HttpClient:
         with self._lock:
             now = time.monotonic()
             slot = max(now, self._last.get(host, 0) + gap)
+            if slot - now >= self._remaining():
+                raise HttpError("", None, "scan deadline exhausted")
             self._last[host] = slot
         if slot > now:
-            self.sleep(slot - now)
+            self.sleep(min(slot - now, self._remaining()))
 
     def _cache_path(self, url: str) -> Optional[str]:
         if not self.cache_dir:
@@ -83,16 +108,17 @@ class HttpClient:
         host = urllib.parse.urlparse(url).netloc
         err = None
         for attempt in range(self.retries + 1):
+            self._remaining()
             self._pace(host)
             try:
                 self.calls += 1
-                return self.transport(url, h, body, self.timeout)
+                return self.transport(url, h, body, min(self.timeout, self._remaining()))
             except HttpError as e:
                 err = e
                 if e.status is not None and e.status < 500 and e.status != 429:
                     raise
                 if attempt < self.retries:
-                    self.sleep((5 if e.status == 429 else 1) * 2 ** attempt)
+                    self.sleep(min((5 if e.status == 429 else 1) * 2 ** attempt, self._remaining()))
         raise err
 
     def get_json(self, url: str, headers=None, ttl: float = 0):

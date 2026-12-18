@@ -6,9 +6,14 @@ in `quality`, so a thin day is visible and can be excluded (never silently treat
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from datetime import date, timedelta
+from numbers import Number
+import re
 from typing import Dict, Optional
 
 import numpy as np
+
+from ..core import calendar as cal
 
 N_MIN = 390                 # regular-session minutes
 OPEN_MIN = 570              # 09:30 ET in minutes after midnight
@@ -34,6 +39,8 @@ class StockDays:
     reverse_splits: list = field(default_factory=list)      # (date, n) for 1:n reverse splits adjusted
     split_rejected: list = field(default_factory=list)      # (date, n, 'fwd'|'rev') price jumps volume did not confirm
 
+    opening_complete: Optional[np.ndarray] = None
+
     @property
     def n(self) -> int:
         return len(self.dates)
@@ -52,13 +59,30 @@ def split_ratio(prev_close: float, open_: float, tol: float = 0.06) -> Optional[
 def from_minutes(symbol: str, et_minutes: np.ndarray, dates: np.ndarray, o, h, l, c, v, source: str = "",
                  adjust: bool = True) -> Optional[StockDays]:
     """et_minutes: minute of day in ET (int), dates: datetime64[D] ET date per row, rows in time order."""
-    o, h, l, c, v = (np.asarray(x, dtype=np.float64) for x in (o, h, l, c, v))
-    ok = np.isfinite(o) & np.isfinite(h) & np.isfinite(l) & np.isfinite(c) & (l > 0)
+    def values(x):
+        arr = np.asarray(x)
+        if arr.dtype.kind in "bmM":
+            raise ValueError("OHLCV requires numeric prices/volume, not bools or dates")
+        if arr.dtype.kind == "O" and any(isinstance(x, (bool, np.bool_, date, timedelta, np.datetime64, np.timedelta64))
+                                        for x in arr):
+            raise ValueError("OHLCV requires numeric prices/volume, not bools or dates")
+        return arr.astype(np.float64, copy=False)
+    o, h, l, c, v = (values(x) for x in (o, h, l, c, v))
+    ok = np.isfinite(o) & np.isfinite(h) & np.isfinite(l) & np.isfinite(c) & (l > 0) & (o > 0) & (c > 0)
+    ok &= np.isfinite(v) & (v >= 0)
     et_minutes, dates, o, h, l, c, v = et_minutes[ok], dates[ok], o[ok], h[ok], l[ok], c[ok], v[ok]
     h = np.maximum.reduce([h, o, c])
     l = np.minimum.reduce([l, o, c])
     v = np.where(np.isfinite(v) & (v > 0), v, 0.0)
     reg = (et_minutes >= OPEN_MIN) & (et_minutes < OPEN_MIN + N_MIN)
+    if reg.any():
+        reg_days, day_indices = np.unique(dates, return_inverse=True)
+        ends = {x: 9 * 60 + 30 + int((x_close - x_open).total_seconds() / 60)
+                for x in reg_days.astype("datetime64[D]").tolist()
+                if (session := cal.session(x))
+                for x_open, x_close in (session,)}
+        day_ends = np.array([ends.get(d, 0) for d in reg_days.astype("datetime64[D]").tolist()])
+        reg &= et_minutes < day_ends[day_indices]
     if not reg.any():
         return None
     days = np.unique(dates[reg])
@@ -99,7 +123,8 @@ def from_minutes(symbol: str, et_minutes: np.ndarray, dates: np.ndarray, o, h, l
         np.fmax.at(pm_high, pdi, ph)
         np.add.at(pm_vol, pdi, pv)
         pm_last[pdi] = pc                      # rows are in time order: the last write is the last print
-    sd = StockDays(symbol, days, A["O"], A["H"], A["L"], A["C"], Vv, pm_high, pm_vol, pm_last, quality, source=source)
+    sd = StockDays(symbol, days, A["O"], A["H"], A["L"], A["C"], Vv, pm_high, pm_vol, pm_last, quality, source=source,
+                   opening_complete=real[:, :5].all(axis=1))
     if adjust:
         back_adjust(sd)
     return sd
@@ -166,14 +191,46 @@ def to5(a: np.ndarray, how: str) -> np.ndarray:
     return b.sum(axis=2)
 
 
+def research_timestamps(series):
+    """Require explicit timestamps, never infer time units for raw numbers."""
+    import pandas as pd
+    if pd.api.types.is_numeric_dtype(series.dtype) or pd.api.types.is_timedelta64_dtype(series.dtype):
+        raise ValueError("ts must be timestamps, not numeric epochs or timedeltas")
+    if not pd.api.types.is_datetime64_any_dtype(series.dtype):
+        if any(isinstance(value, Number) or isinstance(value, np.timedelta64) for value in series.dropna()):
+            raise ValueError("ts must be timestamps, not numeric epochs or timedeltas")
+        # Pandas can truncate sub-nanosecond fractions to an exact minute.
+        fraction = series.astype("string").str.extract(r"\.(\d+)", expand=False)
+        nonzero = fraction.str.contains(r"[1-9]", na=False)
+        series = series.mask(nonzero)
+    ts = pd.to_datetime(series, utc=True, errors="coerce", format="mixed")
+    return ts.where(ts.eq(ts.dt.floor("min")))
+
+
 def from_dataframe(symbol: str, df, source: str = "huggingface-syncster") -> Optional[StockDays]:
-    """pandas frame with columns ts (UTC), open, high, low, close, volume (the Hugging Face file layout)."""
-    import pandas as pd  # research jobs only
-    ts = pd.to_datetime(df["ts"], utc=True).dt.tz_convert("America/New_York")
+    """Frame with UTC minute timestamps and numeric OHLCV. Invalid/missing bars don't count as observed."""
+    import pandas as pd
+    ts = research_timestamps(df["ts"])
+    df = df.loc[ts.notna()].copy()
+    ts = ts.loc[ts.notna()]
+    if ts.duplicated().any():
+        raise ValueError("Duplicate symbol/date/minute")
+    df = df.assign(_timestamp=ts).sort_values("_timestamp")
+    ts = df["_timestamp"].dt.tz_convert("America/New_York")
     mins = (ts.dt.hour * 60 + ts.dt.minute).to_numpy()
     dates = ts.dt.tz_localize(None).dt.normalize().to_numpy().astype("datetime64[D]")
-    return from_minutes(symbol, mins, dates, df["open"].to_numpy(), df["high"].to_numpy(), df["low"].to_numpy(),
-                        df["close"].to_numpy(), df["volume"].to_numpy(), source=source)
+
+    def numeric(column):
+        col = df[column]
+        if (pd.api.types.is_bool_dtype(col.dtype) or pd.api.types.is_timedelta64_dtype(col.dtype)
+                or pd.api.types.is_datetime64_any_dtype(col.dtype)
+                or (col.dtype.kind == "O" and any(isinstance(x, (bool, np.bool_, date, timedelta,
+                                                           np.datetime64, np.timedelta64)) for x in col.dropna()))):
+            raise ValueError(f"{column} must contain numeric market data, not bools or dates")
+        return pd.to_numeric(col, errors="coerce").to_numpy(dtype=np.float64, na_value=np.nan)
+
+    return from_minutes(symbol, mins, dates, *(numeric(col) for col in ("open", "high", "low", "close", "volume")),
+                        source=source)
 
 
 def align(sd: StockDays, dates: np.ndarray) -> Dict[str, np.ndarray]:

@@ -66,7 +66,7 @@ def get(url, tries=4):
 def daily(sym):
     raw = get(f"{BASE}data/stocks/1m/{sym[0] if sym[0].isalpha() else '0-9'}/{sym}.parquet")
     df = pd.read_parquet(io.BytesIO(raw), columns=["ts", "open", "high", "low", "close", "volume"])
-    df["ts"] = pd.to_datetime(df["ts"], utc=True)
+    df["ts"] = sdata.research_timestamps(df["ts"])
     df = df[(df["ts"] >= START) & (df["ts"] < END)]
     if len(df) < 20000:
         return None

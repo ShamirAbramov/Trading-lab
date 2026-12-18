@@ -231,12 +231,17 @@ function priceAge(q) {
   if (market().open && q.lastTime && isToday) return `עודכן ${ago(q.asOf)}`;
   return `מחיר סגירה ${dd}`;
 }
+function freshDayScan(sc) {
+  if (!sc) return false;
+  const age = (Date.now() - new Date(sc.market_as_of || sc.created)) / 60000;
+  return age >= 0 && age < 35;
+}
 function signals() {
   const ev = {swing: D.evidence_swing, day: D.evidence_day};
   const out = [];
   for (const [mode, sc] of [["day", D.scan_day], ["swing", D.scan_swing]]) {
     if (!sc) continue;
-    const fresh = mode === "swing" || (Date.now() - new Date(sc.created)) / 60000 < 35;
+    const fresh = mode === "swing" || freshDayScan(sc);
     for (const o of sc.opportunities || []) {
       const grade = ev[mode]?.strategies?.[o.strategy]?.evidence?.grade || (o.proven ? "positive" : "unknown");
       out.push({...o, mode, fresh, grade});
@@ -1041,12 +1046,16 @@ function renderSignals() {
   const good = [...day, ...sw].filter(o => o.grade !== "negative").sort((a, b) => (a.mode === "day" ? -1 : 1) - (b.mode === "day" ? -1 : 1) || (b.grade === "positive") - (a.grade === "positive") || b.score - a.score);
   const watch = [...day, ...sw].filter(o => o.grade === "negative");
   const freshest = [D.scan_day && day.length ? D.scan_day.created : null, D.scan_swing?.created].filter(Boolean).sort().pop();
+  if (m.open && freshDayScan(D.scan_day) && D.scan_day.scan_status === "partial")
+    h += `<div class="note">הסריקה חלקית: ${Number(D.scan_day.coverage?.daily || 0)} מתוך ${Number(D.scan_day.coverage?.requested || 0)} מניות נסרקו עם נתונים עדכניים והיסטוריה יומית.</div>`;
   const proven = good.some(o => o.grade === "positive");
   h += `<div class="sec"><h2>${proven ? "🟢 לקנות" : "🟡 הזדמנויות"}</h2><span>${freshest ? "סריקה " + ago(freshest) : ""}${good.length > 12 ? ` · 12 מתוך ${good.length}` : ""}</span></div>`;
   if (good.length && !proven) h += `<div class="note" style="text-align:right;margin:0 2px 4px">אף שיטה עדיין לא הוכיחה רווח בבדיקה — אלה ההזדמנויות הכי טובות לפי הציון, לא המלצת קנייה.</div>`;
   h += good.length ? good.slice(0, 12).map(sigRow).join("") : `<div class="empty">אין כרגע איתות משיטה שעברה בדיקה.</div>`;
   h += `<div class="sec"><h2>⚡ מסחר יומי</h2><span>${m.open ? "נסרק בכל סגירת נר (5 דק') · מחיר כל דקה" : "בזמן המסחר בלבד"}</span></div>`;
   if (!m.open) h += `<div class="empty">השוק סגור. איתותים יומיים יופיעו כאן בזמן המסחר${m.hours ? " — " + m.hours : ""}.</div>`;
+  else if (!freshDayScan(D.scan_day))
+    h += `<div class="empty">נתוני הסריקה היומית לא מעודכנים. תיק הנייר יכול להתעדכן בנפרד.</div>`;
   else if (!day.length) h += `<div class="empty">אין כרגע איתות יומי. הסריקה הבאה בעוד כמה דקות.</div>`;
   else {
     const dg = day.filter(o => o.grade !== "negative").length, dw = day.length - dg;

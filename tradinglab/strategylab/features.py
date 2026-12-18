@@ -12,7 +12,8 @@ from typing import Dict, Optional
 
 import numpy as np
 
-from .data import StockDays, to5
+from ..core import calendar as cal
+from .data import N_MIN, StockDays, to5
 
 NB = 78
 
@@ -135,7 +136,43 @@ def basic(sd: StockDays) -> Dict[str, np.ndarray]:
     O0 = O5[:, 0]
     with np.errstate(invalid="ignore", divide="ignore"):
         ret_open = C5 / O0[:, None] - 1
+    if sd.opening_complete is not None:
+        ret_open = np.where(sd.opening_complete[:, None], ret_open, np.nan)
     return dict(O5=O5, H5=H5, L5=L5, C5=C5, V5=V5, vwap5=vwap5, vwap1=vw1, ret_open=ret_open)
+
+
+def resistance_history_ok(sd: StockDays) -> np.ndarray:
+    """True if all expected prior sessions in scope are present and complete.
+
+    A genuinely short history may omit h52. A missing row is not short
+    history. Use calendar positions instead of stored row count; after a
+    split the resistance history starts from that split session.
+    """
+    days = sd.dates.astype("datetime64[D]").tolist()
+    if not days:
+        return np.zeros(0, dtype=bool)
+    expected = list(cal.trading_days(days[0], days[-1]))
+    qualities = dict(zip(days, sd.quality))
+    splits = {str(event[0]) for items in (sd.splits, sd.reverse_splits, sd.split_rejected)
+              for event in items}
+    bad = np.zeros(len(expected) + 1, dtype=int)
+    segment = 0
+    result = np.zeros(sd.n, dtype=bool)
+    row = {day: i for i, day in enumerate(days)}
+    for i, d in enumerate(expected):
+        op, cl = cal.session(d)
+        real_minutes = qualities.get(d, 0.0) * N_MIN
+        full = (cl - op).total_seconds() / 60
+        if d.isoformat() in splits:
+            segment = i
+        # At <120 genuinely available sessions h52 is not used. Still
+        # require the shorter resistance inputs' full 20-session window.
+        lookback = 250 if i - segment >= 120 else 20
+        lo = max(segment, i - lookback)
+        if d in row:
+            result[row[d]] = i > lo and bad[i] == bad[lo]
+        bad[i + 1] = bad[i] + int(not np.isclose(real_minutes, full))
+    return result
 
 
 def build(sd: StockDays, spy: Optional[StockDays] = None, qqq: Optional[StockDays] = None) -> Dict[str, np.ndarray]:
@@ -147,11 +184,24 @@ def build(sd: StockDays, spy: Optional[StockDays] = None, qqq: Optional[StockDay
     pdh = np.concatenate([[np.nan], dH[:-1]])
     pdl = np.concatenate([[np.nan], dL[:-1]])
     tr = np.fmax(dH - dL, np.fmax(np.abs(dH - pc), np.abs(dL - pc)))
-    f.update(pc=pc, pdh=pdh, pdl=pdl, open=dO, gap=dO / pc - 1)
+    open_ok = sd.opening_complete if sd.opening_complete is not None else np.zeros(sd.n, dtype=bool)
+    f.update(pc=pc, pdh=pdh, pdl=pdl, open=np.where(open_ok, dO, np.nan),
+             gap=np.where(open_ok, dO / pc - 1, np.nan))
     f["atr_d"] = prior_mean(tr, 14, 10)
     f["adv20"] = prior_mean(dV * dC, 20, 10)
     f["h20"] = prior_max(dH, 20, 15)
     f["h52"] = prior_max(dH, 250, 120)
+    events = {str(event[0]) for group in (sd.splits, sd.reverse_splits, sd.split_rejected) for event in group}
+    if events:
+        latest = 0
+        for j, day in enumerate(sd.dates):
+            if str(day) in events:
+                latest = j
+            if latest:
+                if j - latest == 0:
+                    f["pdh"][j] = np.nan
+                f["h20"][j] = np.max(dH[max(latest, j - 20):j]) if j - latest >= 15 else np.nan
+                f["h52"][j] = np.max(dH[max(latest, j - 250):j]) if j - latest >= 120 else np.nan
     f["sma50"] = prior_mean(dC, 50, 40)
     f["sma200"] = prior_mean(dC, 200, 150)
     c21 = np.full(D, np.nan)
@@ -160,6 +210,8 @@ def build(sd: StockDays, spy: Optional[StockDays] = None, qqq: Optional[StockDay
     f["ret20"] = pc / c21 - 1                                          # close d-1 vs close d-21
     f["pm_high"], f["pm_vol"], f["pm_last"] = sd.pm_high, sd.pm_vol, sd.pm_last
     f["quality"] = sd.quality
+    f["opening_ok"] = sd.opening_complete if sd.opening_complete is not None else np.zeros(sd.n, dtype=bool)
+    f["resist_ok"] = resistance_history_ok(sd)
     # intraday
     hod = np.maximum.accumulate(H5, axis=1)
     lod = np.minimum.accumulate(L5, axis=1)
@@ -170,6 +222,8 @@ def build(sd: StockDays, spy: Optional[StockDays] = None, qqq: Optional[StockDay
         f["rvol_cum"] = cumV / prior_mean(cumV, 10, 5)
         f["rvol_bar"] = V5 / prior_mean(V5, 10, 5)
         f["z_move"] = f["ret_open"] / prior_std(f["ret_open"], 20, 10)
+    for key in ("rvol_cum", "rvol_bar", "z_move"):
+        f[key] = np.where(np.isfinite(f[key]), f[key], np.nan)
     cprev = np.concatenate([pc[:, None], C5[:, :-1]], axis=1)
     tr5 = np.fmax(H5 - L5, np.fmax(np.abs(H5 - cprev), np.abs(L5 - cprev)))
     f["atr5"] = prior_mean(np.nanmean(tr5, axis=1), 10, 5)              # per day, from prior days

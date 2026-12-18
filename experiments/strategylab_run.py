@@ -66,7 +66,7 @@ def get(url, tries=4):
 def load(sym):
     raw = get(f"{BASE}data/stocks/1m/{sym[0] if sym[0].isalpha() else '0-9'}/{sym}.parquet")
     df = pd.read_parquet(io.BytesIO(raw), columns=["ts", "open", "high", "low", "close", "volume"])
-    df["ts"] = pd.to_datetime(df["ts"], utc=True)
+    df["ts"] = sdata.research_timestamps(df["ts"])
     df = df[(df["ts"] >= START) & (df["ts"] < END)]
     if len(df) < 5000:
         return None
@@ -86,7 +86,8 @@ def a_signals(f, d_idx):
     stock stronger than QQQ at the signal candle, fill before 11:30, risk 0.3-6%, 2R, one per stock-day."""
     from tradinglab.missed import signals
     v0 = f["V5"][:, 0]
-    rv0 = v0 / feat.prior_mean(v0, 14, 5)
+    base = feat.prior_mean(np.where(f["opening_ok"], v0, np.nan), 14, 5)
+    rv0 = np.divide(v0, base, out=np.full(len(base), np.nan), where=np.isfinite(base) & (base > 0))
     rows = []
     for d in d_idx:
         o = f["open"][d]
@@ -131,7 +132,7 @@ def worker(sym):
     D = sd.n
     days_i = sd.dates.astype("int64")
     q_prev = np.concatenate([[0.0], sd.quality[:-1]])           # previous day: today's share is known only at the close
-    elig = ((q_prev >= 0.9) & (np.nan_to_num(f["pc"]) >= 5) & (np.nan_to_num(f["adv20"]) >= 20e6)
+    elig = (f["opening_ok"] & (q_prev >= 0.9) & (np.nan_to_num(f["pc"]) >= 5) & (np.nan_to_num(f["adv20"]) >= 20e6)
             & np.isfinite(f["atr_d"]) & np.isfinite(f["atr5"]) & (sd.dates >= DEV_FROM)
             & np.isfinite(f["spy_ret"][:, 0]) & np.isfinite(f["qqq_ret"][:, 0]))
     res = dict(sym=sym, elig_days=int(elig.sum()), splits=sd.splits)
@@ -175,7 +176,8 @@ def worker(sym):
         R = dict(sym=np.full(n, sym), day=days_i[d], sid=T["sid"].astype(np.int16), side=side.astype(np.int8),
                  sig=sig.astype(np.int16))
         for xn in EXITS:
-            r = ex.simulate(g, fill_b, sp_s, lv_s, xn, resist_s=resist)
+            valid_fill = np.where(f["resist_ok"][d], fill_b, -1) if xn == "resist" else fill_b
+            r = ex.simulate(g, valid_fill, sp_s, lv_s, xn, resist_s=resist)
             R["ret_" + xn] = r["ret"].astype(np.float32)
             R["xm_" + xn] = r["exit_min"].astype(np.int16)
             if xn == "fixed2r":

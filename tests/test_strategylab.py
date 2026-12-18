@@ -46,7 +46,7 @@ def truncate(sd, d0, m0, seed=99):
     rng = np.random.default_rng(seed)
     t = sdata.StockDays(sd.symbol, sd.dates[:d0 + 1].copy(), *(getattr(sd, k)[:d0 + 1].copy() for k in "OHLCV"),
                         sd.pm_high[:d0 + 1].copy(), sd.pm_vol[:d0 + 1].copy(), sd.pm_last[:d0 + 1].copy(),
-                        sd.quality[:d0 + 1].copy())
+                        sd.quality[:d0 + 1].copy(), opening_complete=sd.opening_complete[:d0 + 1].copy())
     for k in "OHLC":
         a = getattr(t, k)
         a[d0, m0 + 1:] = a[d0, m0] * (1 + rng.normal(0, 0.05, a.shape[1] - m0 - 1))
