@@ -354,6 +354,7 @@ def backfill(home: str, data, now: Optional[datetime] = None, log=print, chunks:
         return dict(done=False, note="no symbols yet" if not syms else "no Alpaca keys")
     rows = load_rows(home)
     added = 0
+    skipped: List[str] = []
     for _ in range(chunks):
         to = date.fromisoformat(meta["backfilled_to"]) if meta.get("backfilled_to") else (
             date.fromisoformat(min(r["day"] for r in rows)) if rows else now.date())
@@ -368,8 +369,21 @@ def backfill(home: str, data, now: Optional[datetime] = None, log=print, chunks:
         new = []
         for i in range(0, len(syms), BATCH):
             grp = syms[i:i + BATCH]
-            daily = data.bars(grp, "1Day", t0 - timedelta(days=45), t1)
-            intra = data.bars(grp, "5Min", t0, t1)
+            try:
+                daily = data.bars(grp, "1Day", t0 - timedelta(days=45), t1)
+                intra = data.bars(grp, "5Min", t0, t1)
+            except Exception as e:                       # 18.12: one bad symbol (HTTP 400) stopped the whole back-fill
+                if "HTTP 4" not in str(e):
+                    raise
+                daily, intra = {}, {}
+                for s1 in grp:                           # one at a time; a symbol Alpaca refuses is skipped and logged
+                    try:
+                        daily.update(data.bars([s1], "1Day", t0 - timedelta(days=45), t1))
+                        intra.update(data.bars([s1], "5Min", t0, t1))
+                    except Exception as e1:
+                        if "HTTP 4" not in str(e1):
+                            raise
+                        skipped.append(s1)
             for s in grp:
                 for r in replay_symbol(daily.get(s) or [], intra.get(s) or [], weak):
                     r.update(symbol=s, src="alpaca")
@@ -383,7 +397,10 @@ def backfill(home: str, data, now: Optional[datetime] = None, log=print, chunks:
     trained = (read_json(_path(home)) or {}).get("n_samples") or 0
     if added and len(rows) >= max(MIN_TRAIN, int(trained * 1.5)):  # retrain when the archive grew by half
         train(home, now, log, rows)
-    return dict(done=bool(meta.get("complete")), backfilled_to=meta.get("backfilled_to"), rows=len(rows), added=added)
+    if skipped:
+        log(f"ml_us: back-fill skipped {len(set(skipped))} symbols Alpaca refused: {sorted(set(skipped))[:10]}")
+    return dict(done=bool(meta.get("complete")), backfilled_to=meta.get("backfilled_to"), rows=len(rows), added=added,
+                skipped=sorted(set(skipped)))
 
 
 def score_event(doc: Optional[dict], provider, symbol: str, setup: dict, signal_time: str) -> Optional[dict]:
