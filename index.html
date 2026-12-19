@@ -1,0 +1,1439 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Trading Lab">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>Trading Lab</title>
+<style>
+:root{--bg:#ffffff;--card:#ffffff;--card2:#f4f6fa;--line:#e7eaf0;--tx:#0f172a;--mut:#667085;--pos:#16a34a;--neg:#dc2626;--acc:#2563eb;--warn:#d97706;--sh:0 1px 2px rgba(16,24,40,.04),0 4px 14px rgba(16,24,40,.06)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 -apple-system,"SF Pro Text","Segoe UI",Rubik,Heebo,Arial,sans-serif;overscroll-behavior-y:none;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+.num{direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums}
+.pos{color:var(--pos)}.neg{color:var(--neg)}.mut{color:var(--mut)}
+header{position:sticky;top:0;z-index:10;background:rgba(255,255,255,.92);backdrop-filter:saturate(180%) blur(14px);padding:calc(env(safe-area-inset-top) + 10px) 16px 10px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}
+header h1{font-size:20px;margin:0;font-weight:800;flex:1;letter-spacing:-.3px}
+.mkt{font-size:12px;padding:5px 11px;border-radius:99px;background:var(--card2);border:1px solid var(--line);white-space:nowrap;font-weight:600}
+.mkt i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-inline-end:6px;background:var(--mut)}
+.mkt.open i{background:var(--pos);box-shadow:0 0 8px var(--pos)}.mkt.ext i{background:var(--warn)}
+.refresh{width:40px;height:40px;border-radius:50%;background:var(--card2);border:1px solid var(--line);display:grid;place-items:center}
+main{padding:12px 14px calc(90px + env(safe-area-inset-bottom));max-width:620px;margin:auto}
+nav{position:fixed;bottom:0;left:0;right:0;z-index:20;display:flex;background:rgba(255,255,255,.95);backdrop-filter:saturate(180%) blur(14px);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{position:relative;flex:1;padding:8px 0 7px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:var(--mut)}
+nav button svg{width:23px;height:23px}
+nav button.on{color:var(--acc);font-weight:700}
+.badge{position:absolute;margin-top:-2px;margin-inline-start:22px;background:var(--neg);color:#fff;font-size:10px;border-radius:99px;padding:0 5px;min-width:16px;text-align:center}
+.sec{display:flex;justify-content:space-between;align-items:baseline;margin:18px 2px 8px}
+.sec h2{font-size:17px;margin:0;font-weight:800;letter-spacing:-.2px}
+.sec span{font-size:12px;color:var(--mut)}
+.card{background:var(--card);border:1px solid var(--line);box-shadow:var(--sh);border-radius:18px;padding:16px;margin:10px 0}
+.row{display:flex;align-items:center;gap:12px;padding:12px 14px;background:var(--card);border:1px solid var(--line);box-shadow:var(--sh);border-radius:16px;margin:8px 0;width:100%;text-align:right}
+.row:active{background:var(--card2)}
+.logo{width:40px;height:40px;border-radius:11px;display:grid;place-items:center;font-weight:800;font-size:12.5px;flex:none;color:#fff}
+.nm{flex:1;min-width:0}.nm b{display:block;font-size:15.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;unicode-bidi:plaintext;text-align:right}.nm small{color:var(--mut);font-size:12.5px}
+.px{text-align:left;direction:ltr}.px b{display:block;font-size:15.5px}.px small{font-size:12.5px}
+.chip{display:inline-block;font-size:11.5px;padding:2px 8px;border-radius:99px;margin-top:3px;margin-inline-end:4px}
+.chip.buy{background:#dcfce7;color:#15803d}.chip.sell{background:#fee2e2;color:#b91c1c}
+.chip.g{background:#dcfce7;color:#15803d}.chip.y{background:#fef3c7;color:#a16207}.chip.r{background:#fee2e2;color:#b91c1c}
+.hero{text-align:center;padding:8px 0 2px}
+.hero .l{color:var(--mut);font-size:13px}.hero .v{font-size:40px;font-weight:850;letter-spacing:-1.2px}
+.seg{display:flex;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:3px;margin:10px 0}
+.seg button{flex:1;padding:10px 0;border-radius:9px;font-size:13.5px;color:var(--mut)}
+.seg button.on{background:#fff;color:var(--tx);font-weight:700;box-shadow:0 1px 3px rgba(16,24,40,.12)}
+.empty{color:var(--mut);text-align:center;padding:22px 10px;font-size:14px;background:var(--card2);border:1px solid var(--line);border-radius:16px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.stat{background:var(--card);border:1px solid var(--line);box-shadow:var(--sh);border-radius:14px;padding:10px 12px}.stat .k{font-size:12px;color:var(--mut)}.stat .v{font-size:18px;font-weight:700}
+input.search{width:100%;background:var(--card);border:1px solid var(--line);color:var(--tx);border-radius:12px;padding:11px 14px;font:inherit;margin:6px 0}
+.btn{width:100%;padding:14px;border-radius:14px;font-weight:750;font-size:16px}
+.fld{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--mut);font-weight:600}
+.fld input{width:100%;border:1px solid var(--line);background:#fff;border-radius:12px;padding:10px 12px;font:inherit;font-size:16px;color:var(--tx);direction:ltr;text-align:right}
+.fld input:focus{outline:2px solid rgba(37,99,235,.25);border-color:var(--acc)}
+.xbtn{border:1px solid #fecaca;background:#fef2f2;color:#b91c1c;border-radius:10px;padding:7px 12px;font-weight:700;font-size:13px}
+.btn.buy{background:var(--pos);color:#fff}.btn.sell{background:var(--neg);color:#fff}.btn.ghost{background:var(--card2)}
+/* stock sheet */
+.sheet{position:fixed;inset:0;z-index:40;background:var(--bg);overflow-y:auto;transform:translateY(100%);transition:transform .25s ease;padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+.sheet.on{transform:none}
+body.lock{overflow:hidden}
+.sheet .bar{position:sticky;top:0;background:rgba(255,255,255,.94);backdrop-filter:saturate(180%) blur(14px);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top) + 10px) 14px 10px;z-index:2}
+.sheet .x{width:40px;height:40px;border-radius:50%;background:var(--card);font-size:20px}
+.sheet .in{padding:4px 14px;max-width:620px;margin:auto}
+.big{font-size:34px;font-weight:800}
+.chart{background:var(--card);border-radius:16px;padding:8px 4px 4px;margin:10px 0;position:relative}
+.chart svg{display:block;width:100%;height:auto;touch-action:none}
+.hover{font-size:12px;color:var(--mut);padding:0 10px 6px;min-height:36px;text-align:right;direction:rtl;white-space:normal;line-height:1.45}
+.lv{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:10px 0}
+.lv div{background:var(--card);border-radius:12px;padding:8px 10px}.lv .k{font-size:12px;color:var(--mut)}.lv .v{font-weight:750}
+.why{background:var(--card);border-radius:14px;padding:12px 14px;margin:10px 0;font-size:14.5px}
+.stepper{display:flex;align-items:center;justify-content:space-between;background:var(--card);border-radius:14px;padding:8px;margin:10px 0}
+.stepper button{width:44px;height:44px;border-radius:12px;background:var(--card2);font-size:22px}
+.stepper .q{text-align:center}.stepper .q b{font-size:22px;display:block}.stepper .q small{color:var(--mut)}
+.toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#0f172a;color:#fff;border:0;box-shadow:0 8px 24px rgba(16,24,40,.25);padding:10px 16px;border-radius:12px;z-index:60;font-size:14px;display:none;max-width:90%;text-align:center}
+.sigc{background:var(--card);border-radius:18px;padding:14px;margin:10px 0;border:1px solid var(--line)}
+.sigc.live{border:2px solid #16a34a;box-shadow:0 0 0 3px rgba(22,163,74,.12)}
+.sigc .top{display:flex;align-items:center;gap:10px}
+.sigc .top .nm b{font-size:17px}
+.pill{font-size:12px;font-weight:700;padding:3px 10px;border-radius:99px;white-space:nowrap}
+.pill.live{background:#dcfce7;color:#15803d}.pill.tgt{background:#dcfce7;color:#15803d}
+.pill.stp{background:#fee2e2;color:#b91c1c}.pill.tm{background:#f1f5f9;color:#475569}
+.pill.b{background:#f1f5f9;color:var(--mut)}
+.act{margin-top:12px;font-size:17px;font-weight:750;line-height:1.5}
+.act small{display:block;font-size:13px;font-weight:500;color:var(--mut)}
+.lad{position:relative;height:96px;margin:14px 4px 0;direction:ltr}
+.lad .trk{position:absolute;top:30px;height:8px;border-radius:4px}
+.lad .tk{position:absolute;top:24px;width:2px;height:20px;background:var(--tx);border-radius:1px}
+.lad .lb{position:absolute;top:48px;transform:translateX(-50%);font-size:11.5px;text-align:center;white-space:nowrap;line-height:1.3}
+.lad .lb.l{transform:none}.lad .lb.r{transform:translateX(-100%)}
+.lad .now{position:absolute;top:26px;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:#fff;border:3px solid var(--acc);box-shadow:0 0 10px rgba(59,130,246,.7)}
+.lad .nowl{position:absolute;top:0;transform:translateX(-50%);font-size:12px;font-weight:700;white-space:nowrap;background:var(--card2);padding:1px 7px;border-radius:8px}
+.pnl{display:flex;justify-content:space-between;align-items:center;background:var(--card2);border-radius:12px;padding:9px 12px;margin-top:10px;font-size:14px}
+.pnl b{font-size:18px}
+.acts{display:flex;gap:8px;margin-top:10px}.acts .btn{flex:1;padding:12px 6px;font-size:15px}
+.warnl{margin-top:8px;font-size:13.5px;color:#92400e;background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:7px 10px}
+.okl{margin-top:8px;font-size:13.5px;color:#166534;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:7px 10px}
+.whyd{margin-top:10px;font-size:13.5px;color:var(--mut)}.whyd summary{cursor:pointer;list-style:none}.whyd summary::before{content:"▸ "}.whyd[open] summary::before{content:"▾ "}
+.livebar{position:sticky;top:calc(env(safe-area-inset-top) + 62px);z-index:9;display:flex;align-items:center;gap:8px;width:100%;background:#dcfce7;color:#14532d;border:1px solid #86efac;border-radius:12px;padding:10px 12px;margin:6px 0;font-weight:700;font-size:14.5px;text-align:right}
+.tally{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}
+.tally div{background:var(--card);border-radius:14px;padding:10px;text-align:center}.tally .k{font-size:12px;color:var(--mut)}.tally .v{font-size:19px;font-weight:800}
+.note{font-size:12.5px;color:var(--mut);text-align:center;margin:18px 6px 0}
+.hide{display:none!important}
+details.watch summary::-webkit-details-marker{display:none}
+details.watch summary{min-height:44px;align-items:center}
+.chip:not(.buy):not(.sell):not(.g):not(.y):not(.r){background:var(--card2);color:var(--mut)}
+</style>
+</head>
+<body>
+<header><h1 id="title">היום</h1><span class="mkt" id="mkt"><i></i>…</span><button class="refresh" id="refresh" aria-label="רענן"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></button></header>
+<main id="main"></main>
+<nav id="nav">
+  <button data-t="today" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>היום</button>
+  <button data-t="breakouts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>סיגנלים</button>
+  <button data-t="momentum"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg>תיקים</button>
+  <button data-t="more"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>עוד</button>
+</nav>
+<div class="sheet" id="sheet"></div>
+<div class="toast" id="toast"></div>
+<script>
+"use strict";
+// ------------------------------------------------------------------ constants
+const NAMES = {AAPL:"Apple",MSFT:"Microsoft",NVDA:"Nvidia",AMZN:"Amazon",GOOGL:"Alphabet (Google)",META:"Meta",TSLA:"Tesla",AVGO:"Broadcom",JPM:"JPMorgan",V:"Visa",MA:"Mastercard",UNH:"UnitedHealth",XOM:"Exxon Mobil",LLY:"Eli Lilly",JNJ:"Johnson & Johnson",PG:"Procter & Gamble",HD:"Home Depot",COST:"Costco",ABBV:"AbbVie",MRK:"Merck",PEP:"PepsiCo",KO:"Coca-Cola",ADBE:"Adobe",CRM:"Salesforce",NFLX:"Netflix",AMD:"AMD",INTC:"Intel",CSCO:"Cisco",ORCL:"Oracle",QCOM:"Qualcomm",TXN:"Texas Instruments",MU:"Micron",AMAT:"Applied Materials",LRCX:"Lam Research",PYPL:"PayPal",UBER:"Uber",ABNB:"Airbnb",PLTR:"Palantir",BAC:"Bank of America",WFC:"Wells Fargo",GS:"Goldman Sachs",MS:"Morgan Stanley",C:"Citigroup",CVX:"Chevron",COP:"ConocoPhillips",CAT:"Caterpillar",DE:"Deere",BA:"Boeing",GE:"GE Aerospace",HON:"Honeywell",UPS:"UPS",NKE:"Nike",SBUX:"Starbucks",MCD:"McDonald's",DIS:"Disney",WMT:"Walmart",TGT:"Target",LOW:"Lowe's",PFE:"Pfizer",MRNA:"Moderna",TMO:"Thermo Fisher",ISRG:"Intuitive Surgical",PANW:"Palo Alto Networks",CRWD:"CrowdStrike",SNOW:"Snowflake",NOW:"ServiceNow",INTU:"Intuit",COIN:"Coinbase",SHOP:"Shopify",TEVA:"Teva",CHKP:"Check Point",NICE:"NICE",WIX:"Wix",MNDY:"Monday.com",SPY:"S&P 500 (קרן)",QQQ:"נאסד\"ק 100 (קרן)",IWM:"ראסל 2000 (קרן)",DIA:"דאו ג'ונס (קרן)",XLK:"קרן טכנולוגיה",XLF:"קרן פיננסים",XLE:"קרן אנרגיה",XLV:"קרן בריאות",SMH:"קרן שבבים","BRK-B":"Berkshire Hathaway"};
+const WHY = {
+  orb:"פרצה מעל הטווח של רבע השעה הראשונה של המסחר, במחזור גבוה.",vwap_reclaim:"חזרה מעל המחיר הממוצע של היום אחרי ירידה.",
+  vwap_revert:"ירדה חריג מתחת לממוצע היומי והתחילה להתהפך.",gap_go:"נפתחה בעלייה חדה ופרצה מעל הנר הראשון.",
+  gap_reversal:"נפתחה בירידה חדה והתחילה להתאושש.",ema_pullback:"במגמה עולה במהלך היום, ירדה מעט וחזרה לעלות.",
+  hod_breakout:"פרצה לשיא חדש של היום במחזור גבוה.",bb_squeeze:"אחרי תקופה שקטה במיוחד פרצה למעלה.",
+  donchian:"פרצה לשיא של כמעט 3 חודשים. השיטה נכנסת לפריצות ונשארת כל עוד המגמה נמשכת.",
+  high52:"בשיא של שנה, במחזור גבוה מהרגיל.",sma_cross:"המגמה התהפכה כלפי מעלה (ממוצע 20 עבר את ממוצע 50) בתוך מגמה עולה.",
+  rsi2:"ירדה חזק ביומיים האחרונים בתוך מגמה עולה — קנייה של ירידה זמנית.",bb_revert:"ירדה חריג מתחת לממוצע — הימור על חזרה.",
+  macd_trend:"התנופה התחילה לעלות מחדש בתוך מגמה עולה.",ma_pullback:"במגמה עולה, ירדה מעט ונגעה בממוצע 20 יום.",nr7:"אחרי יום שקט במיוחד פרצה למעלה.",
+  momentum:"עלתה יותר מ-20% בחצי שנה ונמצאת ליד שיא של חודש — מומנטום חזק.",pocket_pivot:"יום עלייה בנפח גבוה מכל ימי הירידה האחרונים — סימן לקנייה מוסדית.",
+  golden_cross:"ממוצע 50 יום חצה מעל ממוצע 200 — 'צלב הזהב', תחילת מגמה עולה ארוכה.",ibs_reversion:"3 ימי ירידה ברצף וסגירה ליד השפל, בתוך מגמה עולה ארוכה — קנייה של חולשה זמנית.",
+  opening_drive:"עלתה יותר מ-1% בחצי השעה הראשונה במחזור כבד, וסוגרת ליד השיא היומי.",vwap_bounce:"ביום של מגמה עולה ירדה ונגעה במחיר הממוצע של היום וקפצה ממנו.",
+  gap_pullback:"נפתחה בגאפ של 3%+, עשתה תיקון ראשון בלי לרדת מתחת לפתיחה, וחזרה לעלות.",red_to_green:"נפתחה בירידה וחזרה מעל מחיר הסגירה של אתמול במחזור גבוה."};
+const EXIT = {stop:"ירדה לסטופ",gap_stop:"נפתחה מתחת לסטופ",signal_exit:"השיטה נותנת אות יציאה",time_stop:"עבר זמן ההחזקה המקסימלי",earnings_exit:"דוחות כספיים מתקרבים",session_flat:"סוף יום המסחר",session_flat_late:"סגירת עסקה יומית",kill_switch:"מתג חירום",target:"הגיעה ליעד",gap_target:"נפתחה מעל היעד",end_of_data:"סוף נתונים"};
+const HEB = {TSLA:"טסלה",AAPL:"אפל",MSFT:"מיקרוסופט",NVDA:"אנבידיה אנווידיה",AMZN:"אמזון",GOOGL:"גוגל אלפבית",META:"מטא פייסבוק",NFLX:"נטפליקס",TEVA:"טבע",CHKP:"צ'קפוינט צק פוינט",NICE:"נייס",WIX:"וויקס ויקס",MNDY:"מאנדיי מנדיי",INTC:"אינטל",AMD:"איי אם די",KO:"קוקה קולה",PEP:"פפסי",MCD:"מקדונלדס",DIS:"דיסני",NKE:"נייקי",SBUX:"סטארבקס",WMT:"וולמארט",COST:"קוסטקו",JPM:"ג'יי פי מורגן",V:"ויזה",MA:"מאסטרקארד",PYPL:"פייפאל",UBER:"אובר",ABNB:"איירביאנבי",PLTR:"פלנטיר",BA:"בואינג",PFE:"פייזר",MRNA:"מודרנה",COIN:"קוינבייס",SPY:"מדד אס אנד פי 500",QQQ:"נאסדק"};
+const COLORS = ["#2563eb","#7c3aed","#db2777","#0891b2","#059669","#d97706","#dc2626","#4f46e5","#0d9488","#9333ea"];
+const COMMISSION = 1.0, FX_COST = 0.0025, START_ILS = 20000;
+
+// ------------------------------------------------------------------ helpers
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const usd = v => v == null || isNaN(v) ? "—" : (v < 0 ? "-$" : "$") + Math.abs(v).toLocaleString("en-US", {minimumFractionDigits: 2, maximumFractionDigits: 2});
+const ils = v => v == null || isNaN(v) ? "—" : (v < 0 ? "-₪" : "₪") + Math.abs(v).toLocaleString("en-US", {maximumFractionDigits: 0});
+const pctTxt = v => v == null || isNaN(v) ? "—" : (v > 0 ? "+" : "") + v.toFixed(2) + "%";
+const cls = v => v > 0 ? "pos" : v < 0 ? "neg" : "mut";
+const name = s => NAMES[s] || D.names?.names?.[s] || s;
+const shares = n => n === 1 ? "מניה אחת" : `${n} מניות`;
+const logo = s => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; const t = s.replace("-", "").slice(0, 5); return `<div class="logo" style="background:${COLORS[h % COLORS.length]};font-size:${t.length >= 5 ? 9.5 : t.length === 4 ? 11 : 13}px">${esc(t)}</div>`; };
+function ago(iso) { if (!iso) return ""; const m = Math.round((Date.now() - new Date(iso)) / 60000); if (m < 1) return "עכשיו"; if (m < 60) return `לפני ${m} דק'`; if (m < 36 * 60) return `לפני ${Math.round(m / 60)} שע'`; return `לפני ${Math.round(m / 1440)} ימים`; }
+function toast(m) { const t = $("#toast"); t.style.bottom = document.querySelector("#sheet.on") ? "auto" : ""; t.style.top = document.querySelector("#sheet.on") ? "calc(env(safe-area-inset-top) + 64px)" : ""; t.textContent = m; t.style.display = "block"; clearTimeout(t._h); t._h = setTimeout(() => t.style.display = "none", 2600); }
+async function get(p) { try { const r = await fetch(p + "?t=" + Date.now(), {cache: "no-store"}); return r.ok ? await r.json() : null; } catch (e) { return null; } }
+const store = {
+  mem: {},
+  get(k, d) { if (k in this.mem) return this.mem[k]; try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+  set(k, v) { this.mem[k] = v; try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* kept in memory for this visit */ } }
+};
+const ilTime = iso => new Date(iso).toLocaleTimeString("he-IL", {timeZone: "Asia/Jerusalem", hour: "2-digit", minute: "2-digit"});
+const ilDay = iso => new Date(iso).toLocaleDateString("he-IL", {timeZone: "Asia/Jerusalem", weekday: "long"});
+function market() {
+  const now = Date.now(), ss = (D.calendar && D.calendar.sessions) || [];
+  for (const x of ss) if (now >= Date.parse(x.open) && now < Date.parse(x.close))
+    return {open: true, label: "השוק פתוח", hours: `עד ${ilTime(x.close)}`};
+  const nx = ss.find(x => Date.parse(x.open) > now);
+  const last = ss.filter(x => Date.parse(x.close) <= now).pop();
+  if (nx) {
+    const sameDay = new Date(nx.open).toDateString() === new Date().toDateString();
+    const toOpen = (Date.parse(nx.open) - now) / 6e4, sinceClose = last ? (now - Date.parse(last.close)) / 6e4 : 1e9;
+    const phase = toOpen <= 330 ? "pre" : sinceClose <= 240 ? "post" : null;
+    return {open: false, phase, label: phase === "pre" ? "לפני הפתיחה" : phase === "post" ? "אחרי הסגירה" : "השוק סגור",
+            hours: `נפתח ${sameDay ? "היום" : "ב" + ilDay(nx.open)} ב-${ilTime(nx.open)}`};
+  }
+  const ny = new Date(new Date().toLocaleString("en-US", {timeZone: "America/New_York"}));
+  const d = ny.getDay(), m = ny.getHours() * 60 + ny.getMinutes(), open = d >= 1 && d <= 5 && m >= 570 && m < 960;
+  return {open, label: open ? "השוק פתוח" : "השוק סגור", hours: ""};
+}
+
+// live channel (Firebase, written by the cloud watch every ~20 s): newer than the published site → use it
+async function liveOverlay() {
+  const u = D.settings?.live_url;
+  if (!u) return;
+  let L = null;
+  try { const r = await fetch(`${u}/live.json?t=${Date.now()}`, {cache: "no-store"}); L = r.ok ? await r.json() : null; } catch (e) { L = null; }
+  if (!L || !L.updated) return;
+  if (!D.market_live?.updated || L.updated > D.market_live.updated) D.market_live = {updated: L.updated, prices: L.prices || {}, breakouts: L.breakouts || []};
+  if (!D.market_radar?.updated || L.updated > D.market_radar.updated) D.market_radar = {updated: L.updated, events: L.events || []};
+  if (L.alerts && (!D.alerts?.updated || L.updated > D.alerts.updated)) D.alerts = {updated: L.updated, alerts: L.alerts};
+  D.liveAt = L.updated;
+}
+// ------------------------------------------------------------------ data
+const D = {};
+async function load() {
+  const files = ["overview", "paper_swing", "paper_day", "scan_swing", "scan_day", "evidence_swing", "evidence_day", "market_daily", "market_intraday", "calendar", "market_live", "market_premarket", "market_breadth", "track_swing", "track_day", "ai_swing", "ai_day", "names", "market_movers", "market_surges", "track_surge", "market_context", "market_radar", "track_radar", "radar_book", "momentum", "forecasts", "market_afterhours", "market_open_watch", "combined", "robot", "tase", "tase_indices", "agents", "desk", "authority", "missed", "opening", "opening_novol", "strategy_lab", "strategy_track_daily", "manager", "alerts", "settings"];
+  const res = await Promise.all(files.map(f => get(`data/${f}.json`)));
+  let failed = 0;
+  files.forEach((f, i) => { if (res[i] != null) D[f] = res[i]; else failed++; });   // a failed refresh keeps the previous data
+  D.loadFailed = failed === files.length;
+  const fxNow = D.paper_swing?.portfolio?.fx_rate || D.paper_day?.portfolio?.fx_rate;
+  if (fxNow) store.set("tl_fx", fxNow);
+  const fxKnown = fxNow || store.get("tl_fx", null);
+  D.fxKnown = !!fxKnown;
+  D.fx = fxKnown || 3.3;
+  D.ok = !!(D.scan_swing || D.market_daily || D.paper_swing);
+}
+function daily(sym) { return D.market_daily?.bars?.[sym] || null; }
+function intraday(sym) { return D.market_intraday?.bars?.[sym] || null; }
+function quote(sym) {
+  const d = daily(sym), i = intraday(sym);
+  if (!d && !i) return null;
+  const prevClose = d && d.length > 1 ? d[d.length - 2][4] : null;
+  let last = d ? d[d.length - 1][4] : null, asOf = D.market_daily?.updated, todayIsIntra = false;
+  const closedDaily = d && D.market_intraday?.day === d[d.length - 1][0] && !market().open;
+  if (i && i.length && D.market_intraday?.day && !closedDaily && (!d || D.market_intraday.day >= d[d.length - 1][0])) {
+    last = i[i.length - 1][4]; asOf = D.market_intraday.updated; todayIsIntra = true;
+  }
+  const ref = todayIsIntra && d && d[d.length - 1][0] === D.market_intraday.day ? prevClose : (d ? (todayIsIntra ? d[d.length - 1][4] : prevClose) : null);
+  const lv = D.market_live?.prices?.[sym];                       // 1-minute prices during the session
+  if (lv && market().open && D.market_live.updated && (!asOf || D.market_live.updated > asOf)) { last = lv; asOf = D.market_live.updated; }
+  const lastDay = todayIsIntra ? D.market_intraday.day : (d ? d[d.length - 1][0] : null);
+  const lastTime = todayIsIntra ? i[i.length - 1][0] : null;
+  return {last, chg: ref ? (last / ref - 1) * 100 : null, asOf, lastDay, lastTime};
+}
+function priceAge(q) {
+  if (!q) return "";
+  const dd = q.lastDay ? q.lastDay.slice(8, 10) + "." + q.lastDay.slice(5, 7) : "";
+  const isToday = q.lastDay === new Date().toLocaleDateString("en-CA", {timeZone: "America/New_York"});
+  if (market().open && q.lastTime && isToday) return `עודכן ${ago(q.asOf)}`;
+  return `מחיר סגירה ${dd}`;
+}
+function freshDayScan(sc) {
+  if (!sc) return false;
+  const age = (Date.now() - new Date(sc.market_as_of || sc.created)) / 60000;
+  return age >= 0 && age < 35;
+}
+function signals() {
+  const ev = {swing: D.evidence_swing, day: D.evidence_day};
+  const out = [];
+  for (const [mode, sc] of [["day", D.scan_day], ["swing", D.scan_swing]]) {
+    if (!sc) continue;
+    const fresh = mode === "swing" || freshDayScan(sc);
+    for (const o of sc.opportunities || []) {
+      const grade = ev[mode]?.strategies?.[o.strategy]?.evidence?.grade || (o.proven ? "positive" : "unknown");
+      out.push({...o, mode, fresh, grade});
+    }
+  }
+  return out;
+}
+function gradeChip(g) {
+  return g === "positive" ? '<span class="chip g">✓ עבר בדיקת עבר</span>' : g === "negative" ? '<span class="chip r">✗ נכשל בבדיקת עבר</span>' : '<span class="chip y">? לא הוכח</span>';
+}
+
+// ------------------------------------------------------------------ my virtual portfolio (on this phone)
+function myPf() {
+  let p = store.get("tl_pf_v1", null);
+  const valid = p && typeof p === "object" && typeof p.cash === "number" && isFinite(p.cash) && p.pos && typeof p.pos === "object"
+    && Array.isArray(p.hist) && Array.isArray(p.eq) && typeof p.start === "number"
+    && Object.values(p.pos).every(x => x && typeof x.qty === "number" && typeof x.avg === "number");
+  if (p && !valid) { store.set("tl_pf_bad", p); p = null; }
+  if (!p) { p = {start: START_ILS, fx: D.fx, cash: START_ILS / D.fx * (1 - FX_COST), pos: {}, hist: [], eq: []}; if (D.fxKnown) store.set("tl_pf_v1", p); }
+  return p;
+}
+function pfValue(p) {
+  let v = p.cash;
+  for (const [s, x] of Object.entries(p.pos)) v += x.qty * (quote(s)?.last ?? x.avg);
+  return {usd: v, ils: v * D.fx};
+}
+function recordEquity(p) {
+  if (!D.fxKnown) return;               // never chart a value priced with a guessed FX rate
+  const today = new Date().toLocaleDateString("en-CA", {timeZone: "Asia/Jerusalem"}), v = pfValue(p).ils;
+  const last = p.eq[p.eq.length - 1];
+  if (last && last.d === today) last.v = v; else p.eq.push({d: today, v});
+  store.set("tl_pf_v1", p);
+}
+function orderLevels(sig) {   // stop and target from the order form, if it is open; else the signal's
+  const st = parseFloat(document.getElementById("ostop")?.value), tg = parseFloat(document.getElementById("otgt")?.value);
+  return {stop: st > 0 ? st : sig?.stop ?? null, target: tg > 0 ? tg : sig?.target ?? null, strategy: sig?.strategy || "ידני"};
+}
+function buy(sym, qty, price, sig) {
+  if (!D.fxKnown) return toast("אין חיבור לנתונים כרגע — לחץ רענון ונסה שוב");
+  const p = myPf(), cost = qty * price + COMMISSION;
+  if (!(qty > 0)) return toast("בחר כמות");
+  if (cost > p.cash) return toast("אין מספיק מזומן בתיק הווירטואלי");
+  sig = orderLevels(sig);
+  if (sig.stop && sig.stop >= price) return toast("הסטופ חייב להיות מתחת למחיר הקנייה");
+  if (sig.target && sig.target <= price) return toast("היעד חייב להיות מעל מחיר הקנייה");
+  const risk = sig.stop ? ils((price - sig.stop) * qty * D.fx) : "בלי סטופ";
+  if (!confirm(`לאשר כניסה לפוזיציה (כסף וירטואלי)?\n\n${sym}: ${qty} מניות ב-${usd(price)} = ${ils(cost * D.fx)}\nסטופ: ${sig.stop ? usd(sig.stop) : "אין"} · יעד: ${sig.target ? usd(sig.target) : "אין"}\nהפסד מקסימלי בסטופ: ${risk}`)) return;
+  p.cash -= cost;
+  const x = p.pos[sym] || {qty: 0, avg: 0, opened: new Date().toISOString()};
+  x.avg = (x.avg * x.qty + price * qty + COMMISSION) / (x.qty + qty); x.qty += qty;
+  if (sig) { x.stop = sig.stop; x.target = sig.target; x.strategy = sig.strategy; }
+  p.pos[sym] = x;
+  p.hist.unshift({t: new Date().toISOString(), sym, side: "buy", qty, price});
+  store.set("tl_pf_v1", p); recordEquity(p); toast(`נקנו ${qty} ${sym} ב-${usd(price)}`); render(); openStock(sym, $("#sheet").dataset.mode || null, false);
+}
+function sell(sym, qty, price) {
+  if (!D.fxKnown) return toast("אין חיבור לנתונים כרגע — לחץ רענון ונסה שוב");
+  const p = myPf(), x = p.pos[sym];
+  if (!x) return;
+  qty = Math.min(qty, x.qty);
+  const est = (price - x.avg) * qty - COMMISSION;
+  if (!confirm(`לאשר יציאה מהפוזיציה (כסף וירטואלי)?\n\n${sym}: ${qty} מניות ב-${usd(price)}\n${est >= 0 ? "רווח" : "הפסד"} משוער: ${usd(Math.abs(est))} (${ils(Math.abs(est) * D.fx)})`)) return;
+  const pnl = (price - x.avg) * qty - COMMISSION;
+  p.cash += qty * price - COMMISSION; x.qty -= qty;
+  if (x.qty <= 0) delete p.pos[sym];
+  p.hist.unshift({t: new Date().toISOString(), sym, side: "sell", qty, price, pnl});
+  store.set("tl_pf_v1", p); recordEquity(p); toast(`נמכרו ${qty} ${sym} · ${pnl >= 0 ? "רווח" : "הפסד"} ${usd(Math.abs(pnl))}`); render(); openStock(sym, $("#sheet").dataset.mode || null, false);
+}
+
+// ------------------------------------------------------------------ charts (SVG)
+function lineSvg(vals, opts = {}) {
+  if (!vals || vals.length < 2) return "";
+  const w = opts.w || 600, h = opts.h || 120, lo = Math.min(...vals, opts.base ?? Infinity), hi = Math.max(...vals, opts.base ?? -Infinity), r = hi - lo || 1;
+  const X = i => 2 + (w - 4) * i / (vals.length - 1), Y = v => 4 + (h - 8) * (1 - (v - lo) / r);
+  const d = vals.map((v, i) => (i ? "L" : "M") + X(i).toFixed(1) + "," + Y(v).toFixed(1)).join(" ");
+  const col = opts.color || (vals[vals.length - 1] >= (opts.base ?? vals[0]) ? "#22c55e" : "#ef4444");
+  const fill = opts.fill === false ? "" : `<path d="${d} L${X(vals.length - 1)},${h} L${X(0)},${h} Z" fill="${col}" opacity=".10"/>`;
+  const base = opts.base != null ? `<line x1="0" x2="${w}" y1="${Y(opts.base)}" y2="${Y(opts.base)}" stroke="#cbd5e1" stroke-dasharray="4 4"/>` : "";
+  return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" style="width:100%;height:${opts.ch || h}px;display:block">${base}${fill}<path d="${d}" fill="none" stroke="${col}" stroke-width="${opts.sw || 2}" vector-effect="non-scaling-stroke"/></svg>`;
+}
+function chartW() { return Math.max(280, Math.min(window.innerWidth, 620) - 28 - 8); }
+function candleSvg(bars, levels, id) {
+  if (!bars || !bars.length) { const sy = $("#sheet")?.dataset?.sym || ""; return `<div class="empty">אין עדיין גרף למניה הזו במערכת${sy ? `<br><a href="https://finance.yahoo.com/quote/${encodeURIComponent(sy)}" target="_blank" rel="noopener" style="color:var(--acc,#60a5fa)">לגרף של ${esc(sy)} ב-Yahoo ←</a>` : ""}</div>`; }
+  const w = chartW(), h = 240, padR = 54, n = bars.length;
+  let lo = Math.min(...bars.map(b => b[3])), hi = Math.max(...bars.map(b => b[2]));
+  for (const l of levels) if (l.v) { lo = Math.min(lo, l.v); hi = Math.max(hi, l.v); }
+  const r = (hi - lo) || 1; lo -= r * .04; hi += r * .04;
+  const cw = (w - padR - 8) / n, X = i => 4 + cw * (i + .5), Y = v => 8 + (h - 22) * (1 - (v - lo) / (hi - lo));
+  let s = `<svg id="${id}" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" direction="ltr" style="width:100%;height:auto;direction:ltr">`;
+  for (let k = 0; k <= 3; k++) { const v = lo + (hi - lo) * k / 3, y = Y(v); const hid = levels.some(l => l.v && Math.abs(Y(l.v) - y) < 14); s += `<line x1="0" x2="${w - padR}" y1="${y}" y2="${y}" stroke="#eef1f6"/>` + (hid ? "" : `<text x="${w - 4}" y="${y + 4}" fill="#64748b" font-size="11" text-anchor="end">${v >= 1000 ? v.toFixed(0) : v.toFixed(2)}</text>`); }
+  bars.forEach((b, i) => {
+    const up = b[4] >= b[1], c = up ? "#22c55e" : "#ef4444", x = X(i);
+    s += `<line x1="${x}" x2="${x}" y1="${Y(b[2])}" y2="${Y(b[3])}" stroke="${c}" stroke-width="1"/>`;
+    const y1 = Y(Math.max(b[1], b[4])), y2 = Y(Math.min(b[1], b[4]));
+    s += `<rect x="${x - Math.max(cw * .35, .6)}" y="${y1}" width="${Math.max(cw * .7, 1.2)}" height="${Math.max(y2 - y1, .8)}" fill="${c}"/>`;
+  });
+  for (const l of levels) if (l.v) {
+    const y = Y(l.v);
+    s += `<line x1="0" x2="${w - padR}" y1="${y}" y2="${y}" stroke="${l.c}" stroke-width="1.4" stroke-dasharray="6 4"/>`;
+    s += `<rect x="${w - padR + 2}" y="${y - 9}" width="${padR - 4}" height="18" rx="4" fill="${l.c}"/><text x="${w - padR / 2}" y="${y + 4}" fill="#fff" font-size="10.5" text-anchor="middle" font-weight="700">${l.t}</text>`;
+  }
+  const last = bars[n - 1][4];
+  s += `<line id="${id}-x" x1="0" x2="0" y1="0" y2="${h}" stroke="#94a3b8" stroke-width="1" opacity="0"/>`;
+  s += `<text x="4" y="${h - 3}" fill="#64748b" font-size="10.5">${esc(fmtLbl(bars[0][0]))}</text><text x="${w - padR - 4}" y="${h - 3}" fill="#64748b" font-size="10.5" text-anchor="end">${esc(fmtLbl(bars[n - 1][0]))}</text>`;
+  return s + `</svg>`;
+}
+function fmtLbl(x) { return /^\d{4}-\d\d-\d\d$/.test(x) ? x.slice(8, 10) + "." + x.slice(5, 7) + "." + x.slice(2, 4) : x; }
+function bindCrosshair(id, bars) {
+  const svg = document.getElementById(id), hv = document.getElementById(id + "-hv"), line = document.getElementById(id + "-x");
+  if (!svg || !bars) return;
+  const w = chartW(), padR = 54, cw = (w - padR - 8) / bars.length;
+  const show = e => {
+    const r = svg.getBoundingClientRect(), t = (e.touches ? e.touches[0] : e);
+    const x = (t.clientX - r.left) / r.width * w, i = Math.max(0, Math.min(bars.length - 1, Math.floor((x - 4) / cw)));
+    const b = bars[i]; line.setAttribute("x1", 4 + cw * (i + .5)); line.setAttribute("x2", 4 + cw * (i + .5)); line.setAttribute("opacity", ".6");
+    const n = v => `<span class="num">${v.toFixed(2)}</span>`;
+    hv.innerHTML = `<span class="num">${fmtLbl(b[0])}</span> · פתיחה ${n(b[1])} · גבוה ${n(b[2])} · נמוך ${n(b[3])} · <b>סגירה ${n(b[4])}</b>`;
+  };
+  svg.addEventListener("pointermove", show); svg.addEventListener("pointerdown", show); svg.addEventListener("touchmove", show, {passive: true});
+  svg.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") { line.setAttribute("opacity", "0"); hv.textContent = "החלק על הגרף לפרטים"; } });
+}
+
+// ------------------------------------------------------------------ screens
+function sigRow(o) {
+  const q = quote(o.symbol), watch = o.grade === "negative";
+  return `<button class="row" onclick="openStock('${o.symbol}','${o.mode}')">${logo(o.symbol)}
+    <div class="nm"><b>${esc(name(o.symbol))}</b><small>${o.mode === "day" ? "יומי · " + ago(o.signal_time) : "סווינג · מהסגירה האחרונה"}</small><div>${watch ? '<span class="chip">למעקב בלבד</span>' : '<span class="chip buy">קנה</span>'}${gradeChip(o.grade)}${o.small_cap ? '<span class="chip r">⚠️ מניה קטנה</span>' : ""}${(o.live_tags || []).slice(0, 2).map(t => `<span class="chip ${/שליליות|דוחות בעוד|דוחות היום/.test(t) ? "y" : "buy"}">📡 ${esc(t)}</span>`).join("")}${o.agree_n >= 2 ? `<span class="chip buy">🤝 ${o.agree_n} שיטות</span>` : ""}${o.ai_prob != null ? `<span class="chip" title="סיכוי הצלחה לפי מודל ה-AI">🤖 ${Math.round(100 * o.ai_prob)}%</span>` : ""}${(o.tags || []).slice(0, 2).map(t => `<span class="chip">${esc(t)}</span>`).join("")}</div></div>
+    <div class="px"><b>${usd(q?.last ?? o.ref_price)}</b><small class="neg">סטופ ${usd(o.stop)}</small></div></button>`;
+}
+function healthBanner() {
+  const H = D.overview?.health || {}, out = [];
+  for (const [mode, h] of Object.entries(H)) {
+    if (h.error && (!h.last_ok || h.last_error > h.last_ok)) out.push(`הרצת ${mode === "swing" ? "הסווינג" : "המסחר היומי"} האחרונה נכשלה (${ago(h.last_error)}). המערכת תנסה שוב אוטומטית — הנתונים כאן עשויים להיות ישנים.`);
+    else if ((h.fetch_errors || 0) > 10) out.push(`בהרצה האחרונה חלק מהמניות לא התקבלו מספק הנתונים (${h.fetch_errors}).`);
+  }
+  const sw = H.swing?.last_ok;
+  if (sw && (Date.now() - Date.parse(sw)) > 4 * 86400000) out.push(`עדכון הסווינג האחרון היה ${ago(sw)} — ייתכן שההרצות האוטומטיות נעצרו.`);
+  return out.map(t => `<div class="card" style="border:1px solid #fde68a;background:#fffbeb;color:#92400e;font-size:13.5px">⚠️ ${esc(t)}</div>`).join("");
+}
+function userAlerts() {
+  const p = myPf(), out = [];
+  for (const [s, x] of Object.entries(p.pos)) {
+    const q = quote(s);
+    if (q && x.stop && q.last <= x.stop) out.push({s, why: `ירדה לסטופ ${usd(x.stop)}`, chip: "מכור", q});
+    else if (q && x.target && q.last >= x.target) out.push({s, why: `הגיעה ליעד ${usd(x.target)}`, chip: "מכור (רווח)", q});
+  }
+  return out;
+}
+function radarBookSection() {
+  let h = "";
+  const rb = D.radar_book;
+  if (rb) {
+    const days = (rb.recent || []).slice(0, 7);
+    h += `<div class="sec"><h2>🎯 תיק "פריצות בלבד"</h2><span>מ-${new Date(rb.start).toLocaleDateString("he-IL")}</span></div><div class="card">
+      <div class="grid2"><div class="stat"><div class="k">רווח/הפסד מצטבר</div><div class="v num ${cls(rb.total_ils)}">${ils(rb.total_ils)}</div></div>
+      <div class="stat"><div class="k">עסקאות · הצלחה</div><div class="v num">${rb.trades} · ${rb.win_rate_pct ?? "—"}${rb.win_rate_pct != null ? "%" : ""}</div></div>
+      <div class="stat"><div class="k">ימים עם עסקה</div><div class="v num">${rb.days_traded} <small class="mut">(${rb.green_days}🟢 ${rb.red_days}🔴)</small></div></div>
+      <div class="stat"><div class="k">ימים בלי מסחר</div><div class="v num">${rb.days_no_trade}</div></div></div>
+      ${days.length ? `<div style="margin-top:8px">${days.map(x => `<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--line);font-size:14px"><span>${new Date(x.day + "T12:00:00").toLocaleDateString("he-IL", {weekday: "short", day: "numeric", month: "numeric"})}</span><span class="num">${x.trades ? `<b class="${cls(x.pnl_ils)}">${ils(x.pnl_ils)}</b> <small class="mut">${x.trades} עסקאות</small>` : x.open ? '<small class="mut">עסקה פתוחה</small>' : '<small class="mut">בלי מסחר — אין פריצה איכותית</small>'}</span></div>`).join("")}</div>` : ""}
+      <div class="note" style="text-align:right">נכנסים רק לפריצות A: בשעתיים הראשונות, ורק אחרי שפריצה אחת לפחות היום כבר הצליחה ("יום פריצות"). סיכון עד ₪500 לעסקה, עד ₪20,000 בעסקה, יציאה בסטופ / יעד / סגירת היום. יום בלי פריצה A = יום בלי מסחר.</div></div>`;
+    const ab = rb.all_breakouts;
+    if (ab) h += `<div class="card"><b>📒 השוואה: כל הפריצות בשעתיים הראשונות, גם בלי נפח חריג</b>
+      <div class="mut" style="font-size:13px;margin:4px 0">מ-14.12 · רק רישום, אותה כניסה, סטופ ויעד</div>
+      <div class="grid2"><div class="stat"><div class="k">רווח/הפסד</div><div class="v num ${cls(ab.total_ils)}">${ils(ab.total_ils)}</div></div>
+      <div class="stat"><div class="k">עסקאות · הצלחה</div><div class="v num">${ab.trades} · ${ab.win_rate_pct ?? "—"}${ab.win_rate_pct != null ? "%" : ""}</div></div></div></div>`;
+  }
+  return h;
+}
+function radarNowSection() {
+  let h = "";
+  const rd = (D.market_radar?.events || []).filter(e => e.grade !== "W" && (Date.now() - new Date(e.time)) / 36e5 < 8);
+  if (rd.length) {
+    h += `<div class="sec"><h2>⚡ פריצות עכשיו</h2><span>${ago(D.market_radar.updated)}</span></div>`;
+    h += rd.slice(0, 8).map(e => `<button class="row" onclick="openStock('${e.symbol}','day')">${logo(e.symbol)}<div class="nm"><b>${esc(name(e.symbol))}</b><small>${e.grade === "A" ? '<span class="pos">A — נכנסים</span>' : e.grade === "N" ? '<span class="mut">בלי נפח חריג — מעקב</span>' : '<span class="mut">B — מעקב</span>'} · ${new Date(e.time).toLocaleTimeString("he-IL", {hour: "2-digit", minute: "2-digit"})} · שיא יומי חדש · נפח פי ${e.rvol} · ${sizeFor(e.price, e.stop).shares} מניות (≈${ils(sizeFor(e.price, e.stop).cost)}) · סטופ ${usd(e.stop)} · יעד ${usd(e.target)}</small></div><div class="px"><b>${usd(e.now ?? e.price)}</b><small class="${cls(e.since_pct)}">${e.since_pct != null ? "מאז הזיהוי " + pctTxt(e.since_pct) : "היום " + pctTxt(e.change_pct)}</small></div></button>`).join("");
+    const tr = D.track_radar?.summary?.strategies?.[0];
+    h += `<div class="note" style="text-align:right">מזוהה בזמן אמת כל דקה: שיא יומי חדש + עלייה של 2%+ + מעל VWAP + נפח חריג לשעה הזו. ${tr && tr.closed ? `תוצאות בפועל עד כה: ${tr.closed} פריצות הסתיימו, ממוצע ${pctTxt(tr.avg_ret_pct)}, הצלחה ${tr.win_rate_pct}%.` : "כל פריצה נמדדת עד סוף היום — כך נדע מה באמת ממשיך."} מעקב, לא המלצה.</div>`;
+  }
+  return h;
+}
+
+// ------------------------------------------------------------------ simple screens
+function nextOpenText() {
+  const m = market();
+  if (m.open) return "המסחר בארה\"ב פתוח עכשיו";
+  return "המסחר סגור · " + (m.label || "") ;
+}
+function liveA() {
+  return (D.market_radar?.events || []).filter(e => e.grade === "A" && (Date.now() - new Date(e.time)) / 60000 < 45);
+}
+const RISK_ILS = 500, MAX_POS_ILS = 20000;   // keep in sync with tradinglab/radar.py
+function sizeFor(price, stop) {
+  const fx = D.fx || 3.6, per = (price - stop) * fx;
+  if (!(price > 0) || !(per > 0)) return {shares: 0, cost: 0, risk: 0};
+  const n = Math.floor(Math.min(RISK_ILS / per, MAX_POS_ILS / (price * fx)));
+  return {shares: n, cost: Math.round(n * price * fx), risk: Math.round(n * per)};
+}
+function bigCard(inner, border) {
+  return `<div class="card" style="border:1.5px solid ${border};padding:16px;margin-top:10px">${inner}</div>`;
+}
+// ------------------------------------------------------------------ charts (14.12 redesign: white, clean, fintech)
+function equityCard() {   // the one ₪20,000 paper account, day by day
+  const r = D.robot;
+  if (!r || !r.days) return "";
+  const start = r.start_ils || 20000, days = Object.keys(r.days).sort();
+  let eq = start;
+  const pts = [{d: r.start || days[0], v: start}];
+  for (const d of days) { eq += r.days[d].pnl_ils || 0; pts.push({d, v: eq}); }
+  const now = r.summary?.equity_ils ?? eq, ret = 100 * (now / start - 1), up = now >= start;
+  const W = 340, H = 130, P = 6, lo = Math.min(...pts.map(p => p.v), start), hi = Math.max(...pts.map(p => p.v), start), rg = (hi - lo) || 1;
+  const X = i => P + (W - 2 * P) * i / Math.max(1, pts.length - 1), Y = v => 10 + (H - 30) * (1 - (v - lo) / rg);
+  const col = up ? "#16a34a" : "#dc2626", line = pts.map((p, i) => (i ? "L" : "M") + X(i).toFixed(1) + "," + Y(p.v).toFixed(1)).join(" ");
+  const dl = d => new Date(d).toLocaleDateString("he-IL", {day: "numeric", month: "numeric"});
+  return `<div class="card"><div style="display:flex;justify-content:space-between;align-items:flex-start">
+      <div><div class="mut" style="font-size:13px;font-weight:600">שווי החשבון (כסף וירטואלי)</div>
+      <div class="num" style="font-size:30px;font-weight:850;letter-spacing:-.8px;text-align:right">${ils(now)}</div></div>
+      <span class="pill ${up ? "live" : "stp"} num" style="margin-top:6px">${pctTxt(ret)}</span></div>
+    <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:150px;display:block;margin-top:6px;direction:ltr">
+      <defs><linearGradient id="eqg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".22"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>
+      <line x1="${P}" x2="${W - P}" y1="${Y(start)}" y2="${Y(start)}" stroke="#d0d5dd" stroke-dasharray="3 4"/>
+      <path d="${line} L${X(pts.length - 1)},${H - 20} L${X(0)},${H - 20} Z" fill="url(#eqg)"/>
+      <path d="${line}" fill="none" stroke="${col}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+      <circle cx="${X(pts.length - 1)}" cy="${Y(pts[pts.length - 1].v)}" r="4" fill="${col}" stroke="#fff" stroke-width="2"/>
+      <text x="${P}" y="${H - 4}" font-size="10" fill="#98a2b3">${dl(pts[0].d)}</text>
+      <text x="${W - P}" y="${H - 4}" font-size="10" fill="#98a2b3" text-anchor="end">${dl(pts[pts.length - 1].d)}</text>
+      <text x="${W - P}" y="${Y(start) - 4}" font-size="10" fill="#98a2b3" text-anchor="end">התחלה ₪${start.toLocaleString("he-IL")}</text>
+    </svg></div>`;
+}
+function mcBar(mc) {   // the simulation's three outcomes as one bar
+  if (!mc) return "";
+  const seg = (v, c) => v > 0 ? `<div style="width:${v}%;background:${c}"></div>` : "";
+  return `<div style="margin-top:8px"><div style="display:flex;height:10px;border-radius:6px;overflow:hidden;background:#f2f4f7">${seg(mc.target_pct, "#16a34a")}${seg(mc.neither_pct, "#d0d5dd")}${seg(mc.stop_pct, "#dc2626")}</div>
+    <div style="display:flex;justify-content:space-between;font-size:11.5px;margin-top:4px" class="mut"><span>🎯 יעד קודם <b class="pos">${mc.target_pct}%</b></span><span>אף אחד ${mc.neither_pct}%</span><span>סטופ קודם <b class="neg">${mc.stop_pct}%</b> 🛑</span></div>
+    <div class="mut" style="font-size:11px;margin-top:2px">🎲 הדמיה של ${mc.paths.toLocaleString("he-IL")} מסלולים</div></div>`;
+}
+function scoreBars(rows) {   // horizontal bars: name, value %, count
+  if (!rows.length) return "";
+  return rows.map(r => `<div style="margin:7px 0"><div style="display:flex;justify-content:space-between;font-size:13px"><span>${esc(r.name)}</span><span class="num mut">${r.v == null ? "—" : r.v.toFixed(0) + "%"} · ${r.n}</span></div>
+    <div style="height:7px;border-radius:4px;background:#f2f4f7;overflow:hidden;margin-top:3px"><div style="height:100%;width:${Math.max(0, Math.min(100, r.v || 0))}%;background:${(r.v || 0) >= 50 ? "#16a34a" : "#f04438"};border-radius:4px"></div></div></div>`).join("");
+}
+function fcOf(sym) { return D.forecasts?.stocks?.[sym] || null; }
+function fcBlock(sym, f) {
+  f = f || fcOf(sym);
+  if (!f) return "";
+  const ago = f.updated ? Math.round((Date.now() - new Date(f.updated)) / 36e5) : null;
+  return `<div class="why"><b>📊 אנליסטים ותחזיות</b>${ago != null ? `<span class="mut" style="font-size:12px"> · עודכן לפני ${ago < 1 ? "פחות משעה" : ago + " שע'"}</span>` : ""}
+    <div style="margin-top:6px;font-size:14.5px;font-weight:600">${esc(f.summary || "")}</div>
+    <div style="margin-top:6px;font-size:13.5px;line-height:1.8">${(f.lines || []).map(l => "• " + esc(l)).join("<br>")}</div>
+    <div class="mut" style="margin-top:6px;font-size:12px">אנליסטים נוטים להיות אופטימיים ומאחרים לעדכן — זה רקע, לא איתות. המערכת מודדת אם זה עוזר לפני שהיא נותנת לזה משקל.</div></div>`;
+}
+function extSection() {
+  const m = market(), pm = D.market_premarket, ah = D.market_afterhours;
+  const fresh = d => d && (Date.now() - new Date(d.updated)) / 6e4 < 40;
+  let doc = null, kind = null;
+  if (m.phase === "pre" && fresh(pm)) { doc = pm; kind = "pre"; }
+  else if (m.phase === "post" && fresh(ah)) { doc = ah; kind = "post"; }
+  else if (!m.open && ah && (Date.now() - new Date(ah.updated)) / 36e5 < 20) { doc = ah; kind = "post"; }   // last night's movers
+  if (!doc) return "";
+  const rows = (kind === "pre" ? doc.gappers : doc.movers) || [];
+  const ip = rows.filter(r => r.in_play), rest = rows.filter(r => !r.in_play);
+  const row = r => { const c = r.chg_pct ?? r.gap_pct; return `<button class="row" onclick="openStock('${r.symbol}','day')">${logo(r.symbol)}<div class="nm"><b>${esc(name(r.symbol))}</b><small>${r.earnings ? '<span class="chip y" style="margin:0">📊 דוחות</span> ' : ""}${r.in_play ? '<span class="chip g" style="margin:0">🎯 מועמד לפתיחה</span> ' : ""}מחזור $${((r.dollar_vol || r.price * r.volume) / 1e6).toFixed(1)}M</small></div><div class="px"><b>${usd(r.price)}</b><small class="${cls(c)}">${pctTxt(c)}</small></div></button>`; };
+  let h = `<div class="sec"><h2>${kind === "pre" ? "🌅 לפני הפתיחה" : "🌙 אחרי הסגירה"}</h2><span>${ago(doc.updated)} · ${doc.checked} מניות נבדקו</span></div>`;
+  h += ip.length ? ip.slice(0, 8).map(row).join("") : `<div class="empty">אין תנועות חריגות עם נפח אמיתי${kind === "pre" ? " לפני הפתיחה" : " אחרי הסגירה"}.</div>`;
+  if (rest.length) h += `<details class="watch"><summary class="sec" style="list-style:none;cursor:pointer"><h2 style="font-size:15px">עוד ${rest.length} תנועות בנפח נמוך</h2><span>▾</span></summary>${rest.slice(0, 15).map(row).join("")}</details>`;
+  h += `<div class="note" style="text-align:right">${kind === "pre" ? "מסחר לפני הפתיחה: 11:00–16:30 שעון ישראל." : "מסחר אחרי הסגירה: 23:00–03:00 שעון ישראל."} הנזילות דלילה והמרווחים רחבים — <b>לא נכנסים עכשיו</b>. "מועמד לפתיחה" = זזה 3%+ עם מחזור של $1M+; המערכת עוקבת אחריה מהדקה הראשונה, ונכנסים רק אם תהיה פריצה A.</div>`;
+  return h;
+}
+function dayTable(rows) {   // one results table for the account: per day, New York + Tel Aviv
+  if (!rows || !rows.length) return "";
+  const c = v => v ? `<span class="${cls(v)}">${v > 0 ? "+" : ""}${ils(v)}</span>` : `<span class="mut">—</span>`;
+  const tot = rows.reduce((a, r) => a + r.total_ils, 0);
+  return `<div style="margin-top:10px;font-size:13px" class="mut">תוצאות לפי יום</div>
+    <div style="display:grid;grid-template-columns:1.2fr 1fr 1fr 1fr;gap:4px 8px;font-size:13.5px;margin-top:4px">
+      <span class="mut">יום</span><span class="mut">🇺🇸 ניו יורק</span><span class="mut">🇮🇱 תל אביב</span><span class="mut">סה"כ</span>
+      ${rows.slice(0, 10).map(r => `<span>${new Date(r.day).toLocaleDateString("he-IL", {weekday: "short", day: "numeric", month: "numeric"})}</span>${c(r.us_ils)}${c(r.tase_ils)}<b>${c(r.total_ils)}</b>`).join("")}
+      <span><b>הכול</b></span><span></span><span></span><b>${c(Math.round(tot * 100) / 100)}</b>
+    </div>`;
+}
+function robotCard() {
+  const r = D.robot, sm = r?.summary || {};
+  const m = market();
+  const st = !r ? "ממתין לפריצה A" : sm.status || "ממתין לפריצה A";
+  const stCls = st.includes("עצור") || st.includes("נעצר") ? "stp" : Object.keys(r?.positions || {}).length ? "live" : "b";
+  const pos = Object.entries(r?.positions || {}).map(([sym, p]) => {
+    const now = r.live?.[sym] ?? p.last, pnl = Math.round(p.shares * (now - p.entry) * (p.fx || D.fx || 3.6));
+    return `<button class="row" onclick="openStock('${sym}','day')">${logo(sym)}<div class="nm"><b>${esc(name(sym))}</b><small>${p.shares} מניות · כניסה ${usd(p.entry)} · סטופ ${usd(p.stop)} · יעד ${usd(p.target)}</small></div><div class="px"><b>${usd(now)}</b><small class="${cls(pnl)}">${pnl >= 0 ? "+" : ""}${ils(pnl)}</small></div></button>`;
+  }).join("");
+  const ord = (r?.orders || []).slice(-5).reverse().map(o => `<div style="display:flex;justify-content:space-between;font-size:13.5px;padding:6px 0;border-top:1px solid var(--line)"><span>${ilTime(o.time)} · <b class="${o.side === "קנייה" ? "pos" : ""}">${o.side}</b> ${o.shares} ${esc(o.symbol)} ב-${o.market ? "₪" + o.price : usd(o.price)}</span><span class="mut">${esc(o.note || "")}</span></div>`).join("");
+  return `<div class="card" style="border:1px solid var(--line)">
+    <div style="display:flex;align-items:center;justify-content:space-between"><b style="font-size:18px">🤖 החשבון שלנו (₪20,000 אחד)</b><span class="pill ${stCls}">${m.open ? "🟢 " : ""}${esc(st)}</span></div>
+    <div style="display:flex;gap:10px;margin-top:10px">
+      <div style="flex:1"><div class="mut" style="font-size:12px">שווי החשבון</div><div class="num" style="font-size:22px;font-weight:800">${ils(sm.equity_ils ?? 20000)}</div><div class="${cls(sm.ret_pct)}" style="font-weight:700">${sm.ret_pct != null ? pctTxt(sm.ret_pct) : "מתחיל עכשיו"}</div></div>
+      <div style="flex:1"><div class="mut" style="font-size:12px">היום</div><div class="num ${cls(sm.today_pnl_ils)}" style="font-size:22px;font-weight:800">${sm.today_pnl_ils ? (sm.today_pnl_ils > 0 ? "+" : "") + ils(sm.today_pnl_ils) : "₪0"}</div><div class="mut" style="font-size:12px">${sm.trades ? `${sm.trades} עסקאות · ${sm.win_rate_pct}% ברווח` : "עוד אין עסקאות"}</div></div></div>
+    ${pos ? `<div class="mut" style="margin-top:10px;font-size:13px">${Object.keys(r.positions).length} פוזיציות פתוחות — מופיעות למעלה</div>` : ""}
+    ${dayTable(sm.by_day)}
+    ${ord ? `<div style="margin-top:10px;font-size:13px" class="mut">פעולות אחרונות</div>${ord}` : ""}
+    <details class="whyd"><summary>מה הרובוט עושה?</summary><div style="margin-top:6px;line-height:1.8">חשבון אחד של ₪20,000. תל אביב: כל מניה שנפתחת בפער של 0.75% עד 4% מהמחיר בניו יורק (מ-15.12) — כל החשבון מתחלק בין העסקאות של אותו יום, עד חצי חשבון למניה, סטופ מגן לכל עסקה (עד 3% מהחשבון מ-15.12, לפני כן 2%) ועצירה יומית בהפסד 2%, רק מניות סחירות ובלי מניות שהעבר שלהן שלילי. מוכרים כשהמחיר מגיע למחיר של ניו יורק, או בסגירה (17:25). ניו יורק: כרגע במעקב בלבד, בלי כסף — הפריצות הפסידו במעקב. ההתראות והמעקב ממשיכים, והרובוט יחזור לקנות שם רק כשיהיה כלל שמרוויח. אף פעם לא מחזיק ללילה. עוצר להיום אחרי הפסד של ₪1,000. כסף וירטואלי בלבד — לא מחובר לברוקר.</div></details>
+  </div>`;
+}
+function managerCard() {
+  const g = D.manager;
+  const rows = g ? Object.values(g.engines || {}) : [];
+  return `<div class="card" style="border:1px solid var(--line)"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:18px">🧠 המנהל האוטומטי</b><span class="mut" style="font-size:12px">${g ? "החלטה " + ago(g.decided_at) : "מחליט אחרי סגירת היום"}</span></div>
+    <div class="mut" style="font-size:13px;margin-top:4px">כל יום בודק כל מנוע לפי התוצאות בזמן אמת, ומחליט לבד כמה כסף לתת לו מחר.</div>
+    ${rows.map(e => `<div style="padding:8px 0;border-top:1px solid var(--line);margin-top:6px"><div style="display:flex;justify-content:space-between"><b>${esc(e.label)}</b><span class="pill ${e.paused ? "stp" : e.multiplier > 1.05 ? "live" : "b"}">${e.paused ? "מושהה" : "×" + e.multiplier.toFixed(2)}</span></div><div style="font-size:13.5px;margin-top:3px">${esc(e.reason)}</div></div>`).join("")}
+  </div>`;
+}
+function deskCard() {   // more record-only agents for Tel Aviv (desk.py): they write what they saw, never change a trade
+  const k = D.desk;
+  if (!k || !k.days) return "";
+  const day = Object.keys(k.days).sort().pop(), d = k.days[day] || {};
+  const S = k.summary || {}, pct = v => v == null ? "—" : `${v >= 0 ? "+" : ""}${v.toFixed(2)}%`;
+  let h = `<div style="font-size:16px;font-weight:700">🧑‍💼 עוד סוכנים בתל אביב <span style="font-size:12px;font-weight:400">(רק רושמים, לא משנים עסקאות) · ${esc(day)}</span></div><div style="font-size:14px;line-height:1.7;margin-top:6px">`;
+  if (d.market) h += `<div>🌡️ <b>מצב שוק:</b> ${esc(d.market.label)} · VIX ${d.market.vix} · S&P ${pct(d.market.spy_pct)}</div>`;
+  if (d.portfolio) h += `<div>🧺 <b>פיזור:</b> ${d.portfolio.warnings.length ? esc(d.portfolio.warnings.join(" ")) : (d.portfolio.trades ? "הפיזור תקין." : "אין עסקאות.")}</div>`;
+  if (S.trades) h += `<div>🎯 <b>ניהול עסקה:</b> על ${S.trades} עסקאות, סטופ לנקודת הכניסה אחרי +1%: ${pct(S.break_even_vs_robot_pct)} לעסקה לעומת הרובוט · שמירת חצי מהרווח: ${pct(S.trailing_vs_robot_pct)}</div>`;
+  const A = D.authority?.agents;
+  if (A) h += `<div style="margin-top:4px">🎓 <b>עצמאות:</b> ${Object.values(A).map(a => `${esc(a.name_he)}: ${a.status === "active" ? `<b class="pos">מחליט בעצמו</b> (${pct(a.edge_pct)} לעסקה מול הרובוט)` : a.need ? `מייעץ, עוד ${a.need} עסקאות עד שייבחן` : `מייעץ (${pct(a.edge_pct)} מול הרובוט, צריך +0.05%)`}`).join(" · ")}</div>`;
+  const NW = d.news ? Object.values(d.news).filter(n => n.new || n.flags.length || n.earnings_soon) : [];
+  if (d.news) h += `<div>📰 <b>חדשות לפני הפתיחה:</b> ${NW.length ? NW.map(n => `${esc(n.name)}: ${n.new} כותרות חדשות${n.earnings_soon ? " · דוח קרוב" : ""}${n.flags.length ? " · " + esc(n.flags[0]) : ""}`).join(" · ") : "אין חדשות חדשות על המניות של היום."}</div>`;
+  if (S.mc_check) h += `<div>🎲 <b>בדיקת ההדמיה:</b> חזתה יעד קודם ב-${S.mc_check.predicted_target_pct}% מהעסקאות, בפועל ${S.mc_check.real_target_pct}% (${S.mc_check.trades} עסקאות)</div>`;
+  if (S.at_1005_vs_open_pct != null) h += `<div>⏱️ <b>תזמון כניסה:</b> כניסה ב-10:05 במקום בפתיחה: ${pct(S.at_1005_vs_open_pct)} לעסקה · ב-10:15: ${pct(S.at_1015_vs_open_pct)}</div>`;
+  const EV = S.entry_vs_open, EB = EV ? Object.entries(EV).sort((a, b) => b[1].avg_pct - a[1].avg_pct)[0] : null;
+  h += `<div>🕯️ <b>סוכן הכניסה (נרות של דקה):</b> להיכנס בנר הראשון.${EB ? ` הכלל הכי טוב אחרי הפתיחה עד עכשיו: ${esc(EB[0])}, ${pct(EB[1].avg_pct)} לעסקה מול הפתיחה (${EB[1].n} עסקאות).` : " בבדיקה על 21 ימים, כל המתנה הייתה גרועה יותר."}</div>`;
+  if (d.lessons && d.lessons.summary_he) h += `<div>📝 <b>סיכום היום:</b> ${esc(d.lessons.summary_he)}${d.lessons.lesson_he ? ` <b>לקח:</b> ${esc(d.lessons.lesson_he)}` : ""}</div>`;
+  const AN = Object.values(D.agents?.analysts || {}).map(a => ({name: a.role_he || "", v: a.right_pct, n: a.calls})).filter(a => a.n);
+  const AU = Object.values(D.authority?.agents || {}).filter(a => a.trades);
+  h += `<div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--line)"><b style="font-size:14px">📊 ציונים של הסוכנים</b>${AN.length ? `<div class="mut" style="font-size:12px">כמה פעמים כל אנליסט צדק, על עסקאות עם תוצאה</div>` + scoreBars(AN.sort((a, b) => (b.v || 0) - (a.v || 0))) : `<div class="mut" style="font-size:12.5px;margin-top:4px">עוד אין עסקאות עם תוצאה. הציונים יופיעו כאן אחרי הערב הראשון.</div>`}${AU.length ? `<div class="mut" style="font-size:12px;margin-top:6px">מול הרובוט, ב-30 העסקאות האחרונות</div>` + AU.map(a => `<div style="font-size:13px;display:flex;justify-content:space-between"><span>${esc(a.name_he)}</span><span class="num ${cls(a.edge_pct || 0)}">${pct(a.edge_pct)}</span></div>`).join("") : ""}</div>`;
+  h += `<details class="whyd" style="margin-top:6px"><summary style="font-weight:700">👥 צוות של 13 סוכנים</summary><div style="font-size:13.5px;line-height:1.8;margin-top:4px">${(k.roster || []).map((r, i) => `${i + 1}. <b>${esc(r.name)}</b>: ${esc(r.role)} <span class="mut">(${esc(r.mode)})</span>`).join("<br>")}</div></details>`;
+  return bigCard(h + "</div>", "var(--line)");
+}
+
+function agentsCard() {   // AI review desk (TradingAgents style), shadow mode: verdicts only, no trades change
+  const g = D.agents;
+  if (!g || !g.reviews) return "";
+  const rv = Object.values(g.reviews).sort((a, b) => (b.signal_time || "").localeCompare(a.signal_time || ""));
+  const M = g.ml;
+  const MU = g.ml_us;
+  if (!rv.length && !M && !MU) return "";
+  const mlTxt = M ? `<div style="font-size:13px;margin-top:8px;padding:8px;border-radius:8px;background:var(--line)">🤖 <b>למידת מכונה (תל אביב):</b> למדה מ-${(M.n_samples || 0).toLocaleString("he-IL")} איתותים של ${M.first_day ? M.first_day.slice(0, 4) : ""}–${M.last_day ? M.last_day.slice(0, 4) : ""}. בבדיקה על ${(M.n_test || 0).toLocaleString("he-IL")} איתותים שלא ראתה: החצי שהיא אהבה ${pctTxt(M.top_half_avg)} לעסקה, החצי השני ${pctTxt(M.bottom_half_avg)}${M.quarters ? ` (טוב יותר ב-${M.quarters_top_beat} מתוך ${M.quarters} רבעונים)` : ""}. ${M.active ? "עברה את הבדיקה." : "עוד לא עברה את הרף, אז השופט מקבל אותה רק כרמז חלש."}</div>` : "";
+  const PB = g.purchasing;
+  const buyTxt = PB ? `<div style="font-size:13px;margin-top:6px;padding:8px;border-radius:8px;background:var(--line)">🛒 <b>סוכן רכש (כסף וירטואלי, רק רושם):</b> ${PB.signals ? `קנה ${PB.buys} מתוך ${PB.signals} סיגנלים · <span class="${cls(PB.agent_pnl_ils)}">${PB.agent_pnl_ils >= 0 ? "+" : ""}${ils(PB.agent_pnl_ils)}</span> · הרובוט על אותם סיגנלים: <span class="${cls(PB.robot_same_signals_pnl_ils)}">${PB.robot_same_signals_pnl_ils >= 0 ? "+" : ""}${ils(PB.robot_same_signals_pnl_ils)}</span>${PB.after_risk_pnl_ils != null ? ` · אחרי מנהל הסיכונים: <span class="${cls(PB.after_risk_pnl_ils)}">${PB.after_risk_pnl_ils >= 0 ? "+" : ""}${ils(PB.after_risk_pnl_ils)}</span>` : ""}` : "עוד אין תוצאות. אחרי השופט הוא מחליט אם לקנות ובכמה, עד ₪6,000 לעסקה ו-5 קניות ביום. אחריו מנהל הסיכונים קובע סטופ ומקטין כך שעסקה אחת תעלה לכל היותר 2% מהחשבון."}</div>` : "";
+  const MJ = g.meta;
+  const metaTxt = MJ ? `<div class="mut" style="font-size:12.5px;margin-top:6px">⚖️ שופט-על (לומד ממי צדק): ${MJ.status === "tested" ? `נבדק על ${MJ.test_n} עסקאות, ${MJ.active ? "עבר את הבדיקה" : "עוד לא עבר את הרף"}` : `מחכה ל-${MJ.need} תוצאות אמיתיות (יש ${MJ.n})`}</div>` : "";
+  const AB = Object.values(g.analysts || {}).filter(a => a.calls).sort((a, b) => (b.right_pct || 0) - (a.right_pct || 0));
+  const boardTxt = AB.length ? `<div style="font-size:13px;margin-top:6px"><div class="mut">מי צדק יותר עד עכשיו</div>${AB.map(a => `<div style="display:flex;justify-content:space-between"><span>${esc(a.role_he || "")}</span><span>${a.right_pct}% מתוך ${a.calls}</span></div>`).join("")}</div>` : "";
+  const mlUsTxt = MU ? `<div style="font-size:13px;margin-top:6px;padding:8px;border-radius:8px;background:var(--line)">🤖 <b>למידת מכונה (ניו יורק):</b> ${(MU.n_samples || 0).toLocaleString("he-IL")} פריצות ששוחזרו מ-${MU.n_days || 0} ימי מסחר של ${MU.n_symbols || 0} מניות (המאגר גדל כל שבוע). בבדיקה על ${(MU.n_test || 0).toLocaleString("he-IL")} שלא ראתה: החצי שהיא אהבה ${MU.top_half_R != null ? MU.top_half_R.toFixed(2) : "—"}R לעסקה, החצי השני ${MU.bottom_half_R != null ? MU.bottom_half_R.toFixed(2) : "—"}R. ${MU.active ? "עברה את הבדיקה." : "עוד לא עברה את הרף, אז השופט מקבל אותה רק כרמז חלש."}</div>` : "";
+  const sm = g.summary || {}, A = sm.approve || {}, R = sm.reject || {};
+  const st = {bull: "🟢", bear: "🔴", neutral: "⚪"};
+  const line = x => `<details style="border-top:1px solid var(--line);padding:7px 0"><summary style="display:flex;justify-content:space-between;gap:8px;cursor:pointer;font-size:14px"><span>${x.market === "tase" ? "🇮🇱" : "🇺🇸"} <b>${esc(x.name || x.symbol)}</b> · ${x.side === "short" ? "שורט" : "קנייה"}${x.grade ? " · " + x.grade : ""}</span><span><b class="${x.verdict === "approve" ? "pos" : "neg"}">${x.verdict === "approve" ? "מאשר" : "דוחה"}</b>${x.ret_pct != null ? ` · <span class="${cls(x.ret_pct)}">${pctTxt(x.ret_pct)}</span>` : ""}</span></summary>
+    <div style="font-size:13.5px;line-height:1.7;margin-top:6px">${esc(x.reason_he || "")}
+    ${x.risk_plan && x.buy && x.buy.size_ils ? `<div>🛡️ <b>מנהל סיכונים:</b> ${x.risk_plan.size_ils ? ils(x.risk_plan.size_ils) + " · סטופ " + x.risk_plan.stop_pct + "%" : "חסם"} · ${esc(x.risk_plan.reason_he || "")}</div>` : ""}
+    ${x.buy ? `<div>🛒 <b>סוכן רכש:</b> ${x.buy.size_ils ? "קונה ב-" + ils(x.buy.size_ils) : "לא קונה"}${x.buy.reason_he ? " · " + esc(x.buy.reason_he) : ""}</div>` : ""}
+    ${Object.values(x.reports || {}).map(r => `<div>${st[r.stance] || "⚪"} <b>${esc(r.role_he)}:</b> ${esc(r.reason_he || "")}</div>`).join("")}
+    ${x.debate ? `<div>🐂 <b>שור:</b> ${esc(x.debate.bull || "")}</div><div>🐻 <b>דוב:</b> ${esc(x.debate.bear || "")}</div>` : ""}</div></details>`;
+  const cmp = (A.n || R.n) ? `<div style="display:flex;gap:10px;margin-top:8px;font-size:13.5px">
+      <div style="flex:1"><div class="mut">אישר</div><b>${A.n || 0} עסקאות · ${A.wins || 0} ברווח</b><div class="${cls(A.avg_ret_pct)}">${A.avg_ret_pct != null ? "ממוצע " + pctTxt(A.avg_ret_pct) : ""}</div></div>
+      <div style="flex:1"><div class="mut">דחה</div><b>${R.n || 0} עסקאות · ${R.wins || 0} ברווח</b><div class="${cls(R.avg_ret_pct)}">${R.avg_ret_pct != null ? "ממוצע " + pctTxt(R.avg_ret_pct) : ""}</div></div></div>`
+    : `<div class="mut" style="font-size:13px;margin-top:6px">עוד אין תוצאות לעסקאות שנבדקו.</div>`;
+  return `<div class="card" style="border:1px solid var(--line)"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:18px">🧠 סוכני AI — ניסוי</b><span class="mut" style="font-size:12px">${ago(g.updated)}</span></div>
+    <div class="mut" style="font-size:13px;margin-top:4px">6 אנליסטים (טכני, חדשות, דוחות, שוק, סיכון, היסטוריה), ויכוח שור מול דוב ושופט בודקים כל סיגנל ואומרים אם לאשר. רק רושמים, לא משנים אף עסקה. כך נראה אם זה משפר את התוצאות.</div>
+    ${buyTxt}${mlTxt}${mlUsTxt}${boardTxt}${metaTxt}${rv.length ? cmp : ""}${rv.slice(0, 8).map(line).join("")}</div>`;
+}
+function taseIndices() {
+  const L = D.tase_indices?.latest, I = L?.indices;
+  if (!I) return "";
+  const RG = {up: ["מגמה עולה", "pos"], down: ["מגמה יורדת", "neg"], side: ["צדדי", "mut"]};
+  const rows = Object.values(I).map(x => `<div style="display:flex;justify-content:space-between;gap:8px;padding:4px 0;font-size:13.5px"><span><b>${esc(x.name)}</b>${x.close != null ? ` · ${x.close.toLocaleString("he-IL")}` : ""}${x.regime ? ` · <span class="${RG[x.regime][1]}">${RG[x.regime][0]}</span>` : ""}</span><span><b class="${cls(x.chg_pct)}">${pctTxt(x.chg_pct)}</b>${x.chg5_pct != null ? ` <span class="mut">· 5 ימים ${pctTxt(x.chg5_pct)}</span>` : ""}</span></div>`).join("");
+  const by = D.tase?.summary?.by_regime, byTxt = by ? Object.entries(by).map(([k, v]) => `${RG[k]?.[0] || k}: ${v.n} עסקאות, ממוצע ${pctTxt(v.avg_pct)}`).join(" · ") : "";
+  return `<details style="margin-top:6px;border-top:1px solid var(--line);padding-top:6px"><summary style="cursor:pointer;font-size:14px">📊 מדדי תל אביב${L.day ? " · " + new Date(L.day).toLocaleDateString("he-IL") : ""}${L.regime_he ? ` · ת"א 125 ב<span class="${RG[L.regime][1]}">${L.regime_he}</span>` : ""}</summary>${rows}`
+    + `<div class="mut" style="font-size:12px;margin-top:4px">מקור: נתונים יומיים חינמיים של Yahoo. בנקים = ממוצע 5 הבנקים. המגמה רק נרשמת, היא לא משנה את הרובוט.${byTxt ? "<br>עסקאות הרובוט לפי המגמה בבוקר: " + byTxt : ""}</div></details>`;
+}
+
+function taseCard() {
+  const t = D.tase;
+  if (!t || !t.days) return "";
+  const days = Object.keys(t.days).sort(), last = days[days.length - 1], dd = t.days[last] || {}, sm = t.summary || {};
+  const isToday = last === new Date().toLocaleDateString("en-CA", {timeZone: "Asia/Jerusalem"});
+  const plan = (dd.plan || []).slice(0, 6);
+  let h = `<div class="card" style="border:1px solid var(--line)"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:18px">🇮🇱 תל אביב — השלמת פער</b><span class="mut" style="font-size:12px">${isToday ? "היום" : new Date(last).toLocaleDateString("he-IL")}</span></div>`;
+  h += taseIndices();
+  if (dd.live && !dd.trades && Object.keys(dd.live).length) {
+    const L = Object.values(dd.live), tot = L.reduce((a, x) => a + (x.pnl_ils || 0), 0);
+    h += `<div class="mut" style="font-size:13px;margin-top:6px">🟢 עסקאות פתוחות עכשיו · עודכן ${ago(dd.live_at)}</div>` + L.map(x => `<div style="display:flex;justify-content:space-between;padding:7px 0;border-top:1px solid var(--line);font-size:14px"><span><b>${esc(x.name)}</b> · ${x.side} ב-₪${x.open} · עכשיו ₪${x.last}</span><b class="${cls(x.ret_pct)}">${pctTxt(x.ret_pct)}</b></div>`).join("")
+      + `<div style="margin-top:6px;font-weight:700" class="${cls(tot)}">עד עכשיו: ${tot >= 0 ? "+" : ""}${ils(tot)}</div>`;
+  } else if (dd.trades) {
+    h += dd.trades.length ? dd.trades.map(x => `<div style="display:flex;justify-content:space-between;padding:7px 0;border-top:1px solid var(--line);font-size:14px"><span><b>${esc(x.name)}</b> · ${x.side} בפתיחה ₪${x.open} → סגירה ₪${x.close}</span><b class="${cls(x.ret_pct)}">${x.ret_pct >= 0 ? "+" : ""}${x.ret_pct.toFixed(2)}%</b></div>`).join("")
+      + `<div style="margin-top:6px;font-weight:700" class="${cls(dd.pnl_ils)}">סה"כ היום: ${dd.pnl_ils >= 0 ? "+" : ""}${ils(dd.pnl_ils)}</div>`
+      : `<div class="mut" style="margin-top:8px">אף מניה לא נפתחה בפער של 1%+ — לא היו עסקאות.</div>`;
+  } else if (plan.length) {
+    h += `<div class="mut" style="font-size:13px;margin-top:6px">מחיר צפוי לפי ניו יורק אתמול. נפתחת מתחת לסף → קונים בפתיחה, מוכרים כשהמחיר מגיע למחיר של ניו יורק, או בסגירה (17:25). מדלגים על פערים מעל 4% (מ-15.12) ועל מניות עם עבר שלילי.</div>`
+      + plan.map(r => `<div style="display:flex;justify-content:space-between;padding:7px 0;border-top:1px solid var(--line);font-size:14px"><span><b>${esc(r.name)}</b> · צפוי ₪${r.implied}</span><span>קונים מתחת <b class="pos">₪${r.buy_below}</b></span></div>`).join("");
+  }
+  const sgn = v => (v >= 0 ? "+" : "") + ils(v);
+  h += `<div class="mut" style="font-size:12.5px;margin-top:8px">${sm.account_trades != null && (sm.account_trades || sm.tracking_trades)
+    ? `בחשבון של הרובוט (מאז ${new Date(sm.account_since).toLocaleDateString("he-IL")}): ${sm.account_trades} עסקאות · ${sm.account_wins} ברווח · ${sgn(sm.account_pnl_ils)}`
+      + (sm.tracking_trades ? `<br>לפני כן, מעקב בלבד (לא בחשבון): ${sm.tracking_trades} עסקאות · ${sm.tracking_wins} ברווח · ${sgn(sm.tracking_pnl_ils)}` : "")
+      + (sm.half_gap_n ? `<br>🧪 ניסוי יציאה (רק נרשם): מכירה בחצי הפער ${pctTxt(sm.half_gap_avg_pct)} לעסקה, מול ${pctTxt(sm.close_avg_pct)} במכירה בסגירה (${sm.half_gap_n} עסקאות)` : "")
+    : sm.trades ? `מאז ההתחלה: ${sm.trades} עסקאות וירטואליות · ${sm.win_rate_pct}% ברווח · ${sgn(sm.pnl_ils)}`
+    : "בבדיקה על 5 שנים (13.12): בערך אפס לעסקה אחרי עלויות. עכשיו נמדד בזמן אמת."}</div>`
+    + (sm.improved_of ? `<div class="mut" style="font-size:12.5px;margin-top:4px">🧪 כלל משופר (רק במעקב): מדלג על פערים מעל 6% ועל מניות עם עבר שלילי, ומוכר כשהמחיר מגיע למחיר של ניו יורק. ${sm.improved_n} מתוך ${sm.improved_of} עסקאות${sm.improved_full_gap_avg_pct != null ? ` · ממוצע ${pctTxt(sm.improved_full_gap_avg_pct)} לעסקה מול ${pctTxt(sm.all_avg_pct)} בכלל הרגיל` : ""}</div>` : "") + `</div>`;
+  return h;
+}
+
+// ------------------------------------------------------------------ professional charts (TradingView Lightweight Charts)
+let LWC = null;
+function lwcLoad() {
+  if (window.LightweightCharts) return Promise.resolve();
+  if (!LWC) LWC = new Promise((ok, no) => { const sc = document.createElement("script");
+    sc.src = "lwc.js";   // TradingView Lightweight Charts 4.2.0 (Apache-2.0), served with the site
+    sc.onload = ok; sc.onerror = () => { LWC = null; no(); }; document.head.appendChild(sc); });
+  return LWC;
+}
+function drawPro(bars, lv, intra) {
+  const el = $("#pro");
+  if (!el || !bars || !bars.length) { if (el) el.innerHTML = '<div class="empty">אין עדיין נתוני גרף למניה הזאת</div>'; return; }
+  const fallback = () => { el.innerHTML = candleSvg(bars, lv, "cs") + '<div class="hover" id="cs-hv">החלק על הגרף לפרטים</div>'; bindCrosshair("cs", bars); };
+  lwcLoad().then(() => {
+    if (!document.body.contains(el)) return;
+    el.innerHTML = "";
+    const day = D.market_intraday?.day || new Date().toISOString().slice(0, 10);
+    const toT = b => intra ? Date.UTC(+day.slice(0, 4), +day.slice(5, 7) - 1, +day.slice(8, 10), +b[0].slice(0, 2), +b[0].slice(3, 5)) / 1000 + 7 * 3600 : b[0];
+    const ch = LightweightCharts.createChart(el, {width: el.clientWidth, height: 310,
+      layout: {background: {color: "transparent"}, textColor: "#667085", fontSize: 11},
+      grid: {vertLines: {color: "rgba(15,23,42,.05)"}, horzLines: {color: "rgba(15,23,42,.05)"}},
+      rightPriceScale: {borderVisible: false}, timeScale: {borderVisible: false, timeVisible: intra, secondsVisible: false, rightOffset: 3},
+      crosshair: {mode: 0}, localization: {priceFormatter: v => v.toFixed(v < 10 ? 3 : 2)}});
+    const cs = ch.addCandlestickSeries({upColor: "#22c55e", downColor: "#ef4444", borderVisible: false, wickUpColor: "#22c55e", wickDownColor: "#ef4444"});
+    cs.setData(bars.map(b => ({time: toT(b), open: b[1], high: b[2], low: b[3], close: b[4]})));
+    if (bars[0].length > 5) {
+      const vs = ch.addHistogramSeries({priceFormat: {type: "volume"}, priceScaleId: "v", lastValueVisible: false, priceLineVisible: false});
+      ch.priceScale("v").applyOptions({scaleMargins: {top: 0.82, bottom: 0}});
+      vs.setData(bars.map(b => ({time: toT(b), value: b[5] || 0, color: b[4] >= b[1] ? "rgba(34,197,94,.35)" : "rgba(239,68,68,.35)"})));
+    }
+    const ln = ch.addLineSeries({color: "#f59e0b", lineWidth: 2, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false});
+    if (intra) { let pv = 0, v = 0;
+      ln.setData(bars.map(b => { pv += (b[2] + b[3] + b[4]) / 3 * (b[5] || 0); v += b[5] || 0; return {time: toT(b), value: v ? pv / v : b[4]}; }));
+    } else {
+      ln.setData(bars.map((b, i) => i < 19 ? null : {time: toT(b), value: bars.slice(i - 19, i + 1).reduce((a, x) => a + x[4], 0) / 20}).filter(Boolean));
+    }
+    lv.forEach(l => cs.createPriceLine({price: l.v, color: l.c, lineWidth: 2, lineStyle: 2, axisLabelVisible: true, title: l.t}));
+    ch.timeScale().fitContent();
+    try { new ResizeObserver(() => ch.applyOptions({width: el.clientWidth})).observe(el); } catch (e) {}
+  }).catch(fallback);
+}
+// ------------------------------------------------------------------ open positions (New York + Tel Aviv), first on the home screen
+function taChart(x, mc) {   // one Tel Aviv trade: today's prices with entry, target (New York price) and stop
+  const p = x.spark || [];
+  if (p.length < 2 || !x.open) return mcBar(mc);
+  const long = x.side === "קנייה", stop = x.stop_pct ? x.open * (1 - (long ? 1 : -1) * x.stop_pct / 100) : null;
+  const lv = [x.open, x.implied, stop].filter(v => v != null), lo = Math.min(...p, ...lv), hi = Math.max(...p, ...lv);
+  const W = 360, H = 140, R = 96, y = v => (10 + (H - 24) * (1 - (v - lo) / ((hi - lo) || 1))), X = i => ((W - R - 4) * i / Math.max(89, p.length - 1));
+  const tag = (v, c, t) => v == null ? "" : `<line x1="0" x2="${W - R}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" stroke="${c}" stroke-width="1.2" stroke-dasharray="5 4"/>
+    <rect x="${W - R + 2}" y="${(y(v) - 9).toFixed(1)}" width="${R - 4}" height="18" rx="5" fill="${c}"/><text x="${W - R / 2}" y="${(y(v) + 4).toFixed(1)}" font-size="10" fill="#fff" text-anchor="middle" font-weight="700">${t} ${(+v).toFixed(2)}</text>`;
+  const ln = p.map((v, i) => (i ? "L" : "M") + X(i).toFixed(1) + "," + y(v).toFixed(1)).join(" "), up = (p[p.length - 1] - x.open) * (long ? 1 : -1) >= 0, col = up ? "#16a34a" : "#dc2626";
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:160px;margin-top:10px;direction:ltr;display:block">
+    <defs><linearGradient id="tg${x.ta}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".18"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>
+    <path d="${ln} L${X(p.length - 1).toFixed(1)},${H - 12} L0,${H - 12} Z" fill="url(#tg${x.ta})"/>
+    ${tag(x.implied, "#16a34a", "יעד")}${tag(x.open, "#2563eb", "כניסה")}${tag(stop, "#dc2626", "סטופ")}
+    <path d="${ln}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round"/>
+    <circle cx="${X(p.length - 1).toFixed(1)}" cy="${y(p[p.length - 1]).toFixed(1)}" r="3.5" fill="${col}" stroke="#fff" stroke-width="1.5"/>
+    <text x="0" y="${H - 1}" font-size="10" fill="#98a2b3">10:00</text></svg>` + mcBar(mc);
+}
+function openingCard() {   // the guide's opening-momentum scanner and its virtual account
+  const o = D.opening;
+  if (!o?.days) return "";
+  const k = Object.keys(o.days).sort().pop(), d = o.days[k], s = o.summary || {};
+  const ixHe = {SPY: "S&P 500", QQQ: "נאסד״ק 100"};
+  const mk = d.market || d.premarket_market || {};
+  const mline = Object.entries(mk).map(([x, v]) => `${ixHe[x] || x} <span class="num ${cls(v.chg_pct)}">${pctTxt(v.chg_pct)}</span>${v.above_vwap === undefined ? "" : v.above_vwap ? " מעל VWAP ✅" : " מתחת ל-VWAP ⛔"}`).join(" · ");
+  const rows = (d.watch || []).map(w => {
+    const tr = (d.trades || {})[w.symbol];
+    const st = tr ? (tr.exit ? `נסגרה ${tr.pnl_ils >= 0 ? "ברווח" : "בהפסד"} ${ils(tr.pnl_ils)}` : `בפוזיציה מ-${ilTime(tr.at)} · ${tr.setup_he}`) : (w.why_not ? `ממתין · ${esc(w.why_not)}` : "ממתין לפריצה");
+    return `<div style="display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-top:1px solid var(--line)" onclick="openStock('${w.symbol}','day')">
+      <div><b>${w.symbol}</b> <span class="mut" style="font-size:12px">פער ${pctTxt(w.gap_pct)}${w.pm_volume ? ` · ${Math.round(w.pm_volume / 1000).toLocaleString()} אלף מניות לפני הפתיחה` : ""}${w.rvol ? ` · מחזור בנר הראשון פי ${w.rvol}` : ""}</span>
+      <div class="mut" style="font-size:12px">${st}</div></div><div class="num">${usd(w.last ?? w.price)}</div></div>`;
+  }).join("");
+  return `<div class="card"><div style="display:flex;justify-content:space-between"><b>🚀 מומנטום בפתיחה · ניו יורק</b><span class="mut" style="font-size:12px">כסף וירטואלי · ${k}</span></div>
+    <div class="mut" style="font-size:12.5px;margin:4px 0">סורק לפני הפתיחה: מחיר $5-100, פער 3%+, מניה נזילה, ובפתיחה מחזור פי 2 לפחות. 4 שיטות, סיכון 0.5% לעסקה, יעד פי 2 מהסיכון. נכנסים רק כשהמדדים מעל ה-VWAP שלהם והמניה חזקה מהנאסד״ק.</div>
+    ${mline ? `<div style="font-size:13px;margin:6px 0">📊 ${mline}</div>` : ""}
+    ${rows || `<div class="mut" style="font-size:13px">${d.scanned_at ? "אין היום מניה שעוברת את כל התנאים. יום בלי עסקה זה בסדר." : "הסורק מתחיל ב-15:00 (שעון ישראל)."}</div>`}
+    <div class="mut" style="font-size:12.5px;margin-top:8px">החשבון: ${ils(s.equity_ils ?? o.start_ils)} · ${s.trades || 0} עסקאות סגורות${s.trades ? ` · ${s.wins} ברווח · ${s.pnl_ils >= 0 ? "+" : ""}${ils(s.pnl_ils)}` : ""}</div>${novolLine()}</div>`;
+}
+function novolLine() {   // the parallel virtual account without the volume filter (owner 14.12)
+  const n = D.opening_novol;
+  if (!n?.days) return "";
+  const k = Object.keys(n.days).sort().pop(), tr = Object.values(n.days[k].trades || {}), s = n.summary || {};
+  const t = tr.map(x => `${x.symbol} ${x.exit ? `${x.pnl_ils >= 0 ? "+" : ""}${ils(x.pnl_ils)}` : "פתוחה"}`).join(" · ");
+  return `<div style="font-size:12.5px;margin-top:6px;padding-top:6px;border-top:1px dashed var(--line)"><b>חשבון השוואה בלי סינון נפח:</b> ${ils(s.equity_ils ?? n.start_ils)} · ${tr.length ? t : "אין עסקאות היום"}</div>`;
+}
+function missedCard() {   // daily "missed moves": the day's biggest movers and whether our setups would have caught them
+  const r = D.missed?.reports?.[0];
+  if (!r) return "";
+  const s = r.summary, mk = r.market === "tase" ? "🇮🇱 תל אביב" : "🇺🇸 ניו יורק";
+  const rows = (r.movers || []).slice(0, 8).map(m => {
+    const c = m.caught;
+    return `<div style="display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-top:1px solid var(--line)">
+      <div><b>${esc(m.name)}</b> <span class="num ${cls(m.chg_pct)}">${pctTxt(m.chg_pct)}</span> <span class="mut" style="font-size:12px">· שיא מהפתיחה +${m.run_up_pct}%</span>
+      <div class="mut" style="font-size:12px">${c ? `${esc(c.setup_he)} ב-${c.at}, כניסה ${c.entry}, סטופ ${c.stop}` : "השיטות שלנו לא נתנו איתות"}${m.robot ? ` · הרובוט: ${esc(m.robot)}` : ""}</div></div>
+      <div class="num ${c ? cls(c.ret_pct) : "mut"}" style="font-weight:700">${c ? pctTxt(c.ret_pct) : "—"}</div></div>`;
+  }).join("");
+  const all = s.all_signals ? `<div class="mut" style="font-size:12.5px;margin-top:8px">כל האיתותים של השיטות היום, גם על מניות שלא זזו: ${s.all_signals}, ${s.all_wins} ברווח, סה"כ ${pctTxt(s.all_ret_sum)} אחרי עלויות. זה המבחן ההוגן, כי בדיעבד קל לבחור רק את המנצחות.</div>` : "";
+  return `<div class="card"><div style="display:flex;justify-content:space-between"><b>📈 תזוזות היום · ${mk}</b><span class="mut" style="font-size:12px">${r.day}</span></div>
+    <div class="mut" style="font-size:12.5px;margin:4px 0">${s.movers_up} מניות עלו 3%+ מהפתיחה, השיטות היו תופסות ${s.caught} (יעד פי 2 מהסיכון, עלות ${r.cost_pct}% לעסקה)</div>
+    ${rows}${all}${(r.notes || []).map(n => `<div class="mut" style="font-size:12.5px;margin-top:6px">${esc(n)}</div>`).join("")}</div>`;
+}
+function openPositions() {
+  const rows = [], r = D.robot;
+  for (const [sym, p] of Object.entries(r?.positions || {})) {
+    const now = r.live?.[sym] ?? p.last, fx = p.fx || D.fx || 3.6;
+    rows.push({mk: "🇺🇸", nm: name(sym), sub: `${p.shares} מניות · נכנס ${usd(p.entry)}`, now: usd(now), pnl: p.shares * (now - p.entry) * fx,
+      pct: (now / p.entry - 1) * 100, stop: p.stop, tgt: p.target, e: p.entry, px: now, f: usd, click: `openStock('${sym}','day')`});
+  }
+  for (const [sym, x] of Object.entries(myPf().pos || {})) {   // my own virtual positions: exit with one tap (and a confirmation)
+    const now = quote(sym)?.last ?? x.avg, fx = D.fx || 3.6;
+    rows.push({mk: "👤", nm: name(sym) + " · שלי", sub: `${x.qty} מניות · נכנסתי ${usd(x.avg)}`, now: usd(now), pnl: x.qty * (now - x.avg) * fx,
+      pct: (now / x.avg - 1) * 100, stop: x.stop, tgt: x.target, e: x.avg, px: now, f: usd,
+      click: `openStock('${sym}',null)`, act: `<button class="xbtn" onclick="event.stopPropagation();sell('${sym}',${x.qty},${now.toFixed(4)})">יציאה מהפוזיציה</button>`,
+      note: x.stop && now <= x.stop ? "🛑 המחיר מתחת לסטופ שקבעת" : x.target && now >= x.target ? "🎯 המחיר הגיע ליעד שקבעת" : ""});
+  }
+  for (const [src, lbl] of [[D.opening, "מומנטום בפתיחה"], [D.opening_novol, "בלי סינון נפח"]]) {
+  const od = src?.days, ok = od ? Object.keys(od).sort().pop() : null;
+  for (const x of Object.values((ok && od[ok].trades) || {})) {   // opening momentum (New York, its own virtual accounts)
+    const now = x.exit ?? x.last ?? x.entry, fx = x.fx || D.fx || 3.3, pnl = x.exit ? x.pnl_ils : x.shares * (now - x.entry) * fx;
+    rows.push({closed: !!x.exit, mk: "🚀", nm: x.symbol + " · " + lbl, sub: `${x.shares} מניות · ${x.setup_he} · נכנס ${usd(x.entry)}`,
+      now: x.exit ? "נסגרה" : usd(now), pnl, pct: (now / x.entry - 1) * 100, stop: x.stop, tgt: x.target, e: x.entry, px: now, f: usd,
+      click: `openStock('${x.symbol}','day')`,
+      note: x.exit ? ({stop: "🛑 נסגרה בסטופ", target: "🎯 נסגרה ביעד", close: "⏰ נסגרה בסוף היום"}[x.exit_reason] || "") : `סיכון ₪${Math.round(x.risk_ils)} (0.5% מהחשבון) · יעד פי 2 מהסיכון`});
+  }
+  }
+  const t = D.tase, days = t?.days ? Object.keys(t.days).sort() : [], dd = days.length ? t.days[days[days.length - 1]] : null;
+  if (dd && dd.live && !dd.evaluated_at)
+    for (const [sym, x] of Object.entries(dd.live))
+      rows.push({closed: !!x.exited_at, mk: "🇮🇱", chart: taChart(x, D.desk?.days?.[days[days.length - 1]]?.mc?.[sym]), nm: x.name, sub: `${x.side === "קנייה" ? "קנייה" : "מכירה בחסר"} ₪${(x.size_ils || 0).toLocaleString()} · נפתחה ₪${x.open}`,
+        pnl: x.pnl_ils, pct: x.ret_pct, now: x.exited_at ? "נסגרה ב-" + ilTime(x.exited_at) : "₪" + x.last,
+        note: x.exit_reason === "stop" ? `🛡️ נעצר בסטופ המגן (${x.stop_pct}%) · המחיר עכשיו ₪${x.last}` : x.exit_reason === "day_stop" ? `🛡️ הרובוט סגר: העסקאות של היום הגיעו ביחד להפסד של 2% מהחשבון · המחיר עכשיו ₪${x.last}` : x.exit_reason === "vwap" ? `↩️ יצא מוקדם: המחיר עבר לצד הלא נכון של ה-VWAP · המחיר עכשיו ₪${x.last}` : x.exited_at ? "נמכר במחיר של ניו יורק" : `יוצאים לבד במחיר של ניו יורק או בסגירה 17:25${x.stop_pct ? ` · סטופ מגן ${x.stop_pct}%` : ""}`});
+  if (!rows.length) return "";
+  const tot = rows.reduce((a, x) => a + (x.pnl || 0), 0), nOpen = rows.filter(x => !x.closed).length;
+  return `<div class="sec"><h2>📌 ${nOpen === rows.length ? `פוזיציות פתוחות (${rows.length})` : `העסקאות של היום · ${nOpen} פתוחות, ${rows.length - nOpen} נסגרו`}</h2><span class="num ${cls(tot)}" style="font-weight:800">${tot >= 0 ? "+" : ""}${ils(tot)}</span></div>` +
+    rows.map(x => {
+      let bar = "";
+      if (x.stop && x.tgt && x.tgt > x.stop) {
+        const f = v => Math.max(0, Math.min(100, 100 * (v - x.stop) / (x.tgt - x.stop)));
+        bar = `<div dir="ltr"><div style="position:relative;height:8px;border-radius:6px;background:linear-gradient(90deg,rgba(239,68,68,.35),rgba(148,163,184,.18) ${f(x.e)}%,rgba(34,197,94,.35));margin:10px 0 4px">
+          <div style="position:absolute;top:-3px;width:3px;height:14px;background:#3b82f6;left:${f(x.e)}%"></div>
+          <div style="position:absolute;top:-4px;width:14px;height:14px;border-radius:50%;background:var(--tx);border:2px solid var(--bg);left:calc(${f(x.px)}% - 7px)"></div></div>
+          <div style="display:flex;direction:ltr;justify-content:space-between;font-size:11.5px" class="mut"><span>🛑 סטופ ${x.f(x.stop)}</span><span>כניסה</span><span>יעד ${x.f(x.tgt)} 🎯</span></div></div>`;
+      }
+      return `<div class="card" style="border:1px solid var(--line);margin-bottom:8px" ${x.click ? `onclick="${x.click}"` : ""}>
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px"><div><b style="font-size:16px">${x.mk} ${esc(x.nm)}</b><div class="mut" style="font-size:12.5px">${x.sub}</div></div>
+        <div style="text-align:left"><div class="num ${cls(x.pnl)}" style="font-size:19px;font-weight:800">${x.pnl >= 0 ? "+" : ""}${ils(x.pnl)}</div><div class="num ${cls(x.pct)}" style="font-size:12.5px">${pctTxt(x.pct)} · ${x.now}</div></div></div>
+        ${bar}${x.chart || ""}${x.act ? `<div style="margin-top:8px;text-align:left">${x.act}</div>` : ""}${x.note ? `<div class="mut" style="font-size:12px;margin-top:6px">${x.note}</div>` : ""}${x.click ? '<div class="mut" style="font-size:12px;margin-top:6px">לחץ לגרף ←</div>' : ""}</div>`;
+    }).join("");
+}
+function renderToday() {
+  if (!D.ok) return `<div class="empty">לא הצלחתי לטעון נתונים. בדוק חיבור לאינטרנט ולחץ רענון למעלה.</div>`;
+  const m = market();
+  let h = `<div class="mut" style="font-size:14px;margin:4px 2px">${m.open ? "🟢" : "⚪"} ${esc(m.label)}${m.hours ? " · " + m.hours + " (שעון ישראל)" : ""}</div>`;
+  h += openPositions();
+  h += openingCard();
+  h += missedCard();
+  // 1. what to do now
+  const a = liveA();
+  h += `<div class="sec"><h2>מה עושים עכשיו?</h2></div>`;
+  if (a.length) {
+    h += a.slice(0, 3).map(e => sigCard(e)).join("");
+  } else {
+    h += bigCard(`<div style="font-size:18px;font-weight:700">😌 אין עכשיו פריצה טובה</div>
+      <div style="margin-top:8px;font-size:15px;line-height:1.7">${m.open ? "לא נכנסים לשום עסקה. נכנסים רק ב\"יום פריצות\": כשפריצה אחת לפחות היום כבר הצליחה, ורק בשעתיים הראשונות (16:30–18:30). המערכת בודקת כל דקה ותתריע." : "המסחר סגור. כשייפתח, המערכת תבדוק כל דקה ותציג כאן פריצה טובה אם תהיה."}<br><b>יום בלי עסקה = יום טוב.</b> לא מכריחים.</div>`, "var(--line)");
+  }
+  h += equityCard();
+  h += robotCard();
+  h += taseCard();
+  h += agentsCard();
+  h += deskCard();
+  h += alertsSection(3, "🔔 התראות אחרונות");
+  h += `<details class="whyd" style="margin:6px 0 10px"><summary style="font-size:15px;font-weight:700">עוד מידע (מנהל אוטומטי, לפני ואחרי המסחר)</summary>${managerCard()}${!m.open ? extSection() : ""}</details>`;
+  if ((D.alerts?.alerts || []).filter(x => (Date.now() - new Date(x.time)) / 36e5 < 24).length > 3)
+    h += `<button class="btn ghost" style="width:100%;margin-bottom:8px" onclick="sigView='today';go('breakouts')">כל ההתראות ←</button>`;
+  // 2. our books
+  const rb = D.radar_book, mo = D.momentum, cb = D.combined;
+  h += `<div class="sec"><h2>איך אנחנו עומדים</h2><span>כסף וירטואלי</span></div>`;
+  h += `<button class="row" onclick="go('momentum')"><div style="font-size:26px;width:40px;text-align:center">🧩</div><div class="nm"><b>התיק המשולב (ארוך טווח)</b><small>${cb ? `חצי מומנטום, חצי מניות רגועות · S&amp;P 500: ${cb.spy_pct == null ? "—" : pctTxt(cb.spy_pct)}` : "מתחיל בסריקה הבאה"}</small></div><div class="px"><b class="${cls(cb?.ret_pct)}">${cb ? pctTxt(cb.ret_pct) : "—"}</b><small>${cb ? ils(cb.equity) : ""}</small></div></button>`;
+  h += `<button class="row" onclick="go('breakouts')"><div style="font-size:26px;width:40px;text-align:center">🎯</div><div class="nm"><b>תיק פריצות (יומי)</b><small>${rb ? `${rb.trades} עסקאות · ${rb.days_traded} ימים עם עסקה · ${rb.days_no_trade} בלי` : "מתחיל ביום המסחר הבא"}</small></div><div class="px"><b class="${cls(rb?.total_ils)}">${rb ? ils(rb.total_ils) : "—"}</b><small>מאז ${rb ? new Date(rb.start).toLocaleDateString("he-IL") : ""}</small></div></button>`;
+  h += `<button class="row" onclick="go('momentum')"><div style="font-size:26px;width:40px;text-align:center">🚀</div><div class="nm"><b>תיק מומנטום (חודשי)</b><small>${mo ? `S&amp;P 500 באותה תקופה: ${mo.spy_pct == null ? "—" : pctTxt(mo.spy_pct)}` : "מתחיל בסריקה הבאה"}</small></div><div class="px"><b class="${cls(mo?.ret_pct)}">${mo ? pctTxt(mo.ret_pct) : "—"}</b><small>${mo ? ils(mo.equity) : ""}</small></div></button>`;
+  // 3. today in the market, one line each
+  const b = D.market_breadth, cx = D.market_context;
+  const lines = [];
+  if (b) lines.push(b.above50_pct >= 60 ? "📈 השוק חזק — רוב המניות במגמה עולה" : b.above50_pct <= 40 ? "📉 השוק חלש — רוב המניות במגמה יורדת" : "↔️ השוק מעורב — אין כיוון ברור");
+  if (cx && (cx.economic || []).length && cx.day === new Date(Date.now() - 5 * 3600e3).toISOString().slice(0, 10))
+    lines.push("📅 היום: " + [...new Set(cx.economic.map(e => e.he))].join(", ") + " — צפויה תנודתיות");
+  const sg = (D.market_surges?.surges || []).filter(x => (Date.now() - new Date(x.time)) / 864e5 < 1);
+  if (sg.length) lines.push(`🚀 ${sg.length} מניות קפצו היום במחזור חריג (${sg.slice(0, 3).map(x => x.symbol).join(", ")}) — מסוכן, לא נכנסים`);
+  if (lines.length) h += `<div class="sec"><h2>בשוק היום</h2></div><div class="card" style="line-height:2;font-size:15px">${lines.join("<br>")}</div>`;
+  h += `<div class="note" style="text-align:right;margin-top:14px">זה מסחר וירטואלי בלבד — עדיין לא הוכח שהשיטות מרוויחות לאורך זמן. כל עסקה נמדדת כדי לגלות את האמת.</div>`;
+  return h;
+}
+// ------------------------------------------------------------------ signals screen
+let sigView = "now";
+const todayET = () => new Date(Date.now() - 5 * 3600e3).toISOString().slice(0, 10);
+function radarRecs() { return D.track_radar?.recent || []; }
+function recFor(e) {
+  const rs = radarRecs().filter(r => r.symbol === e.symbol);
+  return rs.find(r => r.signal_time === e.time) || rs.find(r => (r.signal_time || "").slice(0, 10) === (e.time || "").slice(0, 10)) || null;
+}
+function sizeOf(e) {   // the server's size (sent in the alert) when present, else the same rule here
+  if (e.shares) return {shares: e.shares, cost: e.cost_ils, risk: e.risk_ils};
+  const z = sizeFor(e.price ?? e.ref_price, e.stop);
+  return {shares: z.shares, cost: z.cost, risk: z.risk};
+}
+function rOf(entry, stop, px) { return entry > stop ? (px - entry) / (entry - stop) : null; }
+function statusOf(rec, e) {
+  if (rec && rec.status === "closed") {
+    if (rec.outcome === "target") return {k: "tgt", he: "🎯 הגיעה ליעד"};
+    if (rec.outcome === "stop") return {k: "stp", he: "🛑 נסגרה בסטופ"};
+    return {k: "tm", he: "⏰ נסגרה בסוף היום"};
+  }
+  if (e && e.grade !== "A") return {k: "b", he: "👁️ מעקב בלבד"};
+  return {k: "live", he: "🟢 פעיל"};
+}
+function ladder(stop, entry, target, now, z) {
+  const span = target - stop, lo = stop - span * 0.08, hi = target + span * 0.08;
+  const x = v => Math.max(0, Math.min(100, 100 * (v - lo) / (hi - lo)));
+  const fx = D.fx || 3.6;
+  const gain = z?.shares ? Math.round(z.shares * (target - entry) * fx) : null;
+  let h = `<div class="lad">
+    <div class="trk" style="left:${x(stop)}%;width:${x(entry) - x(stop)}%;background:linear-gradient(90deg,#ef4444,#fecaca)"></div>
+    <div class="trk" style="left:${x(entry)}%;width:${x(target) - x(entry)}%;background:linear-gradient(90deg,#bbf7d0,#22c55e)"></div>
+    <div class="tk" style="left:${x(stop)}%"></div><div class="tk" style="left:${x(entry)}%"></div><div class="tk" style="left:${x(target)}%"></div>
+    <div class="lb l" style="left:${x(stop)}%"><b class="neg">סטופ</b><br>${usd(stop)}${z?.risk ? `<br><span class="neg">-${ils(z.risk)}</span>` : ""}</div>
+    <div class="lb" style="left:${x(entry)}%"><b>כניסה</b><br>${usd(entry)}</div>
+    <div class="lb r" style="left:${x(target)}%"><b class="pos">יעד</b><br>${usd(target)}${gain ? `<br><span class="pos">+${ils(gain)}</span>` : ""}</div>`;
+  if (now != null && isFinite(now)) h += `<div class="now" style="left:${x(now)}%"></div><div class="nowl" style="left:${x(now)}%">עכשיו ${usd(now)}</div>`;
+  return h + `</div>`;
+}
+function copyOrder(sym, n, entry, stop, target) {
+  const t = `BUY ${n} ${sym} LIMIT ${entry.toFixed(2)} | STOP ${stop.toFixed(2)} | TARGET ${target.toFixed(2)} | EXIT BY CLOSE`;
+  (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast("הפקודה הועתקה — הדבק אצל הברוקר"), () => prompt("העתק את הפקודה:", t));
+}
+function takeSig(sym, n, px, stop, target) {
+  const cash = myPf().cash, fit = Math.floor((cash - COMMISSION) / px);   // a second signal may not fit in the book
+  if (fit < 1) return toast("אין מזומן פנוי בתיק הווירטואלי — כבר יש עסקה פתוחה. מוכרים אותה קודם.");
+  if (fit < n) toast(`יש מזומן ל-${fit} מניות בלבד (מתוך ${n}) — קונה ${fit}`);
+  setTimeout(() => buy(sym, Math.min(n, fit), px, {stop, target, strategy: "radar_a"}), fit < n ? 900 : 0);
+}
+function sigCard(e, opts = {}) {
+  const rec = recFor(e), st = statusOf(rec, e), z = sizeOf(e), fx = D.fx || 3.6;
+  const entry = rec?.entry ?? e.price, closed = rec && rec.status === "closed";
+  const px = closed ? rec.exit : (e.now ?? e.price);
+  const R = rOf(entry, e.stop, px), pnl = z.shares ? Math.round(z.shares * (px - entry) * fx) : null;
+  const isA = e.grade === "A", live = st.k === "live" && isA;
+  const ageMin = Math.round((Date.now() - new Date(e.time)) / 60000), left = 45 - ageMin;
+  const chase = live && R != null && R > 0.5;            // price already ran > half the risk above entry
+  const held = myPf().pos?.[e.symbol];
+  const why = [isA ? "יום פריצות ✓" : "עוד אין פריצה מוצלחת היום", e.change_pct != null ? `+${e.change_pct.toFixed(1)}% היום` : null, e.rvol && e.rvol !== "—" ? `נפח ×${e.rvol}` : null, "שיא יומי חדש", "מעל VWAP"].filter(Boolean);
+  const fc = e.forecast_summary || fcOf(e.symbol)?.summary;
+  let note = "";
+  if (live && chase) note = `<div class="warnl">⚠️ המחיר כבר ${pctTxt(100 * (px / entry - 1))} מעל הכניסה — לא רודפים. נכנסים רק קרוב ל-${usd(entry)}.</div>`;
+  else if (live && left > 0) note = `<div class="okl">⏱ בתוקף עוד ${left} דק' · כניסה עד ${usd(entry * 1.005)}</div>`;
+  else if (live) note = `<div class="warnl">⌛ עברו ${ageMin} דק' מהסיגנל — אם לא נכנסת, מוותרים.</div>`;
+  return `<div class="sigc ${live ? "live" : ""}">
+    <div class="top">${logo(e.symbol)}<div class="nm"><b>${esc(name(e.symbol))} <span class="mut" style="font-size:13px;font-weight:500">${esc(e.symbol)}</span></b>
+      <small>${isA ? "פריצה A" : "פריצה B"} · ${ilTime(e.time)} · ${ago(e.time)}</small></div><span class="pill ${st.k}">${st.he}</span></div>
+    ${isA ? `<div class="act">${closed ? "נסגרה" : held ? "✅ בתיק שלך" : "⚡ קונים"} ${shares(held ? held.qty : z.shares)} ב-<span class="num">${usd(held ? held.avg : entry)}</span><small>≈${ils(z.cost)} מהתיק${closed ? "" : " · לא הגיעה לסטופ/יעד? מוכרים בסוף היום"}</small></div>`
+          : `<div class="act" style="font-size:15px">לא נכנסים — רק מעקב<small>נכנסים רק אחרי שפריצה אחת היום כבר הצליחה</small></div>`}
+    ${e.robot ? `<div class="${e.robot.ok ? "okl" : "warnl"}">🤖 ${e.robot.ok ? `הרובוט נכנס: ${e.robot.shares} מניות ב-${usd(e.robot.price)}` : `הרובוט לא נכנס: ${esc(e.robot.reason)}`}</div>` : ""}
+    ${note}
+    ${ladder(e.stop, entry, e.target, closed ? rec.exit : (e.now ?? null), isA ? z : null)}
+    ${isA && R != null ? `<div class="pnl"><span>${closed ? "תוצאה" : "רווח/הפסד עכשיו"}</span><span><b class="num ${cls(pnl)}">${pnl != null ? (pnl > 0 ? "+" : "") + ils(pnl) : "—"}</b> <small class="mut">${R >= 0 ? "+" : ""}${R.toFixed(2)}R</small></span></div>` : ""}
+    ${opts.noBtn ? "" : `<div class="acts">
+      ${live && !held && !chase && z.shares ? `<button class="btn buy" onclick="takeSig('${e.symbol}',${z.shares},${(e.now ?? entry).toFixed(4)},${e.stop},${e.target})">✅ נכנסתי</button>` : ""}
+      ${live && held ? `<button class="btn sell" onclick="sell('${e.symbol}',${held.qty},${px.toFixed(4)});render()">מכרתי</button>` : ""}
+      ${isA && !closed ? `<button class="btn ghost" onclick="copyOrder('${e.symbol}',${z.shares},${entry},${e.stop},${e.target})">📋 פקודה</button>` : ""}
+      <button class="btn ghost" onclick="openStock('${e.symbol}','day')">📈 גרף</button></div>`}
+    <details class="whyd"><summary>למה הסיגנל הזה?</summary><div style="margin-top:6px">${why.map(w => `<span class="chip ${w.includes("✓") ? "g" : ""}">${esc(w)}</span>`).join("")}</div>${fc ? `<div style="margin-top:6px;font-size:13.5px">📊 ${esc(fc)}</div>` : ""}</details>
+  </div>`;
+}
+function recAsEvent(r) {   // a tracked record shown with the same card when the live event list no longer has it
+  return {symbol: r.symbol, time: r.signal_time, grade: r.strategy === "radar_a" ? "A" : "B", price: r.ref_price, stop: r.stop,
+          target: r.target, shares: r.shares, risk_ils: r.risk_ils, cost_ils: r.shares ? Math.round(r.shares * r.ref_price * (D.fx || 3.6)) : null,
+          rvol: "—", change_pct: null};
+}
+function tradeIls(r) {
+  if (r.status !== "closed" || r.ret_final == null || !(r.ref_price > r.stop)) return null;
+  const R = r.ret_final / (100 * (r.ref_price - r.stop) / r.ref_price);
+  return Math.round(R * (r.risk_ils || RISK_ILS));
+}
+function alertsSection(limit, title) {
+  // every alert that was sent to the phone — so nothing the phone shows is missing from the app
+  const al = (D.alerts?.alerts || []).filter(a => (Date.now() - new Date(a.time)) / 36e5 < 24);
+  if (!al.length) return "";
+  const sym = a => ((a.title || "").match(/\b[A-Z]{1,5}(?:[.-][A-Z])?\b/) || [])[0];
+  return `<div class="sec"><h2>${title || "🔔 נשלח לטלפון"}</h2><span>${al.length}</span></div>` + al.slice(0, limit).map(a => {
+    const s = sym(a), body = esc(a.body || "").replace(/\n/g, "<br>");
+    return `<details class="card" style="padding:10px 12px;margin-bottom:8px"><summary style="cursor:pointer;list-style:none;display:flex;gap:8px;align-items:center">
+      <b style="flex:1">${esc(a.title)}</b><small class="mut">${ilTime(a.time)}</small></summary>
+      <div style="font-size:14px;line-height:1.7;margin-top:6px">${body}</div>
+      ${s ? `<button class="btn ghost" style="margin-top:8px" onclick="openStock('${s}','day')">פתח את ${esc(s)} ←</button>` : ""}</details>`;
+  }).join("");
+}
+function renderBreakouts() {
+  if (!D.ok) return `<div class="empty">לא הצלחתי לטעון נתונים.</div>`;
+  const m = market(), td = todayET();
+  const ev = (D.market_radar?.events || []).filter(e => (e.time || "").slice(0, 10) === td || (Date.now() - new Date(e.time)) / 36e5 < 8);
+  const aToday = radarRecs().filter(r => r.strategy === "radar_a" && (r.signal_time || "").slice(0, 10) === td);
+  const done = aToday.filter(r => r.status === "closed"), dayIls = done.reduce((a, r) => a + (tradeIls(r) || 0), 0);
+  let h = `<div class="mut" style="font-size:13.5px;margin:4px 2px">${m.open ? "🟢 סורק את כל השוק כל דקה" : "⚪ " + esc(m.label)}${D.market_radar?.updated ? " · עדכון " + ago(D.market_radar.updated) : ""}</div>`;
+  h += `<div class="tally"><div><div class="k">סיגנלים A היום</div><div class="v num">${aToday.length}</div></div>
+    <div><div class="k">נסגרו</div><div class="v num">${done.length}${done.length ? ` <small class="mut" style="font-size:12px">${done.filter(r => r.ret_final > 0).length}✓</small>` : ""}</div></div>
+    <div><div class="k">היום בשקלים</div><div class="v num ${cls(dayIls)}">${done.length ? (dayIls > 0 ? "+" : "") + ils(dayIls) : "—"}</div></div></div>`;
+  h += `<div class="seg">${[["now", "עכשיו"], ["today", "היום"], ["hist", "היסטוריה"]].map(([k, t]) => `<button class="${sigView === k ? "on" : ""}" onclick="sigView='${k}';render()">${t}</button>`).join("")}</div>`;
+  if (sigView === "now") {
+    const live = ev.filter(e => e.grade === "A" && statusOf(recFor(e), e).k === "live");
+    h += live.length ? live.map(e => sigCard(e)).join("")
+      : `<div class="empty" style="text-align:right;line-height:1.8"><b style="font-size:16px;color:var(--tx)">😌 אין עכשיו סיגנל פעיל</b><br>${m.open ? "המערכת בודקת כל דקה. סיגנל A מגיע רק ב\"יום פריצות\", בשעתיים הראשונות (16:30–18:30), ויישלח גם לטלפון." : "המסחר סגור. כשייפתח, סיגנלים יופיעו כאן ויישלחו לטלפון."}<br>יום בלי סיגנל = יום בלי מסחר. זה בסדר.</div>`;
+    if (!m.open) h += extSection();
+    const w = ev.filter(e => e.grade === "W" && (e.time || "").slice(0, 10) === td);
+    const wl = Object.values(w.reduce((m, e) => (m[e.symbol] = m[e.symbol] && m[e.symbol].level >= e.level ? m[e.symbol] : e, m), {}));
+    if (wl.length) h += `<div class="sec"><h2>👀 הרשימה שלך זזה</h2><span>${wl.length}</span></div>` + wl.map(e => `<button class="row" onclick="openStock('${e.symbol}','day')">${logo(e.symbol)}<div class="nm"><b>${esc(name(e.symbol))}</b><small>+${e.change_pct}% היום · ${ilTime(e.time)} · ${e.thin ? "נפח נמוך — לא כניסה" : e.rvol != null ? "נפח ×" + e.rvol : ""}</small></div><div class="px"><b>${usd(e.now ?? e.price)}</b><small class="${cls(e.since_pct)}">${e.since_pct != null ? "מאז " + pctTxt(e.since_pct) : ""}</small></div></button>`).join("");
+    const b = ev.filter(e => e.grade === "B").slice(0, 6);
+    if (b.length) h += `<div class="sec"><h2>👁️ במעקב — לא נכנסים</h2><span>${b.length}</span></div>` + b.map(e => `<button class="row" onclick="openStock('${e.symbol}','day')">${logo(e.symbol)}<div class="nm"><b>${esc(name(e.symbol))}</b><small>פריצה B · ${ilTime(e.time)} · נפח ×${e.rvol}</small></div><div class="px"><b>${usd(e.now ?? e.price)}</b><small class="${cls(e.since_pct)}">${e.since_pct != null ? "מאז " + pctTxt(e.since_pct) : ""}</small></div></button>`).join("")
+      + `<div class="note" style="text-align:right">פריצה B = עוד אף פריצה היום לא הצליחה. מחכים לראות — ברגע שאחת מצליחה, הפריצות הבאות הן A.</div>`;
+    h += alertsSection(10);
+  } else if (sigView === "today") {
+    const list = aToday.slice().sort((x, y) => (y.signal_time > x.signal_time) - (y.signal_time < x.signal_time));
+    h += list.length ? list.map(r => sigCard(ev.find(e => e.symbol === r.symbol && e.time === r.signal_time) || recAsEvent(r))).join("")
+      : `<div class="empty">עוד לא היה סיגנל A היום.</div>`;
+    h += alertsSection(40, "🔔 כל ההתראות (24 שע')");
+  } else {
+    h += radarBookSection();
+    const closed = radarRecs().filter(r => r.strategy === "radar_a" && r.status === "closed").slice(0, 20);
+    h += `<div class="sec"><h2>עסקאות אחרונות</h2><span>${closed.length || ""}</span></div>`;
+    h += closed.length ? closed.map(r => { const v = tradeIls(r), st = statusOf(r); return `<button class="row" onclick="openStock('${r.symbol}','day')">${logo(r.symbol)}<div class="nm"><b>${esc(name(r.symbol))}</b><small>${new Date(r.signal_time).toLocaleDateString("he-IL", {day: "numeric", month: "numeric"})} · ${ilTime(r.signal_time)} · <span class="pill ${st.k}" style="font-size:11px;padding:1px 7px">${st.he}</span></small></div><div class="px"><b class="num ${cls(v)}">${v != null ? (v > 0 ? "+" : "") + ils(v) : "—"}</b><small>${pctTxt(r.ret_final)}</small></div></button>`; }).join("")
+      : `<div class="empty">עוד אין עסקאות שנסגרו. הן יופיעו כאן אחרי ימי המסחר הראשונים.</div>`;
+  }
+  h += `<details class="card" style="margin-top:16px"><summary style="cursor:pointer;font-weight:700">איך הסיגנלים עובדים?</summary><div style="font-size:14px;line-height:1.8;margin-top:8px">
+    1. כל דקה המערכת בודקת את כל השוק: מניה ששוברת שיא חדש של היום, עלתה 2%+, מעל VWAP, ובנפח חריג לשעה הזו.<br>
+    2. <b>עד שפריצה אחת היום מצליחה — כל הפריצות B, רק מעקב.</b> ברגע שאחת הצליחה — זה "יום פריצות", והפריצות הבאות בשעתיים הראשונות הן <b>A: נכנסים</b>.<br>
+    3. הכמות מחושבת לבד: אם הסטופ ייפגע ההפסד יהיה עד ${ils(RISK_ILS)}. היעד: רווח של פי 2 מהסיכון (יחס סיכון-סיכוי 1:2). לא הגיעה לאף אחד — מוכרים בסוף היום.<br>
+    4. כל סיגנל נמדד עד הסוף, כולל עלויות. בבדיקה על 60 ימים זה הרוויח (56% הצלחה, כ-100 עסקאות) — עוד לא הוכח בזמן אמת.</div></details>`;
+  return h;
+}
+function combinedCard() {
+  const c = D.combined;
+  if (!c) return `<div class="card"><b>🧩 התיק המשולב</b><div class="mut" style="margin-top:6px">ייבנה בסריקה הבאה של המערכת (אחרי סגירת המסחר).</div></div>`;
+  const sl = c.sleeves || {}, tot = Object.values(sl).reduce((a, b) => a + b, 0) || 1;
+  const mPct = Math.round(100 * (sl["מומנטום"] || 0) / tot);
+  const hl = c.holdings_list || [];
+  const row = x => `<button class="row" onclick="openStock('${x.symbol}','swing')">${logo(x.symbol)}<div class="nm"><b>${esc(name(x.symbol))}</b><small>${esc(x.sleeve)} · ${ils(x.value)}</small></div><div class="px"><b>${usd(x.last)}</b><small class="${cls(x.pnl_pct)}">${pctTxt(x.pnl_pct)}</small></div></button>`;
+  return `<div class="card" style="border:1px solid var(--line)">
+    <div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:18px">🧩 התיק המשולב (ניסוי)</b><span class="mut" style="font-size:12.5px">מאז ${new Date(c.start).toLocaleDateString("he-IL")}</span></div>
+    <div style="display:flex;gap:10px;margin-top:10px">
+      <div style="flex:1"><div class="mut" style="font-size:12px">שווי</div><div class="num" style="font-size:22px;font-weight:800">${ils(c.equity)}</div><div class="${cls(c.ret_pct)}" style="font-weight:700">${pctTxt(c.ret_pct)}</div></div>
+      <div style="flex:1"><div class="mut" style="font-size:12px">S&amp;P 500 באותה תקופה</div><div class="num" style="font-size:22px;font-weight:800">${c.spy_pct == null ? "—" : pctTxt(c.spy_pct)}</div><div class="mut" style="font-size:12px">ירידה מקסימלית ${pctTxt(c.max_dd_pct)}</div></div></div>
+    <div style="margin-top:12px;font-size:13px" class="mut">הרכב התיק</div>
+    <div style="display:flex;height:12px;border-radius:6px;overflow:hidden;margin-top:4px"><div style="width:${mPct}%;background:#8b5cf6"></div><div style="flex:1;background:#14b8a6"></div></div>
+    <div style="display:flex;justify-content:space-between;font-size:12.5px;margin-top:4px"><span>🚀 מומנטום ${mPct}%</span><span>🛡️ מניות רגועות ${100 - mPct}%</span></div>
+    <div class="why" style="margin-top:10px;font-size:13.5px;line-height:1.7">למה משלבים? בבדיקה על 10 שנים: מומנטום לבד +21.9% בשנה אבל ירד עד 40%. מניות רגועות לבד +10.4% ונפלו פחות. <b>ביחד: +17.4% בשנה עם ירידה מקסימלית של 20%</b> (S&amp;P 500: +14.6%, ירידה של 24%). מתעדכן פעם בחודש.</div>
+  </div>
+  ${hl.length ? `<div class="sec"><h2>מה בתיק</h2><span>${hl.length} מניות</span></div>${hl.map(row).join("")}` : ""}`;
+}
+function renderMomentum() {
+  if (!D.ok) return `<div class="empty">לא הצלחתי לטעון נתונים.</div>`;
+  const mc = momentumCard();
+  return robotCard() + `<div class="sec" style="margin-top:22px"><h2>🧪 ניסויים לטווח ארוך</h2></div><div class="note" style="text-align:right;margin-bottom:8px">אלה לא חלק מהחשבון — רק מעקב, כדי לבדוק אם השיטה עובדת לאורך חודשים. לכן הכסף בהם מחולק שווה על הרבה מניות.</div>` + combinedCard() + `<div class="sec" style="margin-top:22px"><h2>🚀 תיק מומנטום בלבד (להשוואה)</h2></div>` + (mc || '<div class="empty">התיק ייבנה בסריקה הבאה של המערכת.</div>');
+}
+let moreTab = "signals";
+function renderMore() {
+  const tabs = [["signals", "כל האותות"], ["lab", "מעבדת אסטרטגיות"], ["market", "מניות ושוק"], ["auto", "מסחר אוטומטי"], ["mine", "התיק הידני שלי"]];
+  const bar = `<div style="display:flex;gap:6px;overflow-x:auto;margin:6px 0 4px">${tabs.map(([k, l]) => `<button class="btn ${moreTab === k ? "" : "ghost"}" style="white-space:nowrap;padding:8px 12px" onclick="moreTab='${k}';render()">${l}</button>`).join("")}</div>`;
+  return bar + {signals: renderSignals, lab: renderLab, market: renderMarket, auto: renderAuto, mine: renderMine}[moreTab]();
+}
+function go(t) { tab = t; document.querySelectorAll("#nav button").forEach(x => x.classList.toggle("on", x.dataset.t === t)); render(); scrollTo(0, 0); }
+function renderSignals() {
+  const m = market();
+  if (!D.ok) return `<div class="empty">לא הצלחתי לטעון נתונים. בדוק חיבור לאינטרנט ולחץ רענון למעלה.</div>`;
+  const all = signals();
+  let h = healthBanner() + `<div class="mut" style="font-size:12.5px;margin:2px 2px 0">${m.label}${m.hours ? " · " + m.hours + " (שעון ישראל)" : ""}</div>`;
+  if (D.paper_swing?.risk && D.paper_swing.risk.regime_ok === false)
+    h += `<div class="empty" style="text-align:right;border:1px solid #a16207;margin-top:8px">📉 השוק במגמת ירידה (S&P 500 מתחת לממוצע 200 יום). המערכת האוטומטית לא פותחת עסקאות סווינג חדשות עד שהמגמה תשתנה.</div>`;
+  const cx = D.market_context;
+  if (cx && (cx.economic || []).length && cx.day === new Date(Date.now() - 5 * 3600e3).toISOString().slice(0, 10)) {
+    const ev = [...new Map(cx.economic.map(e => [e.he, e])).values()];
+    h += `<div class="empty" style="text-align:right;border:1px solid #2563eb;margin-top:8px">📅 היום בארה"ב: ${ev.map(e => `<b>${esc(e.he)}</b>${e.gmt && /\d/.test(e.gmt) ? ` (${esc(String((parseInt(e.gmt) + 2) % 24).padStart(2, "0") + e.gmt.slice(2))} שעון ישראל)` : ""}`).join(" · ")} — השוק כולו עלול לזוז חזק סביב ההודעה.</div>`;
+  }
+  const pm = D.market_premarket;
+  if (!m.open && pm && pm.gappers && (Date.now() - new Date(pm.updated)) / 60000 < 40) {
+    h += `<div class="sec"><h2>🌅 לפני הפתיחה</h2><span>${ago(pm.updated)} · ${pm.checked} מניות נבדקו</span></div>`;
+    h += pm.gappers.length ? pm.gappers.slice(0, 8).map(g => `<button class="row" onclick="openStock('${g.symbol}','day')">${logo(g.symbol)}<div class="nm"><b>${esc(name(g.symbol))}</b><small>גאפ לפני הפתיחה · מחזור ${Number(g.volume).toLocaleString("en-US")}</small></div><div class="px"><b>${usd(g.price)}</b><small class="${cls(g.gap_pct)}">${pctTxt(g.gap_pct)}</small></div></button>`).join("")
+      : '<div class="empty">אין גאפים חריגים לפני הפתיחה</div>';
+  }
+  const sg = (D.market_surges?.surges || []).filter(x => (Date.now() - new Date(x.time)) / 864e5 < 4);
+  if (sg.length) {
+    h += `<div class="sec"><h2>🚀 זינוקי מחזור חריגים</h2><span>מכל השוק</span></div>`;
+    h += sg.slice(0, 6).map(x => `<button class="row" onclick="openStock('${x.symbol}','day')">${logo(x.symbol)}<div class="nm"><b>${esc(name(x.symbol))}</b><small>מחזור פי ${Math.round(x.ratio).toLocaleString("en-US")} מהרגיל · ${x.stage === "early" ? '<span class="pos">שלב מוקדם</span>' : '<span class="neg">שלב מאוחר</span>'} · ${x.has_news ? "יש חדשות" : '<span class="neg">בלי חדשות</span>'}</small></div><div class="px"><b>${usd(x.price)}</b><small class="${cls(x.change_pct)}">${pctTxt(x.change_pct)}</small></div></button>`).join("");
+    const ts = D.track_surge?.summary;
+    const done = ts ? ts.strategies.reduce((a, g) => a + g.closed, 0) : 0;
+    h += `<div class="note" style="text-align:right">⚠️ סיכון קיצוני: מניות כאלה יכולות לקרוס 50–90% תוך שעות. ${done ? `תוצאות בפועל של ${done} זינוקים קודמים: ${ts.strategies.filter(g => g.closed).map(g => `${esc(g.strategy_he || g.strategy)} ממוצע ${pctTxt(g.avg_ret_pct)}, הצלחה ${g.win_rate_pct}%`).join(" · ")}.` : "המערכת עוקבת אחרי כל זינוק ומודדת מה קרה אחריו — התוצאות יופיעו כאן."} מעקב בלבד, לא המלצה.</div>`;
+  }
+  const alerts = userAlerts();
+  if (alerts.length) h += `<div class="sec"><h2>🔴 למכור מהתיק שלך</h2></div>` + alerts.map(a => `<button class="row" onclick="openStock('${a.s}')">${logo(a.s)}<div class="nm"><b>${esc(name(a.s))}</b><small>${a.why}</small><div><span class="chip sell">${a.chip}</span></div></div><div class="px"><b>${usd(a.q.last)}</b></div></button>`).join("");
+  const sw = all.filter(o => o.mode === "swing"), day = all.filter(o => o.mode === "day" && o.fresh && m.open);
+  const good = [...day, ...sw].filter(o => o.grade !== "negative").sort((a, b) => (a.mode === "day" ? -1 : 1) - (b.mode === "day" ? -1 : 1) || (b.grade === "positive") - (a.grade === "positive") || b.score - a.score);
+  const watch = [...day, ...sw].filter(o => o.grade === "negative");
+  const freshest = [D.scan_day && day.length ? D.scan_day.created : null, D.scan_swing?.created].filter(Boolean).sort().pop();
+  if (m.open && freshDayScan(D.scan_day) && D.scan_day.scan_status === "partial")
+    h += `<div class="note">הסריקה חלקית: ${Number(D.scan_day.coverage?.daily || 0)} מתוך ${Number(D.scan_day.coverage?.requested || 0)} מניות נסרקו עם נתונים עדכניים והיסטוריה יומית.</div>`;
+  const proven = good.some(o => o.grade === "positive");
+  h += `<div class="sec"><h2>${proven ? "🟢 לקנות" : "🟡 הזדמנויות"}</h2><span>${freshest ? "סריקה " + ago(freshest) : ""}${good.length > 12 ? ` · 12 מתוך ${good.length}` : ""}</span></div>`;
+  if (good.length && !proven) h += `<div class="note" style="text-align:right;margin:0 2px 4px">אף שיטה עדיין לא הוכיחה רווח בבדיקה — אלה ההזדמנויות הכי טובות לפי הציון, לא המלצת קנייה.</div>`;
+  h += good.length ? good.slice(0, 12).map(sigRow).join("") : `<div class="empty">אין כרגע איתות משיטה שעברה בדיקה.</div>`;
+  h += `<div class="sec"><h2>⚡ מסחר יומי</h2><span>${m.open ? "נסרק בכל סגירת נר (5 דק') · מחיר כל דקה" : "בזמן המסחר בלבד"}</span></div>`;
+  if (!m.open) h += `<div class="empty">השוק סגור. איתותים יומיים יופיעו כאן בזמן המסחר${m.hours ? " — " + m.hours : ""}.</div>`;
+  else if (!freshDayScan(D.scan_day))
+    h += `<div class="empty">נתוני הסריקה היומית לא מעודכנים. תיק הנייר יכול להתעדכן בנפרד.</div>`;
+  else if (!day.length) h += `<div class="empty">אין כרגע איתות יומי. הסריקה הבאה בעוד כמה דקות.</div>`;
+  else {
+    const dg = day.filter(o => o.grade !== "negative").length, dw = day.length - dg;
+    h += `<div class="note" style="text-align:right;margin:0 2px 4px">${dg ? (dg === 1 ? 'איתות יומי אחד מופיע למעלה תחת "לקנות"' : `${dg} איתותים יומיים מופיעים למעלה תחת "לקנות"`) : "אין איתות יומי משיטה שעברה בדיקה"}${dw ? (dw === 1 ? ' · אחד נוסף תחת "למעקב בלבד"' : ` · ${dw} נוספים תחת "למעקב בלבד"`) : ""}.</div>`;
+  }
+  if (watch.length) h += `<details class="watch"><summary class="sec" style="list-style:none;cursor:pointer"><h2>👁️ למעקב בלבד (${watch.length})</h2><span>שיטות שנכשלו בבדיקה ▾</span></summary>
+      <div class="note" style="text-align:right;margin:0 2px 6px">השיטות האלה הפסידו בבדיקה על נתוני עבר. מוצגות כדי שתוכל לעקוב — לא מומלץ לקנות לפיהן.${watch.length > 30 ? ` מוצגות 30 הראשונות לפי ציון.` : ""}</div>${watch.sort((a, b) => b.score - a.score).slice(0, 30).map(sigRow).join("")}</details>`;
+  h += `<div class="note">לחץ על מניה לגרף, נקודות כניסה ויציאה וקנייה בתיק הווירטואלי שלך. סימולציה בלבד — לא ייעוץ השקעות.</div>`;
+  return h;
+}
+let mktFilter = "";
+function marketRows() {
+  const syms = Object.keys(D.market_daily?.bars || {});
+  const sigSet = new Set(signals().map(o => o.symbol)), wl = new Set(D.names?.watchlist || []);
+  const core = new Set(Object.keys(NAMES));
+  const pri = s => wl.has(s) ? 0 : sigSet.has(s) ? 1 : core.has(s) ? 2 : 3;
+  const f = mktFilter;
+  const hit = syms.filter(s => !f || s.toLowerCase().includes(f) || name(s).toLowerCase().includes(f) || (HEB[s] || "").includes(f))
+    .sort((a, b) => pri(a) - pri(b) || name(a).localeCompare(name(b)));
+  const LIM = f ? 60 : 120;
+  const rows = hit.slice(0, LIM).map(s => {
+    const q = quote(s), d = daily(s);
+    return `<button class="row" onclick="openStock('${s}')">${logo(s)}<div class="nm"><b>${esc(name(s))}</b><small>${esc(s)}${wl.has(s) ? ' · <span class="mut">ברשימה שלך</span>' : ""}${sigSet.has(s) ? ' · <span class="pos">יש איתות</span>' : ""}</small></div>
+      <div style="width:70px">${lineSvg(d.slice(-30).map(b => b[4]), {w: 140, h: 40, ch: 32, fill: false, sw: 1.6, color: (q?.chg ?? 0) >= 0 ? "#22c55e" : "#ef4444"})}</div>
+      <div class="px" style="min-width:78px"><b>${usd(q?.last)}</b><small class="${cls(q?.chg)}">${pctTxt(q?.chg)}</small></div></button>`;
+  }).join("");
+  const more = hit.length > LIM ? `<div class="note">מוצגות ${LIM} מתוך ${hit.length.toLocaleString("he-IL")} מניות — חפש שם או סימול כדי למצוא כל מניה</div>` : "";
+  return rows ? rows + more : (syms.length ? '<div class="empty">לא נמצאה מניה בשם הזה</div>' : '<div class="empty">אין נתוני מחירים עדיין — יופיעו אחרי הסריקה הבאה</div>');
+}
+const SEC_HE = {tech: "טכנולוגיה", semis: "שבבים", health: "בריאות", finance: "פיננסים", consumer: "צריכה", staples: "מוצרי יסוד",
+  energy: "אנרגיה", industrial: "תעשייה", materials: "חומרי גלם", utilities: "תשתיות", realestate: "נדל\"ן", comm: "תקשורת"};
+function breadthCard() {
+  const b = D.market_breadth;
+  if (!b || mktFilter) return "";
+  const mood = b.above50_pct >= 60 ? ["pos", "השוק חזק — רוב המניות במגמה עולה"] : b.above50_pct <= 40 ? ["neg", "השוק חלש — רוב המניות במגמה יורדת"] : ["mut", "השוק מעורב — אין כיוון ברור"];
+  const bar = (v) => `<div style="height:6px;border-radius:3px;background:var(--line);overflow:hidden"><div style="height:100%;width:${v}%;background:${v >= 50 ? "#22c55e" : "#ef4444"}"></div></div>`;
+  let h = `<div class="sec"><h2>מצב השוק</h2><span>${b.n} מניות · ${ago(b.updated)}</span></div><div class="card">
+    <div class="${mood[0]}" style="font-weight:600;margin-bottom:8px">${mood[1]}</div>
+    <div style="display:flex;justify-content:space-between;font-size:13px"><span>מעל ממוצע 50 יום</span><b class="num">${b.above50_pct}%</b></div>${bar(b.above50_pct)}
+    ${b.above200_pct != null ? `<div style="display:flex;justify-content:space-between;font-size:13px;margin-top:6px"><span>מעל ממוצע 200 יום</span><b class="num">${b.above200_pct}%</b></div>${bar(b.above200_pct)}` : ""}
+    <div class="grid2" style="margin-top:10px"><div class="stat"><div class="k">עלו / ירדו היום</div><div class="v num"><span class="pos">${b.advancers}</span> / <span class="neg">${b.decliners}</span></div></div>
+    <div class="stat"><div class="k">שיא / שפל שנתי</div><div class="v num"><span class="pos">${b.new_highs}</span> / <span class="neg">${b.new_lows}</span></div></div></div></div>`;
+  const rg = b.regime, SN = n => esc(D.evidence_swing?.strategies?.[n]?.title_he || n);
+  if (rg) h += `<div class="sec"><h2>🤖 מצב השוק לפי AI</h2></div><div class="card"><div style="font-weight:600">${esc(rg.name)}</div>
+    <div class="mut" style="font-size:13px;margin:4px 0 8px">S&amp;P 500: חודש ${pctTxt(rg.spy.ret20)} · תנודתיות ${rg.spy.vol20}% · מרחק מממוצע 200: ${pctTxt(rg.spy.d_sma200)}. המודל מצא ${rg.share_pct}% מהימים מאז 2018 במצב הזה.</div>
+    ${rg.best.length ? `<div style="font-size:14px">עבדו הכי טוב במצב כזה בעבר: ${rg.best.map(x => `${SN(x.strategy)} <span class="${cls(x.mean_r)} num">${x.mean_r}R</span>`).join(" · ")}</div>` : ""}
+    ${rg.worst.length ? `<div style="font-size:14px;margin-top:4px">הכי גרוע: ${rg.worst.map(x => `${SN(x.strategy)} <span class="${cls(x.mean_r)} num">${x.mean_r}R</span>`).join(" · ")}</div>` : ""}</div>`;
+  if ((b.anomalies || []).length) h += `<div class="sec"><h2>🤖 חריגות היום</h2><span>זוהו ע"י AI</span></div>${b.anomalies.map(a => `<button class="row" onclick="openStock('${a.symbol}')">${logo(a.symbol)}<div class="nm"><b>${esc(name(a.symbol))}</b><small>${esc(a.why)} · נפח פי ${a.rvol} · מול הסקטור ${pctTxt(a.vs_sector_pct)}</small></div><div class="px"><b class="${cls(a.ret_pct)}">${pctTxt(a.ret_pct)}</b><small>חריגות ${a.strength}</small></div></button>`).join("")}<div class="note">מניות שהתנועה או הנפח שלהן היום רחוקים מאוד מההתנהגות הרגילה שלהן — לרוב סימן לחדשות או לפעילות של גופים גדולים. זה לא אות קנייה.</div>`;
+  const mv = D.market_movers?.movers || [];
+  if (mv.length) h += `<div class="sec"><h2>🔥 זזות היום בכל השוק</h2><span>${ago(D.market_movers.updated)}</span></div>${mv.slice(0, 10).map(m => `<button class="row" onclick="openStock('${m.symbol}','day')">${logo(m.symbol)}<div class="nm"><b>${esc(name(m.symbol) !== m.symbol ? name(m.symbol) : (m.name || m.symbol))}</b><small>${esc(m.symbol)} · מחזור $${Math.round(m.dollar_vol / 1e6).toLocaleString("en-US")}M${m.price < 5 ? ' · <span class="neg">מניה זולה</span>' : ""}</small></div><div class="px"><b>${usd(m.price)}</b><small class="${cls(m.change_pct)}">${pctTxt(m.change_pct)}</small></div></button>`).join("")}<div class="note">מכל ~6,000 המניות בארה"ב (לא רק S&amp;P 500). מניות קטנות וזולות זזות חזק — לשני הכיוונים.</div>`;
+  if ((b.sectors || []).length) h += `<div class="sec"><h2>סקטורים — חודש אחרון</h2></div><div class="card">${b.sectors.map(x => `<div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--line)"><span>${esc(SEC_HE[x.sector] || x.sector)}</span><span class="num"><span class="${cls(x.m1)}">${pctTxt(x.m1)}</span> <small class="mut">היום ${pctTxt(x.d1)}</small></span></div>`).join("")}</div>`;
+  return h;
+}
+function momentumCard() {
+  const m = D.momentum;
+  if (!m || mktFilter) return "";
+  let h = `<div class="sec"><h2>🚀 תיק מומנטום חודשי</h2><span>מ-${new Date(m.start).toLocaleDateString("he-IL")}</span></div><div class="card">
+    <div class="grid2"><div class="stat"><div class="k">התיק</div><div class="v num ${cls(m.ret_pct)}">${pctTxt(m.ret_pct)}</div><div class="mut" style="font-size:11px">${ils(m.equity)}</div></div>
+    <div class="stat"><div class="k">S&amp;P 500 באותה תקופה</div><div class="v num ${cls(m.spy_pct)}">${m.spy_pct == null ? "—" : pctTxt(m.spy_pct)}</div></div>
+    <div class="stat"><div class="k">ירידה מקסימלית</div><div class="v num">${m.max_dd_pct}%</div></div>
+    <div class="stat"><div class="k">החלפה הבאה</div><div class="v num" style="font-size:15px">תחילת החודש</div></div></div>
+    <div class="note" style="text-align:right">20 המניות שעלו הכי חזק ויציב ב-12 החודשים האחרונים (בלי החודש האחרון), מכל השוק. מחליפים פעם בחודש. בבדיקה על 10 שנים: כ-35% בשנה מול 13% למדד, בשני חצאי התקופה — אבל הבדיקה אופטימית (רק מניות שקיימות היום). ירידות של עד ‎-33% קרו.</div></div>`;
+  const hl = m.holdings_list || [];
+  if (hl.length) h += `<div class="sec"><h2>מה התיק מחזיק</h2><span>${hl.length} מניות</span></div>` + hl.map(x => `<button class="row" onclick="openStock('${x.symbol}','swing')">${logo(x.symbol)}<div class="nm"><b>${esc(name(x.symbol))}</b><small>בתיק מ-${new Date(x.since).toLocaleDateString("he-IL")}${fcOf(x.symbol) ? ` · 📊 ${esc(fcOf(x.symbol).summary)}` : ""}</small></div><div class="px"><b>${usd(x.last)}</b><small class="${cls(x.pnl_pct)}">${pctTxt(x.pnl_pct)}</small></div></button>`).join("");
+  return h;
+}
+function renderLab() {   // strategy lab (owner's spec 14.12): stages, A-D accounts, phases, filters, debrief
+  const L = D.strategy_lab;
+  if (!L?.strategies) return `<div class="empty">המעבדה תתמלא אחרי הרצת המחקר הראשונה.</div>`;
+  const r2 = v => v == null ? "—" : (v >= 0 ? "+" : "") + Number(v).toFixed(2) + "R";
+  const p1 = v => v == null ? "—" : (v >= 0 ? "+" : "") + Number(v).toFixed(1) + "%";
+  let h = `<div class="card"><b>🧪 מעבדת אסטרטגיות</b><div style="font-size:14.5px;line-height:1.6;margin-top:6px">${esc(L.conclusion_he)}</div>
+    <div class="mut" style="font-size:12px;margin-top:6px">${esc(L.note_he)}</div></div>`;
+  for (const [key, title] of [["dev", "חשבונות השוואה · בדיקת walk-forward 7.2023-6.2025"], ["holdout", "חשבונות השוואה · בדיקה עצמאית 7.2025-10.2026"]]) {
+    const A = L.accounts?.[key];
+    if (!A) continue;
+    h += `<div class="card"><b>${title}</b><div class="mut" style="font-size:12px;margin:4px 0">כל חשבון מתחיל ב-₪20,000, סיכון 0.5% לעסקה, עד 3 פתוחות, אותם נתונים ואותן עלויות.</div>` +
+      ["A", "B", "C", "D", "E"].filter(k => A[k]).map(k => { const a = A[k];
+        return `<div style="display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-top:1px solid var(--line)"><div><b>${esc(a.name_he)}</b>
+          <div class="mut" style="font-size:12px">${a.trades || 0} עסקאות${a.trades ? ` · ${r2(a.exp_r)} לעסקה · ירידה מקסימלית ${p1(-(a.max_dd_pct || 0))} · הצלחה ${Math.round(100 * (a.win || 0))}%` : ""}</div></div>
+          <div class="num ${cls(a.net_return_pct)}" style="font-weight:800">${p1(a.net_return_pct)}</div></div>`; }).join("") + `</div>`;
+  }
+  const groups = [["פעילות (וירטואלי)", ["virtual", "evaluation", "approved"]], ["עברו בדיקות, ממתינות", ["historical", "independent"]], ["במחקר", ["research"]], ["נפסלו", ["rejected"]]];
+  for (const [title, st] of groups) {
+    const rows = L.strategies.filter(x => st.includes(x.stage));
+    if (!rows.length) continue;
+    h += `<div class="sec"><h2>${title}</h2><span>${rows.length}</span></div>` + rows.map(x => `<details class="card" style="margin-bottom:6px"><summary style="display:flex;justify-content:space-between;gap:8px">
+      <span><b>${esc(x.he)}</b> <span class="mut" style="font-size:12px">· ${esc(x.family_he)}</span></span><span class="num ${cls(x.dev_exp_r)}">${r2(x.dev_exp_r)}</span></summary>
+      <div style="font-size:12.5px;line-height:1.6;margin-top:6px">${esc(x.stage_he)}${(x.reasons || []).length ? ": " + esc(x.reasons.join("; ")) : ""}</div>
+      <div class="mut" style="font-size:12px" dir="ltr">${esc(x.rule)}</div>
+      <div class="mut" style="font-size:12px">מחוץ למדגם: ${x.dev_n ?? 0} עסקאות, ${r2(x.dev_exp_r)} (טווח ${r2(x.dev_ci?.[0])} עד ${r2(x.dev_ci?.[1])}) · בדיקה עצמאית: ${x.hold_n ?? 0} עסקאות, ${r2(x.hold_exp_r)}${x.config ? ` · ${esc(x.config)}` : ""}${x.existing ? ` · קיים: ${esc(x.existing)}` : ""}</div></details>`).join("");
+  }
+  const ph = (L.phase || []).filter(x => x.period === "dev");
+  if (ph.length) {
+    const NM = {2: "פעילות חריגה", 3: "התפתחות מומנטום", 4: "פריצה", 5: "תיקון", 6: "המשך מגמה", 7: "האצה", 8: "היחלשות", 9: "מיצוי", 10: "היפוך אפשרי"};
+    h += `<div class="card"><b>מתי עוד כדאי להצטרף? (שלב התנועה)</b><div class="mut" style="font-size:12px;margin:4px 0">קנייה בדקה שאחרי שהמניה נכנסה לשלב, אחרי עלויות. ממוצע לעסקה עד 30 דקות ועד סוף היום.</div>` +
+      ph.map(x => `<div style="display:flex;justify-content:space-between;padding:5px 0;border-top:1px solid var(--line);font-size:13px"><span>${NM[x.state] || x.state} <span class="mut">(${x.n.toLocaleString()})</span></span><span class="num"><span class="${cls(x.ret30_pct)}">${p1(x.ret30_pct)}</span> / <span class="${cls(x.ret_eod_pct)}">${p1(x.ret_eod_pct)}</span></span></div>`).join("") + `</div>`;
+  }
+  if ((L.filters || []).length) {
+    const FN = {rvol_1_5: "מחזור יחסי 1.5+", vwap_side: "בצד הנכון של VWAP", spy_with_trade: "S&P בכיוון העסקה", price_ge_10: "מחיר $10+", price_le_100: "מחיר עד $100", atr_2_8pct: "תנודתיות יומית 2-8%", liq_ge_50m: "מחזור כספי $50M+", first_2h: "רק בשעתיים הראשונות", gap_ge_2pct: "פער פתיחה 2%+", rs_with_trade: "חזקה מהנאסד״ק"};
+    h += `<div class="card"><b>מסננים: עוזרים או חוסמים?</b><div class="mut" style="font-size:12px;margin:4px 0">עסקאות שעברו את המסנן מול אלה שנחסמו (אותן שיטות, יציאה פי 2).</div>` +
+      L.filters.map(x => `<div style="display:flex;justify-content:space-between;padding:5px 0;border-top:1px solid var(--line);font-size:13px"><span>${FN[x.filter] || x.filter}</span><span class="num">עברו ${r2(x.pass_r)} · נחסמו ${r2(x.fail_r)}</span></div>`).join("") + `</div>`;
+  }
+  const TD = D.strategy_track_daily;   // after-close record of the daily-bar rules (track_daily.py), record-only
+  if (TD?.indices && Object.keys(TD.indices).length) {
+    const IXN = {"^TA125.TA": "ת״א 125", "TA35.TA": "ת״א 35", "TA90.TA": "ת״א 90", "^GSPC": "S&P 500", "SPY": "SPY", "QQQ": "נאסד״ק 100 (QQQ)"};
+    const RN = {sma200: "מעל ממוצע 200", sma50_200: "ממוצע 50 מעל 200", donchian: "פריצה/שבירה", monthly10: "10 חודשים", dip: "קנייה בירידה"};
+    h += `<div class="card"><b>📊 מדדים: באיזה כלל נמצאים בשוק עכשיו</b><div class="mut" style="font-size:12px;margin:4px 0">רישום בלבד. במחקר על 10-34 שנים, החזקה פשוטה הרוויחה יותר מכל כלל; הכללים חתכו בערך חצי מהירידות.</div>` +
+      Object.entries(TD.indices).map(([s, hist]) => { const x = hist[hist.length - 1];
+        return `<div style="padding:6px 0;border-top:1px solid var(--line);font-size:13px"><b>${IXN[s] || esc(s)}</b> <span class="mut num">${x.close} · ${x.day}</span><div class="mut" style="font-size:12px">${Object.keys(RN).map(r => `${x[r] ? "🟢" : "⚪"} ${RN[r]}`).join(" · ")}</div></div>`; }).join("") + `</div>`;
+  }
+  const MO = TD?.momentum;
+  if (MO?.open || (MO?.months || []).length) {
+    const tot = (MO.months || []).reduce((a, m) => a * (1 + m.ret_pct / 100), 1);
+    h += `<div class="card"><b>מומנטום 12 חודשים (פעם בחודש, 20 מניות)</b><div class="mut" style="font-size:12px;margin:4px 0">רישום בלבד. במחקר ניצח את S&P 500 בשתי התקופות, אבל עוד לא מובהק וירידה מקסימלית גדולה.</div>` +
+      ((MO.months || []).length ? `<div style="font-size:13px">${MO.months.length} חודשים · מצטבר <span class="num ${cls(tot - 1)}">${p1(100 * (tot - 1))}</span></div>` : "") +
+      (MO.open ? `<div class="mut" style="font-size:12px;margin-top:4px" dir="ltr">${esc(MO.open.symbols.join(" · "))}</div><div class="mut" style="font-size:12px">נבחרו ב-${esc(MO.open.decided)}</div>` : "") + `</div>`;
+  }
+  if (TD?.by_rule && Object.keys(TD.by_rule).length) {
+    const EN = {pullback: "תיקון במגמה עולה", base_bo: "פריצה מבסיס", event: "אחרי אירוע", oversold: "אחרי ירידה חדה"}, XN = {t5: "יעד 5%", t75: "יעד 7.5%", t10: "יעד 10%", trail: "סטופ נגרר"};
+    h += `<div class="card"><b>סווינג של כמה ימים: תוצאות מהרישום</b><div class="mut" style="font-size:12px;margin:4px 0">מ-${TD.days?.[0] || ""} · ${TD.open || 0} פתוחות · אחרי עלות 0.25%</div>` +
+      Object.entries(TD.by_rule).map(([k, v]) => { const [e, x] = k.split(":");
+        return `<div style="display:flex;justify-content:space-between;padding:5px 0;border-top:1px solid var(--line);font-size:13px"><span>${EN[e] || e} · ${XN[x] || x} <span class="mut">(${v.n})</span></span><span class="num ${cls(v.sum_net)}">${p1(100 * v.sum_net / Math.max(v.n, 1))} לעסקה</span></div>`; }).join("") + `</div>`;
+  }
+  const mv = L.movers;
+  if (mv?.n) h += `<div class="card"><b>תחקיר: מניות שזזו 6%+ במהלך היום</b><div style="font-size:13px;line-height:1.7;margin-top:4px">${mv.n.toLocaleString()} מקרים. איתות של שיטה כלשהי לפני חצי מהתנועה: ${Math.round(100 * mv.share_signal_before_half)}% · פעילות חריגה זוהתה לפני חצי מהתנועה: ${Math.round(100 * mv.share_unusual_before_half)}% · מחיר מעל $100: ${Math.round(100 * mv.share_price_over_100)}% · בלי פער פתיחה: ${Math.round(100 * mv.share_gap_under_2)}%</div></div>`;
+  return h;
+}
+function renderMarket() {
+  return momentumCard() + breadthCard() + `<input class="search" id="search" placeholder="חיפוש מניה (שם או סימול)" value="${esc(mktFilter)}">
+    <div class="note" style="margin:2px 0 6px;text-align:right">${market().open ? "בזמן המסחר: מחירים נבדקים כל דקה (המסך מתעדכן כל כמה דקות; התראה לטלפון יוצאת מיד)" : "מחירי הסגירה האחרונים · השינוי מול יום המסחר הקודם"}</div>
+    <div id="mlist">${marketRows()}</div>
+    <div class="note">הגרף הקטן: 30 ימי מסחר אחרונים</div>`;
+}
+function renderMine() {
+  if (!D.ok) return `<div class="empty">לא הצלחתי לטעון מחירים. לחץ רענון למעלה.</div>`;
+  const p = myPf(); recordEquity(p);
+  const v = pfValue(p), chg = v.ils - p.start, pos = Object.entries(p.pos);
+  let h = `<div class="hero"><div class="l">התיק הווירטואלי שלי</div><div class="v num">${ils(v.ils)}</div>
+    <div class="num ${cls(chg)}" style="font-weight:650">${chg >= 0 ? "+" : ""}${ils(chg)} (${pctTxt(chg / p.start * 100)})</div>
+    ${!p.hist.length ? '<div class="mut" style="font-size:12.5px">הירידה הקטנה בהתחלה = עלות המרת שקלים לדולרים (0.25%)</div>' : ""}</div>
+    ${p.eq.length > 1 ? `<div class="card" style="padding:8px">${lineSvg(p.eq.map(e => e.v), {base: p.start, ch: 110})}</div>` : ""}
+    <div class="grid2"><div class="stat"><div class="k">מזומן</div><div class="v num">${usd(p.cash)}</div></div><div class="stat"><div class="k">מניות</div><div class="v num">${usd(v.usd - p.cash)}</div></div></div>
+    <div class="sec"><h2>אחזקות</h2><span>${pos.length}</span></div>`;
+  h += pos.length ? pos.map(([s, x]) => {
+    const q = quote(s), last = q?.last ?? x.avg, pl = (last - x.avg) * x.qty, plp = (last / x.avg - 1) * 100;
+    return `<button class="row" onclick="openStock('${s}')">${logo(s)}<div class="nm"><b>${esc(name(s))}</b><small>${shares(x.qty)} · ממוצע ${usd(x.avg)}</small></div>
+      <div class="px"><b>${usd(last * x.qty)}</b><small class="${cls(pl)}">${pl >= 0 ? "+" : ""}${usd(pl)} (${pctTxt(plp)})</small></div></button>`;
+  }).join("") : '<div class="empty">אין עדיין מניות. פתח איתות או מניה ולחץ "קנה".</div>';
+  if (p.hist.length) h += `<div class="sec"><h2>היסטוריה</h2></div><div class="card">${p.hist.slice(0, 15).map(t => `<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)"><span>${t.side === "buy" ? '<span class="pos">קנייה</span>' : '<span class="neg">מכירה</span>'} ${t.qty} ${esc(t.sym)} · <span class="num">${usd(t.price)}</span></span><span class="mut" style="font-size:12px">${new Date(t.t).toLocaleDateString("he-IL")}${t.pnl != null ? ` · <span class="${cls(t.pnl)} num">${usd(t.pnl)}</span>` : ""}</span></div>`).join("")}</div>`;
+  h += `<button class="btn ghost" style="margin-top:16px" onclick="resetMine()">איפוס התיק ל-₪20,000</button><div class="note">התיק הזה נשמר בטלפון שלך. עמלה $1 לכל פקודה, עלות המרת מט"ח 0.25%.</div>`;
+  return h;
+}
+function resetMine() { if (confirm("לאפס את התיק הווירטואלי?")) { store.set("tl_pf_v1", null); render(); } }
+let autoMode = "swing";
+const REJ_HE = {kill_switch: "מתג חירום", halted: "עצירה מירידה מהשיא", daily_loss: "תקרת הפסד יומי", weekly_loss: "תקרת הפסד שבועי",
+  cooldown: "צינון אחרי הפסדים", max_positions: "מקסימום פוזיציות", max_trades: "מקסימום עסקאות ביום", sector: "ריכוז בסקטור",
+  min_price: "מחיר נמוך", liquidity: "מחזור נמוך", pdt: "כלל PDT", earnings: "דוחות קרובים", data_check: "נתון חשוד", news_risk: "חדשות מסוכנות",
+  no_cash: "אין מזומן", size_zero: "גודל 0", bad_stop: "סטופ לא תקין", after_cutoff: "מאוחר מדי ביום", already_open: "כבר בתיק",
+  regime: "שוק יורד", heat: "תקרת סיכון כוללת", shock: "בלם חירום"};
+function protectCard(b) {
+  const r = b.risk || {}, L = r.limits, pf = b.portfolio;
+  if (!L) return "";
+  const fx = pf.fx_rate || 3.3, eq = pf.equity_usd || L.start_equity_usd;
+  const heat = (pf.positions || []).reduce((a, p) => a + Math.max(0, p.qty * ((p.last || p.entry) - p.stop)), 0);
+  const today = new Date().toISOString().slice(0, 10);
+  const row = (ok, name, val) => `<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)"><span>${ok ? "🟢" : "🔴"} ${name}</span><span class="num mut" style="font-size:13px">${val}</span></div>`;
+  const used = (v, lim) => `${ils(Math.max(0, -v) * fx)} מתוך ${ils(lim * L.start_equity_usd * fx)}`;
+  const dd = r.peak_equity_usd ? 100 * (eq / r.peak_equity_usd - 1) : 0;
+  let h = `<div class="sec"><h2>🛡️ מערכות הגנה</h2><span>${r.halted || r.kill_switch ? '<span class="neg">מסחר עצור</span>' : '<span class="pos">הכול תקין</span>'}</span></div><div class="card">`;
+  h += row(!r.kill_switch, "מתג חירום", r.kill_switch ? "פעיל — אין מסחר" : "כבוי");
+  h += row(!r.halted, `עצירה בירידה של ${Math.round(100 * L.max_drawdown_pct)}% מהשיא`, `עכשיו ${dd.toFixed(1)}%`);
+  h += row(r.day_pnl_usd > -L.daily_loss_pct * L.start_equity_usd, "תקרת הפסד יומי", used(r.day_pnl_usd, L.daily_loss_pct));
+  h += row(r.week_pnl_usd > -L.weekly_loss_pct * L.start_equity_usd, "תקרת הפסד שבועי", used(r.week_pnl_usd, L.weekly_loss_pct));
+  h += row(heat < L.max_heat_pct * eq, "סיכון כולל פתוח (עד הסטופים)", `${(100 * heat / eq).toFixed(1)}% מתוך ${Math.round(100 * L.max_heat_pct)}%`);
+  h += row(!(r.shock_until && r.shock_until >= today), `בלם חירום (נפילת שוק ${Math.round(100 * L.shock_pct * (autoMode === "swing" ? 1.5 : 1))}%)`, r.shock_until && r.shock_until >= today ? "פעיל" : "לא הופעל");
+  if (autoMode === "swing") h += row(r.regime_ok !== false, "מסנן מגמת שוק (ממוצע 200)", r.regime_ok === false ? "שוק יורד — חסום" : "שוק עולה");
+  h += row(!r.cooldown_until || r.cooldown_until < today, "צינון אחרי רצף הפסדים", r.cooldown_until && r.cooldown_until >= today ? `עד ${r.cooldown_until}` : `${r.consecutive_losses || 0} הפסדים ברצף`);
+  h += `</div><div class="note">סיכון לעסקה: ${(100 * L.risk_per_trade_pct).toFixed(1)}% מהתיק · עד ${L.max_positions} פוזיציות · עד ${L.max_per_sector} באותו סקטור · יציאה לפני דוחות · חסימת חדשות מסוכנות · בדיקת נתונים חשודים</div>`;
+  const rj = Object.entries(r.rejections || {}).sort((a, x) => x[1] - a[1]).slice(0, 6);
+  if (rj.length) h += `<div class="card" style="margin-top:8px"><div class="mut" style="font-size:13px;margin-bottom:4px">עסקאות שההגנות חסמו</div>${rj.map(([k, n]) => `<div style="display:flex;justify-content:space-between;padding:3px 0"><span>${esc(REJ_HE[k] || k)}</span><b class="num">${n}</b></div>`).join("")}</div>`;
+  return h;
+}
+function analyticsCard(b) {
+  const s = b.stats;
+  let h = `<div class="sec"><h2>📊 ניתוח ביצועים</h2><span>${s?.trades || 0} עסקאות</span></div>`;
+  if (!s || !s.trades) return h + '<div class="empty">הניתוח יופיע אחרי העסקאות הראשונות שייסגרו</div>';
+  const f = (v, suf = "") => v == null ? "—" : v + suf;
+  const st = (k, v, hint) => `<div class="stat"><div class="k">${k}</div><div class="v num">${v}</div>${hint ? `<div class="mut" style="font-size:11px">${hint}</div>` : ""}</div>`;
+  h += `<div class="grid2">${st("פקטור רווח", f(s.profit_factor), "רווחים ÷ הפסדים · מעל 1.5 טוב")}${st("תוחלת לעסקה", f(s.evidence?.mean_r, "R"), "רווח ממוצע ביחידות סיכון")}
+    ${st("יחס רווח/הפסד", f(s.payoff_ratio), "רווח ממוצע ÷ הפסד ממוצע")}${st("אחוז הצלחה", f(s.win_rate_pct, "%"))}
+    ${st("שארפ", f(s.sharpe), "תשואה ביחס לתנודתיות · מעל 1 טוב")}${st("סורטינו", f(s.sortino), "כמו שארפ, רק ירידות")}
+    ${st("ירידה מקסימלית", f(s.max_drawdown_pct, "%"))}${st("רצף הפסדים ארוך", f(s.max_consec_losses))}
+    ${st("רווח שיא ממוצע בעסקה", f(s.avg_mfe_pct, "%"), "כמה העסקה הייתה ברווח בשיאה")}${st("ירידה ממוצעת בעסקה", f(s.avg_mae_pct, "%"), "כמה ירדה לפני היציאה")}
+    ${st("החזקה ממוצעת", f(s.avg_bars_held, autoMode === "swing" ? " ימים" : " נרות"))}${st("עמלות ששולמו", usd(s.fees_usd))}</div>`;
+  const bs = Object.entries(s.by_strategy || {});
+  if (bs.length) h += `<div class="card" style="margin-top:8px"><div class="mut" style="font-size:13px;margin-bottom:4px">לפי שיטה</div>${bs.map(([k, v]) => `<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--line)"><span>${esc(D["evidence_" + autoMode]?.strategies?.[k]?.title_he || k)}<br><small class="mut">${v.trades} עסקאות · הצלחה ${v.win_rate_pct}%</small></span><b class="num ${cls(v.net_pnl_ils)}">${ils(v.net_pnl_ils)}</b></div>`).join("")}</div>`;
+  const er = Object.entries(s.exit_reasons || {});
+  if (er.length) h += `<div class="note">סיבות יציאה: ${er.map(([k, n]) => `${esc(EXIT[k] || k)} ${n}`).join(" · ")}</div>`;
+  return h;
+}
+const FEAT_HE = {ret1: "תשואה יומית", ret5: "תשואה שבועית", ret20: "תשואה חודשית", ret63: "תשואה 3 חודשים", d_sma20: "מרחק מממוצע 20",
+  d_sma50: "מרחק מממוצע 50", d_sma200: "מרחק מממוצע 200", rsi14: "RSI", atr_pct: "תנודתיות", rvol: "נפח יחסי", range_pos: "מיקום בטווח 20 יום",
+  d_hi252: "מרחק משיא שנתי", gap: "גאפ פתיחה", bar_pos: "סגירה ביחס לנר", spy_ret20: "מגמת השוק בחודש", spy_trend: "השוק מעל/מתחת לממוצע"};
+function aiCard() {
+  const a = D["ai_" + autoMode];
+  let h = `<div class="sec"><h2>🤖 שכבת AI</h2><span>${a ? (a.active ? '<span class="pos">פעילה</span>' : '<span class="mut">במעקב בלבד</span>') : ""}</span></div>`;
+  if (!a) return h + '<div class="empty">המודל יאומן במחקר השבועי הקרוב</div>';
+  if (!a.test) return h + `<div class="empty">${esc(a.reason || "אין מספיק נתונים לאימון")}</div>`;
+  const t = a.test;
+  h += `<div class="card"><div style="margin-bottom:8px">מודל למידת מכונה שלמד מ-${a.n.toLocaleString("he-IL")} עסקאות עבר, ונותן לכל אות סיכוי הצלחה. ${esc(a.reason)}.</div>
+    <div class="mut" style="font-size:13px;margin-bottom:4px">מבחן על ${t.n.toLocaleString("he-IL")} עסקאות שהמודל לא ראה:</div>
+    <div class="grid2"><div class="stat"><div class="k">כל האותות</div><div class="v num ${cls(t.base_mean_r)}">${t.base_mean_r}R</div><div class="mut" style="font-size:11px">הצלחה ${t.base_win_pct}%</div></div>
+    <div class="stat"><div class="k">חצי עליון לפי AI</div><div class="v num ${cls(t.top_half_mean_r)}">${t.top_half_mean_r}R</div><div class="mut" style="font-size:11px">הצלחה ${t.top_half_win_pct}%</div></div></div>
+    <div class="note" style="text-align:right">דיוק הדירוג (AUC): ${t.auc ?? "—"} · 0.5 = ניחוש, מעל 0.55 = יש ערך. ${a.active ? "האותות מדורגים מחדש לפי המודל." : "המודל לא משנה את הדירוג עד שיוכיח את עצמו."}</div>
+    ${a.models ? `<div class="mut" style="font-size:13px;margin-bottom:4px">3 מודלים נבדקו: ${[["logistic", "רגרסיה"], ["knn", "מקרים דומים"], ["ensemble", "שילוב"]].map(([k, n]) => a.models[k] ? `${n} AUC ${a.models[k].auc}` : "").filter(Boolean).join(" · ")}</div>` : ""}
+    ${(a.top_features || []).length ? `<div class="mut" style="font-size:13px">מה הכי משפיע: ${a.top_features.map(([k, w]) => `${esc(FEAT_HE[k] || k)} ${w > 0 ? "↑" : "↓"}`).join(" · ")}</div>` : ""}</div>`;
+  return h;
+}
+function renderAuto() {
+  const b = autoMode === "swing" ? D.paper_swing : D.paper_day;
+  let h = `<div class="seg"><button class="${autoMode === "swing" ? "on" : ""}" onclick="autoMode='swing';render()">סווינג</button><button class="${autoMode === "day" ? "on" : ""}" onclick="autoMode='day';render()">מסחר יומי</button></div>`;
+  if (!b?.exists || !b.portfolio) return h + '<div class="empty">התיק האוטומטי ייפתח בהרצה הראשונה</div>';
+  const pf = b.portfolio, chg = pf.equity_ils - b.start_ils, eq = Object.values(b.daily_equity || {});
+  h += `<div class="hero"><div class="l">המערכת סוחרת לבד בכסף וירטואלי</div><div class="v num">${ils(pf.equity_ils)}</div><div><span class="num ${cls(chg)}">${chg >= 0 ? "+" : ""}${ils(chg)}</span> <span class="mut">מאז ${new Date(b.created).toLocaleDateString("he-IL")}</span></div></div>`;
+  if (eq.length > 1) h += `<div class="card" style="padding:8px">${lineSvg(eq, {base: b.start_ils, ch: 110})}</div>`;
+  {
+    const spy = D.market_daily?.bars?.SPY || [], cd = String(b.created).slice(0, 10);
+    const base = spy.filter(x => x[0] <= cd).pop() || spy[0], spyChg = base && spy.length ? 100 * (spy[spy.length - 1][4] / base[4] - 1) : null;
+    let peak = b.start_ils, dd = 0;
+    for (const v of eq.concat([pf.equity_ils])) { peak = Math.max(peak, v); dd = Math.min(dd, 100 * (v / peak - 1)); }
+    const trs = b.trades || [], wins = trs.filter(t => t.pnl_ils > 0).length;
+    h += `<div class="grid2"><div class="stat"><div class="k">התיק / S&amp;P 500 (אותה תקופה)</div><div class="v num"><span class="${cls(chg)}">${pctTxt(100 * chg / b.start_ils)}</span> / <span class="${cls(spyChg)}">${spyChg == null ? "—" : pctTxt(spyChg)}</span></div></div>
+      <div class="stat"><div class="k">ירידה מקסימלית</div><div class="v num ${dd < 0 ? "neg" : ""}">${dd.toFixed(1)}%</div></div>
+      <div class="stat"><div class="k">עסקאות מוצלחות</div><div class="v num">${trs.length ? Math.round(100 * wins / trs.length) + "%" : "—"}</div></div>
+      <div class="stat"><div class="k">עסקאות שנסגרו</div><div class="v num">${trs.length}</div></div></div>`;
+  }
+  h += `<div class="grid2"><div class="stat"><div class="k">מזומן זמין</div><div class="v num">${usd(pf.cash_settled_usd)}</div></div><div class="stat"><div class="k">ממתין לסליקה</div><div class="v num">${usd(pf.cash_unsettled_usd)}</div></div></div>`;
+  h += `<div class="sec"><h2>פוזיציות</h2><span>${pf.positions.length}</span></div>`;
+  h += pf.positions.length ? pf.positions.map(p => `<button class="row" onclick="openStock('${p.symbol}')">${logo(p.symbol)}<div class="nm"><b>${esc(name(p.symbol))}</b><small>${shares(p.qty)} · כניסה ${usd(p.entry)} · סטופ ${usd(p.stop)}</small></div><div class="px"><b>${usd(p.last)}</b><small class="${cls(p.unrealized_usd)}">${p.unrealized_usd > 0 ? "+" : ""}${usd(p.unrealized_usd)}</small></div></button>`).join("") : '<div class="empty">אין פוזיציות פתוחות כרגע</div>';
+  if ((b.pending_exits || []).length) h += `<div class="note" style="text-align:right">🤖 המערכת תמכור בפתיחה הבאה: ${b.pending_exits.map(x => esc(name(x.symbol)) + " (" + esc(EXIT[x.reason] || "יציאה") + ")").join(", ")}</div>`;
+  const tr = (b.trades || []).slice().reverse().slice(0, 20);
+  h += `<div class="sec"><h2>עסקאות שנסגרו</h2><span>${(b.trades || []).length}</span></div>`;
+  h += tr.length ? tr.map(t => `<div class="row">${logo(t.symbol)}<div class="nm"><b>${esc(name(t.symbol))}</b><small>${esc(EXIT[t.reason] || "יציאה")} · ${new Date(t.exit_time).toLocaleDateString("he-IL")}</small></div><div class="px"><b class="${cls(t.pnl_ils)}">${t.pnl_ils >= 0 ? "+" : ""}${ils(t.pnl_ils)}</b></div></div>`).join("") : '<div class="empty">עוד אין עסקאות שנסגרו</div>';
+  h += protectCard(b) + analyticsCard(b) + aiCard();
+  const tk = autoMode === "swing" ? D.track_swing : D.track_day;
+  h += `<div class="sec"><h2>תוצאות האותות בפועל</h2><span>${tk ? tk.summary.total : 0} אותות</span></div>`;
+  if (tk && tk.summary.strategies.length) {
+    h += `<div class="card">${tk.summary.strategies.map(g => `<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)"><span>${esc(g.strategy_he || g.strategy)}<br><small class="mut">${g.signals} אותות · ${g.closed} הסתיימו${g.open ? ` · ${g.open} במעקב` : ""}</small></span><span class="num" style="text-align:left">${g.closed ? `<b class="${cls(g.avg_ret_pct)}">${pctTxt(g.avg_ret_pct)}</b><br><small class="mut">הצלחה ${g.win_rate_pct}%</small>` : '<small class="mut">ממתין לתוצאה</small>'}</span></div>`).join("")}</div>`;
+    const rec = (tk.recent || []).filter(r => r.status !== "waiting").slice(0, 8);
+    if (rec.length) h += `<div class="card" style="margin-top:8px">${rec.map(r => { const v = r.status === "closed" ? r.ret_final : r.ret_now; const lab = {target: "הגיעה ליעד", stop: "נעצרה בסטופ", time: "הסתיים הזמן"}[r.outcome] || "במעקב"; return `<button class="row" style="padding:6px 0" onclick="openStock('${r.symbol}','${autoMode}')">${logo(r.symbol)}<div class="nm"><b>${esc(name(r.symbol))}</b><small>${esc(r.strategy_he || r.strategy)} · ${lab}</small></div><div class="px"><b class="${cls(v)}">${v == null ? "—" : pctTxt(v)}</b><small>${new Date(r.signal_time).toLocaleDateString("he-IL")}</small></div></button>`; }).join("")}</div>`;
+    if ((tk.disabled || []).length) h += `<div class="note neg" style="text-align:right">⛔ כובו אוטומטית כי נכשלו בפועל: ${tk.disabled.map(k => esc(D["evidence_" + autoMode]?.strategies?.[k]?.title_he || k)).join(", ")}</div>`;
+    h += `<div class="note">כל אות נמדד מרגע שנשלח: כניסה במחיר הפתיחה של הנר הבא, יציאה ביעד, בסטופ או בתום ${autoMode === "swing" ? "20 ימי מסחר" : "יום המסחר"}. אחרי עלויות מסחר משוערות (עמלה, מרווח, החלקה).</div>`;
+  } else h += '<div class="empty">המעקב התחיל — התוצאות יופיעו אחרי האותות הראשונים</div>';
+  const ev = autoMode === "swing" ? D.evidence_swing : D.evidence_day;
+  if (ev) {
+    const pass = Object.values(ev.strategies).filter(s => s.evidence.grade === "positive").length;
+    h += `<div class="note">בבדיקה על נתוני עבר (${autoMode === "swing" ? "8 שנים" : "60 ימי מסחר"}) ${pass} מתוך ${Object.keys(ev.strategies).length} שיטות עברו${pass ? " — רק הן סוחרות כאן" : " — כולן רצות כאן לצורך מדידה בלבד"}.</div>`;
+  }
+  h += `<div class="note"><a href="full.html" style="color:var(--acc)">תצוגה מתקדמת (מחקר, דוחות, חדשות)</a></div>`;
+  return h;
+}
+
+// ------------------------------------------------------------------ stock sheet
+let sheetRange = "d";
+function openStock(sym, mode, push = true) { $("#sheet").dataset.sym = sym;
+  sym = String(sym || "").toUpperCase();
+  if (push) sheetRange = mode === "day" ? "i" : "d";
+  const sigs = signals().filter(o => o.symbol === sym && (o.mode === "swing" || (o.fresh && market().open)));
+  const sh = $("#sheet"), q = quote(sym), sig = sigs.find(o => o.mode === mode) || sigs.find(o => o.grade !== "negative") || sigs[0], p = myPf(), held = p.pos[sym];
+  if (!q && !sig && !held) {
+    sh.innerHTML = `<div class="bar"><button class="x" onclick="closeStock()">✕</button><b style="font-size:17px">${esc(sym)}</b></div><div class="in"><div class="empty">המניה לא נמצאה ברשימת המעקב</div></div>`;
+    sh.classList.add("on"); document.body.classList.add("lock"); if (push) history.pushState({s: sym}, "", "#" + sym); return;
+  }
+  const rp = D.robot?.positions?.[sym];
+  const auto = rp ? {entry: rp.entry, stop: rp.stop, target: rp.target, qty: rp.shares} :
+    [D.paper_swing, D.paper_day].map(b => b?.portfolio?.positions?.find(x => x.symbol === sym)).find(Boolean);
+  const intra = intraday(sym);
+  D.full = D.full || {};
+  if (!D.full[sym] && D.market_daily?.full && !D.fullTried?.[sym]) {       // full chart: load this stock on demand
+    (D.fullTried = D.fullTried || {})[sym] = 1;
+    get(`data/${D.market_daily.full}${encodeURIComponent(sym)}.json`).then(b => {
+      if (b && b.length) { D.full[sym] = b; if ($("#sheet").classList.contains("on") && $("#sheet").dataset.sym === sym) openStock(sym, mode, false); }
+    });
+  }
+  const d = D.full[sym] || daily(sym);
+  if (sheetRange === "i" && !(intra && intra.length)) sheetRange = "d";
+  const bars = sheetRange === "i" ? intra.map(b => [b[0], b[1], b[2], b[3], b[4], b[5] || 0]) : (d || []).slice(sheetRange === "y" ? -160 : -66);
+  const lv = [];
+  const L = sig || held || auto;
+  if (sig && !(held && Math.abs(held.avg / sig.ref_price - 1) < 0.01)) lv.push({v: sig.ref_price, c: "#3b82f6", t: "כניסה"});
+  if (held) lv.push({v: held.avg, c: "#3b82f6", t: "קנית"});
+  if (!sig && !held && auto) lv.push({v: auto.entry, c: "#8b5cf6", t: "🤖"});
+  const stop = (held && held.stop) || (sig && sig.stop) || (auto && auto.stop), tgt = (held && held.target) || (sig && sig.target) || (auto && auto.target);
+  if (stop) lv.push({v: stop, c: "#ef4444", t: "סטופ"});
+  if (tgt) lv.push({v: tgt, c: "#22c55e", t: "יעד"});
+  const price = q?.last ?? sig?.ref_price;
+  const sizeOk = sig && sig.grade !== "negative" && sig.suggested_qty > 0;
+  let suggested = held ? held.qty : (sizeOk ? sig.suggested_qty : 1);
+  let h = `<div class="bar"><button class="x" onclick="closeStock()">✕</button>${logo(sym)}<div style="flex:1"><b style="font-size:17px">${esc(name(sym))}</b><div class="mut" style="font-size:12.5px">${esc(sym)} · NASDAQ/NYSE</div></div></div><div class="in">
+    <div class="big num">${usd(price)}</div><div class="num ${cls(q?.chg)}" style="font-weight:650">${pctTxt(q?.chg)} <span class="mut" style="font-weight:400;font-size:12.5px">${q ? "· " + priceAge(q) : ""}</span></div>
+    <div class="seg">${intra && intra.length ? `<button class="${sheetRange === "i" ? "on" : ""}" onclick="sheetRange='i';openStock('${sym}','${mode || ""}',false)">${D.market_intraday.day === new Date().toLocaleDateString("en-CA", {timeZone: "America/New_York"}) ? "היום" : "יום אחרון"}</button>` : ""}<button class="${sheetRange === "d" ? "on" : ""}" onclick="sheetRange='d';openStock('${sym}','${mode || ""}',false)">3 חודשים</button><button class="${sheetRange === "y" ? "on" : ""}" onclick="sheetRange='y';openStock('${sym}','${mode || ""}',false)">8 חודשים</button></div>
+    <div class="chart" id="pro" style="min-height:310px"></div><div class="mut" style="font-size:11.5px;text-align:center;margin:-4px 0 8px">${sheetRange === "i" ? "נרות של 5 דקות · שעון ישראל · קו כתום = מחיר ממוצע של היום (VWAP)" : "נרות יומיים · קו כתום = ממוצע 20 יום"} · אפשר לגלול ולהגדיל באצבעות</div>`;
+  if (L && (stop || tgt)) {
+    const ref = held?.avg || sig?.ref_price || auto?.entry || price;
+    h += `<div class="lv"><div><div class="k">${held ? "קנית ב" : "כניסה"}</div><div class="v num">${usd(ref)}</div></div>
+      <div><div class="k">סטופ</div><div class="v num neg">${usd(stop)}</div><div class="k num">${stop ? pctTxt((stop / ref - 1) * 100) : ""}</div></div>
+      <div><div class="k">יעד</div><div class="v num pos">${tgt ? usd(tgt) : "נגרר"}</div><div class="k num">${tgt ? pctTxt((tgt / ref - 1) * 100) : "עולה עם המחיר"}</div></div></div>`;
+  }
+  if (sig) h += `<div class="why"><b>${sig.mode === "day" ? "איתות יומי" : "איתות סווינג"}${sig.grade === "negative" ? " (למעקב בלבד)" : ""}:</b> ${esc(WHY[sig.strategy] || sig.strategy_he)}${sig.suggested_qty === 0 ? '<div class="mut" style="margin-top:4px">⚠️ המרחק לסטופ גדול ביחס לתיק של ₪20,000 — גם מניה אחת מסכנת יותר מ-₪100.</div>' : ""}<div style="margin-top:6px">${gradeChip(sig.grade)}${sig.ai_prob != null ? `<span class="chip">🤖 סיכוי ${Math.round(100 * sig.ai_prob)}%${sig.ai_active ? "" : " (ניסיוני)"}</span>` : ""}${(sig.live_tags || []).length ? `<div style="margin-top:6px;font-size:13px">📡 עכשיו: ${sig.live_tags.map(esc).join(" · ")}${sig.live_adj ? ` (הציון ${sig.live_adj > 0 ? "עלה" : "ירד"} ב-${Math.abs(sig.live_adj)})` : ""}${sig.news_24h?.top ? `<div class="mut">"${esc(sig.news_24h.top)}"</div>` : ""}</div>` : ""}${sig.small_cap ? `<div class="neg" style="margin-top:6px;font-size:13px">⚠️ ${esc(sig.small_cap)}. המערכת האוטומטית לא סוחרת במניות כאלה — רק מציגה.</div>` : ""}${sig.agree_n >= 2 ? `<div style="margin-top:6px;font-size:13px">🤝 ${sig.agree_n} שיטות שונות נדלקו על המניה ביחד: ${sig.agree.map(k => esc(D["evidence_" + sig.mode]?.strategies?.[k]?.title_he || k)).join(", ")}${sig.confluence_bonus ? ` — הציון עלה ב-${sig.confluence_bonus} (הסכמה כזו שיפרה תוצאות בבדיקה)` : ""}</div>` : ""}${sig.ai_analogs ? `<div class="mut" style="margin-top:6px;font-size:13px">🤖 ב-${sig.ai_analogs.n} המקרים הכי דומים בעבר: ${sig.ai_analogs.win_pct}% הצליחו, ממוצע <span class="${cls(sig.ai_analogs.mean_r)}">${sig.ai_analogs.mean_r}R</span></div>` : ""}${(sig.tags || []).map(t => `<span class="chip">${esc(t)}</span>`).join("")}${sig.news_level === "high" ? '<span class="chip r">חדשות שליליות</span>' : ""}${sig.earnings_date ? `<span class="chip y">דוחות ${esc(sig.earnings_date)}</span>` : ""}</div></div>`;
+  h += fcBlock(sym, sig?.forecast);
+  if (auto) h += `<div class="why">🤖 הרובוט מחזיק ${shares(auto.qty)} (כניסה ${usd(auto.entry)}).</div>`;
+  if (price) {
+    h += `<div class="stepper"><button onclick="step(-1)">−</button><div class="q"><b id="qty">${suggested}</b><small id="qcost">${ils(suggested * price * D.fx)}</small></div><button onclick="step(1)">+</button></div>
+      <div class="mut" style="font-size:12.5px;text-align:center;margin:-4px 0 8px">מזומן בתיק שלך: ${ils(p.cash * D.fx)} · אפשר לקנות עד ${shares(Math.max(0, Math.floor((p.cash - COMMISSION) / price)))}</div>
+      ${held ? "" : `<div class="grid2" style="margin-bottom:8px"><label class="fld">🛑 סטופ ($)<input id="ostop" type="number" inputmode="decimal" step="0.01" value="${(sig?.stop ?? price * 0.97).toFixed(2)}"></label>
+        <label class="fld">🎯 יעד ($)<input id="otgt" type="number" inputmode="decimal" step="0.01" value="${(sig?.target ?? price * 1.06).toFixed(2)}"></label></div>`}
+      <div class="grid2"><button class="btn buy" onclick="buy('${sym}', +document.getElementById('qty').textContent, ${price}, ${sig ? `{stop:${sig.stop},target:${sig.target ?? "null"},strategy:'${sig.strategy}'}` : "null"})">כניסה (קנייה)</button>
+      <button class="btn sell" ${held ? "" : "disabled style='opacity:.35'"} onclick="sell('${sym}', +document.getElementById('qty').textContent, ${price})">יציאה (מכירה)</button></div>
+      <div class="note">${held ? `בתיק שלך: ${shares(held.qty)} · ` : ""}קנייה ומכירה בתיק הווירטואלי שלך במחיר האחרון${sizeOk && !held ? ` · הכמות המוצעת מגבילה הפסד לכ-₪100` : ""}</div>`;
+  }
+  h += `</div>`;
+  sh.innerHTML = h; sh.classList.add("on"); document.body.classList.add("lock"); sh.dataset.sym = sym; sh.dataset.price = price; sh.dataset.mode = sig ? sig.mode : (mode || "");
+  drawPro(bars, lv, sheetRange === "i");
+  if (push) history.pushState({s: sym}, "", "#" + sym);
+}
+function step(d) {
+  const el = document.getElementById("qty"), sh = $("#sheet"), price = +sh.dataset.price, p = myPf(), held = p.pos[sh.dataset.sym];
+  const max = Math.max(1, Math.floor((p.cash - COMMISSION) / price), held ? held.qty : 0);
+  const q = Math.min(max, Math.max(1, (+el.textContent) + d));
+  el.textContent = q; const c = document.getElementById("qcost"); c.textContent = ils(q * price * D.fx);
+  c.style.color = q * price + COMMISSION > p.cash && !held ? "var(--neg)" : "";
+}
+function resetMineSafe() { store.set("tl_pf_v1", null); location.reload(); }
+function closeStock(fromPop) { $("#sheet").classList.remove("on"); document.body.classList.remove("lock"); if (!fromPop && location.hash) history.back(); }
+addEventListener("popstate", () => { if (location.hash.length > 1) openStock(decodeURIComponent(location.hash.slice(1)), null, false); else closeStock(true); });
+
+// ------------------------------------------------------------------ shell
+let tab = "today";
+const TITLES = {today: "היום", breakouts: "סיגנלים", momentum: "תיקים", more: "עוד"};
+function render() {
+  const m = market();
+  $("#mkt").className = "mkt" + (m.open ? " open" : m.phase ? " ext" : ""); $("#mkt").innerHTML = `<i></i>${m.label}`;
+  $("#title").textContent = TITLES[tab];
+  const nA = D.ok ? liveA().length : 0, sb = document.querySelector('#nav button[data-t="today"]');
+  let bd = sb.querySelector(".badge"); if (nA) { if (!bd) { bd = document.createElement("span"); bd.className = "badge"; sb.prepend(bd); } bd.textContent = nA; } else if (bd) bd.remove();
+  const ae = document.activeElement;
+  if (tab === "more" && moreTab === "market" && ae && ae.id === "search" && $("#mlist")) { $("#mlist").innerHTML = marketRows(); return; }   // don't steal the keyboard
+  try {
+    $("#main").innerHTML = (D.loadFailed && !D.ok ? '<div class="empty">אין חיבור כרגע — מציג את הנתונים האחרונים שנטענו. לחץ רענון.</div>' : "")
+      + (nA && tab !== "today" && tab !== "breakouts" ? `<button class="livebar" onclick="sigView='now';go('breakouts')">⚡ ${nA === 1 ? "סיגנל פעיל" : nA + " סיגנלים פעילים"}: ${liveA().map(e => esc(e.symbol)).join(", ")} <span style="margin-inline-start:auto">פתח ←</span></button>` : "")
+      + {today: renderToday, breakouts: renderBreakouts, momentum: renderMomentum, more: renderMore}[tab]();
+  } catch (e) {
+    $("#main").innerHTML = `<div class="empty">משהו השתבש בתצוגה (${esc(e.message)}).<br><br><button class="btn ghost" onclick="resetMineSafe()">איפוס התיק שלי ופתיחה מחדש</button></div>`;
+  }
+  const s = $("#search");
+  if (s) s.oninput = e => { mktFilter = e.target.value.trim().toLowerCase(); $("#mlist").innerHTML = marketRows(); };
+}
+$("#nav").onclick = e => { const b = e.target.closest("button"); if (!b) return; go(b.dataset.t); };
+$("#refresh").onclick = async () => { toast("מרענן…"); await load(); render(); toast("עודכן"); };
+(async () => {
+  await load(); render();
+  if (location.hash.length > 1) { const h0 = decodeURIComponent(location.hash.slice(1)); history.replaceState(null, "", location.pathname); openStock(h0); }
+  // during the session: live channel every 20 seconds (prices, breakouts, alerts), full data every minute;
+  // outside it: every 5 minutes
+  let nLive = 0;
+  const tick = async () => {
+    const open = market().open;
+    if (!open || nLive % 3 === 0) await load();
+    if (open) await liveOverlay();
+    nLive++;
+    render();
+    setTimeout(tick, open ? 20 * 1000 : 5 * 60 * 1000);
+  };
+  await liveOverlay(); render();
+  setTimeout(tick, market().open ? 20 * 1000 : 5 * 60 * 1000);
+  document.addEventListener("visibilitychange", async () => { if (!document.hidden) { await load(); render(); } });
+})();
+</script>
+</body>
+</html>
