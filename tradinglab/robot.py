@@ -102,10 +102,15 @@ class Robot:
             self.s["cash_ils"] += t["pnl_ils"]
             tot += t["pnl_ils"]
             sh = round(t["size_ils"] / t["open"]) if t.get("open") else 0
-            self.s["orders"].append(dict(time=now.isoformat(), side=t["side"], symbol=t["symbol"], shares=sh, price=t["open"],
-                                         note=f"תל אביב · פתיחה ₪{t['open']} → סגירה ₪{t['close']} · {'+' if t['pnl_ils'] >= 0 else '-'}₪{abs(t['pnl_ils']):,.0f}",
-                                         market="תל אביב"))
             why, px = _tase_exit(t)
+            if why and why != "close":               # Codex 19.12: the note showed the close also when the exit was earlier
+                from .tase import EXIT_HE
+                out = f"יציאה ₪{px} ({EXIT_HE.get(why, why)})"
+            else:
+                out = f"סגירה ₪{t['close']}"
+            self.s["orders"].append(dict(time=now.isoformat(), side=t["side"], symbol=t["symbol"], shares=sh, price=t["open"],
+                                         note=f"תל אביב · פתיחה ₪{t['open']} → {out} · {'+' if t['pnl_ils'] >= 0 else '-'}₪{abs(t['pnl_ils']):,.0f}",
+                                         market="תל אביב"))
             self.s["trades"].append(dict(symbol=t["symbol"], name=t.get("name"), day=day,
                                          opened=t.get("opened_at") or now.isoformat(), closed=t.get("exited_at") or now.isoformat(),
                                          shares=sh, entry=t["open"], exit=px, outcome=TASE_OUTCOME.get(why, "time"),
