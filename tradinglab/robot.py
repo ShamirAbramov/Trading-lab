@@ -105,8 +105,11 @@ class Robot:
             self.s["orders"].append(dict(time=now.isoformat(), side=t["side"], symbol=t["symbol"], shares=sh, price=t["open"],
                                          note=f"תל אביב · פתיחה ₪{t['open']} → סגירה ₪{t['close']} · {'+' if t['pnl_ils'] >= 0 else '-'}₪{abs(t['pnl_ils']):,.0f}",
                                          market="תל אביב"))
-            self.s["trades"].append(dict(symbol=t["symbol"], name=t.get("name"), day=day, opened=now.isoformat(), closed=now.isoformat(),
-                                         shares=sh, entry=t["open"], exit=t["close"], outcome="time", pnl_ils=t["pnl_ils"],
+            why, px = _tase_exit(t)
+            self.s["trades"].append(dict(symbol=t["symbol"], name=t.get("name"), day=day,
+                                         opened=t.get("opened_at") or now.isoformat(), closed=t.get("exited_at") or now.isoformat(),
+                                         shares=sh, entry=t["open"], exit=px, outcome=TASE_OUTCOME.get(why, "time"),
+                                         exit_reason=why or "close", pnl_ils=t["pnl_ils"],
                                          R=None, market="תל אביב", size_ils=t["size_ils"]))
         d["pnl_ils"] = round(d["pnl_ils"] + tot, 2)
         return round(tot, 2)
@@ -220,6 +223,20 @@ class Robot:
                     pnl_ils=round(eq - self.s["start_ils"], 2), trades=len(tr), by_day=by_day(tr),
                     win_rate_pct=round(100 * len(wins) / len(tr), 1) if tr else None,
                     today_pnl_ils=self.today(now)["pnl_ils"], status=self.status(now))
+
+
+TASE_OUTCOME = {"ny_price": "target", "stop": "stop", "day_stop": "stop"}   # other exits (close, vwap, desk) read as "time"
+
+
+def _tase_exit(t: dict) -> tuple:
+    """The Tel Aviv trade's real exit: its reason and the price it implies. tase.evaluate keeps the reason in t["exit"]
+    and the net return in ret_pct (after the round-trip COST); the day's close is only the exit when the reason is close."""
+    why = t.get("exit") if isinstance(t.get("exit"), str) else None
+    if not why or why == "close" or t.get("ret_pct") is None or not t.get("open"):
+        return why, t["close"]
+    from .tase import COST
+    sign = 1 if t.get("side") == "קנייה" else -1
+    return why, round(t["open"] * (1 + sign * (t["ret_pct"] + COST) / 100), 2)
 
 
 def by_day(trades: List[dict]) -> List[dict]:
