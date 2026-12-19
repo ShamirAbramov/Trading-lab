@@ -100,6 +100,9 @@ def daily_feats(prior) -> Optional[dict]:
                 adv=sum(b.volume for b in prior[-20:]) / 20)
 
 
+BAR = timedelta(minutes=5)                         # the replay works on 5-minute bars
+
+
 def replay_day(bars, df: dict, spy_weak_at: Dict[datetime, bool]) -> List[dict]:
     """Every breakout the live radar would have fired on one session of 5-minute bars, with features and R."""
     out, used = [], set()
@@ -128,16 +131,26 @@ def replay_day(bars, df: dict, spy_weak_at: Dict[datetime, bool]) -> List[dict]:
         if risk <= 0:
             continue
         exit_px = None
+        gap = False
         if b.low <= stop:
             exit_px = stop
         else:
+            prev = b.time
             for x in bars[i + 1:]:
+                if x.time - prev > BAR:              # Codex 19.12: a missing bar before the exit can hide the stop
+                    gap = True
+                    break
+                prev = x.time
                 if x.low <= stop:
                     exit_px = min(stop, x.open)
                     break
                 if x.high >= target:
                     exit_px = max(target, x.open)
                     break
+            if exit_px is None and not gap and bars[-1].time + BAR < s[1]:
+                gap = True                           # the day ends before the close: the time exit is not known
+        if gap:
+            continue                                 # no label rather than a wrong one
         if exit_px is None:
             exit_px = bars[-1].close if b.high < target else target
         R = (exit_px - entry - SLIP) / risk

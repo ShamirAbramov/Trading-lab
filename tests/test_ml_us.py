@@ -50,6 +50,19 @@ class MlUsTest(unittest.TestCase):
         self.assertEqual(a[0]["x"], c[0]["x"])                        # same features
         self.assertLess(c[0]["R"], a[0]["R"])                         # only the outcome changed
 
+    def test_no_label_when_a_bar_is_missing_before_the_exit(self):
+        """Codex 19.12: with the bar that touched the stop missing, the replay read a loss as a win.
+        A gap between the entry and the exit (or the close) now drops the row; the full day keeps it."""
+        full = session()
+        a = ml_us.replay_day(full, DF, {})
+        k = next(i for i, x in enumerate(full) if x.time.isoformat() == a[0]["t"])
+        holed = full[:k + 2] + full[k + 3:]                          # one bar gone right after the entry
+        b = ml_us.replay_day(holed, DF, {})
+        self.assertNotIn(a[0]["t"], [r["t"] for r in b])
+        short = full[:-3]                                             # the day stops 15 minutes before the close
+        c = ml_us.replay_day(short, DF, {})
+        self.assertTrue(all(r["R"] in [x["R"] for x in a] for r in c))  # nothing with a made-up time exit
+
     def test_merge_no_duplicates(self):
         r1 = dict(symbol="A", t="2026-12-08T15:00:00+00:00", day="2026-12-08")
         r2 = dict(symbol="A", t="2026-12-09T15:00:00+00:00", day="2026-12-09")
