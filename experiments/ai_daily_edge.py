@@ -88,7 +88,8 @@ def load_daily():
     # names that never reach the universe cannot be picked: drop them up front (memory), SPY always kept
     dv = d["close_raw"] * d["volume"]
     ok = d.assign(dv=dv).groupby("symbol").agg(px=("close_raw", "max"), dv=("dv", "max"))
-    keep = set(ok.index[(ok["px"] >= 5) & (ok["dv"] >= 20e6)]) | {"SPY"}
+    min_dv = float(os.environ.get("PREFILTER_DV", "20e6"))   # blindspot.py lowers it to study thinner names
+    keep = set(ok.index[(ok["px"] >= 5) & (ok["dv"] >= min_dv)]) | {"SPY"}
     d = d[d["symbol"].isin(keep)]
     for c in ("close_split", "close_raw", "volume"):
         d[c] = d[c].astype("float32")
