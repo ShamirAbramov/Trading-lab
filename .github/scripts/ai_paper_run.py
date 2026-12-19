@@ -31,12 +31,16 @@ US = {"NYSE", "NASDAQ", "AMEX", "NYSE ARCA", "NYSE MKT", "BATS", "NYSE AMERICAN"
 
 def bars(al, syms, start, end, adjustment):
     """{symbol: [(day, close, volume)]} from Alpaca SIP daily bars; batches that Alpaca refuses are split in halves."""
+    from datetime import datetime, timezone
     out = {}
+    # the free SIP plan refuses the last 15 minutes: never ask past 30 minutes ago
+    cap = (datetime.now(timezone.utc) - timedelta(minutes=30)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    end_ts = min(f"{end}T23:59:59Z", cap)
 
     def one(batch):
         token = None
         while True:
-            p = dict(symbols=",".join(batch), timeframe="1Day", start=f"{start}T00:00:00Z", end=f"{end}T23:59:59Z",
+            p = dict(symbols=",".join(batch), timeframe="1Day", start=f"{start}T00:00:00Z", end=end_ts,
                      limit=10000, adjustment=adjustment, feed="sip", sort="asc")
             if token:
                 p["page_token"] = token
@@ -52,8 +56,9 @@ def bars(al, syms, start, end, adjustment):
             one(batch)
         except Exception as e:
             if "HTTP 4" not in str(e) or len(batch) == 1:
-                if len(batch) > 1:
+                if len(batch) > 1 or batch[0] == "SPY":
                     raise
+                print(f"  skipped {batch[0]}: {str(e)[:80]}", flush=True)
                 return
             h = len(batch) // 2
             safe(batch[:h])
