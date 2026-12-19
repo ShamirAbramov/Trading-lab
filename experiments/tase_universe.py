@@ -35,7 +35,8 @@ def wiki():
     out, info = set(), {}
     for page in ("TA-125_Index", "TA-35_Index"):
         try:
-            tabs = pd.read_html(get(f"https://en.wikipedia.org/wiki/{page}"))
+            import io
+            tabs = pd.read_html(io.StringIO(get(f"https://en.wikipedia.org/wiki/{page}")))
             n0 = len(out)
             for t in tabs:
                 for c in t.columns:
@@ -57,12 +58,14 @@ def yahoo_search():
             q = a + b
             try:
                 js = json.loads(get("https://query2.finance.yahoo.com/v1/finance/search?" + urllib.parse.urlencode(
-                    dict(q=q + ".TA", quotesCount=50, newsCount=0, enableFuzzyQuery="false"))))
+                    dict(q=q, quotesCount=100, newsCount=0, region="IL", lang="en-US"))))
                 calls += 1
+                if calls <= 2:
+                    print("search sample", q, [(x.get("symbol"), x.get("exchange")) for x in js.get("quotes", [])][:8], flush=True)
                 for x in js.get("quotes", []):
                     s = x.get("symbol", "")
-                    if s.endswith(".TA") and x.get("quoteType") == "EQUITY":
-                        out.add(s)
+                    if (s.endswith(".TA") or x.get("exchange") == "TLV") and x.get("quoteType") in ("EQUITY", None):
+                        out.add(s if s.endswith(".TA") else s + ".TA")
             except Exception:
                 err += 1
             time.sleep(0.25)
