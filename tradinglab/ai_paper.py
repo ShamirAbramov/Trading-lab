@@ -1,0 +1,220 @@
+"""AI paper book (owner 19.12: "כן, להוסיף"): every 4 weeks the frozen AI model picks 20 US stocks among the 500
+most traded, and the book only RECORDS what would have happened, against SPY over the same days.
+
+Paper only: no orders, no broker calls, no change to any risk setting or to the live books. Stdlib only.
+
+Rules are the ones tested in experiments/ai_daily_edge.py --top 500, variant V3, frozen before any forward data:
+  signal at the close of the last trading day of an anchor week (every 28 days from Friday 2026-12-18);
+  entry at the NEXT trading day's close; exits on closes only: stop at -7% from entry, trailing stop 15% below the
+  highest close since entry, otherwise out after 60 trading days; a stock that stops trading is sold at its last
+  close. Cost 0.25% per side. Benchmark: SPY close-to-close over the same entry..exit days.
+The verdict needs fresh data: the history 2019-2026 was already used twice, so only these forward trades count.
+"""
+import json
+import math
+import os
+from datetime import date, timedelta
+from typing import Dict, List, Optional, Sequence, Tuple
+
+ANCHOR = date(2026, 12, 18)
+EVERY_DAYS = 28
+TOP_N = 20
+STOP = -0.07
+TRAIL = 0.15
+MAX_DAYS = 60
+COST = 0.0025
+STALE_DAYS = 5          # no bar for this many SPY trading days while held -> treat as stopped trading
+BOOK_DIR = os.path.join("lab", "ai_paper")
+MODEL_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "models", "ai_paper_v3_top500.json")
+
+
+# ---------------------------------------------------------------- frozen model (exported sklearn trees)
+class TreeModel:
+    """Pure-python predictor for a HistGradientBoostingClassifier exported by experiments/ai_paper_train.py."""
+
+    def __init__(self, doc: dict):
+        self.features: List[str] = doc["features"]
+        self.baseline: float = float(doc["baseline"])
+        self.trees: List[List[list]] = doc["trees"]        # node = [is_leaf, value, feature, threshold, nan_left, l, r]
+        self.meta = {k: v for k, v in doc.items() if k not in ("trees", "selftest")}
+        self.selftest = doc.get("selftest") or []
+
+    @classmethod
+    def load(cls, path: str = MODEL_PATH) -> "TreeModel":
+        with open(path) as fh:
+            m = cls(json.load(fh))
+        m.check()
+        return m
+
+    def raw(self, x: Sequence[float]) -> float:
+        s = self.baseline
+        for nodes in self.trees:
+            i = 0
+            while True:
+                n = nodes[i]
+                if n[0]:
+                    s += n[1]
+                    break
+                v = x[n[2]]
+                if v is None or (isinstance(v, float) and math.isnan(v)):
+                    i = n[5] if n[4] else n[6]
+                else:
+                    i = n[5] if v <= n[3] else n[6]
+        return s
+
+    def proba(self, x: Sequence[float]) -> float:
+        z = self.raw(x)
+        return 1.0 / (1.0 + math.exp(-z)) if z > -700 else 0.0
+
+    def check(self, tol: float = 1e-6) -> None:
+        """The export carries rows scored by sklearn itself; refuse to run if this predictor disagrees."""
+        for row in self.selftest:
+            p = self.proba(row["x"])
+            if abs(p - row["p"]) > tol:
+                raise ValueError(f"model self-test failed: {p} vs {row['p']}")
+
+
+# ---------------------------------------------------------------- calendar
+def signal_due(day: date) -> bool:
+    """True if `day` falls in an anchor week (Mon..Sun of ANCHOR + 28k days, k >= 0)."""
+    d = (day - ANCHOR).days
+    if d < -4:
+        return False
+    k = round(d / EVERY_DAYS)
+    anchor_k = ANCHOR + timedelta(days=EVERY_DAYS * k)
+    return k >= 0 and abs((day - anchor_k).days) <= 4 and day.isocalendar()[:2] == anchor_k.isocalendar()[:2]
+
+
+def anchor_week_of(day: date) -> Optional[date]:
+    d = (day - ANCHOR).days
+    k = round(d / EVERY_DAYS)
+    a = ANCHOR + timedelta(days=EVERY_DAYS * k)
+    return a if k >= 0 and day.isocalendar()[:2] == a.isocalendar()[:2] else None
+
+
+# ---------------------------------------------------------------- one trade under the V3 rules
+def run_trade(entry_px: float, closes: Sequence[Tuple[str, float]]) -> Tuple[Optional[str], Optional[float], str]:
+    """closes: (day, close) AFTER the entry day, in order. Returns (exit_day, exit_px, reason) or (None, None, 'open')."""
+    peak = entry_px
+    for n, (d, p) in enumerate(closes, start=1):
+        peak = max(peak, p)
+        if p <= entry_px * (1 + STOP):
+            return d, p, "stop"
+        if p <= peak * (1 - TRAIL):
+            return d, p, "trail"
+        if n >= MAX_DAYS:
+            return d, p, "time"
+    return None, None, "open"
+
+
+def net(entry_px: float, exit_px: float) -> float:
+    return exit_px / entry_px - 1 - 2 * COST
+
+
+# ---------------------------------------------------------------- the book
+def empty_book() -> dict:
+    return {"rules": {"anchor": ANCHOR.isoformat(), "every_days": EVERY_DAYS, "top": TOP_N, "universe": 500,
+                      "stop": STOP, "trail": TRAIL, "max_days": MAX_DAYS, "cost_per_side": COST},
+            "cohorts": []}
+
+
+def load_book(path: str) -> dict:
+    if os.path.exists(path):
+        with open(path) as fh:
+            return json.load(fh)
+    return empty_book()
+
+
+def save_book(book: dict, path: str) -> None:
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    tmp = path + ".tmp"
+    with open(tmp, "w") as fh:
+        json.dump(book, fh, indent=1, ensure_ascii=False)
+    os.replace(tmp, path)
+
+
+def add_cohort(book: dict, signal_day: str, picks: List[Tuple[str, float]], model_meta: dict) -> bool:
+    if any(c["signal_day"] == signal_day for c in book["cohorts"]):
+        return False
+    book["cohorts"].append({"signal_day": signal_day, "model": model_meta.get("name"),
+                            "trades": [{"symbol": s, "score": round(sc, 5), "status": "pending"} for s, sc in picks]})
+    return True
+
+
+def update(book: dict, bars: Dict[str, List[Tuple[str, float]]], spy: List[Tuple[str, float]]) -> None:
+    """bars/spy: symbol -> [(day 'YYYY-MM-DD', split-adjusted close)] ascending. Fills entries and exits in place.
+    Each decision uses that day's close only, so running it late gives the same result as running it daily."""
+    spy_days = [d for d, _ in spy]
+    spy_px = dict(spy)
+    last_spy = spy_days[-1] if spy_days else None
+    for c in book["cohorts"]:
+        after = [d for d in spy_days if d > c["signal_day"]]
+        if not after:
+            continue
+        entry_day = after[0]
+        for t in c["trades"]:
+            if t["status"] == "closed":
+                continue
+            ser = [(d, p) for d, p in bars.get(t["symbol"], []) if d >= entry_day]
+            if t["status"] == "pending":
+                if not ser or ser[0][0] != entry_day:
+                    if ser or (last_spy and len(after) > STALE_DAYS):
+                        t.update(status="closed", reason="no_entry_bar", entry_day=None)
+                    continue
+                t.update(status="open", entry_day=entry_day, entry_px=ser[0][1], spy_entry=spy_px.get(entry_day))
+            entry = t["entry_px"]
+            ex_day, ex_px, why = run_trade(entry, ser[1:])
+            if why == "open" and ser:
+                held = [d for d in spy_days if d > ser[-1][0]]
+                if len(held) >= STALE_DAYS:                     # stopped trading: out at its last close
+                    ex_day, ex_px, why = ser[-1][0], ser[-1][1], "stopped_trading"
+            if why == "open":
+                last = ser[-1] if ser else (entry_day, entry)
+                t.update(last_day=last[0], last_px=last[1], ret_open=round(net(entry, last[1]), 5))
+                continue
+            spy_exit = spy_px.get(ex_day) or spy_px.get(max(d for d in spy_days if d <= ex_day))
+            t.update(status="closed", exit_day=ex_day, exit_px=ex_px, reason=why, ret=round(net(entry, ex_px), 5),
+                     spy_ret=round(spy_exit / t["spy_entry"] - 1, 5) if t.get("spy_entry") else None)
+            t.pop("ret_open", None)
+
+
+def summary(book: dict) -> dict:
+    closed = [t for c in book["cohorts"] for t in c["trades"] if t["status"] == "closed" and "ret" in t]
+    opened = [t for c in book["cohorts"] for t in c["trades"] if t["status"] == "open"]
+    r = [t["ret"] for t in closed]
+    w = [x for x in r if x > 0]
+    l = [x for x in r if x <= 0]
+    s = [t["spy_ret"] for t in closed if t.get("spy_ret") is not None]
+    out = {"cohorts": len(book["cohorts"]), "closed_trades": len(r), "open_trades": len(opened)}
+    if r:
+        out.update(win_rate=round(len(w) / len(r), 3), avg_win=round(sum(w) / len(w), 4) if w else None,
+                   avg_loss=round(sum(l) / len(l), 4) if l else None,
+                   profit_factor=round(sum(w) / -sum(l), 3) if l and sum(l) < 0 else None,
+                   expectancy=round(sum(r) / len(r), 4),
+                   spy_same_days=round(sum(s) / len(s), 4) if s else None)
+    # weeks that count toward the 20-separate-weeks rule: cohorts whose trades have all closed
+    out["finished_cohorts"] = sum(1 for c in book["cohorts"] if c["trades"] and all(t["status"] == "closed" for t in c["trades"]))
+    return out
+
+
+def report_md(book: dict) -> str:
+    s = summary(book)
+    lines = ["# ספר נייר של הבינה (רק רישום, בלי כסף)", "",
+             "כל 4 שבועות: 20 המניות שהבינה מדרגת ראשונות מתוך 500 הסחירות ביותר. עצירת הפסד 7%, עצירה נגררת 15%, "
+             "עד 60 ימי מסחר. עמלה 0.25% לכל צד. מול S&P באותם ימים.", "",
+             f"- קבוצות: {s['cohorts']} (הסתיימו: {s['finished_cohorts']}, צריך לפחות 20 לפני מסקנה)",
+             f"- עסקאות סגורות: {s['closed_trades']}, פתוחות: {s['open_trades']}"]
+    if s["closed_trades"]:
+        lines += [f"- אחוז הצלחה: {s['win_rate']:.0%}",
+                  f"- ממוצע לעסקה אחרי עמלות: {s['expectancy']:+.2%}, S&P באותם ימים: "
+                  + (f"{s['spy_same_days']:+.2%}" if s.get("spy_same_days") is not None else "-")]
+    for c in book["cohorts"][-3:]:
+        lines += ["", f"## איתות {c['signal_day']}"]
+        for t in c["trades"]:
+            if t["status"] == "closed" and "ret" in t:
+                lines.append(f"- {t['symbol']}: נסגר {t['exit_day']} ({t['reason']}), {t['ret']:+.2%}")
+            elif t["status"] == "open":
+                lines.append(f"- {t['symbol']}: פתוח מ-{t['entry_day']}, כרגע {t.get('ret_open', 0):+.2%}")
+            else:
+                lines.append(f"- {t['symbol']}: מחכה לכניסה")
+    return "\n".join(lines) + "\n"

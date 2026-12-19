@@ -1,0 +1,28 @@
+# AI paper book (owner 19.12 "כן, להוסיף"): every 4 weeks the frozen AI model's top 20 picks are LOGGED, and each
+# Saturday their paper results are updated against SPY. No orders, no broker account, no change to the live books.
+name: ai-paper
+on:
+  schedule:
+    - cron: "30 12 * * 6"        # Saturdays 12:30 UTC: markets closed in New York and Tel Aviv
+  workflow_dispatch: {}
+permissions:
+  contents: write
+concurrency:
+  group: ai-paper
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Pick (anchor weeks) and update the paper book
+        env:
+          ALPACA_API_KEY_ID: ${{ secrets.ALPACA_API_KEY_ID }}
+          ALPACA_API_SECRET_KEY: ${{ secrets.ALPACA_API_SECRET_KEY }}
+          UNIVERSE_TOP: "500"
+        run: python .github/scripts/ai_paper_run.py
+      - run: bash .github/scripts/commit_state.sh "ai paper book"
