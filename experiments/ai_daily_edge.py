@@ -36,6 +36,12 @@ because a positive holdout mean alone happens by chance half the time, AND the m
 baseline in the holdout (p < 0.05), because a short holdout's excess over SPY is mostly one market path. Reported per variant: trades, win rate, average win, average loss, profit factor, expectancy per
 trade, total compounded, max drawdown of the cohort curve, cohorts, and the same for the random baseline and SPY.
 Writes out/ai_daily_edge.json; prints RESULT_JSON.
+
+FOLLOW-UP PRE-REGISTERED 2026-12-19 20:20 UTC (owner's "כן, להריץ"), after the first run (50534164936) showed no
+edge and that random picks from the wide universe lag SPY: --top 500 (or env UNIVERSE_TOP=500) limits each signal date's universe
+to the 500 names with the highest 20-day median dollar volume (point in time, among the eligible ones); the model
+is retrained on that universe only and the random baseline draws from it too. Everything else unchanged. Because
+this reuses the same history, Bonferroni counts all 8 tests (K = 8), not 4.
 """
 import json
 import os
@@ -55,7 +61,8 @@ COST = 0.0025
 COST_LOW = 0.0010
 TEST_FROM = 2019
 HOLDOUT_FROM = "2024-01-01"
-K = 4
+TOP = int(sys.argv[sys.argv.index("--top") + 1]) if "--top" in sys.argv else int(os.environ.get("UNIVERSE_TOP", "0"))
+K = 8 if TOP else 4
 BOOT = 3000
 
 
@@ -124,6 +131,8 @@ def panel(f, elig, dates):
         syms = e.index[e.values]
         if len(syms) < 50:
             continue
+        if TOP:
+            syms = f["ldv"].loc[t, syms].dropna().nlargest(TOP).index
         x = pd.DataFrame({k: v.loc[t, syms] for k, v in f.items()})
         x = x.dropna()
         if len(x) < 50:
@@ -320,7 +329,7 @@ def main():
                     spyc.append(float(np.mean(spys)) if spys else 0.0)
             dts.append(str(t.date()))
         res[v] = (dts, coh, coh_rand, trades, trades_rand, low, rawc, spyc)
-    doc = dict(registered="2026-12-19T20:10Z", cost_per_side=COST, test_from=TEST_FROM, holdout_from=HOLDOUT_FROM,
+    doc = dict(registered="2026-12-19T20:10Z", universe_top=TOP, k=K, cost_per_side=COST, test_from=TEST_FROM, holdout_from=HOLDOUT_FROM,
                variants={})
     passed = []
     for v, val in res.items():
@@ -358,7 +367,7 @@ def main():
     doc["verdict"] = "edge" if passed else ("unclear" if any(v["verdict"] == "unclear" for v in doc["variants"].values()) else "no_edge")
     doc["passed"] = passed
     os.makedirs("out", exist_ok=True)
-    with open("out/ai_daily_edge.json", "w") as fh:
+    with open(f"out/ai_daily_edge{'_top' + str(TOP) if TOP else ''}.json", "w") as fh:
         json.dump(doc, fh, indent=1)
     print("RESULT_JSON " + json.dumps(doc))
 
