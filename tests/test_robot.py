@@ -56,6 +56,8 @@ class RobotTest(unittest.TestCase):
         self.assertAlmostEqual(b.s["cash_ils"], robot.START_ILS + t["pnl_ils"], places=1)
 
     def test_stop_daily_loss_halt_and_limits(self):
+        old, robot.WEEKLY_LOSS_ILS = robot.WEEKLY_LOSS_ILS, 1e9    # the weekly guard (tested apart) would stop it first
+        self.addCleanup(setattr, robot, "WEEKLY_LOSS_ILS", old)
         b = robot.Robot(self.home)
         for i, sym in enumerate(["A1", "A2", "A3"]):
             self.assertTrue(b.enter(ev(sym), 3.5, at(0, 30 + i))["ok"] or i > 0)
@@ -65,6 +67,12 @@ class RobotTest(unittest.TestCase):
         b2 = robot.Robot(tempfile.mkdtemp())
         b2.enter(ev("Z"), 3.5, at(0, 30))
         self.assertIn("כבר", b2.enter(ev("Z"), 3.5, at(0, 31))["reason"])
+
+    def test_weekly_guard_stops_new_york_entries_too(self):
+        b = robot.Robot(self.home)
+        self.assertTrue(b.enter(ev("A1"), 3.5, at(0, 30))["ok"])
+        b.manage({"A1": 9.0}, at(0, 31))                                   # one stop: about -₪700 this week
+        self.assertIn("שבועי", b.enter(ev("A2"), 3.5, at(0, 40))["reason"])
 
     def test_close_before_end_and_kill_switch(self):
         ks = os.path.join(self.home, "KILL")

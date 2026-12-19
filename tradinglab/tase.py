@@ -61,6 +61,20 @@ def ratio(us_bars, ta_bars, fx_bars, n: int = 250) -> Optional[float]:
     return median(ks) if len(ks) >= 30 else None
 
 
+def last_us_session(now: datetime) -> date:
+    """The New York trading day whose close is the latest one before `now`."""
+    from .core import calendar as cal
+    d = now.astimezone(cal.ET).date()
+    sess = cal.session(d) if cal.is_trading_day(d) else None
+    return d if sess and now >= sess[1] else cal.prev_trading_day(d)
+
+
+def fresh_us_close(bar_day: date, now: datetime) -> bool:
+    """Money guard (owner 19.12): plan a stock only when its New York close is the latest session's. A missing
+    day in the data made 16.12's plan use 14.12's close, so the 'gap' was partly a day of New York news."""
+    return bar_day >= last_us_session(now)
+
+
 def plan(provider, now: datetime, fx_now: float) -> List[dict]:
     """Morning plan: implied Tel Aviv price per stock from the last New York close."""
     end = now.date() + timedelta(days=1)
@@ -75,6 +89,8 @@ def plan(provider, now: datetime, fx_now: float) -> List[dict]:
         k = ratio(u, t, fxd)
         if not k or not u or not t:
             continue
+        if not fresh_us_close(u[-1].time.date(), now):
+            continue                                       # stale New York close -> a fake gap (16.12 used 14.12's)
         thr = gap_range(now.date().isoformat())[0]
         implied = u[-1].close * k * fx_now                 # in Tel Aviv quote units (Yahoo: agorot for most)
         unit = 100.0 if k > 20 else 1.0                    # agorot -> shekels for display
@@ -307,8 +323,8 @@ def live_rows(provider, il_day, plan_rows, budget, cap, mult=1.0, equity=None, m
             continue
         unit = r.get("unit") or 1.0
         o, last = today[0].open, today[-1].close
-        if not o:
-            continue
+        if not o or not (today[0].volume or 0):
+            continue                                       # money guard: no trade in the first bar = no real open price
         diff = 100 * ((r.get("implied_raw") or r["implied"] * unit) / o - 1)
         lo_gap, hi_gap = gap_range(il_day)
         if not (lo_gap <= abs(diff) < hi_gap):

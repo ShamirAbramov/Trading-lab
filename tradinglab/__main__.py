@@ -432,8 +432,13 @@ def cmd_cloud(a):
         ws = Workspace(a.home)
         if a.on:
             open(ws.kill_switch, "w").write(datetime.now().isoformat())
-        elif os.path.exists(ws.kill_switch):
-            os.remove(ws.kill_switch)
+        else:
+            if os.path.exists(ws.kill_switch):
+                os.remove(ws.kill_switch)
+            from .robot import Robot                       # resume also lifts the drawdown lock (owner's decision)
+            bot = Robot(ws.home)
+            bot.resume(datetime.now().astimezone())
+            bot.save(datetime.now().astimezone())
         c.alerts().notify("kill", "מתג חירום", "הופעל — הפוזיציות ייסגרו בהרצה הבאה" if a.on else "כובה",
                           key=f"kill-{time.time()}")
         print("kill switch", "ON" if a.on else "OFF")
