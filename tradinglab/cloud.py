@@ -952,10 +952,14 @@ class Cloud:
             pass
         from .robot import Robot
         bot = Robot(self.ws.home, self.ws.kill_switch)
+        blocked = None
         if rows:
-            bot.reserve_tase(day)                          # one account: today's Tel Aviv money comes out of the same ₪20,000
+            bot.reserve_tase(day, now=self.now)            # one account: today's Tel Aviv money comes out of the same ₪20,000
+            blocked = (bot.s.get("tase_reserved") or {}).get("blocked")
             bot.save(self.now)
         a = tase.morning_alert(rows, day)
+        if blocked:                                        # a money guard is on: the plan is shown, nothing is traded
+            a = (a[0], a[1] + f"\n🛑 הרובוט לא נכנס היום: {blocked}")
         try:                                               # Tel Aviv indices at yesterday's close (record + one line)
             from . import ta_index
             snap = ta_index.snapshot(yp, il.date() - timedelta(days=1))
@@ -990,7 +994,7 @@ class Cloud:
             return dict(skipped="no yahoo provider")
         bot = Robot(self.ws.home, self.ws.kill_switch)
         res = bot.s.get("tase_reserved") or {}
-        budget = res["ils"] if res.get("day") == day else bot.free_cash() * 0.5
+        budget = res["ils"] if res.get("day") == day else (0.0 if bot.guard(self.now, day) else bot.free_cash() * 0.5)
         from . import authority
         try:                                               # agents that earned authority on their own record
             auth = dict(manage=authority.manager(self.ws.home), reviews=authority.desk_reviews(self.ws.home, day),
@@ -1031,7 +1035,7 @@ class Cloud:
         from .robot import Robot
         bot = Robot(self.ws.home, self.ws.kill_switch)
         res = bot.s.get("tase_reserved") or {}
-        budget = res["ils"] if res.get("day") == day else bot.free_cash() * 0.5
+        budget = res["ils"] if res.get("day") == day else (0.0 if bot.guard(self.now, day) else bot.free_cash() * 0.5)
         cap = bot.equity({}, 3.6) / 3                       # like New York: one trade at most a third of the account
         trades = tase.evaluate(yp, day, dd["plan"], manager.multiplier(self.ws.home, "tase"),
                                budget=budget, cap=cap, equity=bot.equity({}, 3.6), live=dd.get("live"))
@@ -1060,6 +1064,9 @@ class Cloud:
         except Exception:
             pass
         bot.book_tase(day, trades, self.now)
+        for why in bot.check_guards(day, self.now):       # money guards: one phone alert per new trip
+            self.alerts().notify("halt", "🛑 Trading Lab — הגנה על הכסף", why + "\nהרובוט לא ייכנס לעסקאות חדשות עד שזה ישתחרר.",
+                                 key=f"guard-{day}-{why}", priority=5, phone=True)
         bot.save(self.now)
         mline = ""
         try:                                               # Tel Aviv indices at today's close (record + one line)

@@ -11,7 +11,11 @@ Safety rules (a professional robot stops itself):
   * no daily cap on the number of trades (owner, 9.12): it is limited by free cash (max 1/3 a trade) and the
     daily loss stop; one position per stock;
   * daily loss limit: after DAILY_LOSS_ILS lost today it stops entering until tomorrow;
-  * the KILL_SWITCH file (control workflow kill-on) blocks all new entries;
+  * the KILL_SWITCH file (control workflow kill-on) blocks all new entries, Tel Aviv included;
+  * money guards (owner 19.12 "תוסיף עוד מערכות הגנה על הכסף"), for the whole account, Tel Aviv included:
+    the daily loss stop also counts Tel Aviv results; a weekly loss of WEEKLY_LOSS_ILS stops new entries until the
+    next week; a fall of MAX_DRAWDOWN_FRACTION below the account's highest equity locks all new entries until the
+    owner resumes (control workflow kill-off); each guard that trips sends one phone alert;
   * costs: $0.02/share slippage each way + $0.005/share commission (min $1) each way.
 """
 from __future__ import annotations
@@ -29,6 +33,8 @@ RISK_FRACTION = 0.025      # risk per trade = 2.5% of the robot's CURRENT equity
 MAX_POSITION_FRACTION = 1 / 3   # one breakout may use at most a third of the account, so 3 can run at once
 MIN_FILL_FRACTION = 0.5    # skip a leftover position smaller than half of what the rule asks for
 DAILY_LOSS_ILS = 1000.0
+WEEKLY_LOSS_ILS = 600.0        # 3% of ₪20,000, the old engine's weekly limit (engine/risk.py)
+MAX_DRAWDOWN_FRACTION = 0.10   # 10% below the highest equity, the old engine's drawdown halt
 SLIP = 0.02
 FEE_PER_SHARE, FEE_MIN = 0.005, 1.0
 EXIT_BEFORE_CLOSE_MIN = 5
@@ -82,11 +88,16 @@ class Robot:
         return self.s["cash_ils"] - (self.s.get("tase_reserved") or {}).get("ils", 0.0)
 
     # ------------------------------------------------------------------ Tel Aviv (same account)
-    def reserve_tase(self, day: str, fraction: float = TASE_FRACTION) -> float:
-        """Morning: set aside part of the free cash for today's Tel Aviv open-to-close trades."""
+    def reserve_tase(self, day: str, fraction: float = TASE_FRACTION, now=None) -> float:
+        """Morning: set aside part of the free cash for today's Tel Aviv open-to-close trades (₪0 while a guard
+        blocks new entries: the whole day then trades nothing, so later runs cannot size anything either)."""
         r = self.s.get("tase_reserved") or {}
         if r.get("day") == day:
             return r["ils"]
+        why = self.guard(now or datetime.now(cal.ET), day)
+        if why:
+            self.s["tase_reserved"] = dict(day=day, ils=0.0, blocked=why)
+            return 0.0
         amt = round(max(0.0, min(self.free_cash(), self.equity({}, 3.6) * fraction)), 2)
         self.s["tase_reserved"] = dict(day=day, ils=amt)
         return amt
@@ -114,12 +125,69 @@ class Robot:
         d["pnl_ils"] = round(d["pnl_ils"] + tot, 2)
         return round(tot, 2)
 
+    # ------------------------------------------------------------------ money guards
+    def _week(self, day: str) -> tuple:
+        return datetime.fromisoformat(day).date().isocalendar()[:2]
+
+    def week_pnl(self, day: str) -> float:
+        wk = self._week(day)
+        return round(sum(v.get("pnl_ils", 0.0) for k, v in self.s["days"].items() if self._week(k) == wk), 2)
+
+    def guard(self, now, day: Optional[str] = None) -> Optional[str]:
+        """Why new entries are blocked right now (None = allowed). `day`: the trading day's key (Tel Aviv passes
+        its Israel date; default = today's New York date)."""
+        day = day or self._day(now)
+        if self.kill_switch and os.path.exists(self.kill_switch):
+            return "מתג חירום פעיל"
+        g = self.s.get("guard") or {}
+        if g.get("locked"):
+            return g["locked"]
+        d = self.s["days"].get(day) or {}
+        if d.get("halted"):
+            return d["halted"]
+        if self.week_pnl(day) <= -WEEKLY_LOSS_ILS:
+            return f"נעצר עד השבוע הבא: הפסד שבועי של ₪{abs(self.week_pnl(day)):,.0f}"
+        return None
+
+    def check_guards(self, day: str, now) -> List[str]:
+        """After results are booked: trip the guards that the new results crossed. Returns the NEW trips (each once),
+        for one phone alert each. Equity here is cash-based plus open positions at their last price."""
+        g = self.s.setdefault("guard", {})
+        out = []
+        eq = self.equity({}, 3.6)
+        g["peak_ils"] = round(max(g.get("peak_ils") or self.s.get("start_ils") or START_ILS, eq), 2)
+        if not g.get("locked") and eq <= g["peak_ils"] * (1 - MAX_DRAWDOWN_FRACTION):
+            g["locked"] = (f"נעצר עד אישור שלך: החשבון ירד ₪{g['peak_ils'] - eq:,.0f} "
+                           f"({(1 - eq / g['peak_ils']):.0%}) מהשיא")
+            g["locked_at"] = now.isoformat()
+            out.append(g["locked"])
+        d = self.s["days"].setdefault(day, dict(entries=0, pnl_ils=0.0, halted=None))
+        if d["pnl_ils"] <= -DAILY_LOSS_ILS and not d.get("halted"):
+            d["halted"] = f"נעצר להיום: הפסד יומי של ₪{abs(d['pnl_ils']):,.0f}"
+            out.append(d["halted"])
+        wk = "%d-W%02d" % self._week(day)
+        if self.week_pnl(day) <= -WEEKLY_LOSS_ILS and g.get("week_tripped") != wk:
+            g["week_tripped"] = wk
+            out.append(f"נעצר עד השבוע הבא: הפסד שבועי של ₪{abs(self.week_pnl(day)):,.0f}")
+        return out
+
+    def resume(self, now) -> None:
+        """The owner's resume (control kill-off): lift the drawdown lock; the peak restarts at today's equity."""
+        g = self.s.setdefault("guard", {})
+        if g.get("locked"):
+            g["resumed_at"] = now.isoformat()
+        g["locked"] = None
+        g["peak_ils"] = round(self.equity({}, 3.6), 2)
+
     def status(self, now) -> str:
         d = self.today(now)
         if self.kill_switch and os.path.exists(self.kill_switch):
             return "עצור (מתג חירום)"
         if d.get("halted"):
             return d["halted"]
+        why = self.guard(now)
+        if why:
+            return why
         return "בפוזיציה" if self.s["positions"] else "ממתין לפריצה A"
 
     # ------------------------------------------------------------------ entries
@@ -134,6 +202,9 @@ class Robot:
             return dict(ok=False, reason="ניו יורק במעקב בלבד, בלי כסף, עד שהפריצות יראו רווח במעקב")
         if d.get("halted"):
             return dict(ok=False, reason=d["halted"])
+        why = self.guard(now)
+        if why:
+            return dict(ok=False, reason=why)
         sess = cal.session(now.astimezone(cal.ET).date())
         if sess and now < sess[0] + timedelta(minutes=MIN_MINUTES_AFTER_OPEN):
             return dict(ok=False, reason="בשעה הראשונה של המסחר הרובוט לא נכנס (בבדיקה הפסיד שם)")

@@ -28,6 +28,9 @@ class FakeProv:
             dd = datetime.combine(self.day, datetime.min.time(), tzinfo=timezone.utc) + timedelta(hours=8)
             bars.append(Bar(dd, self.o, max(self.o, self.c), min(self.o, self.c), self.c, 1000000))
             return S(bars)
+        last = datetime.combine(end, datetime.min.time(), tzinfo=timezone.utc) - timedelta(hours=3)   # the day before `end`
+        while days[-1] + timedelta(days=1) <= last:        # New York closes up to the plan day: the stale-close guard
+            days.append(days[-1] + timedelta(days=1))
         return S([Bar(d, 10, 10, 10, 10, 1000) for d in days])
 
 
