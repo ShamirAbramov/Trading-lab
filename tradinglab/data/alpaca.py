@@ -79,9 +79,10 @@ class AlpacaData:
         if not self.available:
             raise AlpacaError("no Alpaca keys")
         out: Dict[str, List[Bar]] = {s: [] for s in symbols}
+        back = {alpaca_symbol(s): s for s in symbols}          # BRK-B (Yahoo) is BRK.B at Alpaca: a dash is HTTP 400
         token = None
         while True:
-            p = dict(symbols=",".join(symbols), timeframe=timeframe, start=_iso(start), end=_iso(end), limit=10000,
+            p = dict(symbols=",".join(back), timeframe=timeframe, start=_iso(start), end=_iso(end), limit=10000,
                      adjustment="split", feed=feed, sort="asc")
             if token:
                 p["page_token"] = token
@@ -94,6 +95,7 @@ class AlpacaData:
                     continue
                 raise
             for sym, rows in (js.get("bars") or {}).items():
+                sym = back.get(sym, sym)
                 for r in rows or []:
                     try:
                         t = datetime.fromisoformat(r["t"].replace("Z", "+00:00"))
@@ -104,6 +106,11 @@ class AlpacaData:
             token = js.get("next_page_token")
             if not token:
                 return out
+
+
+def alpaca_symbol(s: str) -> str:
+    """Alpaca writes share classes with a dot (BRK.B); our lists use Yahoo's dash (BRK-B)."""
+    return s.replace("-", ".")
 
 
 def _iso(t: datetime) -> str:
