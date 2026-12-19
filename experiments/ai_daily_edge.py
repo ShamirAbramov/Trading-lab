@@ -30,7 +30,7 @@ Edge = the average cohort excess over SPY after 0.25% costs is above zero with a
 (blocks of 3 cohorts) whose lower end is above 0 after Bonferroni (p < 0.05/4), AND it beats the random
 baseline with the same exits, AND it is positive in the last holdout 2024-01..2026-11 on its own.
 No edge = no variant passes. Unclear = a variant passes on the full test but not on the holdout, or the other
-way round. AMENDED 2026-12-19 20:40 UTC after a dry run on SYNTHETIC random data only (no real result seen):
+way round. AMENDED 2026-12-19 ~20:10 UTC, before the real run (run 50534164936), after a dry run on SYNTHETIC random data only (no real result seen):
 "passes on the holdout" for the other-way-round case means the holdout cohorts alone have bootstrap p < 0.05,
 because a positive holdout mean alone happens by chance half the time, AND the model also beats the random
 baseline in the holdout (p < 0.05), because a short holdout's excess over SPY is mostly one market path. Reported per variant: trades, win rate, average win, average loss, profit factor, expectancy per
