@@ -344,6 +344,15 @@ CHUNK_DAYS = 91
 BATCH = 20                   # symbols per request
 
 
+REFUSED = ("HTTP 400", "HTTP 404", "HTTP 422")    # Alpaca's answers for a symbol it does not know
+
+
+def _refused(e: Exception) -> bool:
+    """Only a refused symbol is skipped. HTTP 429 (rate limit), 401/403 (keys, plan) and network errors are not about
+    one symbol: skipping on them would advance backfilled_to past a period with no rows (Codex, 19.12 on #1)."""
+    return any(str(e).startswith(c) for c in REFUSED)
+
+
 def backfill(home: str, data, now: Optional[datetime] = None, log=print, chunks: int = 1) -> dict:
     """Alpaca (free account, data only): add older quarters to the archive, newest first, back to 2016.
     Each call adds `chunks` quarters for the fixed symbol list and returns how far back the archive now goes."""
@@ -373,7 +382,7 @@ def backfill(home: str, data, now: Optional[datetime] = None, log=print, chunks:
                 daily = data.bars(grp, "1Day", t0 - timedelta(days=45), t1)
                 intra = data.bars(grp, "5Min", t0, t1)
             except Exception as e:                       # 18.12: one bad symbol (HTTP 400) stopped the whole back-fill
-                if "HTTP 4" not in str(e):
+                if not _refused(e):                      # a rate limit or a key problem stops here: the chunk stays to do
                     raise
                 daily, intra = {}, {}
                 for s1 in grp:                           # one at a time; a symbol Alpaca refuses is skipped and logged
@@ -381,7 +390,7 @@ def backfill(home: str, data, now: Optional[datetime] = None, log=print, chunks:
                         daily.update(data.bars([s1], "1Day", t0 - timedelta(days=45), t1))
                         intra.update(data.bars([s1], "5Min", t0, t1))
                     except Exception as e1:
-                        if "HTTP 4" not in str(e1):
+                        if not _refused(e1):
                             raise
                         skipped.append(s1)
             for s in grp:

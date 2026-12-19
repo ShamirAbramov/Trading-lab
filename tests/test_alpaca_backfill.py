@@ -44,6 +44,38 @@ class AlpacaSymbols(unittest.TestCase):
         self.assertEqual(r["skipped"], ["BAD"])
         self.assertEqual(r["backfilled_to"], (datetime(2026, 9, 1) - timedelta(days=ml_us.CHUNK_DAYS)).date().isoformat())
 
+    def test_rate_limit_keeps_the_chunk_to_do(self):
+        """Codex 19.12: HTTP 429 after the retries matched "HTTP 4", every symbol went to skipped and backfilled_to
+        moved on with no rows, so the next run would never fetch that period."""
+        calls = []
+
+        def t(url, headers):
+            q = urllib.parse.parse_qs(urllib.parse.urlparse(url).query)
+            syms = q["symbols"][0].split(",")
+            calls.append(syms)
+            if syms != ["SPY"]:
+                raise AlpacaError("HTTP 429")
+            t0 = datetime(2026, 6, 1, 14, 30, tzinfo=timezone.utc)
+            return dict(bars={s: [dict(t=t0.isoformat().replace("+00:00", "Z"), o=1, h=1, l=1, c=1, v=1)] for s in syms})
+        d = AlpacaData("k", "s", transport=t, sleep=lambda s: None)
+        with tempfile.TemporaryDirectory() as h:
+            write_json(f"{h}/ml_us/meta.json", dict(symbols=["AAA", "BBB"], backfilled_to="2026-09-01"))
+            with self.assertRaises(AlpacaError):
+                ml_us.backfill(h, d, now=datetime(2026, 12, 19, tzinfo=timezone.utc), log=lambda m: None)
+            from tradinglab.core.io import read_json
+            self.assertEqual(read_json(f"{h}/ml_us/meta.json")["backfilled_to"], "2026-09-01")   # not advanced
+            # the next run, with the limit gone, fills that chunk once and moves on
+            t2, _ = transport()
+            r = ml_us.backfill(h, AlpacaData("k", "s", transport=t2, sleep=lambda s: None),
+                               now=datetime(2026, 12, 19, tzinfo=timezone.utc), log=lambda m: None)
+            self.assertEqual(r["skipped"], [])
+            self.assertEqual(r["backfilled_to"], (datetime(2026, 9, 1) - timedelta(days=ml_us.CHUNK_DAYS)).date().isoformat())
+
+    def test_only_refused_codes_count_as_a_bad_symbol(self):
+        for msg, want in (("HTTP 400 invalid symbol", True), ("HTTP 422", True), ("HTTP 404", True),
+                          ("HTTP 429", False), ("HTTP 403", False), ("HTTP 401", False), ("URLError", False)):
+            self.assertEqual(ml_us._refused(AlpacaError(msg)), want, msg)
+
 
 if __name__ == "__main__":
     unittest.main()
