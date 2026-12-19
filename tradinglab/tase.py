@@ -190,6 +190,10 @@ def evaluate(provider, day: str, p: List[dict], mult: float = 1.0, position: flo
                 t["desk_active"] = True
             if lv.get("exit_reason"):                # the intraday bars know the order of events
                 t["ret_pct"], t["exit"] = round(lv["ret_pct"] - COST, 3), lv["exit_reason"]
+                if lv.get("opened"):                 # the robot's log shows the real entry and exit times
+                    t["opened_at"] = lv["opened"]
+                if lv.get("exited_at"):
+                    t["exited_at"] = lv["exited_at"]
             elif (b.low <= b.open * (1 - stop / 100)) if diff > 0 else (b.high >= b.open * (1 + stop / 100)):
                 t["ret_pct"], t["exit"] = round(-stop - COST, 3), "stop"
         alt = half_gap_exit(provider, r["ta"], d, b.open, r["implied_raw"], diff > 0)

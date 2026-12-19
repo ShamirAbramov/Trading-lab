@@ -161,3 +161,31 @@ def test_tase_split_budget():
     assert len(tr) == 3 and len({t["size_ils"] for t in tr}) == 1 and tr[0]["size_ils"] > 0   # same size each
     tr1 = tase.evaluate(P(), "2026-12-10", plan[:1], budget=10000, cap=6666)
     assert 0 < tr1[0]["size_ils"] <= 10000                                                     # never above budget
+
+
+def test_tel_aviv_log_shows_the_real_exit(tmp_path):
+    """Codex 15.12: the robot log showed the day's close and 'time' for Tel Aviv trades that left at the New York price,
+    a stop or VWAP. The P&L was right; the exit price, reason and times in the log were not."""
+    from datetime import datetime, timezone
+    from tradinglab.robot import Robot
+    now = datetime(2026, 12, 15, 15, 41, tzinfo=timezone.utc)
+    bot = Robot(str(tmp_path))
+    trades = [  # the 15.12 rows as tase.evaluate gave them (ORA short, ICL long, an old-style row with no reason)
+        dict(symbol="ORA", side="שורט", open=289.7, close=286.0, ret_pct=1.252, exit="ny_price", size_ils=6463, pnl_ils=80.92,
+             opened_at="2026-12-15T07:55:00+00:00", exited_at="2026-12-15T08:10:00+00:00"),
+        dict(symbol="ICL", side="קנייה", open=15.23, close=15.14, ret_pct=-0.463, exit="vwap", size_ils=6463, pnl_ils=-29.92),
+        dict(symbol="ESLT", side="קנייה", open=2660.0, close=2668.0, ret_pct=-2.756, exit="day_stop", size_ils=9080, pnl_ils=-250.23),
+        dict(symbol="OLD", side="קנייה", open=10.0, close=10.5, ret_pct=4.8, size_ils=1000, pnl_ils=48.0),
+        dict(symbol="CLS", side="קנייה", open=10.0, close=10.3, ret_pct=2.8, exit="close", size_ils=1000, pnl_ils=28.0)]
+    bot.book_tase("2026-12-15", trades, now)
+    log = {t["symbol"]: t for t in bot.s["trades"]}
+    ora = log["ORA"]
+    assert (ora["outcome"], ora["exit_reason"]) == ("target", "ny_price")
+    assert ora["exit"] == round(289.7 * (1 - (1.252 + 0.2) / 100), 2) == 285.49     # the implied New York price, not 286.0
+    assert ora["opened"].startswith("2026-12-15T07:55") and ora["closed"].startswith("2026-12-15T08:10")
+    assert (log["ICL"]["outcome"], log["ICL"]["exit_reason"], log["ICL"]["exit"]) == ("time", "vwap", 15.19)
+    assert (log["ESLT"]["outcome"], log["ESLT"]["exit"]) == ("stop", 2592.01)
+    assert (log["OLD"]["outcome"], log["OLD"]["exit"], log["OLD"]["exit_reason"]) == ("time", 10.5, "close")
+    assert (log["CLS"]["outcome"], log["CLS"]["exit"]) == ("time", 10.3)
+    assert log["ICL"]["opened"] == now.isoformat()            # no live times: falls back to the booking time, as before
+    assert round(bot.s["cash_ils"] - 20000.0, 2) == round(80.92 - 29.92 - 250.23 + 48.0 + 28.0, 2)   # P&L unchanged
