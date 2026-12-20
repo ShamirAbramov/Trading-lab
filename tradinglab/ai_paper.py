@@ -16,6 +16,8 @@ import os
 from datetime import date, timedelta
 from typing import Dict, List, Optional, Sequence, Tuple
 
+from .core import calendar as _cal
+
 ANCHOR = date(2026, 12, 18)
 EVERY_DAYS = 28
 TOP_N = 20
@@ -163,16 +165,25 @@ def _same_basis(t: dict, ser: List[Tuple[str, float]], spy_px: Dict[str, float])
 HOLE_DAYS = 10          # a missing stock bar younger than this many SPY days may still arrive (see _recent_hole)
 
 
-def _recent_hole(stock_days, spy_days, entry_day: str, ex_day: str) -> bool:
-    """True when the stock has no bar on a SPY trading day between the entry and the exit, and that day is fewer
-    than HOLE_DAYS SPY days old: the bar may still arrive, so an exit decided now could differ from a full replay
-    (Codex 20.12, found in the harmonic book). An older hole is taken as a day the stock did not trade. HOLE_DAYS is
-    above the losers book's 5-day hold, so a hole inside that hold always counts as recent at the exit."""
+def _recent_hole(stock_days, asof: str, entry_day: str, ex_day: str) -> bool:
+    """True when the stock has no bar on an NYSE trading day between the entry and the exit (from the exchange
+    calendar, not from SPY's bars, so a day missing from both still counts; holidays don't), and that day is fewer
+    than HOLE_DAYS trading days before `asof`: the bar may still arrive, so an exit decided now could differ from a
+    full replay (Codex 20.12). An older hole is taken as a day the stock did not trade."""
     have = set(stock_days)
-    for i, d in enumerate(spy_days):
-        if entry_day < d <= ex_day and d not in have and len(spy_days) - 1 - i < HOLE_DAYS:
-            return True
-    return False
+    days = [d.isoformat() for d in _cal.trading_days(date.fromisoformat(entry_day) + timedelta(days=1),
+                                                     date.fromisoformat(asof))]
+    return any(d <= ex_day and d not in have and len(days) - 1 - i < HOLE_DAYS for i, d in enumerate(days))
+
+
+def _first_day_recent_gap(signal_day: str, entry_day: str, asof: str) -> bool:
+    """True when SPY's first bar after the signal is later than the exchange's first trading day after it, and that
+    day is recent: both series may lack it for now, so the entry would land on the wrong day (Codex 20.12)."""
+    first = _cal.next_trading_day(date.fromisoformat(signal_day)).isoformat()
+    if first >= entry_day:
+        return False
+    return sum(1 for _ in _cal.trading_days(date.fromisoformat(first) + timedelta(days=1),
+                                            date.fromisoformat(asof))) < HOLE_DAYS
 
 
 def update(book: dict, bars: Dict[str, List[Tuple[str, float]]], spy: List[Tuple[str, float]]) -> None:
@@ -192,6 +203,9 @@ def update(book: dict, bars: Dict[str, List[Tuple[str, float]]], spy: List[Tuple
             first = next((d for d, _ in bars.get(t["symbol"], []) if d > c["signal_day"]), None)
             if first and first < entry_day:          # Codex 20.12: the stock traded on a day this SPY fetch lacks,
                 t["waiting"] = "spy_entry_missing"   # so after[0] is not the first trading day: wait, fix nothing
+                continue
+            if _first_day_recent_gap(c["signal_day"], entry_day, spy_days[-1]):
+                t["waiting"] = "spy_entry_missing"   # Codex 20.12: the first trading day is missing from both series
                 continue
             if t["status"] == "open" and t.get("entry_day") != entry_day:
                 t["status"] = "pending"              # entry was fixed on a day that is not the first one: redo it
@@ -214,7 +228,7 @@ def update(book: dict, bars: Dict[str, List[Tuple[str, float]]], spy: List[Tuple
                 last = ser[-1] if ser else (entry_day, entry)
                 t.update(last_day=last[0], last_px=last[1], ret_open=round(net(entry, last[1]), 5))
                 continue
-            if why != "stopped_trading" and _recent_hole([d for d, _ in ser], spy_days, t["entry_day"], ex_day):
+            if why != "stopped_trading" and _recent_hole([d for d, _ in ser], max(spy_days[-1], ex_day), t["entry_day"], ex_day):
                 t["waiting"] = "stock_bar_missing"
                 continue
             spy_exit = spy_px.get(ex_day)
@@ -260,6 +274,9 @@ def update_fixed(book: dict, bars: Dict[str, List[Tuple[str, float]]], spy: List
             if first and first < entry_day:          # Codex 20.12: the stock traded on a day this SPY fetch lacks,
                 t["waiting"] = "spy_entry_missing"   # so after[0] is not the first trading day: wait, fix nothing
                 continue
+            if _first_day_recent_gap(c["signal_day"], entry_day, spy_days[-1]):
+                t["waiting"] = "spy_entry_missing"   # Codex 20.12: the first trading day is missing from both series
+                continue
             if t["status"] == "open" and t.get("entry_day") != entry_day:
                 t["status"] = "pending"              # entry was fixed on a day that is not the first one: redo it
             ser = [(d, p) for d, p in bars.get(t["symbol"], []) if d >= entry_day]
@@ -282,7 +299,7 @@ def update_fixed(book: dict, bars: Dict[str, List[Tuple[str, float]]], spy: List
                 last = ser[-1] if ser else (entry_day, entry)
                 t.update(last_day=last[0], last_px=last[1], ret_open=round(last[1] / entry - 1 - 2 * cost, 5))
                 continue
-            if ex[2] == "time" and _recent_hole([d for d, _ in ser], spy_days, t["entry_day"], ex[0]):
+            if ex[2] == "time" and _recent_hole([d for d, _ in ser], max(spy_days[-1], ex[0]), t["entry_day"], ex[0]):
                 t["waiting"] = "stock_bar_missing"
                 continue
             spy_exit = spy_px.get(ex[0])

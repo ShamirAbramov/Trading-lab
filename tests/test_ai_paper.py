@@ -224,3 +224,28 @@ class SplitBasisTest(unittest.TestCase):
                 a, b = inc["cohorts"][0]["trades"][0], ref["cohorts"][0]["trades"][0]
                 a.pop("rebased", None)
                 self.assertEqual(a, b)
+
+    def test_a_day_missing_from_both_the_stock_and_spy_waits(self):
+        """Codex 20.12: the hole check walked SPY's days, so a day missing from both series was never seen.
+        It now walks the exchange calendar: the exit and the entry both wait for that day."""
+        days = ["2026-12-18", "2026-12-21", "2026-12-22", "2026-12-23", "2026-12-24", "2026-12-28", "2026-12-29",
+                "2026-12-30"]
+        x = list(zip(days[1:], [100.0, 90.0, 92.0, 104.0, 104.0, 104.0, 104.0]))
+        spy = [(d, 400.0) for d in days]
+        for upd in (AP.update, AP.update_fixed):
+            for gone in ("2026-12-22", "2026-12-21"):                    # a day inside the trade, then the entry day
+                with self.subTest(book=upd.__name__, missing=gone):
+                    ref = AP.empty_book()
+                    AP.add_cohort(ref, days[0], [("X", 0.9)])
+                    upd(ref, {"X": x}, spy)
+                    inc = AP.empty_book()
+                    AP.add_cohort(inc, days[0], [("X", 0.9)])
+                    if gone == "2026-12-22":
+                        upd(inc, {"X": x[:1]}, spy[:2])
+                    upd(inc, {"X": [p for p in x if p[0] != gone]}, [p for p in spy if p[0] != gone])
+                    t = inc["cohorts"][0]["trades"][0]
+                    self.assertNotEqual(t["status"], "closed")
+                    upd(inc, {"X": x}, spy)
+                    a, b = inc["cohorts"][0]["trades"][0], ref["cohorts"][0]["trades"][0]
+                    a.pop("rebased", None)
+                    self.assertEqual(a, b)
