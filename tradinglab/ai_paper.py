@@ -141,6 +141,21 @@ def add_cohort(book: dict, signal_day: str, picks: List[Tuple[str, float]], mode
     return True
 
 
+def _same_basis(t: dict, ser: List[Tuple[str, float]], spy_px: Dict[str, float]) -> None:
+    """Put an open trade's entry price and its SPY entry on the basis of the prices fetched now.
+    Alpaca's split adjustment is applied to the whole history as of the fetch, so after a split (or a reverse split)
+    the entry stored on an earlier run is on the old basis while every later close is on the new one. Re-reading the
+    entry day's close from the same fetch keeps incremental runs equal to a full replay. The factor is logged."""
+    if ser and ser[0][0] == t.get("entry_day"):
+        new, old = ser[0][1], t.get("entry_px")
+        if old and abs(new / old - 1) > 1e-9:
+            t["rebased"] = round(old / new, 6)
+        t["entry_px"] = new
+    sp = spy_px.get(t.get("entry_day"))
+    if sp:
+        t["spy_entry"] = sp
+
+
 def update(book: dict, bars: Dict[str, List[Tuple[str, float]]], spy: List[Tuple[str, float]]) -> None:
     """bars/spy: symbol -> [(day 'YYYY-MM-DD', split-adjusted close)] ascending. Fills entries and exits in place.
     Each decision uses that day's close only, so running it late gives the same result as running it daily."""
@@ -162,6 +177,7 @@ def update(book: dict, bars: Dict[str, List[Tuple[str, float]]], spy: List[Tuple
                         t.update(status="closed", reason="no_entry_bar", entry_day=None)
                     continue
                 t.update(status="open", entry_day=entry_day, entry_px=ser[0][1], spy_entry=spy_px.get(entry_day))
+            _same_basis(t, ser, spy_px)
             entry = t["entry_px"]
             ex_day, ex_px, why = run_trade(entry, ser[1:])
             if why == "open" and ser:
@@ -175,7 +191,8 @@ def update(book: dict, bars: Dict[str, List[Tuple[str, float]]], spy: List[Tuple
             spy_exit = spy_px.get(ex_day) or spy_px.get(max(d for d in spy_days if d <= ex_day))
             t.update(status="closed", exit_day=ex_day, exit_px=ex_px, reason=why, ret=round(net(entry, ex_px), 5),
                      spy_ret=round(spy_exit / t["spy_entry"] - 1, 5) if t.get("spy_entry") else None)
-            t.pop("ret_open", None)
+            for k in ("ret_open", "last_day", "last_px"):            # open-trade fields, stale once closed
+                t.pop(k, None)
 
 
 # ---------------------------------------------------------------- second paper strategy: the week's losers
@@ -214,6 +231,7 @@ def update_fixed(book: dict, bars: Dict[str, List[Tuple[str, float]]], spy: List
                         t.update(status="closed", reason="no_entry_bar", entry_day=None)
                     continue
                 t.update(status="open", entry_day=entry_day, entry_px=ser[0][1], spy_entry=spy_px.get(entry_day))
+            _same_basis(t, ser, spy_px)
             entry = t["entry_px"]
             later = ser[1:]
             ex = None
@@ -229,7 +247,8 @@ def update_fixed(book: dict, bars: Dict[str, List[Tuple[str, float]]], spy: List
             t.update(status="closed", exit_day=ex[0], exit_px=ex[1], reason=ex[2],
                      ret=round(ex[1] / entry - 1 - 2 * cost, 5),
                      spy_ret=round(spy_exit / t["spy_entry"] - 1, 5) if t.get("spy_entry") else None)
-            t.pop("ret_open", None)
+            for k in ("ret_open", "last_day", "last_px"):            # open-trade fields, stale once closed
+                t.pop(k, None)
 
 
 def pick_losers(closes: Dict[str, List[Tuple[str, float, float, float]]], signal_day: str) -> List[Tuple[str, float]]:

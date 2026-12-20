@@ -79,3 +79,56 @@ class AiPaperTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SplitBasisTest(unittest.TestCase):
+    """Codex on collab #1, 20.12: after a split the entry stored on an earlier run was on the old price basis.
+    An incremental run (one fetch per day, each split-adjusted as of that day) must give a full replay's result."""
+    DAYS = ["2026-12-18", "2026-12-21", "2026-12-22", "2026-12-23", "2026-12-24", "2026-12-28", "2026-12-29",
+            "2026-12-30", "2026-12-31", "2027-01-04"]
+    RAW = [99.0, 100.0, 101.0, 101.5, 102.0, 102.5, 103.0, 103.2, 103.4, 103.6]       # the stock, unadjusted
+    SPY = [600.0, 601.0, 602.0, 603.0, 604.0, 605.0, 606.0, 607.0, 608.0, 609.0]
+
+    def series(self, upto, ratio, split_at, raw):
+        """Closes up to day index `upto`, adjusted as of that day for a `ratio`:1 split on day index `split_at`."""
+        out = []
+        for i in range(upto + 1):
+            px = raw[i] / ratio if i >= split_at else raw[i]          # what the market printed
+            if upto >= split_at and i < split_at:
+                px = raw[i] / ratio                                     # history adjusted once the split is known
+            out.append((self.DAYS[i], px))
+        return out
+
+    def run_both(self, upd, ratio, split_at, spy_ratio=1.0):
+        def build(upto):
+            raw = [p if i < split_at else p for i, p in enumerate(self.RAW)]
+            bars = {"AAA": self.series(upto, ratio, split_at, raw)}
+            spy = self.series(upto, spy_ratio, split_at, self.SPY)
+            return bars, spy
+        inc = AP.empty_book()
+        AP.add_cohort(inc, self.DAYS[0], [("AAA", 0.9)])
+        for upto in range(1, len(self.DAYS)):
+            upd(inc, *build(upto))
+        full = AP.empty_book()
+        AP.add_cohort(full, self.DAYS[0], [("AAA", 0.9)])
+        upd(full, *build(len(self.DAYS) - 1))
+        keys = ("status", "exit_day", "exit_px", "reason", "ret", "spy_ret", "ret_open", "last_px", "entry_px",
+                "spy_entry")
+        a, b = inc["cohorts"][0]["trades"][0], full["cohorts"][0]["trades"][0]
+        return {k: a.get(k) for k in keys}, {k: b.get(k) for k in keys}, a
+
+    def test_split_and_reverse_split_match_a_full_replay(self):
+        for upd in (AP.update, AP.update_fixed):
+            for ratio in (2.0, 0.1):                                   # 2-for-1, and 1-for-10 reverse split
+                with self.subTest(book=upd.__name__, ratio=ratio):
+                    inc, full, t = self.run_both(upd, ratio, split_at=3, spy_ratio=ratio)
+                    self.assertEqual(inc, full)
+                    self.assertNotIn(inc["reason"], ("stop", "trail"))  # prices only rose: no stop on any basis
+                    self.assertAlmostEqual(t["rebased"], ratio)          # the factor is logged
+
+    def test_normal_sequence_unchanged(self):
+        for upd in (AP.update, AP.update_fixed):
+            inc, full, t = self.run_both(upd, 1.0, split_at=3)
+            self.assertEqual(inc, full)
+            self.assertNotIn("rebased", t)
+            self.assertEqual(inc["entry_px"], 100.0)
