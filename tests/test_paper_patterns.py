@@ -71,3 +71,46 @@ class Opening15Test(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class HarmonicBookTest(unittest.TestCase):
+    """Codex 20.12 on collab #1: incremental harmonic updates must match a full replay after a split, and wait
+    (not close) while the entry bar or SPY's exit-day close is missing."""
+    D = ["2026-12-21", "2026-12-22", "2026-12-23", "2026-12-24"]
+
+    def book(self):
+        b = PP.empty_book("harmonic")
+        b["cohorts"].append({"signal_day": self.D[0], "trades": [dict(symbol="X", pattern="bat", status="pending",
+                                                                       signal_px=100.0, stop_ratio=0.9, target_ratio=1.1)]})
+        return b
+
+    def spy(self, n, skip=None):
+        return [(d, 400.0 + i) for i, d in enumerate(self.D[:n]) if d != skip]
+
+    def test_split_after_entry_matches_a_full_replay(self):
+        inc = self.book()
+        PP.harmonic_update(inc, {"X": [(self.D[0], 100.0), (self.D[1], 100.0)]}, self.spy(2))
+        self.assertEqual(inc["cohorts"][0]["trades"][0]["entry_px"], 100.0)
+        after = {"X": [(self.D[0], 50.0), (self.D[1], 50.0), (self.D[2], 56.0)]}   # 2:1 split, history adjusted
+        PP.harmonic_update(inc, after, self.spy(3))
+        full = self.book()
+        PP.harmonic_update(full, after, self.spy(3))
+        a, b = inc["cohorts"][0]["trades"][0], full["cohorts"][0]["trades"][0]
+        self.assertEqual(a.pop("rebased"), 2.0)
+        self.assertEqual(a, b)
+        self.assertEqual((a["reason"], a["ret"]), ("target", 0.118))
+
+    def test_missing_entry_bar_or_spy_exit_waits(self):
+        full_x = {"X": [(self.D[0], 100.0), (self.D[1], 100.0), (self.D[2], 112.0)]}
+        ref = self.book()
+        PP.harmonic_update(ref, full_x, self.spy(3))
+        inc = self.book()
+        PP.harmonic_update(inc, {"X": full_x["X"][:2]}, self.spy(2))
+        PP.harmonic_update(inc, {"X": [full_x["X"][0], full_x["X"][2]]}, self.spy(3))     # entry bar missing
+        self.assertEqual(inc["cohorts"][0]["trades"][0]["waiting"], "entry_bar_missing")
+        PP.harmonic_update(inc, full_x, self.spy(3, skip=self.D[2]))                       # SPY exit close missing
+        t = inc["cohorts"][0]["trades"][0]
+        self.assertEqual((t["status"], t["waiting"]), ("open", "spy_exit_missing"))
+        PP.harmonic_update(inc, full_x, self.spy(3))
+        self.assertEqual(inc["cohorts"][0]["trades"][0], ref["cohorts"][0]["trades"][0])
+        self.assertAlmostEqual(ref["cohorts"][0]["trades"][0]["spy_ret"], 1 / 401, places=5)

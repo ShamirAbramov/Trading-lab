@@ -193,3 +193,65 @@ def empty_book(kind: str) -> dict:
     rules = {"harmonic": "BAT/GARTLEY/BUTTERFLY/CRAB/CYPHER on daily closes, entry next close, stop/target/40 days, 0.10%/side",
              "opening15": "gap-ups >=4%, break of the 15-minute high 9:45-11:00, stop 15-minute low, out at the close, 0.10%/side"}
     return {"rules": rules[kind], "start": START.isoformat(), "scanned_through": None, "cohorts": [], "tracked_until": "2027-03-21"}
+
+
+STALE_DAYS = 5          # same as tradinglab.ai_paper.STALE_DAYS
+
+
+def harmonic_update(book: dict, bars: Dict[str, List[Tuple[str, float]]], spy: List[Tuple[str, float]]) -> None:
+    """Fill entries and exits of every harmonic trade not closed yet. bars/spy: symbol -> [(day, split-adjusted
+    close)] ascending, from the earliest open signal day, all from one fetch.
+
+    Codex 20.12 on collab #1: after a split the entry stored on an earlier run was on the old basis while the stop,
+    the target and every later close are on the new one (-44.2% instead of +11.8%). The entry is now re-read from
+    this fetch on every run; a fetch without the entry-day bar leaves the trade waiting. A close also waits when SPY
+    has no close on the exit day, rather than freezing spy_ret=None. Incremental runs then match a full replay."""
+    spy_px = dict(spy)
+    days_all = [d for d, _ in spy]
+    for c in book["cohorts"]:
+        for t in c["trades"]:
+            if t["status"] == "closed":
+                continue
+            ser = [(d, p) for d, p in bars.get(t["symbol"], []) if d >= c["signal_day"]]
+            after = [d for d in days_all if d > c["signal_day"]]
+            if not ser or ser[0][0] != c["signal_day"] or not after:
+                if len(after) > STALE_DAYS:
+                    t.update(status="closed", reason="no_bars")
+                continue
+            sig_px = ser[0][1]
+            stop, tgt = sig_px * t["stop_ratio"], sig_px * t["target_ratio"]
+            nxt = ser[1:]
+            if t["status"] == "pending":
+                if not nxt or nxt[0][0] != after[0]:
+                    if nxt or len(after) > STALE_DAYS:
+                        t.update(status="closed", reason="no_entry_bar")
+                    continue
+                e = nxt[0][1]
+                if e <= stop or e >= tgt:
+                    t.update(status="closed", reason="past_level_at_entry", entry_day=nxt[0][0])
+                    continue
+                t.update(status="open", entry_day=nxt[0][0], entry_px=e, spy_entry=spy_px.get(nxt[0][0]))
+            e = next((p for d, p in ser if d == t["entry_day"]), None)
+            if e is None:
+                t["waiting"] = "entry_bar_missing"
+                continue
+            if abs(e / t["entry_px"] - 1) > 1e-9:
+                t["rebased"] = round(t["entry_px"] / e, 6)
+            t["entry_px"] = e
+            if spy_px.get(t["entry_day"]):
+                t["spy_entry"] = spy_px[t["entry_day"]]
+            t.pop("waiting", None)
+            later = [x for x in ser if x[0] > t["entry_day"]]
+            ex_day, ex_px, why = run_harmonic_trade(e, stop, tgt, later)
+            if ex_day is None:
+                if later:
+                    t.update(last_day=later[-1][0], last_px=later[-1][1], ret_open=round(later[-1][1] / e - 1 - 2 * COST, 5))
+                continue
+            spy_exit = spy_px.get(ex_day)
+            if not spy_exit:
+                t["waiting"] = "spy_exit_missing"
+                continue
+            t.update(status="closed", exit_day=ex_day, exit_px=ex_px, reason=why, ret=round(ex_px / e - 1 - 2 * COST, 5),
+                     spy_ret=round(spy_exit / t["spy_entry"] - 1, 5) if t.get("spy_entry") else None)
+            for k in ("ret_open", "last_day", "last_px"):
+                t.pop(k, None)
