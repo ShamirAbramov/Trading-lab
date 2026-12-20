@@ -236,8 +236,10 @@ def update(book: dict, bars: Dict[str, List[Tuple[str, float]]], spy: List[Tuple
             ser = [(d, p) for d, p in rows if d >= entry_day]
             if t["status"] == "pending":
                 if not ser or ser[0][0] != entry_day:
-                    if ser or (last_spy and len(after) > STALE_DAYS):
+                    if len(after) - 1 >= HOLE_DAYS:          # Codex 20.12: close only once the entry day is old
                         t.update(status="closed", reason="no_entry_bar", entry_day=None)
+                    else:                                    # enough that its bar won't come; a later bar alone
+                        t["waiting"] = "entry_bar_missing"   # no longer closes it
                     continue
                 t.update(status="open", entry_day=entry_day, entry_px=ser[0][1], spy_entry=spy_px.get(entry_day))
             if not _same_basis(t, ser, spy_px):
@@ -315,8 +317,10 @@ def update_fixed(book: dict, bars: Dict[str, List[Tuple[str, float]]], spy: List
             ser = [(d, p) for d, p in rows if d >= entry_day]
             if t["status"] == "pending":
                 if not ser or ser[0][0] != entry_day:
-                    if ser or len(after) > STALE_DAYS:
+                    if len(after) - 1 >= HOLE_DAYS:          # Codex 20.12: same as in update()
                         t.update(status="closed", reason="no_entry_bar", entry_day=None)
+                    else:
+                        t["waiting"] = "entry_bar_missing"
                     continue
                 t.update(status="open", entry_day=entry_day, entry_px=ser[0][1], spy_entry=spy_px.get(entry_day))
             if not _same_basis(t, ser, spy_px):

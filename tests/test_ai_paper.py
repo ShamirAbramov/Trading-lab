@@ -316,3 +316,23 @@ class SplitBasisTest(unittest.TestCase):
                     upd(inc, {"X": x}, spy)
                     self.assertEqual(inc["cohorts"][0]["trades"][0], ref["cohorts"][0]["trades"][0])
                     self.assertEqual(ref["cohorts"][0]["trades"][0]["spy_ret"], 0.05)
+
+    def test_missing_entry_price_waits_even_with_a_later_bar(self):
+        """Codex 20.12 (harmonic book): a NaN entry-day close with a later bar closed the trade as no_entry_bar."""
+        days = ["2026-12-18", "2026-12-21", "2026-12-22", "2026-12-23", "2026-12-24", "2026-12-28", "2026-12-29"]
+        x = list(zip(days[1:], [100.0, 100.0, 100.0, 100.0, 100.0, 90.0]))
+        spy = [(d, 400.0) for d in days]
+        for upd in (AP.update, AP.update_fixed):
+            with self.subTest(book=upd.__name__):
+                ref = AP.empty_book()
+                AP.add_cohort(ref, days[0], [("X", 0.9)])
+                upd(ref, {"X": x}, spy)
+                inc = AP.empty_book()
+                AP.add_cohort(inc, days[0], [("X", 0.9)])
+                upd(inc, {"X": [(days[1], float("nan"))] + x[1:]}, spy)
+                t = inc["cohorts"][0]["trades"][0]
+                self.assertEqual((t["status"], t["waiting"]), ("pending", "entry_bar_missing"))
+                upd(inc, {"X": x}, spy)
+                a, b = inc["cohorts"][0]["trades"][0], ref["cohorts"][0]["trades"][0]
+                a.pop("rebased", None)
+                self.assertEqual(a, b)
