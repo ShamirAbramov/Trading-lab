@@ -336,3 +336,18 @@ class SplitBasisTest(unittest.TestCase):
                 a, b = inc["cohorts"][0]["trades"][0], ref["cohorts"][0]["trades"][0]
                 a.pop("rebased", None)
                 self.assertEqual(a, b)
+
+    def test_a_bar_on_an_exchange_holiday_is_ignored(self):
+        """Codex's harmonic case (20.12): a 25.12 bar must not become a stop or count as a holding day."""
+        days = ["2026-12-18", "2026-12-21", "2026-12-22", "2026-12-23", "2026-12-24", "2026-12-28", "2026-12-29"]
+        x = list(zip(days[1:], [100.0, 100.0, 100.0, 100.0, 100.0, 104.0]))
+        spy = [(d, 400.0) for d in days]
+        for upd in (AP.update, AP.update_fixed):
+            with self.subTest(book=upd.__name__):
+                ref = AP.empty_book()
+                AP.add_cohort(ref, days[0], [("X", 0.9)])
+                upd(ref, {"X": x}, spy)
+                odd = AP.empty_book()
+                AP.add_cohort(odd, days[0], [("X", 0.9)])
+                upd(odd, {"X": x[:4] + [("2026-12-25", 80.0)] + x[4:]}, spy[:5] + [("2026-12-25", 400.0)] + spy[5:])
+                self.assertEqual(odd["cohorts"][0]["trades"][0], ref["cohorts"][0]["trades"][0])

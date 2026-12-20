@@ -174,6 +174,9 @@ def _one_per_day(rows):
         if p is None or not math.isfinite(p) or p <= 0:
             continue                                 # Codex 20.12: a bar with no usable close counts as missing,
                                                      # so the usual waits apply instead of a NaN result
+        if not _cal.is_trading_day(date.fromisoformat(d)):
+            continue                                 # Codex 20.12: a bar on an exchange holiday is not a trading
+                                                     # day, so no exit (or entry) can land on it
         if d in out and out[d] != p:
             return None
         out[d] = p
