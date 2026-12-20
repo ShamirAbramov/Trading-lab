@@ -243,6 +243,11 @@ def harmonic_update(book: dict, bars: Dict[str, List[Tuple[str, float]]], spy: L
     the target and every later close are on the new one (-44.2% instead of +11.8%). The entry is now re-read from
     this fetch on every run; a fetch without the entry-day bar leaves the trade waiting. A close also waits when SPY
     has no close on the exit day, rather than freezing spy_ret=None. Incremental runs then match a full replay."""
+    spy = _one_per_day(spy)
+    if spy is None:                                  # Codex 20.12: two different SPY closes on one day
+        book["waiting"] = "conflicting_spy_bars"
+        return
+    book.pop("waiting", None)
     spy_px = dict(spy)
     days_all = [d for d, _ in spy]
     for c in book["cohorts"]:

@@ -167,3 +167,15 @@ class HarmonicBookTest(unittest.TestCase):
         odd = self.book()
         PP.harmonic_update(odd, {"X": x[:3] + [(self.D[2], 95.0)] + x[3:]}, self.spy(4))
         self.assertEqual(odd["cohorts"][0]["trades"][0]["waiting"], "conflicting_bars")
+
+    def test_conflicting_spy_closes_wait(self):
+        x = [(self.D[0], 100.0), (self.D[1], 100.0), (self.D[2], 112.0)]
+        ref = self.book()
+        PP.harmonic_update(ref, {"X": x}, self.spy(3))
+        for bad in ([(self.D[2], 380.0), (self.D[2], 420.0)], [(self.D[2], 420.0), (self.D[2], 380.0)]):
+            inc = self.book()
+            PP.harmonic_update(inc, {"X": x}, self.spy(2) + bad)
+            self.assertEqual(inc["waiting"], "conflicting_spy_bars")
+            PP.harmonic_update(inc, {"X": x}, self.spy(3) + self.spy(3)[-1:])
+            self.assertNotIn("waiting", inc)
+            self.assertEqual(inc["cohorts"][0]["trades"][0], ref["cohorts"][0]["trades"][0])
