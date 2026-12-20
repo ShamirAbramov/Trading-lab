@@ -19,6 +19,9 @@ Test: weekly mean difference (method - random), 3-week block bootstrap, Bonferro
 (information), 2019-2022, 2023-2026. PASS: p_bonf < 0.05, positive difference and positive net in BOTH 2019-2022
 and 2023-2026. Also: drift curve (average excess over SPY, days 1-60) for top and bottom deciles of EAR and SUE,
 and the 10-position portfolio for P1.
+AMENDED 2026-12-20 01:15 UTC, before the run, after seeing only the coverage counts (no returns): SEC ticker mapping
+covers current tickers, so 24 of ~3,400 delisted names have events. To compare survivors with survivors, the random
+baseline is drawn only from symbols that have earnings data.
 Usage: earnings_study.py --earn-run RUN_ID. Writes out/earnings_study.json; prints ES_JSON lines.
 """
 import json
@@ -148,10 +151,12 @@ def main():
            "P3": ek[(ek["ear"] >= ek["ear67"]) & (ek["sue"] >= ek["sue67"])]}
     # random liquid stocks entered on the same days as the method's entries, 20 per week
     rng = np.random.default_rng(3)
+    has_earn = np.zeros(len(col), dtype=bool)
+    has_earn[ek["j"].unique()] = True
     ent_days = sorted(set(ek["ie"].values))
     rows = []
     for ie in ent_days:
-        ok = np.where(Uv[ie - 1])[0]
+        ok = np.where(Uv[ie - 1] & has_earn)[0]
         if len(ok) == 0:
             continue
         for j in rng.choice(ok, size=min(4, len(ok)), replace=False):
