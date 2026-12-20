@@ -239,3 +239,27 @@ class HarmonicBookTest(unittest.TestCase):
         a = inc["cohorts"][0]["trades"][0]
         self.assertEqual(a, ref["cohorts"][0]["trades"][0])
         self.assertEqual((a["reason"], a["ret"]), ("target", 0.118))
+
+    def test_an_old_open_trade_losing_its_signal_bar_once_still_matches(self):
+        """Codex 20.12: the 10-day limit was counted from the signal, so an open trade from 18.12 that lost the
+        signal-day bar for one run on 6.1 closed as no_signal_bar. It is now counted from the first missing run."""
+        days = [d.isoformat() for d in PP._cal.trading_days(PP.date(2026, 12, 18), PP.date(2027, 1, 6))]
+        x = [(d, 100.0) for d in days[:-1]] + [(days[-1], 112.0)]
+        spy = [(d, 400.0) for d in days]
+
+        def book():
+            b = PP.empty_book("harmonic")
+            b["cohorts"].append({"signal_day": days[0], "trades": [dict(symbol="X", pattern="bat", status="pending",
+                                                                    signal_px=100.0, stop_ratio=0.9, target_ratio=1.1)]})
+            return b
+        ref = book()
+        PP.harmonic_update(ref, {"X": x}, spy)
+        inc = book()
+        PP.harmonic_update(inc, {"X": x[:-1]}, spy[:-1])
+        self.assertEqual(inc["cohorts"][0]["trades"][0]["status"], "open")
+        PP.harmonic_update(inc, {"X": x[1:]}, spy)
+        self.assertEqual(inc["cohorts"][0]["trades"][0]["waiting"], "signal_bar_missing")
+        PP.harmonic_update(inc, {"X": x}, spy)
+        a = inc["cohorts"][0]["trades"][0]
+        self.assertEqual(a, ref["cohorts"][0]["trades"][0])
+        self.assertEqual((a["reason"], a["ret"]), ("target", 0.118))

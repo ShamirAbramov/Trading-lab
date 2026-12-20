@@ -265,11 +265,21 @@ def harmonic_update(book: dict, bars: Dict[str, List[Tuple[str, float]]], spy: L
             ser = [(d, p) for d, p in rows if d >= c["signal_day"]]
             after = [d for d in days_all if d > c["signal_day"]]
             if not ser or ser[0][0] != c["signal_day"] or not after:
-                if len(after) - 1 >= HOLE_DAYS:            # Codex 20.12: a signal-day bar missing for a while is
-                    t.update(status="closed", reason="no_bars" if not ser else "no_signal_bar")   # not a stop in
-                else:                                      # trading: wait up to 10 trading days for it
+                if not after:
+                    continue
+                # Codex 20.12: a signal-day bar that is missing is not a stop in trading. Wait, and count the
+                # 10 trading days from the run that first saw it missing (not from the signal), so an old open
+                # trade that loses the bar for one run is not closed.
+                since = t.setdefault("missing_since", days_all[-1])
+                gone = sum(1 for _ in _cal.trading_days(date.fromisoformat(since) + timedelta(days=1),
+                                                        date.fromisoformat(days_all[-1])))
+                if gone >= HOLE_DAYS:
+                    t.pop("missing_since", None)
+                    t.update(status="closed", reason="no_bars" if not ser else "no_signal_bar")
+                else:
                     t["waiting"] = "signal_bar_missing"
                 continue
+            t.pop("missing_since", None)
             sig_px = ser[0][1]
             stop, tgt = sig_px * t["stop_ratio"], sig_px * t["target_ratio"]
             nxt = ser[1:]
