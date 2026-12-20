@@ -114,3 +114,14 @@ class HarmonicBookTest(unittest.TestCase):
         PP.harmonic_update(inc, full_x, self.spy(3))
         self.assertEqual(inc["cohorts"][0]["trades"][0], ref["cohorts"][0]["trades"][0])
         self.assertAlmostEqual(ref["cohorts"][0]["trades"][0]["spy_ret"], 1 / 401, places=5)
+
+    def test_missing_spy_on_the_entry_day_waits(self):
+        x = {"X": [(self.D[0], 100.0), (self.D[1], 100.0), (self.D[2], 112.0)]}
+        ref = self.book()
+        PP.harmonic_update(ref, x, self.spy(3))
+        inc = self.book()
+        PP.harmonic_update(inc, {"X": x["X"][:2]}, [p for p in self.spy(3) if p[0] != self.D[1]])
+        t = inc["cohorts"][0]["trades"][0]
+        self.assertEqual((t["status"], t["waiting"]), ("pending", "spy_entry_missing"))
+        PP.harmonic_update(inc, x, self.spy(3))
+        self.assertEqual(inc["cohorts"][0]["trades"][0], ref["cohorts"][0]["trades"][0])

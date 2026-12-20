@@ -222,6 +222,9 @@ def harmonic_update(book: dict, bars: Dict[str, List[Tuple[str, float]]], spy: L
             stop, tgt = sig_px * t["stop_ratio"], sig_px * t["target_ratio"]
             nxt = ser[1:]
             if t["status"] == "pending":
+                if nxt and nxt[0][0] < after[0]:              # the stock traded on a day SPY's fetch lacks:
+                    t["waiting"] = "spy_entry_missing"          # wait rather than close it as no_entry_bar
+                    continue
                 if not nxt or nxt[0][0] != after[0]:
                     if nxt or len(after) > STALE_DAYS:
                         t.update(status="closed", reason="no_entry_bar")
