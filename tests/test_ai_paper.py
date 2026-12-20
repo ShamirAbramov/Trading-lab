@@ -132,3 +132,25 @@ class SplitBasisTest(unittest.TestCase):
             self.assertEqual(inc, full)
             self.assertNotIn("rebased", t)
             self.assertEqual(inc["entry_px"], 100.0)
+
+    def test_missing_entry_bar_waits_then_matches_a_full_replay(self):
+        """Codex 20.12 on the fix branch: a fetch missing only the entry day's bar right after a 2:1 split kept the
+        old entry and closed the trade at a -48.5% stop for good. Such a run now leaves the trade waiting."""
+        d = self.DAYS
+        spy = lambda n: [(x, 400.0) for x in d[:n]]
+        for upd in (AP.update, AP.update_fixed):
+            with self.subTest(book=upd.__name__):
+                book = AP.empty_book()
+                AP.add_cohort(book, d[0], [("X", 0.9)])
+                upd(book, {"X": [(d[1], 100.0)]}, spy(2))
+                upd(book, {"X": [(d[2], 51.0), (d[3], 52.0)]}, spy(4))          # after the split, entry bar missing
+                t = book["cohorts"][0]["trades"][0]
+                self.assertEqual((t["status"], t["waiting"], t["entry_px"]), ("open", "entry_bar_missing", 100.0))
+                upd(book, {"X": [(d[1], 50.0), (d[2], 51.0), (d[3], 52.0)]}, spy(4))
+                full = AP.empty_book()
+                AP.add_cohort(full, d[0], [("X", 0.9)])
+                upd(full, {"X": [(d[1], 50.0), (d[2], 51.0), (d[3], 52.0)]}, spy(4))
+                a, b = book["cohorts"][0]["trades"][0], full["cohorts"][0]["trades"][0]
+                a.pop("rebased", None)
+                self.assertEqual(a, b)
+                self.assertEqual(a["status"], "open")

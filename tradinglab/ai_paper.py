@@ -141,19 +141,23 @@ def add_cohort(book: dict, signal_day: str, picks: List[Tuple[str, float]], mode
     return True
 
 
-def _same_basis(t: dict, ser: List[Tuple[str, float]], spy_px: Dict[str, float]) -> None:
+def _same_basis(t: dict, ser: List[Tuple[str, float]], spy_px: Dict[str, float]) -> bool:
     """Put an open trade's entry price and its SPY entry on the basis of the prices fetched now.
     Alpaca's split adjustment is applied to the whole history as of the fetch, so after a split (or a reverse split)
     the entry stored on an earlier run is on the old basis while every later close is on the new one. Re-reading the
-    entry day's close from the same fetch keeps incremental runs equal to a full replay. The factor is logged."""
-    if ser and ser[0][0] == t.get("entry_day"):
-        new, old = ser[0][1], t.get("entry_px")
-        if old and abs(new / old - 1) > 1e-9:
-            t["rebased"] = round(old / new, 6)
-        t["entry_px"] = new
-    sp = spy_px.get(t.get("entry_day"))
-    if sp:
-        t["spy_entry"] = sp
+    entry day's close from the same fetch keeps incremental runs equal to a full replay. The factor is logged.
+    Returns False when this fetch has no bar on the entry day (Codex 20.12): the basis can't be checked, so the
+    trade waits untouched for a run that has it, rather than mixing an old entry with new closes."""
+    if not ser or ser[0][0] != t.get("entry_day") or not spy_px.get(t.get("entry_day")):
+        t["waiting"] = "entry_bar_missing"
+        return False
+    t.pop("waiting", None)
+    new, old = ser[0][1], t.get("entry_px")
+    if old and abs(new / old - 1) > 1e-9:
+        t["rebased"] = round(old / new, 6)
+    t["entry_px"] = new
+    t["spy_entry"] = spy_px[t["entry_day"]]
+    return True
 
 
 def update(book: dict, bars: Dict[str, List[Tuple[str, float]]], spy: List[Tuple[str, float]]) -> None:
@@ -177,7 +181,8 @@ def update(book: dict, bars: Dict[str, List[Tuple[str, float]]], spy: List[Tuple
                         t.update(status="closed", reason="no_entry_bar", entry_day=None)
                     continue
                 t.update(status="open", entry_day=entry_day, entry_px=ser[0][1], spy_entry=spy_px.get(entry_day))
-            _same_basis(t, ser, spy_px)
+            if not _same_basis(t, ser, spy_px):
+                continue
             entry = t["entry_px"]
             ex_day, ex_px, why = run_trade(entry, ser[1:])
             if why == "open" and ser:
@@ -231,7 +236,8 @@ def update_fixed(book: dict, bars: Dict[str, List[Tuple[str, float]]], spy: List
                         t.update(status="closed", reason="no_entry_bar", entry_day=None)
                     continue
                 t.update(status="open", entry_day=entry_day, entry_px=ser[0][1], spy_entry=spy_px.get(entry_day))
-            _same_basis(t, ser, spy_px)
+            if not _same_basis(t, ser, spy_px):
+                continue
             entry = t["entry_px"]
             later = ser[1:]
             ex = None
