@@ -265,6 +265,9 @@ RISK_TRADE = 0.02            # one trade may lose at most 2% of the account at i
 RISK_TRADE_3 = 0.03          # owner 14.12 "סיכון 3%": 3% of the account per trade from RISK_3_SINCE (days before keep 2%)
 RISK_3_SINCE = "2026-12-15"
 DAY_LOSS_STOP = 0.02         # if the day's trades together are down 2% of the account, everything still open is closed
+DAY_PROFIT_TARGET = 0.01     # owner 20.12 "מגיעים ליעד שלנו ומפסיקים לאותו היום": when the day's trades together are up
+                             # this share of the account, everything still open is closed and nothing new starts today
+TARGET_SINCE = "2026-12-21"  # first Tel Aviv day with the daily profit target
 
 
 def _vol20(bars) -> Optional[float]:
@@ -382,7 +385,7 @@ def live_rows(provider, il_day, plan_rows, budget, cap, mult=1.0, equity=None, m
         for t in trig.values():
             t["size_ils"] = round(risk_size(pos, t["stop_pct"], equity, il_day) if t["stop_pct"] else pos)
         if il_day >= RISK_SINCE and equity:
-            _day_stop(trig, equity)
+            _day_stop(trig, equity, DAY_PROFIT_TARGET if il_day >= TARGET_SINCE else None)
         for t in trig.values():
             t.pop("_path", None)
             t["pnl_ils"] = round(t["size_ils"] * t["ret_pct"] / 100, 2)
@@ -406,9 +409,11 @@ def desk_size(size: float, m: float, stop: Optional[float], equity: Optional[flo
     return round(s)
 
 
-def _day_stop(trig: Dict[str, dict], equity: float) -> Optional[str]:
+def _day_stop(trig: Dict[str, dict], equity: float, target: Optional[float] = None) -> Optional[str]:
     """Walk the day bar by bar: when the trades together (closed at their exit, open at the bar's close) are down
-    DAY_LOSS_STOP of the account, close every trade still open at that bar's close. Returns that time, if any."""
+    DAY_LOSS_STOP of the account, close every trade still open at that bar's close. With `target` (a share of the
+    account), the same when they are UP that much: the day's goal is reached, the rest is closed (exit "day_target").
+    Returns that time, if any."""
     times = sorted({tm for t in trig.values() for tm, _ in t["_path"]})
     for tm in times:
         tot, still = 0.0, []
@@ -424,6 +429,10 @@ def _day_stop(trig: Dict[str, dict], equity: float) -> Optional[str]:
         if tot <= -DAY_LOSS_STOP * equity and still:
             for t, r in still:
                 t["ret_pct"], t["exited_at"], t["exit_reason"] = round(r, 3), tm, "day_stop"
+            return tm
+        if target and tot >= target * equity and still:
+            for t, r in still:
+                t["ret_pct"], t["exited_at"], t["exit_reason"] = round(r, 3), tm, "day_target"
             return tm
     return None
 
@@ -544,7 +553,8 @@ def morning_alert(rows: List[dict], day: Optional[str] = None) -> Optional[tuple
 
 # ---------------------------------------------------------------- phone alerts for the live Tel Aviv trades
 EXIT_HE = {"ny_price": "הגיע למחיר של ניו יורק", "vwap": "עבר לצד הלא נכון של ממוצע היום (VWAP)",
-           "stop": "סטופ מגן", "manager": "נעילת רווח", "day_stop": "עצירה יומית (הפסד 2% מהחשבון)"}
+           "stop": "סטופ מגן", "manager": "נעילת רווח", "day_stop": "עצירה יומית (הפסד 2% מהחשבון)",
+           "day_target": "יעד יומי הושג, נסגר הכול להיום"}
 
 
 def _il_hm(iso: Optional[str]) -> str:

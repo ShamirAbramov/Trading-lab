@@ -35,6 +35,10 @@ MIN_FILL_FRACTION = 0.5    # skip a leftover position smaller than half of what 
 DAILY_LOSS_ILS = 1000.0
 WEEKLY_LOSS_ILS = 600.0        # 3% of ₪20,000, the old engine's weekly limit (engine/risk.py)
 MAX_DRAWDOWN_FRACTION = 0.10   # 10% below the highest equity, the old engine's drawdown halt
+DAY_TARGET_FRACTION = 0.01     # owner 20.12 "מגיעים ליעד שלנו ומפסיקים לאותו היום": once today's booked profit reaches
+                               # this share of the account, no new entries today (Tel Aviv closes its open trades at the
+                               # same point: tase.DAY_PROFIT_TARGET)
+DAY_TARGET_SINCE = "2026-12-21"
 SLIP = 0.02
 FEE_PER_SHARE, FEE_MIN = 0.005, 1.0
 EXIT_BEFORE_CLOSE_MIN = 5
@@ -147,7 +151,15 @@ class Robot:
             return d["halted"]
         if self.week_pnl(day) <= -WEEKLY_LOSS_ILS:
             return f"נעצר עד השבוע הבא: הפסד שבועי של ₪{abs(self.week_pnl(day)):,.0f}"
+        if self._target_hit(day, d):
+            return f"הגענו ליעד היומי (₪{d.get('pnl_ils', 0):,.0f}): אין עסקאות חדשות היום"
         return None
+
+    def _target_hit(self, day: str, d: dict) -> bool:
+        if day < DAY_TARGET_SINCE or not DAY_TARGET_FRACTION:
+            return False
+        base = self.s.get("start_ils") or START_ILS
+        return (d.get("pnl_ils") or 0.0) >= DAY_TARGET_FRACTION * base
 
     def check_guards(self, day: str, now) -> List[str]:
         """After results are booked: trip the guards that the new results crossed. Returns the NEW trips (each once),
@@ -165,6 +177,9 @@ class Robot:
         if d["pnl_ils"] <= -DAILY_LOSS_ILS and not d.get("halted"):
             d["halted"] = f"נעצר להיום: הפסד יומי של ₪{abs(d['pnl_ils']):,.0f}"
             out.append(d["halted"])
+        if self._target_hit(day, d) and not d.get("target_hit"):
+            d["target_hit"] = f"הגענו ליעד היומי: ₪{d['pnl_ils']:,.0f}. אין עסקאות חדשות היום"
+            out.append(d["target_hit"])
         wk = "%d-W%02d" % self._week(day)
         if self.week_pnl(day) <= -WEEKLY_LOSS_ILS and g.get("week_tripped") != wk:
             g["week_tripped"] = wk
@@ -296,7 +311,7 @@ class Robot:
                     today_pnl_ils=self.today(now)["pnl_ils"], status=self.status(now))
 
 
-TASE_OUTCOME = {"ny_price": "target", "stop": "stop", "day_stop": "stop"}   # other exits (close, vwap, desk) read as "time"
+TASE_OUTCOME = {"ny_price": "target", "stop": "stop", "day_stop": "stop", "day_target": "target"}   # other exits (close, vwap, desk) read as "time"
 
 
 def _tase_exit(t: dict) -> tuple:
