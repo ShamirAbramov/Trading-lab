@@ -27,7 +27,7 @@ jobs:
           SCRIPT: ${{ inputs.script }}
         run: |
           case "$SCRIPT" in
-            experiments/delisted_probe.py|experiments/delisted_tiingo.py|experiments/tiingo_crosscheck.py|experiments/three_source_check.py|experiments/us_daily_build.py) ;;
+            experiments/delisted_probe.py|experiments/delisted_tiingo.py|experiments/tiingo_crosscheck.py|experiments/three_source_check.py|experiments/us_daily_build.py|experiments/paper_patterns_check.py) ;;  # check: SANDBOX BRANCH ONLY, never merge
             *) echo "script not allowed here"; exit 1 ;;
           esac
       - uses: actions/checkout@v4
