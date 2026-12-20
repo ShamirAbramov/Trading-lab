@@ -175,3 +175,30 @@ class SplitBasisTest(unittest.TestCase):
                 a, b = book["cohorts"][0]["trades"][0], full["cohorts"][0]["trades"][0]
                 self.assertEqual(a, b)
                 self.assertEqual((a["status"], a["exit_day"], a["spy_ret"]), ("closed", "2026-12-29", 0.05))
+
+    def test_missing_spy_on_the_first_trading_day_waits_then_matches_a_full_replay(self):
+        """Codex 20.12: with SPY's first-day close missing, the entry moved to the next day and the trade then hung
+        as entry_bar_missing forever. A trade now waits, and one already fixed on the wrong day is redone."""
+        days = ["2026-12-18", "2026-12-21", "2026-12-22", "2026-12-23", "2026-12-24", "2026-12-28", "2026-12-29"]
+        x = list(zip(days[1:], [100.0, 101.0, 102.0, 103.0, 104.0, 90.0]))
+        spy = [(d, 400.0) for d in days]
+        for upd in (AP.update, AP.update_fixed):
+            for old_entry in (False, True):
+                with self.subTest(book=upd.__name__, already_open_on_the_wrong_day=old_entry):
+                    ref = AP.empty_book()
+                    AP.add_cohort(ref, days[0], [("X", 0.9)])
+                    upd(ref, {"X": x}, spy)
+                    book = AP.empty_book()
+                    AP.add_cohort(book, days[0], [("X", 0.9)])
+                    upd(book, {"X": x[:2]}, [p for p in spy[:3] if p[0] != "2026-12-21"])
+                    t = book["cohorts"][0]["trades"][0]
+                    self.assertEqual((t["status"], t["waiting"]), ("pending", "spy_entry_missing"))
+                    if old_entry:                                   # a book saved by the code before this fix
+                        t.update(status="open", entry_day="2026-12-22", entry_px=101.0, spy_entry=400.0)
+                        t.pop("waiting")
+                    upd(book, {"X": x}, spy)
+                    upd(book, {"X": x}, spy)
+                    a, b = book["cohorts"][0]["trades"][0], ref["cohorts"][0]["trades"][0]
+                    a.pop("rebased", None)
+                    self.assertEqual(a, b)
+                    self.assertEqual((a["entry_day"], a["exit_day"]), ("2026-12-21", "2026-12-29"))

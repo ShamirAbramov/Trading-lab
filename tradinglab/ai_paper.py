@@ -174,6 +174,12 @@ def update(book: dict, bars: Dict[str, List[Tuple[str, float]]], spy: List[Tuple
         for t in c["trades"]:
             if t["status"] == "closed":
                 continue
+            first = next((d for d, _ in bars.get(t["symbol"], []) if d > c["signal_day"]), None)
+            if first and first < entry_day:          # Codex 20.12: the stock traded on a day this SPY fetch lacks,
+                t["waiting"] = "spy_entry_missing"   # so after[0] is not the first trading day: wait, fix nothing
+                continue
+            if t["status"] == "open" and t.get("entry_day") != entry_day:
+                t["status"] = "pending"              # entry was fixed on a day that is not the first one: redo it
             ser = [(d, p) for d, p in bars.get(t["symbol"], []) if d >= entry_day]
             if t["status"] == "pending":
                 if not ser or ser[0][0] != entry_day:
@@ -232,6 +238,12 @@ def update_fixed(book: dict, bars: Dict[str, List[Tuple[str, float]]], spy: List
         for t in c["trades"]:
             if t["status"] == "closed":
                 continue
+            first = next((d for d, _ in bars.get(t["symbol"], []) if d > c["signal_day"]), None)
+            if first and first < entry_day:          # Codex 20.12: the stock traded on a day this SPY fetch lacks,
+                t["waiting"] = "spy_entry_missing"   # so after[0] is not the first trading day: wait, fix nothing
+                continue
+            if t["status"] == "open" and t.get("entry_day") != entry_day:
+                t["status"] = "pending"              # entry was fixed on a day that is not the first one: redo it
             ser = [(d, p) for d, p in bars.get(t["symbol"], []) if d >= entry_day]
             if t["status"] == "pending":
                 if not ser or ser[0][0] != entry_day:
