@@ -170,12 +170,27 @@ def opening15_trade(bars5: Sequence[Tuple[int, float, float, float, float, float
     return None
 
 
+def _rows_per_day(rows):
+    """Rows sorted by day with one row per day: an identical repeated row is kept once, and None when one day has
+    two different rows (Codex 20.12: a duplicate row filled the 20-day volume window and lifted its median)."""
+    seen = {}
+    for r in rows:
+        r = tuple(r)
+        if r[0] in seen and seen[r[0]] != r:
+            return None
+        seen[r[0]] = r
+    return [seen[d] for d in sorted(seen)]
+
+
 def gap_candidates(daily: Dict[str, List[Tuple[str, float, float, float]]], day: str, top: int = 60
                    ) -> List[Tuple[str, float, float]]:
     """daily: symbol -> [(day, open, close, volume)] split-adjusted, ascending. Returns up to `top` (symbol, gap,
     normal 5-minute volume) on `day`, biggest gap first, using only the open of `day` and earlier data."""
     out = []
     for s, rows in daily.items():
+        rows = _rows_per_day(rows)       # Codex 20.12: a repeated day counted twice in the 20-day liquidity window
+        if rows is None:
+            continue                     # two different bars on one day: the window can't be trusted
         idx = next((i for i, r in enumerate(rows) if r[0] == day), None)
         if idx is None or idx < 21:
             continue

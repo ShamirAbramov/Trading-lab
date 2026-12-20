@@ -68,6 +68,19 @@ class Opening15Test(unittest.TestCase):
         self.assertEqual([g[0] for g in got], ["AAA"])
         self.assertAlmostEqual(got[0][1], 0.06)
 
+    def test_gap_candidates_count_a_repeated_day_once(self):
+        """Codex 20.12 on #1: with 20 calm days the median turnover is $10M (below the $20M floor), but one repeated
+        row of a busy day pushed a calm day out of the window, the median rose to $25M and the stock passed."""
+        import datetime as _dt
+        days = [d for d in (_dt.date(2026, 3, 1) + _dt.timedelta(n) for n in range(30)) if d.weekday() < 5]
+        rows = [(d.isoformat(), 100.0, 100.0, 1e5 if d <= _dt.date(2026, 3, 17) else 4e5) for d in days]
+        rows.append(("2026-03-31", 105.0, 105.0, 1e5))
+        self.assertEqual(PP.gap_candidates({"TEST": rows}, "2026-03-31"), [])
+        dup = rows[:-1] + [rows[-2], rows[-1]]
+        self.assertEqual(PP.gap_candidates({"TEST": dup}, "2026-03-31"), [])
+        clash = rows[:-1] + [("2026-03-30", 100.0, 100.0, 9e5), rows[-1]]   # two different bars on one day
+        self.assertEqual(PP.gap_candidates({"TEST": clash}, "2026-03-31"), [])
+
 
 if __name__ == "__main__":
     unittest.main()
