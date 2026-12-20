@@ -336,3 +336,44 @@ class HarmonicBookTest(unittest.TestCase):
         inc = self.book()
         PP.harmonic_update(inc, {"X": x}, self.spy(4))                 # 07:00 Tokyo on 24.12 is 23.12 in New York
         self.assertEqual(inc["cohorts"][0]["trades"][0], ref["cohorts"][0]["trades"][0])
+
+
+class RunnerReadersTest(unittest.TestCase):
+    """Codex 20.12 on #1 (QA 29-34, track B): both runner readers, the shared one (ai_paper_run.bars, which the
+    harmonic trades use) and the local one (paper_patterns_run.ohlc), must place each Alpaca stamp on its New York
+    day across both clock changes and skip a stamp with no zone. The runners install packages when imported, so the
+    reader functions are read out of the files with ast and run on a fake Alpaca client."""
+
+    CASES = [("2026-11-02", "2026-11-02"), ("2026-11-02T00:00:00", None),
+             ("2026-11-02T04:59:00Z", "2026-11-01"), ("2026-11-02T05:00:00Z", "2026-11-02"),
+             ("2026-03-09T03:59:00Z", "2026-03-08"), ("2026-03-09T04:00:00Z", "2026-03-09")]
+
+    @staticmethod
+    def _load(path, names):
+        import ast
+        import os
+        from datetime import date, datetime, timedelta, timezone
+        from tradinglab import ai_paper as AP
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        tree = ast.parse(open(os.path.join(root, path), encoding="utf-8").read())
+        fns = [n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name in names]
+        ns = dict(AP=AP, PP=PP, date=date, datetime=datetime, timedelta=timedelta, timezone=timezone)
+        exec(compile(ast.Module(fns, []), path, "exec"), ns)
+        return ns
+
+    class _Fake:
+        def __init__(self, t):
+            self.t = t
+
+        def _call(self, p):
+            return {"bars": {"X": [dict(t=self.t, o=99.0, c=100.0, v=10.0)]}}
+
+    def test_both_readers_place_each_stamp_on_its_new_york_day(self):
+        shared = self._load(".github/scripts/ai_paper_run.py", {"_day", "bars"})["bars"]
+        local = self._load(".github/scripts/paper_patterns_run.py", {"ohlc"})["ohlc"]
+        for t, want in self.CASES:
+            with self.subTest(stamp=t):
+                got_s = shared(self._Fake(t), ["X"], "2026-01-01", "2026-12-31", "split").get("X", [])
+                got_l = local(self._Fake(t), ["X"], "2026-01-01", "2026-12-31").get("X", [])
+                self.assertEqual(got_s, [(want, 100.0, 10.0)] if want else [])
+                self.assertEqual(got_l, [(want, 99.0, 100.0, 10.0)] if want else [])
