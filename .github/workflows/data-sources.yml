@@ -14,6 +14,7 @@ on:
         default: ""
 permissions:
   contents: read
+  actions: read         # SANDBOX BRANCH ONLY, never merge: read the dataset artifact (intraday_fetch.py)
 concurrency:
   group: data-sources            # one run at a time: Tiingo's free plan allows about 50 requests an hour
   cancel-in-progress: false
@@ -27,7 +28,7 @@ jobs:
           SCRIPT: ${{ inputs.script }}
         run: |
           case "$SCRIPT" in
-            experiments/delisted_probe.py|experiments/delisted_tiingo.py|experiments/tiingo_crosscheck.py|experiments/three_source_check.py|experiments/us_daily_build.py) ;;
+            experiments/delisted_probe.py|experiments/delisted_tiingo.py|experiments/tiingo_crosscheck.py|experiments/three_source_check.py|experiments/us_daily_build.py|experiments/intraday_fetch.py) ;;  # intraday_fetch: SANDBOX BRANCH ONLY, never merge
             *) echo "script not allowed here"; exit 1 ;;
           esac
       - uses: actions/checkout@v4
@@ -44,6 +45,7 @@ jobs:
           ALPACA_API_KEY_ID: ${{ secrets.ALPACA_API_KEY_ID }}
           ALPACA_API_SECRET_KEY: ${{ secrets.ALPACA_API_SECRET_KEY }}
           SEC_CONTACT_EMAIL: ${{ secrets.SEC_CONTACT_EMAIL }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}   # SANDBOX BRANCH ONLY, never merge
         run: |
           set -euo pipefail
           mkdir -p out
