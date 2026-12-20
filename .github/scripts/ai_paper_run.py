@@ -31,11 +31,12 @@ LIST_URL = "https://apimedia.tiingo.com/docs/tiingo/daily/supported_tickers.zip"
 US = {"NYSE", "NASDAQ", "AMEX", "NYSE ARCA", "NYSE MKT", "BATS", "NYSE AMERICAN"}
 
 
-def _day(t: str) -> str:
+def _day(t: str):
     """The New York trading day of an Alpaca bar stamp (daily bars are stamped at New York midnight, e.g.
-    2026-03-12T04:00:00Z); same result as the first ten characters for that form, but right for any offset."""
+    2026-03-12T04:00:00Z), or None for a stamp that can't be placed (a time with no zone, unreadable): such a bar
+    is skipped, never cut to its first ten characters (Codex 20.12)."""
     d = AP._ny_day(t)
-    return d.isoformat() if d else t[:10]
+    return d.isoformat() if d else None
 
 
 def bars(al, syms, start, end, adjustment):
@@ -55,7 +56,7 @@ def bars(al, syms, start, end, adjustment):
                 p["page_token"] = token
             js = al._call(p)
             for s, bs in (js.get("bars") or {}).items():
-                out.setdefault(s, []).extend((_day(b["t"]), float(b["c"]), float(b["v"])) for b in bs)
+                out.setdefault(s, []).extend((_day(b["t"]), float(b["c"]), float(b["v"])) for b in bs if _day(b["t"]))
             token = js.get("next_page_token")
             if not token:
                 return

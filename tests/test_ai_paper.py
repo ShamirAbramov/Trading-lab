@@ -385,3 +385,20 @@ class SplitBasisTest(unittest.TestCase):
                 AP.add_cohort(inc, days[0], [("X", 0.9)])
                 upd(inc, {"X": x[:-1] + [("2026-03-13T05:00:00+09:00", 90.0)]}, spy)
                 self.assertEqual(inc["cohorts"][0]["trades"][0], ref["cohorts"][0]["trades"][0])
+
+    def test_the_runner_reader_places_bars_in_new_york_and_skips_unzoned_ones(self):
+        """Codex 20.12: the runner's reader cut stamps to ten characters, so 03:59Z on 9.3 (8.3 in New York) and a
+        stamp with no zone both became 9.3. Read _day from the runner without importing it (it installs packages)."""
+        import ast
+        path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".github", "scripts",
+                            "ai_paper_run.py")
+        tree = ast.parse(open(path).read())
+        fn = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "_day")
+        ns = {"AP": AP}
+        exec(compile(ast.Module(body=[fn], type_ignores=[]), path, "exec"), ns)
+        day = ns["_day"]
+        self.assertEqual(day("2026-03-06T05:00:00Z"), "2026-03-06")       # New York midnight in winter
+        self.assertEqual(day("2026-03-09T04:00:00Z"), "2026-03-09")       # and in summer time
+        self.assertEqual(day("2026-03-09T03:59:00Z"), "2026-03-08")
+        self.assertEqual(day("2026-03-09"), "2026-03-09")
+        self.assertIsNone(day("2026-03-09T00:00:00"))
