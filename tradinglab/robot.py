@@ -35,9 +35,9 @@ MIN_FILL_FRACTION = 0.5    # skip a leftover position smaller than half of what 
 DAILY_LOSS_ILS = 1000.0
 WEEKLY_LOSS_ILS = 600.0        # 3% of ₪20,000, the old engine's weekly limit (engine/risk.py)
 MAX_DRAWDOWN_FRACTION = 0.10   # 10% below the highest equity, the old engine's drawdown halt
-DAY_TARGET_FRACTION = 0.01     # owner 20.12 "מגיעים ליעד שלנו ומפסיקים לאותו היום": once today's booked profit reaches
-                               # this share of the account, no new entries today (Tel Aviv closes its open trades at the
-                               # same point: tase.DAY_PROFIT_TARGET)
+DAY_TARGET_ILS = 200.0         # owner 20.12 "מגיעים ליעד שלנו ומפסיקים לאותו היום", amount "₪200": once today's booked
+                               # profit reaches it, no new entries today (Tel Aviv closes its open trades at the same
+                               # point: tase.DAY_TARGET_ILS)
 DAY_TARGET_SINCE = "2026-12-21"
 SLIP = 0.02
 FEE_PER_SHARE, FEE_MIN = 0.005, 1.0
@@ -156,10 +156,9 @@ class Robot:
         return None
 
     def _target_hit(self, day: str, d: dict) -> bool:
-        if day < DAY_TARGET_SINCE or not DAY_TARGET_FRACTION:
+        if day < DAY_TARGET_SINCE or not DAY_TARGET_ILS:
             return False
-        base = self.s.get("start_ils") or START_ILS
-        return (d.get("pnl_ils") or 0.0) >= DAY_TARGET_FRACTION * base
+        return (d.get("pnl_ils") or 0.0) >= DAY_TARGET_ILS
 
     def check_guards(self, day: str, now) -> List[str]:
         """After results are booked: trip the guards that the new results crossed. Returns the NEW trips (each once),

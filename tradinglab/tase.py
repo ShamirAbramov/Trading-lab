@@ -265,8 +265,8 @@ RISK_TRADE = 0.02            # one trade may lose at most 2% of the account at i
 RISK_TRADE_3 = 0.03          # owner 14.12 "סיכון 3%": 3% of the account per trade from RISK_3_SINCE (days before keep 2%)
 RISK_3_SINCE = "2026-12-15"
 DAY_LOSS_STOP = 0.02         # if the day's trades together are down 2% of the account, everything still open is closed
-DAY_PROFIT_TARGET = 0.01     # owner 20.12 "מגיעים ליעד שלנו ומפסיקים לאותו היום": when the day's trades together are up
-                             # this share of the account, everything still open is closed and nothing new starts today
+DAY_TARGET_ILS = 200.0       # owner 20.12 "מגיעים ליעד שלנו ומפסיקים לאותו היום", amount "₪200": when the day's trades
+                             # together are up ₪200, everything still open is closed and nothing new starts today
 TARGET_SINCE = "2026-12-21"  # first Tel Aviv day with the daily profit target
 
 
@@ -385,7 +385,7 @@ def live_rows(provider, il_day, plan_rows, budget, cap, mult=1.0, equity=None, m
         for t in trig.values():
             t["size_ils"] = round(risk_size(pos, t["stop_pct"], equity, il_day) if t["stop_pct"] else pos)
         if il_day >= RISK_SINCE and equity:
-            _day_stop(trig, equity, DAY_PROFIT_TARGET if il_day >= TARGET_SINCE else None)
+            _day_stop(trig, equity, DAY_TARGET_ILS / equity if il_day >= TARGET_SINCE else None)
         for t in trig.values():
             t.pop("_path", None)
             t["pnl_ils"] = round(t["size_ils"] * t["ret_pct"] / 100, 2)

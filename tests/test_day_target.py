@@ -32,7 +32,8 @@ class DayStopTargetTest(unittest.TestCase):
         self.assertEqual(a["exit_reason"], "day_stop")
 
     def test_target_constants(self):
-        self.assertEqual(tase.DAY_PROFIT_TARGET, R.DAY_TARGET_FRACTION)
+        self.assertEqual(tase.DAY_TARGET_ILS, 200.0)
+        self.assertEqual(R.DAY_TARGET_ILS, 200.0)
         self.assertEqual(tase.TARGET_SINCE, R.DAY_TARGET_SINCE)
 
 
