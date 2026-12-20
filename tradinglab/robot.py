@@ -39,6 +39,15 @@ DAY_TARGET_ILS = 200.0         # owner 20.12 "מגיעים ליעד שלנו ו�
                                # profit reaches it, no new entries today (Tel Aviv closes its open trades at the same
                                # point: tase.DAY_TARGET_ILS)
 DAY_TARGET_SINCE = "2026-12-21"
+# owner 20.12 "כל כמה ימים מוצלחים היעד עולה": the daily target climbs a step after TARGET_STREAK days that reached the
+# target since the last change, up to TARGET_CAP_ILS. A losing day (or the daily loss stop) takes it one step down, and
+# an account 5%+ below its peak sends it back to the start. Only the stopping point moves: position sizes and every
+# loss limit stay exactly as they are (owner rule: no extra risk to reach an income goal).
+TARGET_STEP_ILS = 50.0
+TARGET_STREAK = 3
+TARGET_CAP_ILS = 400.0
+TARGET_RESET_DRAWDOWN = 0.05
+TARGET_LADDER_SINCE = "2099-01-01"   # off until the owner picks the numbers (then: the first day it applies)
 SLIP = 0.02
 FEE_PER_SHARE, FEE_MIN = 0.005, 1.0
 EXIT_BEFORE_CLOSE_MIN = 5
@@ -155,10 +164,36 @@ class Robot:
             return f"הגענו ליעד היומי (₪{d.get('pnl_ils', 0):,.0f}): אין עסקאות חדשות היום"
         return None
 
-    def _target_hit(self, day: str, d: dict) -> bool:
+    def day_target(self, day: str) -> Optional[float]:
+        """Today's profit target in ₪ (None before the target starts). Built only from the days before `day`, so it
+        is fixed for the whole day and the same for New York and Tel Aviv."""
         if day < DAY_TARGET_SINCE or not DAY_TARGET_ILS:
+            return None
+        level, streak = DAY_TARGET_ILS, 0
+        for k in sorted(self.s["days"]):
+            if k >= day:
+                break
+            if k < max(DAY_TARGET_SINCE, TARGET_LADDER_SINCE):
+                continue
+            v = self.s["days"][k]
+            pnl = v.get("pnl_ils") or 0.0
+            if pnl >= v.get("target_ils", level):
+                streak += 1
+                if streak >= TARGET_STREAK:
+                    level, streak = min(TARGET_CAP_ILS, level + TARGET_STEP_ILS), 0
+            elif pnl < 0 or v.get("halted"):
+                level, streak = max(DAY_TARGET_ILS, level - TARGET_STEP_ILS), 0
+        g = self.s.get("guard") or {}
+        peak = g.get("peak_ils")
+        if day >= TARGET_LADDER_SINCE and peak and self.equity({}, 3.6) <= peak * (1 - TARGET_RESET_DRAWDOWN):
+            level = DAY_TARGET_ILS
+        return level
+
+    def _target_hit(self, day: str, d: dict) -> bool:
+        tgt = self.day_target(day)
+        if tgt is None:
             return False
-        return (d.get("pnl_ils") or 0.0) >= DAY_TARGET_ILS
+        return (d.get("pnl_ils") or 0.0) >= tgt
 
     def check_guards(self, day: str, now) -> List[str]:
         """After results are booked: trip the guards that the new results crossed. Returns the NEW trips (each once),
@@ -176,8 +211,10 @@ class Robot:
         if d["pnl_ils"] <= -DAILY_LOSS_ILS and not d.get("halted"):
             d["halted"] = f"נעצר להיום: הפסד יומי של ₪{abs(d['pnl_ils']):,.0f}"
             out.append(d["halted"])
+        if self.day_target(day) is not None:
+            d.setdefault("target_ils", self.day_target(day))    # the target the day was judged against
         if self._target_hit(day, d) and not d.get("target_hit"):
-            d["target_hit"] = f"הגענו ליעד היומי: ₪{d['pnl_ils']:,.0f}. אין עסקאות חדשות היום"
+            d["target_hit"] = f"הגענו ליעד היומי (₪{d['target_ils']:,.0f}): ₪{d['pnl_ils']:,.0f}. אין עסקאות חדשות היום"
             out.append(d["target_hit"])
         wk = "%d-W%02d" % self._week(day)
         if self.week_pnl(day) <= -WEEKLY_LOSS_ILS and g.get("week_tripped") != wk:

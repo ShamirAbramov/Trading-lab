@@ -1002,7 +1002,7 @@ class Cloud:
         except Exception:
             auth = {}
         live = tase.live_rows(yp, day, dd["plan"], budget, bot.equity({}, 3.6) / 3, manager.multiplier(self.ws.home, "tase"),
-                              equity=bot.equity({}, 3.6), **auth)
+                              equity=bot.equity({}, 3.6), target_ils=bot.day_target(day), **auth)
         old = dd.get("live") or {}
         tase.save_live(self.ws.home, day, live, self.now)
         try:                                               # record-only agent: concentration of today's trades

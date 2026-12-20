@@ -303,7 +303,7 @@ def risk_size(size: float, stop: float, equity: Optional[float], day: Optional[s
 
 
 def live_rows(provider, il_day, plan_rows, budget, cap, mult=1.0, equity=None, manage=None, reviews=None,
-              desk_active=False):
+              desk_active=False, target_ils=None):
     """Which planned stocks really opened 1%+ away from the New York price, from today's intraday bars
     (Yahoo .TA; prices in agorot for most). Returns {symbol: row} with open/last/return and the robot's size.
     manage: an exit method that earned authority (authority.py: "break_even" / "trailing"), else None.
@@ -385,7 +385,8 @@ def live_rows(provider, il_day, plan_rows, budget, cap, mult=1.0, equity=None, m
         for t in trig.values():
             t["size_ils"] = round(risk_size(pos, t["stop_pct"], equity, il_day) if t["stop_pct"] else pos)
         if il_day >= RISK_SINCE and equity:
-            _day_stop(trig, equity, DAY_TARGET_ILS / equity if il_day >= TARGET_SINCE else None)
+            tgt = target_ils if target_ils is not None else DAY_TARGET_ILS
+            _day_stop(trig, equity, tgt / equity if il_day >= TARGET_SINCE else None)
         for t in trig.values():
             t.pop("_path", None)
             t["pnl_ils"] = round(t["size_ils"] * t["ret_pct"] / 100, 2)

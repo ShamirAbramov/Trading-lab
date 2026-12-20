@@ -61,3 +61,64 @@ class RobotTargetGuardTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TargetLadderTest(unittest.TestCase):
+    """owner 20.12 "כל כמה ימים מוצלחים היעד עולה"."""
+
+    def _bot(self, home, days):
+        bot = R.Robot(home)
+        for k, pnl in days:
+            bot.s["days"][k] = dict(entries=0, pnl_ils=pnl, halted=None)
+        return bot
+
+    def setUp(self):
+        self._old = R.TARGET_LADDER_SINCE
+        R.TARGET_LADDER_SINCE = "2026-12-21"
+
+    def tearDown(self):
+        R.TARGET_LADDER_SINCE = self._old
+
+    def test_off_by_default(self):
+        R.TARGET_LADDER_SINCE = self._old
+        with tempfile.TemporaryDirectory() as home:
+            bot = self._bot(home, [("2026-12-21", 300), ("2026-12-22", 300), ("2026-12-23", 300)])
+            self.assertEqual(bot.day_target("2026-12-24"), 200.0)
+
+    def test_rises_after_streak_and_caps(self):
+        with tempfile.TemporaryDirectory() as home:
+            days = [("2026-12-%02d" % d, 500) for d in range(21, 21 + 15)]
+            bot = self._bot(home, days)
+            self.assertEqual(bot.day_target("2026-12-21"), 200.0)
+            self.assertEqual(bot.day_target("2026-12-24"), 250.0)   # after 3 days at target
+            self.assertEqual(bot.day_target("2026-12-27"), 300.0)
+            self.assertEqual(bot.day_target("2027-01-05"), 400.0)   # cap
+
+    def test_day_judged_against_its_own_target(self):
+        with tempfile.TemporaryDirectory() as home:
+            # 3 days of ₪220 -> ₪250; then ₪220 days no longer count, so it stays
+            bot = self._bot(home, [("2026-12-%02d" % d, 220) for d in range(21, 27)])
+            self.assertEqual(bot.day_target("2026-12-27"), 250.0)
+
+    def test_losing_day_steps_down(self):
+        with tempfile.TemporaryDirectory() as home:
+            bot = self._bot(home, [("2026-12-21", 300), ("2026-12-22", 300), ("2026-12-23", 300), ("2026-12-24", -40)])
+            self.assertEqual(bot.day_target("2026-12-24"), 250.0)
+            self.assertEqual(bot.day_target("2026-12-25"), 200.0)
+            bot.s["days"]["2026-12-25"] = dict(entries=0, pnl_ils=-10, halted=None)
+            self.assertEqual(bot.day_target("2026-12-26"), 200.0)   # never below the start
+
+    def test_drawdown_resets(self):
+        with tempfile.TemporaryDirectory() as home:
+            bot = self._bot(home, [("2026-12-%02d" % d, 300) for d in range(21, 24)])
+            self.assertEqual(bot.day_target("2026-12-24"), 250.0)
+            bot.s["guard"] = dict(peak_ils=bot.equity({}, 3.6) / 0.94)
+            self.assertEqual(bot.day_target("2026-12-24"), 200.0)
+
+    def test_sizes_do_not_change(self):
+        # the ladder moves only the stop point: the trade sizes are the same with any target
+        a = trade([("10:05", 1.0), ("10:10", 2.0)])
+        b = trade([("10:05", 1.0), ("10:10", 2.0)])
+        tase._day_stop({"A": a}, 20000, target=200 / 20000)
+        tase._day_stop({"B": b}, 20000, target=400 / 20000)
+        self.assertEqual(a["size_ils"], b["size_ils"])
