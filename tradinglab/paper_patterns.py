@@ -204,10 +204,14 @@ HOLE_DAYS = 10          # a missing stock bar younger than this many SPY days ma
 
 
 def _one_per_day(rows):
-    """The stock's (day, close) rows sorted with one row per day, or None when one day has two different closes
+    """(day, close) rows sorted with one row per day (closes that are missing, NaN, infinite or not positive are
+    dropped, so the day counts as missing), or None when one day has two different closes
     (Codex 20.12: a repeated row made the losers book count it as a trading day and exit a day early)."""
     out = {}
     for d, p in rows:
+        if p is None or not math.isfinite(p) or p <= 0:
+            continue                                 # Codex 20.12: a bar with no usable close counts as missing,
+                                                     # so the usual waits apply instead of a NaN result
         if d in out and out[d] != p:
             return None
         out[d] = p

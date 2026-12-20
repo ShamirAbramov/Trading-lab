@@ -179,3 +179,17 @@ class HarmonicBookTest(unittest.TestCase):
             PP.harmonic_update(inc, {"X": x}, self.spy(3) + self.spy(3)[-1:])
             self.assertNotIn("waiting", inc)
             self.assertEqual(inc["cohorts"][0]["trades"][0], ref["cohorts"][0]["trades"][0])
+
+    def test_a_nan_close_counts_as_missing(self):
+        x = [(self.D[0], 100.0), (self.D[1], 100.0), (self.D[2], 112.0)]
+        ref = self.book()
+        PP.harmonic_update(ref, {"X": x}, self.spy(3))
+        for bad in (float("nan"), 0.0, None):
+            with self.subTest(close=bad):
+                inc = self.book()
+                PP.harmonic_update(inc, {"X": x}, self.spy(2) + [(self.D[2], bad)])
+                self.assertNotEqual(inc["cohorts"][0]["trades"][0]["status"], "closed")
+                PP.harmonic_update(inc, {"X": x[:2] + [(self.D[2], bad)]}, self.spy(3))
+                self.assertNotEqual(inc["cohorts"][0]["trades"][0]["status"], "closed")
+                PP.harmonic_update(inc, {"X": x}, self.spy(3))
+                self.assertEqual(inc["cohorts"][0]["trades"][0], ref["cohorts"][0]["trades"][0])
