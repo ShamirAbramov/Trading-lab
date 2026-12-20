@@ -307,3 +307,24 @@ class HarmonicBookTest(unittest.TestCase):
         a = odd["cohorts"][0]["trades"][0]
         self.assertEqual(a, ref["cohorts"][0]["trades"][0])
         self.assertEqual((a["reason"], a["exit_day"]), ("target", "2026-12-28"))
+
+    def test_a_date_in_another_form_is_the_same_day(self):
+        """Codex 20.12: a "20261224" row next to "2026-12-24" was a second day that sorted first and froze a stop
+        on the entry day (-11.2%). Dates are now read into one form, so it is the same day (and conflicts)."""
+        days = ["2026-12-23", "2026-12-24", "2026-12-28", "2026-12-29"]
+        x = list(zip(days, [100.0, 100.0, 100.0, 112.0]))
+        spy = [(d, 400.0) for d in days]
+
+        def book():
+            b = PP.empty_book("harmonic")
+            b["cohorts"].append({"signal_day": days[0], "trades": [dict(symbol="X", pattern="bat", status="pending",
+                                                                    signal_px=100.0, stop_ratio=0.9, target_ratio=1.1)]})
+            return b
+        ref = book()
+        PP.harmonic_update(ref, {"X": x}, spy)
+        inc = book()
+        PP.harmonic_update(inc, {"X": x[:2]}, spy[:2])
+        PP.harmonic_update(inc, {"X": x[:3] + [("20261224", 89.0)]}, spy[:3] + [("20261224", 400.0)])
+        self.assertEqual(inc["cohorts"][0]["trades"][0]["waiting"], "conflicting_bars")
+        PP.harmonic_update(inc, {"X": x + [("20261224", 100.0)]}, spy + [("20261224", 400.0)])   # same day, same price
+        self.assertEqual(inc["cohorts"][0]["trades"][0], ref["cohorts"][0]["trades"][0])
