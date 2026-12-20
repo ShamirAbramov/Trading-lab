@@ -8,6 +8,14 @@ Entries (long only, at the close AFTER the signal day, at most 20 new trades a w
   E3 losers   : every Friday the 20 worst 5-day returns.
   R0 random   : every Friday 20 random eligible names (seed 0): the same exits on no setup at all, so an exit rule
                 is not credited to an entry.
+ADDED 2026-12-20 00:15 UTC (owner: "תוסיף את כל מה שציינת"), before any real result was read:
+  E4 leader base : 6-month return in the top fifth, within 10% of the 252-day high, a quiet base (20-day range <= half
+                   of the 60-day range), then a close above the 20-day high on >= 1.5x volume (Minervini/O'Neil style).
+  E5 earnings-like gap (PROXY: no free earnings dates here): a close up >= 5% on >= 4x volume.
+  E6 pullback in a leader: 6-month return in the top fifth, above the 200-day average, 5-day return <= -7%.
+  Every entry also "_upmkt": only when SPY closed above its 200-day average on the signal day.
+  Sector leaders are NOT tested: no free point-in-time sector map in our data (SEC needs a contact header we keep
+  for the data workflow only); listed as skipped.
 Exits (no fixed target; winners run up to 60 days; decisions on closes only):
   initial stop -3%, -5%, or 2.5 x the stock's 20-day daily volatility;
   trailing stop 10%, 15%, 20% under the highest close, or 3 x the 20-day daily volatility;
@@ -87,6 +95,7 @@ def main():
     R = d.pivot(index="date", columns="symbol", values="close_raw").reindex_like(C)
     V = d.pivot(index="date", columns="symbol", values="volume").reindex_like(C)
     del d
+    spy = E.spy_closes(C.index, C)
     for x in (C, R, V):
         if "SPY" in x.columns:
             x.drop(columns="SPY", inplace=True)
@@ -114,6 +123,18 @@ def main():
             if len(cand):
                 rnd[k, rng.choice(cand, min(20, len(cand)), replace=False)] = True
     sigs["R0_random"] = pd.DataFrame(rnd, index=dates, columns=C.columns)
+    r126 = (C / C.shift(126) - 1).where(U).rank(axis=1, pct=True)
+    hi252 = C.rolling(252, min_periods=120).max()
+    rng20 = C.rolling(20).max() - C.rolling(20).min()
+    rng60 = C.rolling(60, min_periods=40).max() - C.rolling(60, min_periods=40).min()
+    lead = (r126 >= 0.8)
+    quiet = (rng20.shift(1) <= 0.5 * rng60.shift(1)) & (C.shift(1) >= 0.9 * hi252.shift(1))
+    sigs["E4_leader_base"] = lead & quiet & (C > C.rolling(20).max().shift(1)) & (vr >= 1.5) & U
+    sigs["E5_gap_proxy"] = (ret >= 0.05) & (vr >= 4) & U
+    sigs["E6_leader_pullback"] = lead & (C > C.rolling(200, min_periods=150).mean()) & (C / C.shift(5) - 1 <= -0.07) & U
+    up = (spy > spy.rolling(200, min_periods=150).mean()).values
+    for k in list(sigs):
+        sigs[k + "_upmkt"] = sigs[k] & up[:, None]
     Cv, VRv, VOLv = C.values, vr.values, vol20.values
     week = pd.Series(dates.to_period("W"), index=dates)
     for ename, sig in sigs.items():
@@ -143,6 +164,8 @@ def main():
                "all_pairs_net_per_trade": {k: {p: round(float(v[sel(v, p)]["net"].mean()), 4) for p in ("2016_2020", "2021_2026")}
                                            for k, v in allres.items()}}
         emit(ename, out)
+    emit("skipped", ["sector leaders: no free point-in-time sector map in this dataset",
+                     "real earnings dates: not free here; E5 uses big volume gap days as a proxy"])
     print("ASYM_DONE")
 
 
