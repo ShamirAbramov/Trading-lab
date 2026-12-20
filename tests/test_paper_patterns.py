@@ -328,3 +328,11 @@ class HarmonicBookTest(unittest.TestCase):
         self.assertEqual(inc["cohorts"][0]["trades"][0]["waiting"], "conflicting_bars")
         PP.harmonic_update(inc, {"X": x + [("20261224", 100.0)]}, spy + [("20261224", 400.0)])   # same day, same price
         self.assertEqual(inc["cohorts"][0]["trades"][0], ref["cohorts"][0]["trades"][0])
+
+    def test_a_timestamp_with_another_offset_is_the_same_new_york_day(self):
+        x = [(self.D[0], 100.0), (self.D[1], 100.0), ("2026-12-24T07:00:00+09:00", 89.0), (self.D[3], 112.0)]
+        ref = self.book()
+        PP.harmonic_update(ref, {"X": [x[0], x[1], (self.D[2], 89.0), x[3]]}, self.spy(4))
+        inc = self.book()
+        PP.harmonic_update(inc, {"X": x}, self.spy(4))                 # 07:00 Tokyo on 24.12 is 23.12 in New York
+        self.assertEqual(inc["cohorts"][0]["trades"][0], ref["cohorts"][0]["trades"][0])

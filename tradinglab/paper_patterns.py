@@ -15,7 +15,7 @@ Both books only take signals from START on (the rules were frozen before). The w
 trading day in order with data up to that day only, so it gives the same trades as a daily run.
 """
 import math
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from statistics import median
 from typing import Dict, List, Optional, Sequence, Tuple
 
@@ -203,6 +203,22 @@ STALE_DAYS = 5          # same as tradinglab.ai_paper.STALE_DAYS
 HOLE_DAYS = 10          # a missing stock bar younger than this many SPY days may still arrive (see _recent_hole)
 
 
+def _ny_day(d) -> Optional[date]:
+    """The New York calendar day of a bar's date: a plain date (either ISO form) as is; a timestamp with a time
+    zone converted to New York time first (Alpaca's daily bars are stamped at New York midnight, e.g.
+    2026-03-12T04:00:00Z, which stays 12.3); a timestamp without a zone is refused. None when unreadable."""
+    s = str(d)
+    try:
+        if "T" not in s and " " not in s:
+            return date.fromisoformat(s)
+        dt = datetime.fromisoformat(s.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if dt.tzinfo is None:
+        return None
+    return dt.astimezone(_cal.ET).date()
+
+
 def _one_per_day(rows):
     """(day, close) rows sorted with one row per day (closes that are missing, NaN, infinite or not positive are
     dropped, so the day counts as missing), or None when one day has two different closes
@@ -212,10 +228,9 @@ def _one_per_day(rows):
         if p is None or not math.isfinite(p) or p <= 0:
             continue                                 # Codex 20.12: a bar with no usable close counts as missing,
                                                      # so the usual waits apply instead of a NaN result
-        try:                                         # Codex 20.12: one key per calendar day, whatever the form
-            day = date.fromisoformat(str(d)[:10] if "-" in str(d) else str(d))   # ("20261224" == "2026-12-24")
-        except ValueError:
-            continue                                 # a date that can't be read counts as missing
+        day = _ny_day(d)                             # Codex 20.12: one key per New York trading day, whatever
+        if day is None:                              # the form ("20261224" == "2026-12-24"; a time with an
+            continue                                 # offset is moved to New York first); unreadable = missing
         if not _cal.is_trading_day(day):
             continue                                 # Codex 20.12: a bar on an exchange holiday is not a trading
                                                      # day, so no exit (or entry) can land on it
