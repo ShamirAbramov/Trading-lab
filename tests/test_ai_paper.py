@@ -366,3 +366,22 @@ class SplitBasisTest(unittest.TestCase):
                 AP.add_cohort(inc, days[0], [("X", 0.9)])
                 upd(inc, {"X": x + [("20261222", 100.0)]}, spy + [("20261222", 400.0)])
                 self.assertEqual(inc["cohorts"][0]["trades"][0], ref["cohorts"][0]["trades"][0])
+
+    def test_a_timestamp_with_another_offset_is_the_same_new_york_day(self):
+        """Codex 20.12: 2026-03-13T05:00:00+09:00 is 12.3 in New York, but cutting it to ten characters made it a
+        new day 13.3 and froze a +9.8% exit (both clean runs: -10.2%)."""
+        days = ["2026-03-04", "2026-03-05", "2026-03-06", "2026-03-09", "2026-03-10", "2026-03-11", "2026-03-12"]
+        x = list(zip(days[1:], [100.0, 101.0, 102.0, 103.0, 104.0, 90.0]))
+        spy = [(d, 400.0) for d in days]
+        self.assertEqual(AP._ny_day("2026-03-13T05:00:00+09:00").isoformat(), "2026-03-12")
+        self.assertEqual(AP._ny_day("2026-03-12T04:00:00Z").isoformat(), "2026-03-12")     # Alpaca's daily stamp
+        self.assertIsNone(AP._ny_day("2026-03-12T00:00:00"))                                # no zone: unreadable
+        for upd in (AP.update, AP.update_fixed):
+            with self.subTest(book=upd.__name__):
+                ref = AP.empty_book()
+                AP.add_cohort(ref, days[0], [("X", 0.9)])
+                upd(ref, {"X": x}, spy)
+                inc = AP.empty_book()
+                AP.add_cohort(inc, days[0], [("X", 0.9)])
+                upd(inc, {"X": x[:-1] + [("2026-03-13T05:00:00+09:00", 90.0)]}, spy)
+                self.assertEqual(inc["cohorts"][0]["trades"][0], ref["cohorts"][0]["trades"][0])
