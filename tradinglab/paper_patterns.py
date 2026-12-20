@@ -198,6 +198,20 @@ def empty_book(kind: str) -> dict:
 STALE_DAYS = 5          # same as tradinglab.ai_paper.STALE_DAYS
 
 
+HOLE_DAYS = 10          # a missing stock bar younger than this many SPY days may still arrive (see _recent_hole)
+
+
+def _recent_hole(stock_days, spy_days, entry_day: str, ex_day: str) -> bool:
+    """True when the stock has no bar on a SPY trading day between the entry and the exit, and that day is fewer
+    than HOLE_DAYS SPY days old: the bar may still arrive, so an exit decided now could differ from a full replay
+    (Codex 20.12). An older hole is taken as a day the stock did not trade."""
+    have = set(stock_days)
+    for i, d in enumerate(spy_days):
+        if entry_day < d <= ex_day and d not in have and len(spy_days) - 1 - i < HOLE_DAYS:
+            return True
+    return False
+
+
 def harmonic_update(book: dict, bars: Dict[str, List[Tuple[str, float]]], spy: List[Tuple[str, float]]) -> None:
     """Fill entries and exits of every harmonic trade not closed yet. bars/spy: symbol -> [(day, split-adjusted
     close)] ascending, from the earliest open signal day, all from one fetch.
@@ -249,6 +263,9 @@ def harmonic_update(book: dict, bars: Dict[str, List[Tuple[str, float]]], spy: L
             if ex_day is None:
                 if later:
                     t.update(last_day=later[-1][0], last_px=later[-1][1], ret_open=round(later[-1][1] / e - 1 - 2 * COST, 5))
+                continue
+            if _recent_hole([d for d, _ in later], days_all, t["entry_day"], ex_day):
+                t["waiting"] = "stock_bar_missing"
                 continue
             spy_exit = spy_px.get(ex_day)
             if not spy_exit:

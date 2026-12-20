@@ -125,3 +125,19 @@ class HarmonicBookTest(unittest.TestCase):
         self.assertEqual((t["status"], t["waiting"]), ("pending", "spy_entry_missing"))
         PP.harmonic_update(inc, x, self.spy(3))
         self.assertEqual(inc["cohorts"][0]["trades"][0], ref["cohorts"][0]["trades"][0])
+
+    def test_missing_stock_bar_before_the_exit_waits(self):
+        """Codex 20.12: with X's 22.12 bar missing for one run, the stop at 89 was skipped and a +11.8% target
+        exit was frozen. The exit now waits for the bar; a full fetch gives the stop like a full replay."""
+        x = [(self.D[0], 100.0), (self.D[1], 100.0), (self.D[2], 89.0), (self.D[3], 112.0)]
+        ref = self.book()
+        PP.harmonic_update(ref, {"X": x}, self.spy(4))
+        inc = self.book()
+        PP.harmonic_update(inc, {"X": x[:2]}, self.spy(2))
+        PP.harmonic_update(inc, {"X": [x[0], x[1], x[3]]}, self.spy(4))
+        t = inc["cohorts"][0]["trades"][0]
+        self.assertEqual((t["status"], t["waiting"]), ("open", "stock_bar_missing"))
+        PP.harmonic_update(inc, {"X": x}, self.spy(4))
+        a, b = inc["cohorts"][0]["trades"][0], ref["cohorts"][0]["trades"][0]
+        self.assertEqual(a, b)
+        self.assertEqual((a["reason"], a["exit_day"], a["ret"]), ("stop", self.D[2], -0.112))
