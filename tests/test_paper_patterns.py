@@ -215,3 +215,27 @@ class HarmonicBookTest(unittest.TestCase):
         b = self.book()
         PP.harmonic_update(b, {"X": [(days[0], 100.0)] + [(d, 100.0) for d in days[2:]]}, [(d, 400.0) for d in days])
         self.assertEqual(b["cohorts"][0]["trades"][0]["reason"], "no_entry_bar")
+
+    def test_a_missing_signal_day_bar_waits_for_an_open_trade(self):
+        """Codex 20.12: with only the signal-day bar missing in one fetch, an open trade closed as no_bars for good;
+        a full replay gives the target on 29.12 (+11.8%)."""
+        days = ["2026-12-18", "2026-12-21", "2026-12-22", "2026-12-23", "2026-12-24", "2026-12-28", "2026-12-29"]
+        x = list(zip(days, [100.0, 100.0, 100.0, 100.0, 100.0, 100.0, 112.0]))
+        spy = [(d, 400.0) for d in days]
+
+        def book():
+            b = PP.empty_book("harmonic")
+            b["cohorts"].append({"signal_day": days[0], "trades": [dict(symbol="X", pattern="bat", status="pending",
+                                                                    signal_px=100.0, stop_ratio=0.9, target_ratio=1.1)]})
+            return b
+        ref = book()
+        PP.harmonic_update(ref, {"X": x}, spy)
+        inc = book()
+        PP.harmonic_update(inc, {"X": x[:2]}, spy[:2])
+        PP.harmonic_update(inc, {"X": x[1:]}, spy)
+        t = inc["cohorts"][0]["trades"][0]
+        self.assertEqual((t["status"], t["waiting"]), ("open", "signal_bar_missing"))
+        PP.harmonic_update(inc, {"X": x}, spy)
+        a = inc["cohorts"][0]["trades"][0]
+        self.assertEqual(a, ref["cohorts"][0]["trades"][0])
+        self.assertEqual((a["reason"], a["ret"]), ("target", 0.118))
