@@ -37,8 +37,8 @@ def emit(k, v):
     print("SM3_JSON " + json.dumps({k: v}), flush=True)
 
 
-def main():
-    from sklearn.ensemble import HistGradientBoostingClassifier, HistGradientBoostingRegressor
+def build():
+    """Data, the 9 methods and the candidate table (shared with patterns_model.py)."""
     d = E.load_daily()
     C = d.pivot(index="date", columns="symbol", values="close_split").sort_index()
     R = d.pivot(index="date", columns="symbol", values="close_raw").reindex_like(C)
@@ -110,6 +110,16 @@ def main():
     emit("candidates", dict(rows=int(len(X)), win_rate=round(float((X["net"] > 0).mean()), 3),
                             big10=round(float((X["net"] >= 0.10).mean()), 3), net=round(float(X["net"].mean()), 4)))
     feats = list(M) + ["n_methods", "vr", "vol", "r5", "r20", "r126", "d_hi", "d_ma50", "above200", "up_mkt", "breadth"]
+    arr = dict(vr=vr.values, vol=VOLv, r5=r5.values, r20=r20.values, r126=r126.values, d_hi=(C / hi252 - 1).values,
+               d_ma50=(C / ma50 - 1).values, above200=(C > ma200).values.astype(float), up_mkt=up_mkt.astype(float),
+               breadth=breadth)
+    return dict(X=X, feats=feats, dates=dates, n=n, Cv=Cv, spy=spy, columns=C.columns, arr=arr)
+
+
+def main():
+    from sklearn.ensemble import HistGradientBoostingClassifier, HistGradientBoostingRegressor
+    B = build()
+    X, feats, dates, n, Cv, spy = B["X"], B["feats"], B["dates"], B["n"], B["Cv"], B["spy"]
     variants = {
         "v2_win": lambda: HistGradientBoostingClassifier(random_state=0, max_iter=200),
         "reg": lambda: HistGradientBoostingRegressor(random_state=0, max_iter=200),
