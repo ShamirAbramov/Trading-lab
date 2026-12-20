@@ -274,3 +274,23 @@ class SplitBasisTest(unittest.TestCase):
                 AP.add_cohort(odd, days[0], [("X", 0.9)])
                 upd(odd, {"X": x[:2] + [(x[1][0], 95.0)] + x[2:]}, spy)
                 self.assertEqual(odd["cohorts"][0]["trades"][0].get("waiting"), "conflicting_bars")
+
+    def test_conflicting_spy_closes_wait_and_repeated_ones_count_once(self):
+        """Codex 20.12: two SPY closes on the exit day (380, 420) gave +5% or -5% by input order."""
+        days = ["2026-12-18", "2026-12-21", "2026-12-22", "2026-12-23", "2026-12-24", "2026-12-28", "2026-12-29"]
+        x = list(zip(days[1:], [100.0, 100.0, 100.0, 100.0, 100.0, 90.0]))
+        spy = [(d, 400.0) for d in days[:-1]] + [(days[-1], 420.0)]
+        for upd in (AP.update, AP.update_fixed):
+            with self.subTest(book=upd.__name__):
+                ref = AP.empty_book()
+                AP.add_cohort(ref, days[0], [("X", 0.9)])
+                upd(ref, {"X": x}, spy)
+                for bad in ([(days[-1], 380.0)] + spy[-1:], spy[-1:] + [(days[-1], 380.0)]):
+                    inc = AP.empty_book()
+                    AP.add_cohort(inc, days[0], [("X", 0.9)])
+                    upd(inc, {"X": x}, spy[:-1] + bad)
+                    self.assertEqual(inc["waiting"], "conflicting_spy_bars")
+                    self.assertNotEqual(inc["cohorts"][0]["trades"][0]["status"], "closed")
+                    upd(inc, {"X": x}, spy + spy[-1:])                  # a repeated identical close is fine
+                    self.assertNotIn("waiting", inc)
+                    self.assertEqual(inc["cohorts"][0]["trades"][0], ref["cohorts"][0]["trades"][0])

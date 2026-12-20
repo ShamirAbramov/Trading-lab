@@ -200,6 +200,11 @@ def _first_day_recent_gap(signal_day: str, entry_day: str, asof: str) -> bool:
 def update(book: dict, bars: Dict[str, List[Tuple[str, float]]], spy: List[Tuple[str, float]]) -> None:
     """bars/spy: symbol -> [(day 'YYYY-MM-DD', split-adjusted close)] ascending. Fills entries and exits in place.
     Each decision uses that day's close only, so running it late gives the same result as running it daily."""
+    spy = _one_per_day(spy)
+    if spy is None:                                  # Codex 20.12: two different SPY closes on one day; dict()
+        book["waiting"] = "conflicting_spy_bars"     # would keep whichever came last, so nothing moves this run
+        return
+    book.pop("waiting", None)
     spy_days = [d for d, _ in spy]
     spy_px = dict(spy)
     last_spy = spy_days[-1] if spy_days else None
@@ -275,6 +280,11 @@ def update_fixed(book: dict, bars: Dict[str, List[Tuple[str, float]]], spy: List
                  hold: int = LOSERS_HOLD, cost: float = LOSERS_COST) -> None:
     """Entry at the first close after the signal day, out `hold` closes later (or at the last close of a stock
     that stops trading). Same bookkeeping fields as update(), so summary() and report_md() work on both books."""
+    spy = _one_per_day(spy)
+    if spy is None:                                  # Codex 20.12: two different SPY closes on one day; dict()
+        book["waiting"] = "conflicting_spy_bars"     # would keep whichever came last, so nothing moves this run
+        return
+    book.pop("waiting", None)
     spy_days = [d for d, _ in spy]
     spy_px = dict(spy)
     for c in book["cohorts"]:
