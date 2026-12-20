@@ -249,3 +249,28 @@ class SplitBasisTest(unittest.TestCase):
                     a, b = inc["cohorts"][0]["trades"][0], ref["cohorts"][0]["trades"][0]
                     a.pop("rebased", None)
                     self.assertEqual(a, b)
+
+    def test_a_repeated_row_does_not_move_the_exit(self):
+        """Codex 20.12: a repeated (22.12, 89) row made the losers book count an extra day and exit on 28.12 at 110
+        (+9.8%) instead of 29.12 at 90. Repeated rows now count once; two different closes on one day wait."""
+        days = ["2026-12-18", "2026-12-21", "2026-12-22", "2026-12-23", "2026-12-24", "2026-12-28", "2026-12-29",
+                "2026-12-30"]
+        x = list(zip(days[1:], [100.0, 89.0, 92.0, 100.0, 110.0, 90.0, 91.0]))
+        spy = [(d, 400.0) for d in days]
+        for upd in (AP.update, AP.update_fixed):
+            with self.subTest(book=upd.__name__):
+                ref = AP.empty_book()
+                AP.add_cohort(ref, days[0], [("X", 0.9)])
+                upd(ref, {"X": x}, spy)
+                inc = AP.empty_book()
+                AP.add_cohort(inc, days[0], [("X", 0.9)])
+                upd(inc, {"X": x[:1]}, spy[:2])
+                upd(inc, {"X": x[:2] + [x[1]] + x[2:]}, spy)
+                upd(inc, {"X": x}, spy)
+                a, b = inc["cohorts"][0]["trades"][0], ref["cohorts"][0]["trades"][0]
+                a.pop("rebased", None)
+                self.assertEqual(a, b)
+                odd = AP.empty_book()
+                AP.add_cohort(odd, days[0], [("X", 0.9)])
+                upd(odd, {"X": x[:2] + [(x[1][0], 95.0)] + x[2:]}, spy)
+                self.assertEqual(odd["cohorts"][0]["trades"][0].get("waiting"), "conflicting_bars")
