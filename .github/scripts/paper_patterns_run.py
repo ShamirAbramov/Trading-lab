@@ -96,7 +96,10 @@ def harmonic_update(al, book, spy_days, today):
         return
     first = min(c["signal_day"] for c, _ in todo)
     b = R.bars(al, sorted({t["symbol"] for _, t in todo}), first, today.isoformat(), "split")
-    PP.harmonic_update(book, {s: [(d, p) for d, p, _ in v] for s, v in b.items()}, spy_days)
+    # SPY from the earliest open signal, in the same fetch basis as the stocks: the 60 days main() reads can
+    # miss an old trade's entry day, and the book now waits rather than use a stored SPY entry.
+    spy = [(d, c) for d, c, _ in R.bars(al, ["SPY"], first, today.isoformat(), "split")["SPY"]]
+    PP.harmonic_update(book, {s: [(d, p) for d, p, _ in v] for s, v in b.items()}, spy)
 
 
 def opening15(al, book, window):

@@ -263,3 +263,27 @@ class HarmonicBookTest(unittest.TestCase):
         a = inc["cohorts"][0]["trades"][0]
         self.assertEqual(a, ref["cohorts"][0]["trades"][0])
         self.assertEqual((a["reason"], a["ret"]), ("target", 0.118))
+
+    def test_spy_entry_missing_after_a_basis_change_waits(self):
+        """Codex 20.12: SPY on a new 2:1 basis with its entry day missing kept the old entry (400) and froze
+        spy_ret -47.5%; a full fetch gives +5%."""
+        days = ["2026-12-18", "2026-12-21", "2026-12-22"]
+        x = list(zip(days, [100.0, 100.0, 112.0]))
+
+        def book():
+            b = PP.empty_book("harmonic")
+            b["cohorts"].append({"signal_day": days[0], "trades": [dict(symbol="X", pattern="bat", status="pending",
+                                                                    signal_px=100.0, stop_ratio=0.9, target_ratio=1.1)]})
+            return b
+        ref = book()
+        PP.harmonic_update(ref, {"X": x}, list(zip(days, [200.0, 200.0, 210.0])))
+        inc = book()
+        PP.harmonic_update(inc, {"X": x[:2]}, list(zip(days[:2], [400.0, 400.0])))
+        PP.harmonic_update(inc, {"X": x}, [(days[0], 200.0), (days[2], 210.0)])
+        t = inc["cohorts"][0]["trades"][0]
+        self.assertEqual((t["status"], t["waiting"]), ("open", "spy_entry_missing"))
+        PP.harmonic_update(inc, {"X": x}, list(zip(days, [200.0, 200.0, 210.0])))
+        a = inc["cohorts"][0]["trades"][0]
+        a.pop("rebased", None)
+        self.assertEqual(a, ref["cohorts"][0]["trades"][0])
+        self.assertEqual((a["ret"], a["spy_ret"]), (0.118, 0.05))

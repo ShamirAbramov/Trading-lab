@@ -308,8 +308,10 @@ def harmonic_update(book: dict, bars: Dict[str, List[Tuple[str, float]]], spy: L
             if abs(e / t["entry_px"] - 1) > 1e-9:
                 t["rebased"] = round(t["entry_px"] / e, 6)
             t["entry_px"] = e
-            if spy_px.get(t["entry_day"]):
-                t["spy_entry"] = spy_px[t["entry_day"]]
+            if not spy_px.get(t["entry_day"]):           # Codex 20.12: without SPY's entry-day close in this
+                t["waiting"] = "spy_entry_missing"       # fetch, the stored one may be on an older basis than
+                continue                                 # the exit close, so nothing is decided this run
+            t["spy_entry"] = spy_px[t["entry_day"]]
             t.pop("waiting", None)
             later = [x for x in ser if x[0] > t["entry_day"]]
             ex_day, ex_px, why = run_harmonic_trade(e, stop, tgt, later)
