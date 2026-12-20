@@ -287,3 +287,23 @@ class HarmonicBookTest(unittest.TestCase):
         a.pop("rebased", None)
         self.assertEqual(a, ref["cohorts"][0]["trades"][0])
         self.assertEqual((a["ret"], a["spy_ret"]), (0.118, 0.05))
+
+    def test_a_bar_on_an_exchange_holiday_is_ignored(self):
+        """Codex 20.12: an extra 25.12 bar in both series (X=89) gave a stop on Christmas (-11.2%); the real
+        trading days give the target on 28.12 (+11.8%)."""
+        days = ["2026-12-23", "2026-12-24", "2026-12-28"]
+        x = list(zip(days, [100.0, 100.0, 112.0]))
+        spy = list(zip(days, [400.0, 400.0, 420.0]))
+
+        def book():
+            b = PP.empty_book("harmonic")
+            b["cohorts"].append({"signal_day": days[0], "trades": [dict(symbol="X", pattern="bat", status="pending",
+                                                                    signal_px=100.0, stop_ratio=0.9, target_ratio=1.1)]})
+            return b
+        ref = book()
+        PP.harmonic_update(ref, {"X": x}, spy)
+        odd = book()
+        PP.harmonic_update(odd, {"X": x[:2] + [("2026-12-25", 89.0)] + x[2:]}, spy[:2] + [("2026-12-25", 400.0)] + spy[2:])
+        a = odd["cohorts"][0]["trades"][0]
+        self.assertEqual(a, ref["cohorts"][0]["trades"][0])
+        self.assertEqual((a["reason"], a["exit_day"]), ("target", "2026-12-28"))
