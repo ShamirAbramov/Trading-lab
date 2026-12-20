@@ -294,3 +294,25 @@ class SplitBasisTest(unittest.TestCase):
                     upd(inc, {"X": x}, spy + spy[-1:])                  # a repeated identical close is fine
                     self.assertNotIn("waiting", inc)
                     self.assertEqual(inc["cohorts"][0]["trades"][0], ref["cohorts"][0]["trades"][0])
+
+    def test_a_nan_close_counts_as_missing(self):
+        """Codex 20.12: an SPY bar with a NaN close froze spy_ret=NaN; a full fetch gives +5%."""
+        days = ["2026-12-18", "2026-12-21", "2026-12-22", "2026-12-23", "2026-12-24", "2026-12-28", "2026-12-29"]
+        x = list(zip(days[1:], [100.0, 100.0, 100.0, 100.0, 100.0, 90.0]))
+        spy = [(d, 400.0) for d in days[:-1]] + [(days[-1], 420.0)]
+        for upd in (AP.update, AP.update_fixed):
+            for bad in (float("nan"), float("inf"), 0.0, None):
+                with self.subTest(book=upd.__name__, close=bad):
+                    ref = AP.empty_book()
+                    AP.add_cohort(ref, days[0], [("X", 0.9)])
+                    upd(ref, {"X": x}, spy)
+                    inc = AP.empty_book()
+                    AP.add_cohort(inc, days[0], [("X", 0.9)])
+                    upd(inc, {"X": x[:1]}, spy[:2])
+                    upd(inc, {"X": x}, spy[:-1] + [(days[-1], bad)])
+                    self.assertNotEqual(inc["cohorts"][0]["trades"][0]["status"], "closed")
+                    upd(inc, {"X": x[:-1] + [(days[-1], bad)]}, spy)       # the stock's exit close too
+                    self.assertNotEqual(inc["cohorts"][0]["trades"][0]["status"], "closed")
+                    upd(inc, {"X": x}, spy)
+                    self.assertEqual(inc["cohorts"][0]["trades"][0], ref["cohorts"][0]["trades"][0])
+                    self.assertEqual(ref["cohorts"][0]["trades"][0]["spy_ret"], 0.05)
