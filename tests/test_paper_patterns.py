@@ -193,3 +193,25 @@ class HarmonicBookTest(unittest.TestCase):
                 self.assertNotEqual(inc["cohorts"][0]["trades"][0]["status"], "closed")
                 PP.harmonic_update(inc, {"X": x}, self.spy(3))
                 self.assertEqual(inc["cohorts"][0]["trades"][0], ref["cohorts"][0]["trades"][0])
+
+    def test_missing_entry_price_waits_even_with_a_later_bar(self):
+        """Codex 20.12: X=[100, NaN, 112] closed the trade as no_entry_bar for good; X=[100, 100, 112] later gives
+        entry on day 2 and the target on day 3 (+11.8%). Both arrival orders now end the same."""
+        good = [(self.D[0], 100.0), (self.D[1], 100.0), (self.D[2], 112.0)]
+        spy = [(self.D[0], 400.0), (self.D[1], 400.0), (self.D[2], 420.0)]
+        ref = self.book()
+        PP.harmonic_update(ref, {"X": good}, spy)
+        inc = self.book()
+        PP.harmonic_update(inc, {"X": [good[0], (self.D[1], float("nan")), good[2]]}, spy)
+        t = inc["cohorts"][0]["trades"][0]
+        self.assertEqual((t["status"], t["waiting"]), ("pending", "entry_bar_missing"))
+        PP.harmonic_update(inc, {"X": good}, spy)
+        a = inc["cohorts"][0]["trades"][0]
+        self.assertEqual(a, ref["cohorts"][0]["trades"][0])
+        self.assertEqual((a["reason"], a["ret"], a["spy_ret"]), ("target", 0.118, 0.05))
+
+    def test_an_entry_bar_that_never_comes_closes_after_ten_trading_days(self):
+        days = [d.isoformat() for d in PP._cal.trading_days(PP.date(2026, 12, 21), PP.date(2027, 1, 8))]
+        b = self.book()
+        PP.harmonic_update(b, {"X": [(days[0], 100.0)] + [(d, 100.0) for d in days[2:]]}, [(d, 400.0) for d in days])
+        self.assertEqual(b["cohorts"][0]["trades"][0]["reason"], "no_entry_bar")

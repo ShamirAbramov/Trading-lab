@@ -279,8 +279,10 @@ def harmonic_update(book: dict, bars: Dict[str, List[Tuple[str, float]]], spy: L
                     t["waiting"] = "spy_entry_missing"          # the first trading day is missing from both series
                     continue
                 if not nxt or nxt[0][0] != after[0]:
-                    if nxt or len(after) > STALE_DAYS:
-                        t.update(status="closed", reason="no_entry_bar")
+                    if len(after) - 1 >= HOLE_DAYS:            # Codex 20.12: close only once the entry day is
+                        t.update(status="closed", reason="no_entry_bar")   # old; a later bar alone waits
+                    else:
+                        t["waiting"] = "entry_bar_missing"
                     continue
                 e = nxt[0][1]
                 if e <= stop or e >= tgt:
