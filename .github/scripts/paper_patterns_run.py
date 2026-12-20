@@ -39,7 +39,9 @@ def ohlc(al, syms, start, end):
                 p["page_token"] = token
             js = al._call(p)
             for s, bs in (js.get("bars") or {}).items():
-                out.setdefault(s, []).extend(((PP._ny_day(b["t"]) or date.fromisoformat(b["t"][:10])).isoformat(), float(b["o"]), float(b["c"]), float(b["v"])) for b in bs)
+                out.setdefault(s, []).extend((PP._ny_day(b["t"]).isoformat(), float(b["o"]), float(b["c"]), float(b["v"]))
+                                             for b in bs if PP._ny_day(b["t"]))   # a stamp that can't be placed in
+                                                                                  # New York is skipped (Codex 20.12)
             token = js.get("next_page_token")
             if not token:
                 return
