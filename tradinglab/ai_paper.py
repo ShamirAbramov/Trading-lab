@@ -174,9 +174,14 @@ def _one_per_day(rows):
         if p is None or not math.isfinite(p) or p <= 0:
             continue                                 # Codex 20.12: a bar with no usable close counts as missing,
                                                      # so the usual waits apply instead of a NaN result
-        if not _cal.is_trading_day(date.fromisoformat(d)):
+        try:                                         # Codex 20.12: one key per calendar day, whatever the form
+            day = date.fromisoformat(str(d)[:10] if "-" in str(d) else str(d))   # ("20261224" == "2026-12-24")
+        except ValueError:
+            continue                                 # a date that can't be read counts as missing
+        if not _cal.is_trading_day(day):
             continue                                 # Codex 20.12: a bar on an exchange holiday is not a trading
                                                      # day, so no exit (or entry) can land on it
+        d = day.isoformat()
         if d in out and out[d] != p:
             return None
         out[d] = p

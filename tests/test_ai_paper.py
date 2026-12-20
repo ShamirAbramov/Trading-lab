@@ -351,3 +351,18 @@ class SplitBasisTest(unittest.TestCase):
                 AP.add_cohort(odd, days[0], [("X", 0.9)])
                 upd(odd, {"X": x[:4] + [("2026-12-25", 80.0)] + x[4:]}, spy[:5] + [("2026-12-25", 400.0)] + spy[5:])
                 self.assertEqual(odd["cohorts"][0]["trades"][0], ref["cohorts"][0]["trades"][0])
+
+    def test_a_date_in_another_form_is_the_same_day(self):
+        """Codex 20.12: "20261222" next to "2026-12-22" counted as two days in both books."""
+        days = ["2026-12-18", "2026-12-21", "2026-12-22", "2026-12-23", "2026-12-24", "2026-12-28", "2026-12-29"]
+        x = list(zip(days[1:], [100.0, 100.0, 100.0, 100.0, 104.0, 104.0]))
+        spy = [(d, 400.0) for d in days]
+        for upd in (AP.update, AP.update_fixed):
+            with self.subTest(book=upd.__name__):
+                ref = AP.empty_book()
+                AP.add_cohort(ref, days[0], [("X", 0.9)])
+                upd(ref, {"X": x}, spy)
+                inc = AP.empty_book()
+                AP.add_cohort(inc, days[0], [("X", 0.9)])
+                upd(inc, {"X": x + [("20261222", 100.0)]}, spy + [("20261222", 400.0)])
+                self.assertEqual(inc["cohorts"][0]["trades"][0], ref["cohorts"][0]["trades"][0])
