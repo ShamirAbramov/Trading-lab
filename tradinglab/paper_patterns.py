@@ -203,6 +203,17 @@ STALE_DAYS = 5          # same as tradinglab.ai_paper.STALE_DAYS
 HOLE_DAYS = 10          # a missing stock bar younger than this many SPY days may still arrive (see _recent_hole)
 
 
+def _one_per_day(rows):
+    """The stock's (day, close) rows sorted with one row per day, or None when one day has two different closes
+    (Codex 20.12: a repeated row made the losers book count it as a trading day and exit a day early)."""
+    out = {}
+    for d, p in rows:
+        if d in out and out[d] != p:
+            return None
+        out[d] = p
+    return sorted(out.items())
+
+
 def _recent_hole(stock_days, asof: str, entry_day: str, ex_day: str) -> bool:
     """True when the stock has no bar on an NYSE trading day between the entry and the exit (from the exchange
     calendar, not from SPY's bars, so a day missing from both still counts; holidays don't), and that day is fewer
@@ -238,7 +249,11 @@ def harmonic_update(book: dict, bars: Dict[str, List[Tuple[str, float]]], spy: L
         for t in c["trades"]:
             if t["status"] == "closed":
                 continue
-            ser = [(d, p) for d, p in bars.get(t["symbol"], []) if d >= c["signal_day"]]
+            rows = _one_per_day(bars.get(t["symbol"], []))
+            if rows is None:
+                t["waiting"] = "conflicting_bars"
+                continue
+            ser = [(d, p) for d, p in rows if d >= c["signal_day"]]
             after = [d for d in days_all if d > c["signal_day"]]
             if not ser or ser[0][0] != c["signal_day"] or not after:
                 if len(after) > STALE_DAYS:

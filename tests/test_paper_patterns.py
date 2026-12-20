@@ -156,3 +156,14 @@ class HarmonicBookTest(unittest.TestCase):
                 self.assertNotEqual(inc["cohorts"][0]["trades"][0]["status"], "closed")
                 PP.harmonic_update(inc, {"X": x}, self.spy(4))
                 self.assertEqual(inc["cohorts"][0]["trades"][0], ref["cohorts"][0]["trades"][0])
+
+    def test_a_repeated_row_counts_once_and_conflicting_rows_wait(self):
+        x = [(self.D[0], 100.0), (self.D[1], 100.0), (self.D[2], 89.0), (self.D[3], 112.0)]
+        ref = self.book()
+        PP.harmonic_update(ref, {"X": x}, self.spy(4))
+        inc = self.book()
+        PP.harmonic_update(inc, {"X": x[:3] + [x[2]] + x[3:]}, self.spy(4))
+        self.assertEqual(inc["cohorts"][0]["trades"][0], ref["cohorts"][0]["trades"][0])
+        odd = self.book()
+        PP.harmonic_update(odd, {"X": x[:3] + [(self.D[2], 95.0)] + x[3:]}, self.spy(4))
+        self.assertEqual(odd["cohorts"][0]["trades"][0]["waiting"], "conflicting_bars")
