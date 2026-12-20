@@ -160,6 +160,21 @@ def _same_basis(t: dict, ser: List[Tuple[str, float]], spy_px: Dict[str, float])
     return True
 
 
+HOLE_DAYS = 10          # a missing stock bar younger than this many SPY days may still arrive (see _recent_hole)
+
+
+def _recent_hole(stock_days, spy_days, entry_day: str, ex_day: str) -> bool:
+    """True when the stock has no bar on a SPY trading day between the entry and the exit, and that day is fewer
+    than HOLE_DAYS SPY days old: the bar may still arrive, so an exit decided now could differ from a full replay
+    (Codex 20.12, found in the harmonic book). An older hole is taken as a day the stock did not trade. HOLE_DAYS is
+    above the losers book's 5-day hold, so a hole inside that hold always counts as recent at the exit."""
+    have = set(stock_days)
+    for i, d in enumerate(spy_days):
+        if entry_day < d <= ex_day and d not in have and len(spy_days) - 1 - i < HOLE_DAYS:
+            return True
+    return False
+
+
 def update(book: dict, bars: Dict[str, List[Tuple[str, float]]], spy: List[Tuple[str, float]]) -> None:
     """bars/spy: symbol -> [(day 'YYYY-MM-DD', split-adjusted close)] ascending. Fills entries and exits in place.
     Each decision uses that day's close only, so running it late gives the same result as running it daily."""
@@ -198,6 +213,9 @@ def update(book: dict, bars: Dict[str, List[Tuple[str, float]]], spy: List[Tuple
             if why == "open":
                 last = ser[-1] if ser else (entry_day, entry)
                 t.update(last_day=last[0], last_px=last[1], ret_open=round(net(entry, last[1]), 5))
+                continue
+            if why != "stopped_trading" and _recent_hole([d for d, _ in ser], spy_days, t["entry_day"], ex_day):
+                t["waiting"] = "stock_bar_missing"
                 continue
             spy_exit = spy_px.get(ex_day)
             if not spy_exit:                                  # Codex 20.12: no SPY close on the exit day in this
@@ -263,6 +281,9 @@ def update_fixed(book: dict, bars: Dict[str, List[Tuple[str, float]]], spy: List
             if not ex:
                 last = ser[-1] if ser else (entry_day, entry)
                 t.update(last_day=last[0], last_px=last[1], ret_open=round(last[1] / entry - 1 - 2 * cost, 5))
+                continue
+            if ex[2] == "time" and _recent_hole([d for d, _ in ser], spy_days, t["entry_day"], ex[0]):
+                t["waiting"] = "stock_bar_missing"
                 continue
             spy_exit = spy_px.get(ex[0])
             if not spy_exit:                                  # Codex 20.12: same as in update()

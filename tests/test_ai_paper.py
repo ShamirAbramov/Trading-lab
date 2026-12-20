@@ -202,3 +202,25 @@ class SplitBasisTest(unittest.TestCase):
                     a.pop("rebased", None)
                     self.assertEqual(a, b)
                     self.assertEqual((a["entry_day"], a["exit_day"]), ("2026-12-21", "2026-12-29"))
+
+    def test_missing_stock_bar_before_the_exit_waits_then_matches_a_full_replay(self):
+        """Same as Codex's harmonic case (20.12): a stock bar missing for one run must not move the exit."""
+        days = ["2026-12-18", "2026-12-21", "2026-12-22", "2026-12-23", "2026-12-24", "2026-12-28", "2026-12-29",
+                "2026-12-30"]
+        x = list(zip(days[1:], [100.0, 90.0, 92.0, 104.0, 104.0, 104.0, 104.0]))
+        spy = [(d, 400.0) for d in days]
+        for upd in (AP.update, AP.update_fixed):
+            with self.subTest(book=upd.__name__):
+                ref = AP.empty_book()
+                AP.add_cohort(ref, days[0], [("X", 0.9)])
+                upd(ref, {"X": x}, spy)
+                inc = AP.empty_book()
+                AP.add_cohort(inc, days[0], [("X", 0.9)])
+                upd(inc, {"X": x[:1]}, spy[:2])
+                upd(inc, {"X": [p for p in x if p[0] != "2026-12-22"]}, spy)       # one run with 22.12 missing
+                t = inc["cohorts"][0]["trades"][0]
+                self.assertEqual((t["status"], t["waiting"]), ("open", "stock_bar_missing"))
+                upd(inc, {"X": x}, spy)
+                a, b = inc["cohorts"][0]["trades"][0], ref["cohorts"][0]["trades"][0]
+                a.pop("rebased", None)
+                self.assertEqual(a, b)
