@@ -78,6 +78,12 @@ class MlUsTest(unittest.TestCase):
             self.assertEqual(ml_us.replay_day(day, DF, {}), [])
         back = full[:k + 2] + [full[k]] + full[k + 2:]                 # an older bar again, out of order
         self.assertEqual(ml_us.replay_day(back, DF, {}), [])
+        for off in (timedelta(seconds=1), timedelta(microseconds=1)):  # Codex 20.12: one second apart, in UTC
+            late = Bar(nx.time + off, up.open, up.high, up.low, up.close, up.volume)
+            for pair in ((down, late), (Bar(nx.time, *[getattr(up, f) for f in ("open", "high", "low", "close", "volume")]),
+                                        Bar(nx.time + off, down.open, down.high, down.low, down.close, down.volume))):
+                day = full[:k + 1] + list(pair) + full[k + 2:]
+                self.assertEqual(ml_us.replay_day(day, DF, {}), [])
 
     def test_merge_no_duplicates(self):
         r1 = dict(symbol="A", t="2026-12-08T15:00:00+00:00", day="2026-12-08")
