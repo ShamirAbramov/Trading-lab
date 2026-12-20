@@ -286,6 +286,8 @@ def report_md(book: dict, title: str = "# ספר נייר של הבינה (רק 
                 lines.append(f"- {t['symbol']}: נסגר {t['exit_day']} ({t['reason']}), {t['ret']:+.2%}")
             elif t["status"] == "open":
                 lines.append(f"- {t['symbol']}: פתוח מ-{t['entry_day']}, כרגע {t.get('ret_open', 0):+.2%}")
+            elif t["status"] == "closed":
+                lines.append(f"- {t['symbol']}: לא נכנס ({t.get('reason', '')})")
             else:
                 lines.append(f"- {t['symbol']}: מחכה לכניסה")
     return "\n".join(lines) + "\n"
