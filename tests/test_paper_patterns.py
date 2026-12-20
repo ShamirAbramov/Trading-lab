@@ -141,3 +141,18 @@ class HarmonicBookTest(unittest.TestCase):
         a, b = inc["cohorts"][0]["trades"][0], ref["cohorts"][0]["trades"][0]
         self.assertEqual(a, b)
         self.assertEqual((a["reason"], a["exit_day"], a["ret"]), ("stop", self.D[2], -0.112))
+
+    def test_a_day_missing_from_both_the_stock_and_spy_waits(self):
+        """Codex 20.12: a day missing from both X and SPY in one run froze a +11.8% target instead of the stop."""
+        x = [(self.D[0], 100.0), (self.D[1], 100.0), (self.D[2], 89.0), (self.D[3], 112.0)]
+        for gone in (self.D[2], self.D[1]):                             # a day inside the trade, then the entry day
+            with self.subTest(missing=gone):
+                ref = self.book()
+                PP.harmonic_update(ref, {"X": x}, self.spy(4))
+                inc = self.book()
+                if gone == self.D[2]:
+                    PP.harmonic_update(inc, {"X": x[:2]}, self.spy(2))
+                PP.harmonic_update(inc, {"X": [p for p in x if p[0] != gone]}, self.spy(4, skip=gone))
+                self.assertNotEqual(inc["cohorts"][0]["trades"][0]["status"], "closed")
+                PP.harmonic_update(inc, {"X": x}, self.spy(4))
+                self.assertEqual(inc["cohorts"][0]["trades"][0], ref["cohorts"][0]["trades"][0])

@@ -15,9 +15,11 @@ Both books only take signals from START on (the rules were frozen before). The w
 trading day in order with data up to that day only, so it gives the same trades as a daily run.
 """
 import math
-from datetime import date
+from datetime import date, timedelta
 from statistics import median
 from typing import Dict, List, Optional, Sequence, Tuple
+
+from .core import calendar as _cal
 
 START = date(2026, 12, 21)          # first trading day after the rules were frozen
 COST = 0.001
@@ -201,15 +203,25 @@ STALE_DAYS = 5          # same as tradinglab.ai_paper.STALE_DAYS
 HOLE_DAYS = 10          # a missing stock bar younger than this many SPY days may still arrive (see _recent_hole)
 
 
-def _recent_hole(stock_days, spy_days, entry_day: str, ex_day: str) -> bool:
-    """True when the stock has no bar on a SPY trading day between the entry and the exit, and that day is fewer
-    than HOLE_DAYS SPY days old: the bar may still arrive, so an exit decided now could differ from a full replay
-    (Codex 20.12). An older hole is taken as a day the stock did not trade."""
+def _recent_hole(stock_days, asof: str, entry_day: str, ex_day: str) -> bool:
+    """True when the stock has no bar on an NYSE trading day between the entry and the exit (from the exchange
+    calendar, not from SPY's bars, so a day missing from both still counts; holidays don't), and that day is fewer
+    than HOLE_DAYS trading days before `asof`: the bar may still arrive, so an exit decided now could differ from a
+    full replay (Codex 20.12). An older hole is taken as a day the stock did not trade."""
     have = set(stock_days)
-    for i, d in enumerate(spy_days):
-        if entry_day < d <= ex_day and d not in have and len(spy_days) - 1 - i < HOLE_DAYS:
-            return True
-    return False
+    days = [d.isoformat() for d in _cal.trading_days(date.fromisoformat(entry_day) + timedelta(days=1),
+                                                     date.fromisoformat(asof))]
+    return any(d <= ex_day and d not in have and len(days) - 1 - i < HOLE_DAYS for i, d in enumerate(days))
+
+
+def _first_day_recent_gap(signal_day: str, entry_day: str, asof: str) -> bool:
+    """True when SPY's first bar after the signal is later than the exchange's first trading day after it, and that
+    day is recent: both series may lack it for now, so the entry would land on the wrong day (Codex 20.12)."""
+    first = _cal.next_trading_day(date.fromisoformat(signal_day)).isoformat()
+    if first >= entry_day:
+        return False
+    return sum(1 for _ in _cal.trading_days(date.fromisoformat(first) + timedelta(days=1),
+                                            date.fromisoformat(asof))) < HOLE_DAYS
 
 
 def harmonic_update(book: dict, bars: Dict[str, List[Tuple[str, float]]], spy: List[Tuple[str, float]]) -> None:
@@ -239,6 +251,9 @@ def harmonic_update(book: dict, bars: Dict[str, List[Tuple[str, float]]], spy: L
                 if nxt and nxt[0][0] < after[0]:              # the stock traded on a day SPY's fetch lacks:
                     t["waiting"] = "spy_entry_missing"          # wait rather than close it as no_entry_bar
                     continue
+                if _first_day_recent_gap(c["signal_day"], after[0], days_all[-1]):
+                    t["waiting"] = "spy_entry_missing"          # the first trading day is missing from both series
+                    continue
                 if not nxt or nxt[0][0] != after[0]:
                     if nxt or len(after) > STALE_DAYS:
                         t.update(status="closed", reason="no_entry_bar")
@@ -264,7 +279,7 @@ def harmonic_update(book: dict, bars: Dict[str, List[Tuple[str, float]]], spy: L
                 if later:
                     t.update(last_day=later[-1][0], last_px=later[-1][1], ret_open=round(later[-1][1] / e - 1 - 2 * COST, 5))
                 continue
-            if _recent_hole([d for d, _ in later], days_all, t["entry_day"], ex_day):
+            if _recent_hole([d for d, _ in later], max(days_all[-1], ex_day), t["entry_day"], ex_day):
                 t["waiting"] = "stock_bar_missing"
                 continue
             spy_exit = spy_px.get(ex_day)
