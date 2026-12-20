@@ -28,9 +28,15 @@ UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) TradingLab/0.4"}
 COV = {}
 
 
-def get(url, timeout=60):
-    with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=timeout) as r:
-        return r.read()
+def get(url, timeout=60, tries=1):
+    for k in range(tries):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=timeout) as r:
+                return r.read()
+        except Exception:
+            if k == tries - 1:
+                raise
+            time.sleep(5 * (k + 1))
 
 
 def short_volume(start=date(2016, 1, 1)):
@@ -65,9 +71,12 @@ def short_volume(start=date(2016, 1, 1)):
 def sp500_changes():
     try:
         tabs = pd.read_html(io.StringIO(get("https://en.wikipedia.org/wiki/List_of_S%26P_500_companies").decode()))
-        ch = [t for t in tabs if any("Added" in str(c) for c in t.columns)]
+        print("tables:", [(t.shape, [str(c)[:40] for c in t.columns][:5]) for t in tabs], flush=True)
+        ch = [t for t in tabs if any(("Added" in str(c)) or ("Removed" in str(c)) for c in t.columns)]
         if not ch:
-            raise ValueError("no changes table")
+            ch = [t for t in tabs if len(tabs) > 1 and t is tabs[1]]
+        if not ch:
+            raise ValueError(f"no changes table among {len(tabs)} tables")
         t = ch[0]
         t.columns = ["_".join(str(x) for x in c) if isinstance(c, tuple) else str(c) for c in t.columns]
         t.to_csv("out/sp500_changes.csv", index=False)
@@ -84,7 +93,7 @@ def macro():
     parts = []
     for sid, name in series.items():
         try:
-            f = pd.read_csv(io.StringIO(get(f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={sid}").decode()))
+            f = pd.read_csv(io.StringIO(get(f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={sid}&cosd=2005-01-01", timeout=180, tries=3).decode()))
             f.columns = ["date", "value"]
             f["value"] = pd.to_numeric(f["value"], errors="coerce")
             f["name"] = name
@@ -105,7 +114,8 @@ def main():
     print("EXTRA_JSON " + json.dumps({"sp500_changes": COV.get("sp500_changes")}), flush=True)
     macro()
     print("EXTRA_JSON " + json.dumps({"macro": COV.get("macro")}), flush=True)
-    short_volume()
+    if "--no-short" not in sys.argv:
+        short_volume()
     json.dump(COV, open("out/extra_coverage.json", "w"), indent=1)
     print("EXTRA_JSON " + json.dumps(COV))
 
