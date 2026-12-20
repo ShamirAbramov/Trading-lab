@@ -154,3 +154,24 @@ class SplitBasisTest(unittest.TestCase):
                 a.pop("rebased", None)
                 self.assertEqual(a, b)
                 self.assertEqual(a["status"], "open")
+
+    def test_missing_spy_on_the_exit_day_waits_then_matches_a_full_replay(self):
+        """Codex 20.12: with SPY's exit-day close missing, both books used the day before and froze a 0% benchmark."""
+        days = ["2026-12-18", "2026-12-21", "2026-12-22", "2026-12-23", "2026-12-24", "2026-12-28", "2026-12-29",
+                "2026-12-30"]
+        x = list(zip(days[1:], [100, 100, 100, 100, 100, 90, 91]))
+        spy = list(zip(days, [400, 400, 400, 400, 400, 400, 420, 425]))
+        for upd in (AP.update, AP.update_fixed):
+            with self.subTest(book=upd.__name__):
+                full = AP.empty_book()
+                AP.add_cohort(full, days[0], [("X", 0.9)])
+                upd(full, {"X": x}, spy)
+                book = AP.empty_book()
+                AP.add_cohort(book, days[0], [("X", 0.9)])
+                upd(book, {"X": x}, [p for p in spy if p[0] != "2026-12-29"])
+                t = book["cohorts"][0]["trades"][0]
+                self.assertEqual((t["status"], t.get("waiting")), ("open", "spy_exit_missing"))
+                upd(book, {"X": x}, spy)
+                a, b = book["cohorts"][0]["trades"][0], full["cohorts"][0]["trades"][0]
+                self.assertEqual(a, b)
+                self.assertEqual((a["status"], a["exit_day"], a["spy_ret"]), ("closed", "2026-12-29", 0.05))

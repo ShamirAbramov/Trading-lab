@@ -193,7 +193,10 @@ def update(book: dict, bars: Dict[str, List[Tuple[str, float]]], spy: List[Tuple
                 last = ser[-1] if ser else (entry_day, entry)
                 t.update(last_day=last[0], last_px=last[1], ret_open=round(net(entry, last[1]), 5))
                 continue
-            spy_exit = spy_px.get(ex_day) or spy_px.get(max(d for d in spy_days if d <= ex_day))
+            spy_exit = spy_px.get(ex_day)
+            if not spy_exit:                                  # Codex 20.12: no SPY close on the exit day in this
+                t["waiting"] = "spy_exit_missing"             # fetch; an earlier day's close would freeze a wrong
+                continue                                      # benchmark, so the close waits for a full fetch
             t.update(status="closed", exit_day=ex_day, exit_px=ex_px, reason=why, ret=round(net(entry, ex_px), 5),
                      spy_ret=round(spy_exit / t["spy_entry"] - 1, 5) if t.get("spy_entry") else None)
             for k in ("ret_open", "last_day", "last_px"):            # open-trade fields, stale once closed
@@ -249,7 +252,10 @@ def update_fixed(book: dict, bars: Dict[str, List[Tuple[str, float]]], spy: List
                 last = ser[-1] if ser else (entry_day, entry)
                 t.update(last_day=last[0], last_px=last[1], ret_open=round(last[1] / entry - 1 - 2 * cost, 5))
                 continue
-            spy_exit = spy_px.get(ex[0]) or spy_px.get(max(d for d in spy_days if d <= ex[0]))
+            spy_exit = spy_px.get(ex[0])
+            if not spy_exit:                                  # Codex 20.12: same as in update()
+                t["waiting"] = "spy_exit_missing"
+                continue
             t.update(status="closed", exit_day=ex[0], exit_px=ex[1], reason=ex[2],
                      ret=round(ex[1] / entry - 1 - 2 * cost, 5),
                      spy_ret=round(spy_exit / t["spy_entry"] - 1, 5) if t.get("spy_entry") else None)
