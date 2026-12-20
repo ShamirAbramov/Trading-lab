@@ -58,5 +58,24 @@ class AiPaperTest(unittest.TestCase):
         self.assertEqual((t["status"], t["reason"], t["exit_day"]), ("closed", "stopped_trading", "2026-12-22"))
 
 
+    def test_losers_pick_and_five_day_exit(self):
+        days = [f"2026-11-{d:02d}" for d in range(2, 31) if date(2026, 11, d).weekday() < 5] + ["2026-12-01"]
+        def ser(start, step, raw_scale=1.0, vol=5e6):
+            return [(d, start * (1 + step) ** k, start * (1 + step) ** k * raw_scale, vol) for k, d in enumerate(days)]
+        closes = {"DROP": ser(50, -0.02), "UP": ser(50, 0.01), "CHEAP": ser(3, -0.05), "THIN": ser(50, -0.03, vol=1e3)}
+        picks = AP.pick_losers(closes, "2026-12-01")
+        self.assertEqual([p[0] for p in picks], ["DROP", "UP"])          # under $5 and thin names are out
+        self.assertLess(picks[0][1], 0)
+        book = AP.empty_losers_book()
+        AP.add_cohort(book, "2026-12-01", picks)
+        spy = [(f"2026-12-{d:02d}", 600.0) for d in (1, 2, 3, 4, 7, 8, 9, 10)]
+        bars = {"DROP": [(f"2026-12-{d:02d}", 10.0 + 0.1 * k) for k, d in enumerate((2, 3, 4, 7, 8, 9, 10))]}
+        AP.update_fixed(book, bars, spy)
+        t = book["cohorts"][0]["trades"][0]
+        self.assertEqual((t["status"], t["exit_day"], t["reason"]), ("closed", "2026-12-09", "time"))
+        self.assertAlmostEqual(t["ret"], 10.5 / 10.0 - 1 - 0.002, places=6)
+        self.assertIn("המפסידות", AP.report_md(book, "# ספר נייר: 20 המפסידות של השבוע", "x"))
+
+
 if __name__ == "__main__":
     unittest.main()

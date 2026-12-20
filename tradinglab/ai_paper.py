@@ -133,10 +133,10 @@ def save_book(book: dict, path: str) -> None:
     os.replace(tmp, path)
 
 
-def add_cohort(book: dict, signal_day: str, picks: List[Tuple[str, float]], model_meta: dict) -> bool:
+def add_cohort(book: dict, signal_day: str, picks: List[Tuple[str, float]], model_meta: Optional[dict] = None) -> bool:
     if any(c["signal_day"] == signal_day for c in book["cohorts"]):
         return False
-    book["cohorts"].append({"signal_day": signal_day, "model": model_meta.get("name"),
+    book["cohorts"].append({"signal_day": signal_day, "model": (model_meta or {}).get("name"),
                             "trades": [{"symbol": s, "score": round(sc, 5), "status": "pending"} for s, sc in picks]})
     return True
 
@@ -178,6 +178,77 @@ def update(book: dict, bars: Dict[str, List[Tuple[str, float]]], spy: List[Tuple
             t.pop("ret_open", None)
 
 
+# ---------------------------------------------------------------- second paper strategy: the week's losers
+# Owner 19.12 "כן, להוסיף" after experiments/blindspot.py: every week the 20 US stocks with the worst 5-day return
+# (raw close >= $5, 20-day median dollar volume >= $20M), entry at the next close, out 5 closes later. Cost 0.10% per
+# side (realistic for these names at a commission-free broker). Paper only: logged, never traded.
+LOSERS_N = 20
+LOSERS_HOLD = 5
+LOSERS_COST = 0.001
+
+
+def empty_losers_book() -> dict:
+    return {"rules": {"every": "week (last trading day)", "top": LOSERS_N, "rank": "worst 5-day return",
+                      "universe": "raw close >= $5, 20-day median dollar volume >= $20M", "hold_days": LOSERS_HOLD,
+                      "cost_per_side": LOSERS_COST}, "cohorts": []}
+
+
+def update_fixed(book: dict, bars: Dict[str, List[Tuple[str, float]]], spy: List[Tuple[str, float]],
+                 hold: int = LOSERS_HOLD, cost: float = LOSERS_COST) -> None:
+    """Entry at the first close after the signal day, out `hold` closes later (or at the last close of a stock
+    that stops trading). Same bookkeeping fields as update(), so summary() and report_md() work on both books."""
+    spy_days = [d for d, _ in spy]
+    spy_px = dict(spy)
+    for c in book["cohorts"]:
+        after = [d for d in spy_days if d > c["signal_day"]]
+        if not after:
+            continue
+        entry_day = after[0]
+        for t in c["trades"]:
+            if t["status"] == "closed":
+                continue
+            ser = [(d, p) for d, p in bars.get(t["symbol"], []) if d >= entry_day]
+            if t["status"] == "pending":
+                if not ser or ser[0][0] != entry_day:
+                    if ser or len(after) > STALE_DAYS:
+                        t.update(status="closed", reason="no_entry_bar", entry_day=None)
+                    continue
+                t.update(status="open", entry_day=entry_day, entry_px=ser[0][1], spy_entry=spy_px.get(entry_day))
+            entry = t["entry_px"]
+            later = ser[1:]
+            ex = None
+            if len(later) >= hold:
+                ex = (later[hold - 1][0], later[hold - 1][1], "time")
+            elif ser and len([d for d in spy_days if d > ser[-1][0]]) >= STALE_DAYS:
+                ex = (ser[-1][0], ser[-1][1], "stopped_trading")
+            if not ex:
+                last = ser[-1] if ser else (entry_day, entry)
+                t.update(last_day=last[0], last_px=last[1], ret_open=round(last[1] / entry - 1 - 2 * cost, 5))
+                continue
+            spy_exit = spy_px.get(ex[0]) or spy_px.get(max(d for d in spy_days if d <= ex[0]))
+            t.update(status="closed", exit_day=ex[0], exit_px=ex[1], reason=ex[2],
+                     ret=round(ex[1] / entry - 1 - 2 * cost, 5),
+                     spy_ret=round(spy_exit / t["spy_entry"] - 1, 5) if t.get("spy_entry") else None)
+            t.pop("ret_open", None)
+
+
+def pick_losers(closes: Dict[str, List[Tuple[str, float, float, float]]], signal_day: str) -> List[Tuple[str, float]]:
+    """closes: symbol -> [(day, split close, raw close, volume)] ascending, up to signal_day. Returns the 20 worst
+    5-day returns among eligible names, as (symbol, 5-day return)."""
+    from statistics import median
+    out = []
+    for s, rows in closes.items():
+        rows = [r for r in rows if r[0] <= signal_day]
+        if len(rows) < 21 or rows[-1][0] != signal_day:
+            continue
+        dv = median(r[2] * r[3] for r in rows[-20:])
+        if rows[-1][2] < 5 or dv < 20e6:
+            continue
+        out.append((s, rows[-1][1] / rows[-6][1] - 1))
+    out.sort(key=lambda x: x[1])
+    return [(s, round(r, 5)) for s, r in out[:LOSERS_N]]
+
+
 def summary(book: dict) -> dict:
     closed = [t for c in book["cohorts"] for t in c["trades"] if t["status"] == "closed" and "ret" in t]
     opened = [t for c in book["cohorts"] for t in c["trades"] if t["status"] == "open"]
@@ -197,11 +268,11 @@ def summary(book: dict) -> dict:
     return out
 
 
-def report_md(book: dict) -> str:
+def report_md(book: dict, title: str = "# ספר נייר של הבינה (רק רישום, בלי כסף)",
+              rules: str = "כל 4 שבועות: 20 המניות שהבינה מדרגת ראשונות מתוך 500 הסחירות ביותר. עצירת הפסד 7%, "
+                           "עצירה נגררת 15%, עד 60 ימי מסחר. עמלה 0.25% לכל צד. מול S&P באותם ימים.") -> str:
     s = summary(book)
-    lines = ["# ספר נייר של הבינה (רק רישום, בלי כסף)", "",
-             "כל 4 שבועות: 20 המניות שהבינה מדרגת ראשונות מתוך 500 הסחירות ביותר. עצירת הפסד 7%, עצירה נגררת 15%, "
-             "עד 60 ימי מסחר. עמלה 0.25% לכל צד. מול S&P באותם ימים.", "",
+    lines = [title, "", rules, "",
              f"- קבוצות: {s['cohorts']} (הסתיימו: {s['finished_cohorts']}, צריך לפחות 20 לפני מסקנה)",
              f"- עסקאות סגורות: {s['closed_trades']}, פתוחות: {s['open_trades']}"]
     if s["closed_trades"]:
