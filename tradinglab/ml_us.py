@@ -110,6 +110,9 @@ def replay_day(bars, df: dict, spy_weak_at: Dict[datetime, bool]) -> List[dict]:
     if not s:
         return out
     o = s[0]
+    if any(b.time <= a.time for a, b in zip(bars, bars[1:])):
+        return out                                   # Codex 20.12: two bars at one time (or out of order) make the
+                                                     # label depend on their order, so the day gives no labels
     for i in range(3, len(bars) - 1):
         lv = radar.arm_levels(bars[:i], df["prev_close"], df["adv"])
         if not lv or round(lv["hod"], 2) in used:
