@@ -94,6 +94,19 @@ class Opening15Test(unittest.TestCase):
             self.assertAlmostEqual(got[0][1], 0.05)
             self.assertAlmostEqual(got[0][2], 4e5 / 78)
 
+    def test_gap_candidates_compare_only_the_open_on_the_day(self):
+        """Codex 21.12 on #1: a second 31.3 row with the same open and another close or volume dropped the pick,
+        though only the open is known at the decision. Two different opens still drop it."""
+        import datetime as _dt
+        days = [d for d in (_dt.date(2026, 3, 1) + _dt.timedelta(n) for n in range(30)) if d.weekday() < 5]
+        rows = [(d.isoformat(), 100.0, 100.0, 4e5) for d in days] + [("2026-03-31", 105.0, 105.0, 1e5)]
+        for extra in (("2026-03-31", 105.0, 106.0, 1e5), ("2026-03-31", 105.0, 105.0, 100001.0)):
+            got = PP.gap_candidates({"TEST": rows + [extra]}, "2026-03-31")
+            self.assertEqual([g[0] for g in got], ["TEST"])
+            self.assertAlmostEqual(got[0][1], 0.05)
+            self.assertAlmostEqual(got[0][2], 4e5 / 78)
+        self.assertEqual(PP.gap_candidates({"TEST": rows + [("2026-03-31", 104.0, 105.0, 1e5)]}, "2026-03-31"), [])
+
 
 if __name__ == "__main__":
     unittest.main()
