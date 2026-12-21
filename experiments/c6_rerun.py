@@ -191,7 +191,7 @@ def main():
     emit("signals", int(len(idx)))
     data_end = df["t"].max()
     last = df.groupby("symbol")["t"].max()
-    dead = last[last < data_end - pd.Timedelta(days=40)]
+    dead = last[last < data_end - pd.Timedelta(days=40)].dt.tz_localize(None)   # trade times are naive UTC
     dv = (df["close"] * df["volume"]).groupby(df["symbol"]).sum().sort_values(ascending=False)
     top20 = set(dv.index[:20])
     base = run_variant(df, idx)
