@@ -86,12 +86,20 @@ def walk(t, o, h, l, c, i, e, cost, stop=0.04, tp=0.05, slip=0.0005, mins=30):
     sp, tq = e * (1 - stop), e * (1 + tp)
     for j in range(i + 1, j1):
         if l[j] <= sp:
-            return min(sp, o[j]) * (1 - slip) / e - 1 - 2 * cost, True
+            return min(sp, o[j]) * (1 - slip) / e - 1 - 2 * cost, _gapless(t, i, j)
         if h[j] >= tq:
-            return tq / e - 1 - 2 * cost, True
-    return c[j1 - 1] / e - 1 - 2 * cost, bool(t[j1 - 1] == end_t)   # Codex 21.12: the bar that ends the window
-                                                                     # may be missing; flag it instead of using
-                                                                     # the last close quietly
+            return tq / e - 1 - 2 * cost, _gapless(t, i, j)
+    return c[j1 - 1] / e - 1 - 2 * cost, bool(t[j1 - 1] == end_t) and _gapless(t, i, j1 - 1)
+    # Codex 21.12: a missing bar anywhere from the entry to the exit (the end bar, or one inside that a stop may
+    # have hit) flags the window instead of being passed over quietly
+
+
+FIVE = np.timedelta64(5, "m")
+
+
+def _gapless(t, i, j):
+    """True when bars i..j are consecutive 5-minute bars (no bar missing between the entry and the exit)."""
+    return bool(j > i and (np.diff(t[i:j + 1]) == FIVE).all())
 
 
 def run_variant(df, idx, cost=0.001, next_open=False, rng_seed=11):
@@ -128,7 +136,9 @@ def run_variant(df, idx, cost=0.001, next_open=False, rng_seed=11):
                     break
             else:
                 if j1 > ii:
-                    net, full = c[j1 - 1] / e - 1 - 2 * cost, bool(t[j1 - 1] == end_t)
+                    net, full = c[j1 - 1] / e - 1 - 2 * cost, bool(t[j1 - 1] == end_t) and _gapless(t, i, j1 - 1)
+            if net is not None and j < j1 and full:
+                full = _gapless(t, i, j)
         else:
             a, b = starts[sym[i]]
             w = walk(t[a:b], o[a:b], h[a:b], l[a:b], c[a:b], i - a, c[i], cost)
