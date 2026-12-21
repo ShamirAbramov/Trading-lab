@@ -143,9 +143,11 @@ def run_harmonic_trade(entry: float, stop: float, target: float, later: Sequence
 
 
 # ---------------------------------------------------------------- opening 15 minutes
-def opening15_trade(bars5: Sequence[Tuple[int, float, float, float, float, float]], normal5: float) -> Optional[dict]:
+def opening15_trade(bars5: Sequence[Tuple[int, float, float, float, float, float]], normal5: float,
+                    last_min: int = 385) -> Optional[dict]:
     """bars5: (minutes after 9:30, open, high, low, close, volume) of one regular session, ascending.
-    Returns the trade dict or None (no setup / no break)."""
+    last_min: minutes after 9:30 of the session's last 5-minute bar (385 on a full day, 205 on a 13:00 early close;
+    see session_last_min). Returns the trade dict or None (no setup / no break / a bar missing before the exit)."""
     bars5 = _rows_per_day(bars5) if bars5 else bars5   # Codex 21.12: one bar per minute; an identical repeat counts
     if not bars5 or normal5 <= 0:                       # once, two different bars at one minute drop the day
         return None
@@ -174,11 +176,22 @@ def opening15_trade(bars5: Sequence[Tuple[int, float, float, float, float, float
                         return None
                     x = min(stp, b2[1]) * (1 - SLIP)
                     return dict(entry_min=b[0], entry_px=e, exit_px=x, reason="stop", ret=round(x / e - 1 - 2 * COST, 5))
-            if not whole(bars5[-1][0]):
-                return None
-            x = bars5[-1][4]
+            if not whole(last_min):                     # Codex 21.12: the close exit needs the session's own last
+                return None                             # bar (from the calendar), not just the last bar that came
+            x = next(b2[4] for b2 in bars5 if b2[0] == last_min)
             return dict(entry_min=b[0], entry_px=e, exit_px=x, reason="close", ret=round(x / e - 1 - 2 * COST, 5))
     return None
+
+
+def session_last_min(day) -> Optional[int]:
+    """Minutes after 9:30 of the last 5-minute bar of `day`'s regular session (385 on a full day, 205 on a 13:00
+    early close), or None when the exchange is closed."""
+    d = date.fromisoformat(day) if isinstance(day, str) else day
+    s = _cal.session(d)
+    if s is None:
+        return None
+    o, c = s
+    return int((c - o).total_seconds() // 60) - 5
 
 
 def _rows_per_day(rows):

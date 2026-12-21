@@ -116,16 +116,17 @@ def opening15(al, book, window):
             s0, e0 = datetime(y, m, d, 13, 0, tzinfo=timezone.utc), datetime(y, m, d, 21, 5, tzinfo=timezone.utc)
             got = al.bars([c[0] for c in cands], "5Min", s0, e0)
             dopen = {s: next((r[1] for r in daily[s] if r[0] == day), None) for s, _, _ in cands}
+            last_min = PP.session_last_min(day)          # 385, or 205 on an early close (Codex 21.12)
             for s, g, normal5 in cands:
                 bl = []
                 for b in got.get(s, []):
                     et = b.time.astimezone(NY)
                     mins = et.hour * 60 + et.minute - 570
-                    if 0 <= mins <= 385:
+                    if last_min is not None and 0 <= mins <= last_min:
                         bl.append((mins, b.open, b.high, b.low, b.close, b.volume))
                 if not bl or not dopen.get(s) or abs(bl[0][1] / dopen[s] - 1) > 0.03:
                     continue
-                tr = PP.opening15_trade(bl, normal5)
+                tr = PP.opening15_trade(bl, normal5, last_min)
                 if tr:
                     trades.append(dict(symbol=s, gap=round(g, 4), status="closed", entry_day=day, exit_day=day, **tr))
         book["cohorts"].append({"signal_day": day, "candidates": len(cands), "trades": trades})
