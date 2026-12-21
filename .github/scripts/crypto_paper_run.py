@@ -43,6 +43,7 @@ def main():
             continue
         last_bar = bar_end
         day0 = bar_end.replace(hour=0, minute=0)
+        ok, moves = 0, []
         for coin in CP.COINS:
             if coin in bad:
                 continue
@@ -56,6 +57,9 @@ def main():
                     bad.add(coin)
                 continue
             closed = [b for b in recent if datetime.fromisoformat(b["time"]) <= bar_end - timedelta(minutes=5)]
+            if closed and closed[-1]["open"] > 0:
+                ok += 1
+                moves.append((round(100 * (closed[-1]["close"] / closed[-1]["open"] - 1), 2), coin))
             CP.manage(book, coin, closed, CP.now_utc())
             sig = CP.signal(closed, prev[coin][1])
             if sig and datetime.fromisoformat(sig["bar_time"]) == bar_end - timedelta(minutes=5):
@@ -67,6 +71,8 @@ def main():
                 if t:
                     print("ENTRY", json.dumps(t), flush=True)
             time.sleep(0.15)
+        print(f"bar {bar_end:%H:%M} coins {ok}/{len(CP.COINS)} no-market {sorted(bad)} "
+              f"biggest drop {min(moves) if moves else None} open {len(book['open'])}", flush=True)
         CP.save(PATH, book)
     CP.save(PATH, book)
     print("BOOK", json.dumps(CP.summary(book)), flush=True)
