@@ -11,9 +11,11 @@ from datetime import date, datetime, timedelta
 import json
 import math
 from pathlib import Path
+import re
 from statistics import mean, median
 from .core import calendar as cal
 from .core.bars import Bar
+from . import market_eligibility
 
 M = timedelta(minutes=1)
 ARMS = ("threshold_1m", "threshold_5m", "vwap_reclaim_5m", "watch_confirm_ohlcv", "watch_confirm_quotes")
@@ -34,40 +36,102 @@ def timestamp(value):
     return t
 
 
-def read(path, universe, begin, end):
+def parse_rows(rows, universe, begin, end):
     days, premarket = defaultdict(dict), defaultdict(dict)
     bad = set()
-    with open(path, encoding="utf-8-sig", newline="") as source:
-        for r in csv.DictReader(source):
-            sym = r["symbol"].strip().upper()
-            if sym not in universe:
-                continue
-            t = timestamp(r["timestamp"])
-            d = cal.to_et(t).date()
-            session = cal.session(d)
-            if not (begin <= d <= end and session and session[0].replace(hour=4, minute=0) <= t < session[1]):
-                continue
-            k = sym, d
-            live_session = t >= session[0]
-            bucket = days[k] if live_session else premarket[k]
-            if t.second or t.microsecond or t in bucket:
-                if live_session:
-                    bad.add(k)
-                continue
-            try:
-                b = Bar(t, *(float(r[c]) for c in ("open", "high", "low", "close", "volume")))
-            except (ValueError, TypeError):
-                if live_session:
-                    bad.add(k)
-                continue
-            try:
-                qtime = timestamp(r["quote_timestamp"]) if r.get("quote_timestamp") else None
-                bid, ask = (float(r[c]) if r.get(c) else None for c in ("bid", "ask"))
-            except (ValueError, TypeError):
-                qtime = bid = ask = None
-            bucket[t] = Candle(b, bid, ask, qtime)
+    for r in rows:
+        sym = r["symbol"].strip().upper()
+        if sym not in universe:
+            continue
+        t = timestamp(r["timestamp"])
+        d = cal.to_et(t).date()
+        session = cal.session(d)
+        if not (begin <= d <= end and session and session[0].replace(hour=4, minute=0) <= t < session[1]):
+            continue
+        k = sym, d
+        live_session = t >= session[0]
+        bucket = days[k] if live_session else premarket[k]
+        if t.second or t.microsecond or t in bucket:
+            if live_session:
+                bad.add(k)
+            continue
+        try:
+            b = Bar(t, *(float(r[c]) for c in ("open", "high", "low", "close", "volume")))
+        except (ValueError, TypeError):
+            if live_session:
+                bad.add(k)
+            continue
+        try:
+            qtime = timestamp(r["quote_timestamp"]) if r.get("quote_timestamp") else None
+            bid, ask = (float(r[c]) if r.get(c) else None for c in ("bid", "ask"))
+        except (ValueError, TypeError):
+            qtime = bid = ask = None
+        bucket[t] = Candle(b, bid, ask, qtime)
     return days, bad, premarket
 
+
+def read(path, universe, begin, end):
+    with open(path, encoding="utf-8-sig", newline="") as source:
+        return parse_rows(csv.DictReader(source), universe, begin, end)
+
+
+def read_series_dir(folder, universe, begin, end, allow_synthetic=False):
+    """Read the canonical save_series artifacts only; no provider, fallback, resampling or quotes."""
+    if not folder.is_dir():
+        raise ValueError("series directory does not exist")
+    manifest = {}
+    classes = set()
+
+    def rows():
+        for sym in sorted(universe):
+            if not re.fullmatch(r"[A-Z0-9][A-Z0-9.-]{0,19}", sym):
+                manifest[sym] = {"status": "invalid_symbol_for_cache"}
+                continue
+            path = folder / f"{sym}_1m.csv"
+            meta = path.with_name(path.name + ".meta.json")
+            if path.is_symlink() or meta.is_symlink():
+                manifest[sym] = {"status": "linked_file_not_read"}
+                continue
+            if not path.is_file():
+                status = ("only_five_minute_cache_available" if (folder / f"{sym}_5m.csv").is_file()
+                          else "one_minute_file_missing")
+                manifest[sym] = {"status": status}
+                continue
+            try:
+                m = json.loads(meta.read_text(encoding="utf-8"))
+                if not isinstance(m, dict) or type(m.get("synthetic")) is not bool \
+                        or not isinstance(m.get("source"), str) or not m["source"].strip() \
+                        or type(m.get("adjusted")) is not bool:
+                    raise ValueError("invalid sidecar fields")
+            except (OSError, ValueError, TypeError):
+                manifest[sym] = {"status": "provenance_missing_or_invalid"}
+                continue
+            if any(m[k] != "1m" for k in ("interval", "timeframe") if k in m):
+                manifest[sym] = {"status": "sidecar_interval_not_one_minute"}
+                continue
+            if m["synthetic"] and not allow_synthetic:
+                manifest[sym] = {"status": "synthetic_disallowed"}
+                continue
+            with path.open(encoding="utf-8-sig", newline="") as source:
+                reader = csv.DictReader(source)
+                required = {"time", "open", "high", "low", "close", "volume"}
+                if not required.issubset(reader.fieldnames or []):
+                    manifest[sym] = {"status": "canonical_ohlcv_header_missing"}
+                    continue
+                classes.add(m["synthetic"])
+                if len(classes) > 1:
+                    raise ValueError("refusing to mix real-declared and synthetic series in one evaluation")
+                manifest[sym] = dict(status="read", source=m["source"], adjusted=m["adjusted"],
+                                     synthetic=m["synthetic"], quotes="not_recorded",
+                                     live_arrival_times="not_recorded")
+                for r in reader:
+                    yield dict(symbol=sym, timestamp=r["time"], **{k: r[k] for k in required - {"time"}})
+
+    data, bad, premarket = parse_rows(rows(), set(universe), begin, end)
+    if not data and not premarket:
+        reasons = ", ".join(f"{sym}={x['status']}" for sym, x in sorted(manifest.items()))
+        raise ValueError("no eligible saved one-minute observations in requested date range (" + reasons + ")")
+    return data, bad, premarket, manifest
 
 def quote_gate(c, at, spread_max_bps):
     b, a, t = c.bid, c.ask, c.quote_time
@@ -368,6 +432,7 @@ def constrained(rows, args):
     skips = Counter()
     fills, losers = 0, 0
     pending = []
+    fill_dates = set()
     cohort = defaultdict(list)
     for r in rows:
         cohort[r["day"]].append(r)
@@ -402,13 +467,14 @@ def constrained(rows, args):
             cash -= paid
             open_positions.append((row["exit_time"], paid, value))
             fills += 1
+            fill_dates.add(day)
         close(cal.session(day)[1])
-    return dict(fills=fills, realized_losses=losers, ending_cash_plus_unsettled=equity,
+    return dict(fills=fills, sessions_with_fills=len(fill_dates), realized_losses=losers, ending_cash_plus_unsettled=equity,
                 portfolio_return=equity / args.capital - 1 if fills else None,
                 realized_equity_max_drawdown=dd if fills else None, skips=dict(skips))
 
 
-def evaluate(data, bad, premarket, universe, args):
+def evaluate(data, bad, premarket, universe, args, eligibility=None):
     periods = {"development": defaultdict(list), "holdout_replay": defaultdict(list)}
     coverage = {k: Counter() for k in periods}
     diagnostics = {k: Counter() for k in periods}
@@ -419,13 +485,26 @@ def evaluate(data, bad, premarket, universe, args):
         op, end = cal.session(day)
         expected = int((end - op).total_seconds() / 60)
         period = "holdout_replay" if day >= args.holdout_from else "development"
+        ct = coverage[period]
+        ct["market_sessions_in_interval"] += 1
+        complete_today = False
+        eligible_today = False
+        evaluable = set()
+        confirmed = set()
         for sym in sorted(universe):
             k = sym, day
             doc = data.get(k, {})
             ct = coverage[period]
             ct["expected_symbol_sessions"] += 1
+            market = market_eligibility.decision(eligibility.get(k), op, args.min_market_cap_usd, args.min_median_dollar_volume_usd) if eligibility is not None else {"state": "unfiltered_research"}
+            in_universe = market["state"] in ("eligible", "unfiltered_research")
+            eligible_today |= in_universe
+            ct["universe_" + market["state"]] += 1
             previous = prior_context(completed[sym], day)
             context = before_open(premarket.get(k, {}), op, previous, args.feed_lag)
+            context["market_eligibility"] = market
+            if not in_universe:
+                context["direction"] = "no_eligible_watch"
             ct["premarket_" + context["direction"]] += 1
             ct["premarket_status_" + context["premarket_status"]] += 1
             opening = doc.get(op)
@@ -462,7 +541,21 @@ def evaluate(data, bad, premarket, universe, args):
                                            low=min(c.bar.low for c in candles), close=candles[-1].bar.close))
                 history[sym].append(cumulative(candles))
                 continue
-            signals, dia = signal(candles, history[sym], args, prior=previous)
+            complete_today |= in_universe
+            signals, dia = signal(candles, history[sym], args, prior=previous) if in_universe else ({}, {})
+            clip = max(0, args.window - 1 - args.feed_lag)
+            past_volume = [row[clip] for row in history[sym][-args.history:] if clip < len(row)]
+            if (in_universe and previous and previous["atr14"] and len(past_volume) >= args.min_history
+                    and median(past_volume) > 0 and args.feed_lag < args.window):
+                evaluable.add("watch_confirm_ohlcv")
+                first = signals.get("watch_confirm_ohlcv")
+                if ("watch_confirm_quotes" in signals
+                        or (first and first["quote"] == "wide" and not dia.get("quote_unknown")
+                            and not dia.get("quote_invalid_or_stale"))
+                        or (not first and any(quote_gate(c, c.bar.time + M * (1 + args.feed_lag),
+                                                        args.max_spread_bps) in {"pass", "wide"}
+                                             for c in candles[:clip + 1]))):
+                    evaluable.add("watch_confirm_quotes")
             diagnostics[period].update(dia)
             ct["short_monitor_confirmed_no_borrow_no_fill"] += dia.get("short_monitor_confirmed_no_borrow_no_fill", 0)
             history[sym].append(cumulative(candles))
@@ -472,6 +565,8 @@ def evaluate(data, bad, premarket, universe, args):
                 ct["prior_regular_session_missing"] += 1
             elif previous["atr14"] is None:
                 ct["atr14_not_ready"] += 1
+            if not in_universe:
+                continue
             if "threshold_1m" in signals:
                 ct["watchlist_sessions"] += 1
             else:
@@ -481,6 +576,7 @@ def evaluate(data, bad, premarket, universe, args):
                     records.append(dict(event="short_monitor_no_borrow_no_fill", period=period, symbol=sym, day=day, sig=s))
                     continue
                 ct[arm + "_signals"] += 1
+                confirmed.add(arm)
                 floor = previous["high"] if arm.startswith("watch_confirm_") else None
                 r = outcome(candles, s, args, hard_floor=floor)
                 if r and r.get("cancelled"):
@@ -493,15 +589,50 @@ def evaluate(data, bad, premarket, universe, args):
                 r.update(symbol=sym, day=day)
                 periods[period][arm].append(r)
                 records.append(dict(arm=arm, period=period, **r))
+        if not eligible_today:
+            ct["market_sessions_no_eligible_symbols"] += 1
+        elif "watch_confirm_ohlcv" not in evaluable:
+            ct["market_sessions_eligible_but_not_evaluable"] += 1
+        if complete_today:
+            ct["market_sessions_with_usable_minute_data"] += 1
+        else:
+            ct["market_sessions_without_usable_minute_data"] += 1
+        for arm in ("watch_confirm_ohlcv", "watch_confirm_quotes"):
+            if arm in evaluable:
+                ct[arm + "_evaluable_market_sessions"] += 1
+                if arm not in confirmed:
+                    ct[arm + "_evaluable_sessions_no_confirmation"] += 1
+            else:
+                ct[arm + "_sessions_without_required_inputs"] += 1
+
+    def arm_report(period, arm):
+        rows = periods[period][arm]
+        portfolio = constrained(rows, args)
+        if arm.startswith("watch_confirm_"):
+            portfolio["evaluable_market_sessions_zero_fills"] = max(
+                0, coverage[period][arm + "_evaluable_market_sessions"] - portfolio["sessions_with_fills"])
+        return dict(**summarize(rows, args), portfolio=portfolio)
+
     return {k: dict(coverage=dict(coverage[k]), confirmation_diagnostics=dict(diagnostics[k]),
-                    arms={arm: dict(**summarize(periods[k][arm], args),
-                                    portfolio=constrained(periods[k][arm], args)) for arm in ARMS})
-            for k in periods}, records
+                    session_summary=dict(
+                        sessions=coverage[k]["market_sessions_in_interval"],
+                        no_eligible_symbols=coverage[k]["market_sessions_no_eligible_symbols"],
+                        eligible_without_complete_or_warmed_data=coverage[k]["market_sessions_eligible_but_not_evaluable"],
+                        testable_with_no_priced_confirmed_long=max(0, coverage[k]["watch_confirm_ohlcv_evaluable_market_sessions"]
+                            - len({r["day"] for r in periods[k]["watch_confirm_ohlcv"]}))),
+                    arms={arm: arm_report(k, arm) for arm in ARMS}) for k in periods}, records
 
 
 def configure_args(p):
-    p.add_argument("--input", required=True, type=Path)
+    sources = p.add_mutually_exclusive_group(required=True)
+    sources.add_argument("--input", type=Path, help="combined local one-minute research CSV")
+    sources.add_argument("--series-dir", type=Path, help="local canonical SYMBOL_1m.csv + sidecars only")
+    p.add_argument("--allow-synthetic-cache", action="store_true",
+                   help="allow an all-synthetic cache for explicit test runs only")
     p.add_argument("--output", type=Path)
+    p.add_argument("--eligibility", type=Path, help="PIT large/liquid stock snapshot CSV, see research docs")
+    p.add_argument("--min-market-cap-usd", type=float, default=10e9)
+    p.add_argument("--min-median-dollar-volume-usd", type=float, default=100e6)
     p.add_argument("--records", type=Path, help="optional local-only per-signal research JSON")
     p.add_argument("--preplan-date", type=date.fromisoformat, help="export one session's as-of-before-open context")
     p.add_argument("--preplan-output", type=Path, help="local-only preplan with no regular-open fields")
@@ -520,6 +651,8 @@ def configure_args(p):
 
 
 def validate_args(a):
+    if a.allow_synthetic_cache and not a.series_dir:
+        raise ValueError("--allow-synthetic-cache requires --series-dir")
     if not (a.begin < a.holdout_from <= a.end and 5 <= a.window <= 240 and a.feed_lag >= 0 and a.entry_lag >= 0
             and a.capital > 0 and 0 < a.max_alloc <= 1 and a.max_positions > 0 and a.history >= a.min_history >= 1
             and 0 < a.trail_pct < 100 and 0 <= a.slip_bps < 10000 and a.min_fee >= 0 and a.per_share_fee >= 0
@@ -527,6 +660,9 @@ def validate_args(a):
             and 0 < a.min_body <= a.full_body <= 1 and 0 <= a.max_breakout_wick <= 1
             and 0 < a.min_room_atr < a.target_atr <= 1):
         raise ValueError("invalid date split, latency, history, cost or risk configuration")
+    if not (math.isfinite(a.min_market_cap_usd) and math.isfinite(a.min_median_dollar_volume_usd)
+            and a.min_market_cap_usd > 0 and a.min_median_dollar_volume_usd > 0):
+        raise ValueError("market-cap and dollar-volume floors must be finite and positive")
     if bool(a.preplan_date) != bool(a.preplan_output) or (
             a.preplan_date and not (a.begin <= a.preplan_date <= a.end and cal.is_trading_day(a.preplan_date))):
         raise ValueError("provide both preplan arguments and a trading date inside the replay interval")
@@ -548,13 +684,25 @@ def run(a):
     universe = sorted({x.strip().upper() for x in a.universe.split(",") if x.strip()})
     if not universe:
         raise ValueError("universe cannot be empty")
-    data, bad, premarket = read(a.input, set(universe), a.begin, a.end)
-    by_period, records = evaluate(data, bad, premarket, universe, a)
+    if a.series_dir:
+        data, bad, premarket, manifest = read_series_dir(a.series_dir, universe, a.begin, a.end, a.allow_synthetic_cache)
+        provenance = dict(format="canonical_saved_1m_csv", symbols=manifest,
+                          synthetic_test=any(m.get("synthetic") for m in manifest.values()))
+    else:
+        data, bad, premarket = read(a.input, set(universe), a.begin, a.end)
+        provenance = dict(format="combined_1m_csv_user_supplied", source_metadata="not verified by replay")
+    eligible_rows, eligible_digest = market_eligibility.load_snapshot(a.eligibility, timestamp) if a.eligibility else (None, None)
+    by_period, records = evaluate(data, bad, premarket, universe, a, eligibility=eligible_rows)
     parameters = {k: v for k, v in vars(a).items()
-                  if k not in {"input", "output", "records", "universe", "preplan_output", "fn", "cmd", "home"}}
-    report = dict(scope="paper research, no orders", universe=universe, parameters=parameters, periods=by_period,
+                  if k not in {"input", "series_dir", "output", "records", "universe", "preplan_output", "fn", "cmd", "home", "eligibility"}}
+    report = dict(scope="paper research, no orders", universe=universe, parameters=parameters,
+                  input_provenance=provenance, periods=by_period,
+                  eligibility=dict(mode="point_in_time" if eligible_rows is not None else "unfiltered_research_only",
+                                   snapshot_sha256=eligible_digest, research_only=True),
                   limitations=[
                       "Only complete minute sessions priced; observable crossings in incomplete sessions counted separately.",
+                      "An evaluable session with no confirmation or fill is distinct from a session without required observations.",
+                      "Historical PIT company-size selection is not established by the supplied symbol list; do not use current constituents as a historical universe.",
                       "Premarket uses only observed available 04:00–09:30 ET bars (strictly before the bell). Opening gap is a separate observation; missing premarket prints are not inferred.",
                       "Below prior low with bearish strength and volume is monitor-only; there is no verified borrow/locate or short execution model.",
                       "Availability assumes historical intervals plus configured feed lag; not measured live.",

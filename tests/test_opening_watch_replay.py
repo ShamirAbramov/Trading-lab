@@ -12,6 +12,8 @@ import _path  # noqa
 from tradinglab import opening_watch_replay as replay
 from tradinglab.core import calendar as cal
 from tradinglab.core.bars import Bar
+from tradinglab.core.bars import Series
+from tradinglab.data.providers import save_series
 
 
 class WatchReplay(unittest.TestCase):
@@ -185,3 +187,34 @@ class WatchReplay(unittest.TestCase):
         self.assertEqual(r["periods"]["holdout_replay"]["coverage"]["watchlist_sessions"], 1)
         self.assertEqual(r["periods"]["holdout_replay"]["arms"]["watch_confirm_ohlcv"]["signals_with_price"], 1)
         self.assertEqual(r["periods"]["holdout_replay"]["arms"]["watch_confirm_quotes"]["signals_with_price"], 0)
+        hold_cov = r["periods"]["holdout_replay"]["coverage"]
+        self.assertEqual(hold_cov["watch_confirm_ohlcv_evaluable_sessions_no_confirmation"], 1)
+        self.assertEqual(hold_cov["watch_confirm_quotes_sessions_without_required_inputs"], 2)
+        self.assertEqual(r["periods"]["holdout_replay"]["arms"]["watch_confirm_ohlcv"]["portfolio"]
+                         ["evaluable_market_sessions_zero_fills"], 1)
+
+    def test_existing_saved_series_preserves_time_and_never_invents_quotes(self):
+        raw = self.sample([101.2, 102.], quote=lambda i,t:(102.,102.02,t+replay.M))
+        with TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            save_series(Series("AAA", "1m", [c.bar for c in raw], "explicit-synthetic-fixture", True), tmp)
+            save_series(Series("BBB", "5m", [c.bar for c in raw], "explicit-synthetic-fixture", True), tmp)
+            with self.assertRaisesRegex(ValueError, "AAA=synthetic_disallowed"):
+                replay.read_series_dir(folder, ["AAA", "BBB"], self.day, self.day)
+            got, bad, pre, sources = replay.read_series_dir(folder, ["AAA", "BBB"], self.day, self.day,
+                                                            allow_synthetic=True)
+            self.assertEqual(got[("AAA", self.day)][raw[0].bar.time], replay.Candle(raw[0].bar))
+            self.assertEqual(sources["AAA"]["quotes"], "not_recorded")
+            self.assertEqual(sources["BBB"]["status"], "only_five_minute_cache_available")
+            self.assertFalse(bad or pre)
+
+    def test_inconsistent_cache_1m_metadata_is_not_used(self):
+        with TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            path = Path(save_series(Series("AAA","1m",[self.sample([101.2])[0].bar],"fixture",True), tmp))
+            meta = path.with_name(path.name+".meta.json")
+            no = json.loads(meta.read_text())
+            no["interval"] = "5m"
+            meta.write_text(json.dumps(no))
+            with self.assertRaisesRegex(ValueError, "sidecar_interval_not_one_minute"):
+                replay.read_series_dir(folder, ["AAA"], self.day, self.day, allow_synthetic=True)

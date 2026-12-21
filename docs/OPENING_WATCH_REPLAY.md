@@ -21,3 +21,32 @@ Run the same locked sample again with `--exit-style close` to compare a trailing
 
 For the separate pre-session planner append `--preplan-date YYYY-MM-DD --preplan-output preplan.json`.
 It lists every declared symbol, excludes the current regular open even in a historical data file, and leaves missing or stale premarket prices unclassified. Each classification is a watch tag only.
+
+## Existing saved data, without any live change
+
+Use `--series-dir PATH` **instead of** `--input` with genuine `SYMBOL_1m.csv` files in the
+existing `save_series` format (`time,open,high,low,close,volume`, with UTC offset in each bar
+open). Each has `SYMBOL_1m.csv.meta.json` containing a source name, Boolean `synthetic` and
+Boolean `adjusted`. If provided, sidecar `interval` or `timeframe` must say `1m`.
+Each priced session still needs an exact complete one-minute grid; file names do not manufacture it.
+Explicit synthetic fixtures require `--allow-synthetic-cache`, and synthetic and real-declared
+files cannot be mixed. Missing files and invalid sidecars are reported by symbol; when there are
+no eligible saved observations the command fails rather than showing zero performance.
+
+The existing day-mode `fetch` command saves 5-minute bars. Chart snapshots, research output JSON
+and old paper fills are not minute or quote inputs and never get upgraded implicitly. Standard
+saved series do not include quote or arrival timestamps, so the strict quote arm remains
+unavailable and configured feed lag remains an assumption. To test a full data repository, export
+an authorized local minute store to combined CSV or canonical per-symbol caches; use point-in-time
+membership/market cap and historical liquidity rather than current stock lists for historical eligibility.
+
+The report separates dates with no required inputs from adequately observed dates with no confirmation
+and from adequately observed dates with zero fills. It never relaxes a gate to fill a quota.
+
+## Large, liquid names only
+
+For the large/liquid run, pass `--eligibility point-in-time-universe.csv`. Required columns:
+`symbol,session,available_at,security_type,market_cap_usd,median_dollar_volume_20d_usd`.
+All amounts are USD, timestamp includes an offset, and the median dollar turnover must use the prior 20 completed sessions only. Use a historical security master and point-in-time market caps/fundamentals; don't apply current index membership retroactively. One row per symbol and session. Missing, same-bell/future, duplicate or invalid records cannot qualify. ETF and non-common-stock rows do not qualify. The default comparison floors are $10 billion capitalization and $100 million median daily dollar volume; these are configurable research defaults, not backtest findings. All benchmark arms receive the same eligibility filter. Without `--eligibility` the output is explicitly unfiltered research, not a validated large-cap run.
+
+No minimum trade count. The report separates no eligible names, unavailable/unwarmed minute data and testable days with no priced continuation. The strict quote arm remains separately reported and may have no observations when quotes are absent.
