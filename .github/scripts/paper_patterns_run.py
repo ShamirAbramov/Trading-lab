@@ -120,9 +120,8 @@ def opening15(al, book, window):
             for s, g, normal5 in cands:
                 bl = []
                 for b in got.get(s, []):
-                    et = b.time.astimezone(NY)
-                    mins = et.hour * 60 + et.minute - 570
-                    if last_min is not None and 0 <= mins <= last_min:
+                    mins = PP.bar_minute(b.time.astimezone(NY))   # None off the 5-minute grid (Codex 21.12)
+                    if last_min is not None and mins is not None and 0 <= mins <= last_min:
                         bl.append((mins, b.open, b.high, b.low, b.close, b.volume))
                 if not bl or not dopen.get(s) or abs(bl[0][1] / dopen[s] - 1) > 0.03:
                     continue

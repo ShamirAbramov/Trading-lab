@@ -183,6 +183,15 @@ def opening15_trade(bars5: Sequence[Tuple[int, float, float, float, float, float
     return None
 
 
+def bar_minute(et: datetime) -> Optional[int]:
+    """Minutes after 9:30 of a bar's start time in New York, or None when it is off the 5-minute grid (a second or a
+    microsecond past the mark, or a minute that isn't a multiple of 5). Codex 21.12: cutting off the seconds let a
+    15:55:01 bar stand in for a missing 15:55 bar."""
+    if et.second or et.microsecond or et.minute % 5:
+        return None
+    return et.hour * 60 + et.minute - 570
+
+
 def session_last_min(day) -> Optional[int]:
     """Minutes after 9:30 of the last 5-minute bar of `day`'s regular session (385 on a full day, 205 on a 13:00
     early close), or None when the exchange is closed."""

@@ -126,6 +126,24 @@ class Opening15Test(unittest.TestCase):
         self.assertTrue(lm and isinstance(lm[0].value, ast.Call) and lm[0].value.func.attr == "session_last_min")
         self.assertIn("0 <= mins <= last_min", src)
 
+    def test_bar_minute_keeps_only_bars_on_the_5_minute_grid(self):
+        """Codex 21.12 on #1: the runner cut off seconds, so a 15:55:01 bar stood in for a missing 15:55 bar and the
+        close exit went through. Off-grid bars are now dropped before the minutes are counted."""
+        from datetime import datetime
+        ny = __import__("zoneinfo").ZoneInfo("America/New_York")
+        self.assertEqual(PP.bar_minute(datetime(2026, 3, 9, 15, 55, tzinfo=ny)), 385)
+        self.assertEqual(PP.bar_minute(datetime(2026, 12, 24, 12, 55, tzinfo=ny)), 205)
+        self.assertIsNone(PP.bar_minute(datetime(2026, 3, 9, 15, 55, 1, tzinfo=ny)))
+        self.assertIsNone(PP.bar_minute(datetime(2026, 3, 9, 15, 55, 0, 1, tzinfo=ny)))
+        self.assertIsNone(PP.bar_minute(datetime(2026, 3, 9, 15, 54, tzinfo=ny)))
+        import ast
+        import os
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        src = open(os.path.join(root, ".github/scripts/paper_patterns_run.py"), encoding="utf-8").read()
+        self.assertTrue(any(isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr == "bar_minute"
+                            for n in ast.walk(ast.parse(src))))
+        self.assertNotIn("et.hour * 60 + et.minute - 570", src)
+
     def test_gap_candidates(self):
         rows = [("2026-12-%02d" % (i + 1), 10.0, 10.0, 3e6) for i in range(25)]
         rows.append(("2026-12-26", 10.6, 10.8, 3e6))
