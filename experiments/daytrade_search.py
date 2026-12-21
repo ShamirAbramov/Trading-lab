@@ -379,6 +379,9 @@ def judge(res, ndays_by_period):
 
 
 def phase_gap():
+    global COST, SLIP
+    if arg("--cost"):                                              # small caps: wider spreads
+        COST = SLIP = float(arg("--cost"))
     dd = fetch(arg("--daily-run"), "/tmp/dly")
     daily = pd.read_parquet(os.path.join(dd, "daily_ohlc.parquet")).sort_values(["symbol", "date"])
     daily["prev_close"] = daily.groupby("symbol")["close"].shift(1)
