@@ -50,3 +50,9 @@ For the large/liquid run, pass `--eligibility point-in-time-universe.csv`. Requi
 All amounts are USD, timestamp includes an offset, and the median dollar turnover must use the prior 20 completed sessions only. Use a historical security master and point-in-time market caps/fundamentals; don't apply current index membership retroactively. One row per symbol and session. Missing, same-bell/future, duplicate or invalid records cannot qualify. ETF and non-common-stock rows do not qualify. The default comparison floors are $10 billion capitalization and $100 million median daily dollar volume; these are configurable research defaults, not backtest findings. All benchmark arms receive the same eligibility filter. Without `--eligibility` the output is explicitly unfiltered research, not a validated large-cap run.
 
 No minimum trade count. The report separates no eligible names, unavailable/unwarmed minute data and testable days with no priced continuation. The strict quote arm remains separately reported and may have no observations when quotes are absent.
+
+Coverage interpretation: a missing, future or incomplete PIT snapshot is unresolved eligibility,
+not proof that the stock fails the market-cap or liquidity floor. The full-session no-priced-long
+count requires all eligible names to have warmed complete OHLCV inputs and no unresolved eligibility.
+The separate observed-subset count may include sessions with other eligible names missing data.
+Unfiltered runs remain exploratory, even with complete input coverage.

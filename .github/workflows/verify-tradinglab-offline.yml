@@ -1,0 +1,49 @@
+name: Verify Trading-Lab integration (offline)
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - '.github/workflows/verify-tradinglab-offline.yml'
+      - 'tradinglab/**'
+      - 'tests/**'
+permissions:
+  contents: read
+jobs:
+  offline-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install research test dependency
+        run: python -m pip install numpy==2.2.6 pandas==2.2.3
+      - name: Focused offline regressions
+        env:
+          PYTHONPATH: .
+        run: |
+          python - <<'PY'
+          import unittest
+          l=unittest.TestLoader()
+          names=('opening_watch_replay','opening_eligibility','radar','fast','robot','opening','tase_live_alerts','paper_execution_integrity','scan_integrity','scan_time_cap')
+          suites=[l.discover('tests',pattern='test_'+n+'.py') for n in names]
+          counts=dict(zip(names,[t.countTestCases() for t in suites]))
+          print(counts, flush=True)
+          assert all(counts.values()), counts
+          s=unittest.TestSuite(suites)
+          raise SystemExit(not unittest.TextTestRunner(verbosity=2).run(s).wasSuccessful())
+          PY
+      - name: Check dashboard JavaScript syntax
+        run: |
+          python - <<'PY'
+          import re
+          from pathlib import Path
+          s=Path('tradinglab/ui/static/app.html').read_text()
+          snippets=re.findall(r'<script[^>]*>(.*?)</script>',s,re.S)
+          assert any('function sigCard' in b for b in snippets)
+          Path('/tmp/radar-ui.js').write_text('\n'.join(snippets))
+          PY
+          node --check /tmp/radar-ui.js
