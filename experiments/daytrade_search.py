@@ -115,8 +115,8 @@ def sim(p, k, side, stop_pct, tp_pct, hold):
 
 
 def vwap(p):
-    tp = (p["h"] + p["l"] + p["c"]) / 3
-    v = np.maximum(p["v"], 1)
+    tp = (np.asarray(p["h"]) + np.asarray(p["l"]) + np.asarray(p["c"])) / 3
+    v = np.maximum(np.asarray(p["v"]), 1)
     return np.cumsum(tp * v) / np.cumsum(v)
 
 
@@ -202,20 +202,20 @@ def fixed_signals(p):
     fired8 = fired9 = 0
     for k in range(5, n - 2):
         r3 = c[k] / c[k - 3] - 1
-        if fired8 < 20 and v[k] >= 3 * nv and r3 >= 0.004:        # F8/F12 1-min momentum scalp
+        if fired8 < 5 and v[k] >= 3 * nv and r3 >= 0.004:        # F8/F12 1-min momentum scalp
             fired8 += 1
             fam = "F12" if kind == "stk" else "F8"
             for tpp, slp in ((0.002, 0.002), (0.003, 0.002), (0.005, 0.003), (0.01, 0.005)):
                 for hold in (5, 15, 30):
                     yield fam, f"m1burst_tp{tpp}_sl{slp}_h{hold}_{kind}", k, 1, slp, tpp, min(hold, end - k)
-        if fired9 < 10 and r3 <= -0.006 and v[k] >= 3 * nv:      # F9 extreme 1-3 min move reversion
+        if fired9 < 5 and r3 <= -0.006 and v[k] >= 3 * nv:      # F9 extreme 1-3 min move reversion
             fired9 += 1
             for tpp, slp in ((0.003, 0.003), (0.005, 0.005)):
                 for hold in (10, 30):
                     yield "F9", f"m1flush_tp{tpp}_sl{slp}_h{hold}_{kind}", k, 1, slp, tpp, min(hold, end - k)
     if kind == "lev":                                              # F10 opening range on leveraged ETFs
         for nb in (5, 15, 30):
-            hi, lo = h[:nb].max(), l[:nb].min()
+            hi, lo = max(h[:nb]), min(l[:nb])
             for k in range(nb, min(n - 1, nb + 90)):
                 if c[k] > hi:
                     yield "F10", f"lev_or{nb}", k, 1, max(0.003, c[k] / lo - 1), None, end - k
@@ -466,8 +466,9 @@ def phase_fixed():
                 v = g["volume"].values.astype(float)
                 prev = nvol.get(sym)
                 nvol[sym] = float(np.median(v)) if prev is None else 0.95 * prev + 0.05 * float(np.median(v))
-                pairs[sym] = dict(grp="fixed", sym=sym, o=g["open"].values.astype(float), h=g["high"].values.astype(float),
-                                  l=g["low"].values.astype(float), c=g["close"].values.astype(float), v=v, nv=prev)
+                pairs[sym] = dict(grp="fixed", sym=sym, o=g["open"].values.astype(float).tolist(),
+                                  h=g["high"].values.astype(float).tolist(), l=g["low"].values.astype(float).tolist(),
+                                  c=g["close"].values.astype(float).tolist(), v=v.tolist(), nv=prev)
             if pairs:
                 yield pd.Timestamp(t), {s: p for s, p in pairs.items() if p["nv"]}
 
