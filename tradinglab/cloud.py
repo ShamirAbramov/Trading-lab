@@ -727,7 +727,7 @@ class Cloud:
         yp = next((p for p in getattr(self.provider, "providers", [self.provider]) if isinstance(p, YahooProvider)), None)
         prices = yp.spark(syms) if yp else {}
         hub, sent = self.alerts(), 0
-        for t in bot.manage({k: v["price"] for k, v in prices.items() if v}, self.now):   # robot exits first
+        for t in bot.manage({k: v["price"] for k, v in prices.items() if v}, self.now, quotes=prices):   # robot exits first
             a, b = robot_exit_alert(t)
             sent += hub.notify("exit", a, b, key=f"robot-exit-{t['symbol']}-{t['opened']}", priority=4,
                                extras=radar.alert_extras(t["symbol"]), phone=True)
@@ -794,7 +794,7 @@ class Cloud:
                     except Exception as e:
                         _log(f"forecast failed for {sym}: {type(e).__name__}: {e}")
                     # The internal paper book decides; the alert must describe that decision.
-                    res = bot.enter(ev, fx_rate, self.now)
+                    res = bot.enter(ev, fx_rate, self.now, quote=q)
                     if res["ok"]:
                         o = res["order"]
                         ev.update(robot=dict(ok=True, shares=o["shares"], price=o["price"]))
