@@ -144,6 +144,24 @@ class Opening15Test(unittest.TestCase):
                             for n in ast.walk(ast.parse(src))))
         self.assertNotIn("et.hour * 60 + et.minute - 570", src)
 
+    def test_opening15_volume_gate_rejects_nan_and_inf(self):
+        """Codex 21.12 on #1 (its test, from its local branch codex/opening-volume): a NaN or inf opening volume, or a
+        NaN/inf baseline, slipped past the 9x volume test because comparisons with NaN are false. The 900 floor holds."""
+        for volume, baseline, expected in [
+            (250, 100, None), (400, 100, 15), (401, 100, 15),
+            (float("nan"), 100, None), (float("inf"), 100, None),
+            (250, float("nan"), None), (400, float("inf"), None),
+        ]:
+            with self.subTest(volume=volume, baseline=baseline):
+                bars = [(i, 100, 101, 99, 100, volume if i == 5 else 250)
+                        if i < 15 else (i, 100, 104, 100, 103, 250)
+                        for i in range(0, 390, 5)]
+                trade = PP.opening15_trade(bars, baseline)
+                if expected is None:
+                    self.assertIsNone(trade)
+                else:
+                    self.assertEqual(trade["entry_min"], expected)
+
     def test_gap_candidates(self):
         rows = [("2026-12-%02d" % (i + 1), 10.0, 10.0, 3e6) for i in range(25)]
         rows.append(("2026-12-26", 10.6, 10.8, 3e6))
