@@ -188,7 +188,9 @@ def gap_candidates(daily: Dict[str, List[Tuple[str, float, float, float]]], day:
     normal 5-minute volume) on `day`, biggest gap first, using only the open of `day` and earlier data."""
     out = []
     for s, rows in daily.items():
-        rows = _rows_per_day(rows)       # Codex 20.12: a repeated day counted twice in the 20-day liquidity window
+        rows = _rows_per_day([r for r in rows if r[0] <= day])   # only data known on `day`: a clash on a later
+                                         # day must not drop an earlier candidate (Codex 21.12)
+                                         # Codex 20.12: a repeated day counted twice in the 20-day liquidity window
         if rows is None:
             continue                     # two different bars on one day: the window can't be trusted
         idx = next((i for i, r in enumerate(rows) if r[0] == day), None)

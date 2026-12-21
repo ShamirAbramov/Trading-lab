@@ -81,6 +81,19 @@ class Opening15Test(unittest.TestCase):
         clash = rows[:-1] + [("2026-03-30", 100.0, 100.0, 9e5), rows[-1]]   # two different bars on one day
         self.assertEqual(PP.gap_candidates({"TEST": clash}, "2026-03-31"), [])
 
+    def test_gap_candidates_ignore_a_clash_after_the_day(self):
+        """Codex 21.12 on #1: two different rows on a later day (1.4) dropped the 31.3 candidate, so data that
+        arrived after the decision changed it. Only rows up to the day are checked."""
+        import datetime as _dt
+        days = [d for d in (_dt.date(2026, 3, 1) + _dt.timedelta(n) for n in range(30)) if d.weekday() < 5]
+        rows = [(d.isoformat(), 100.0, 100.0, 4e5) for d in days] + [("2026-03-31", 105.0, 105.0, 1e5)]
+        later = rows + [("2026-04-01", 105.0, 105.0, 4e5), ("2026-04-01", 105.0, 106.0, 4e5)]
+        for r in (rows, rows + later[-1:], later):
+            got = PP.gap_candidates({"TEST": r}, "2026-03-31")
+            self.assertEqual([g[0] for g in got], ["TEST"])
+            self.assertAlmostEqual(got[0][1], 0.05)
+            self.assertAlmostEqual(got[0][2], 4e5 / 78)
+
 
 if __name__ == "__main__":
     unittest.main()
