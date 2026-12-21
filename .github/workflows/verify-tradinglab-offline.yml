@@ -20,7 +20,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Install research test dependency
-        run: python -m pip install numpy==2.2.6
+        run: python -m pip install numpy==2.2.6 pandas==2.2.3
       - name: Focused offline regressions
         env:
           PYTHONPATH: .
