@@ -67,6 +67,7 @@ class OpeningScan:
     evaluable: int
     rejected: dict[str, int]
     watches: tuple[OpeningWatch, ...]
+    blocked: tuple[tuple[str, str, str], ...] = ()
 
 
 def _aware(t):
@@ -132,30 +133,38 @@ def scan_opening(
     rejects: Counter[str] = Counter()
     picks: list[OpeningWatch] = []
     evaluable = 0
+    blocked = []
     for sid in sorted(instruments):
         row = incoming.get(sid)
         if sid in duplicates:
             rejects["conflicting_snapshot"] += 1
+            blocked.append((sid, row.symbol if row else "", "conflicting_snapshot"))
         elif row is None:
             rejects["missing_snapshot"] += 1
+            blocked.append((sid, row.symbol if row else "", "missing_snapshot"))
         elif (row.confirmed_open is not True or (_aware(row.open_at) and row.open_at > now)):
             rejects["not_open_at_detection"] += 1
+            blocked.append((sid, row.symbol if row else "", "not_open_at_detection"))
         elif not (_aware(row.open_at) and _aware(row.captured_at)
                   and bell <= row.open_at <= row.captured_at <= now
                   and now - row.captured_at <= max_snapshot_age
                   and row.captured_at >= checkpoint):
             rejects["unverified_or_stale_snapshot"] += 1
+            blocked.append((sid, row.symbol if row else "", "unverified_or_stale_snapshot"))
         elif row.verified_price_basis is not True or not all(_positive(x) for x in (row.opening_price, row.previous_close)):
             rejects["invalid_price_basis"] += 1
+            blocked.append((sid, row.symbol if row else "", "invalid_price_basis"))
         elif (not isinstance(row.historical_session_count, int) or isinstance(row.historical_session_count, bool)
               or row.historical_session_count < min_history_sessions
               or not _aware(row.historical_baseline_available_at) or row.historical_baseline_available_at >= bell
               or not _positive(row.historical_1005_median_turnover_ils)):
             rejects["missing_comparable_turnover_baseline"] += 1
+            blocked.append((sid, row.symbol if row else "", "missing_comparable_turnover_baseline"))
         elif not (_positive(row.turnover_ils) or (
                 isinstance(row.turnover_ils, (int, float)) and not isinstance(row.turnover_ils, bool)
                 and row.turnover_ils == 0)):
             rejects["invalid_turnover"] += 1
+            blocked.append((sid, row.symbol if row else "", "invalid_turnover"))
         else:
             evaluable += 1
             gap = (row.opening_price - row.previous_close) * 100 / row.previous_close
@@ -164,10 +173,11 @@ def scan_opening(
                 rejects["gap_not_above_threshold"] += 1
             elif multiple < min_turnover_multiple:
                 rejects["turnover_not_unusual"] += 1
+                blocked.append((sid, row.symbol if row else "", "turnover_not_unusual"))
             else:
                 picks.append(OpeningWatch(sid, row.symbol, tuple(i for i in INDICES if sid in index_rows[i].security_ids),
                                           round(gap, 4), row.turnover_ils,
                                           round(multiple, 4), row.open_at.astimezone(timezone.utc),
                                           now.astimezone(timezone.utc), row.captured_at.astimezone(timezone.utc)))
     state = "evaluated" if evaluable == len(instruments) else "partial"
-    return OpeningScan(state, len(instruments), evaluable, dict(rejects), tuple(picks))
+    return OpeningScan(state, len(instruments), evaluable, dict(rejects), tuple(picks), tuple(blocked))
