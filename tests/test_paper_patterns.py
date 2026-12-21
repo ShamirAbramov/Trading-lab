@@ -108,6 +108,24 @@ class Opening15Test(unittest.TestCase):
         self.assertEqual(PP.session_last_min("2026-12-24"), 205)      # Christmas Eve, 13:00 close
         self.assertIsNone(PP.session_last_min("2026-12-25"))
 
+    def test_runner_passes_the_calendars_last_bar_to_opening15(self):
+        """Codex 21.12 on #1: check the runner's wiring to the calendar. The runner installs packages on import, so
+        its source is read with ast: the session's last bar comes from session_last_min, bars past it are not read,
+        and opening15_trade gets it."""
+        import ast
+        import os
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        src = open(os.path.join(root, ".github/scripts/paper_patterns_run.py"), encoding="utf-8").read()
+        tree = ast.parse(src)
+        calls = [n for n in ast.walk(tree) if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)]
+        o15 = [c for c in calls if c.func.attr == "opening15_trade"]
+        self.assertEqual(len(o15), 1)
+        self.assertEqual([a.id for a in o15[0].args if isinstance(a, ast.Name)][-1], "last_min")
+        lm = [n for n in ast.walk(tree) if isinstance(n, ast.Assign) and any(
+            isinstance(t, ast.Name) and t.id == "last_min" for t in n.targets)]
+        self.assertTrue(lm and isinstance(lm[0].value, ast.Call) and lm[0].value.func.attr == "session_last_min")
+        self.assertIn("0 <= mins <= last_min", src)
+
     def test_gap_candidates(self):
         rows = [("2026-12-%02d" % (i + 1), 10.0, 10.0, 3e6) for i in range(25)]
         rows.append(("2026-12-26", 10.6, 10.8, 3e6))
