@@ -19,6 +19,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Install research test dependency
+        run: python -m pip install numpy==2.2.6
       - name: Focused offline regressions
         env:
           PYTHONPATH: .
@@ -26,7 +28,7 @@ jobs:
           python - <<'PY'
           import unittest
           l=unittest.TestLoader()
-          names=('opening_watch_replay','opening_eligibility','radar','fast','robot','opening','tase_live_alerts','paper_execution_integrity','scanner')
+          names=('opening_watch_replay','opening_eligibility','radar','fast','robot','opening','tase_live_alerts','paper_execution_integrity','scan_integrity','scan_time_cap')
           suites=[l.discover('tests',pattern='test_'+n+'.py') for n in names]
           counts=dict(zip(names,[t.countTestCases() for t in suites]))
           print(counts, flush=True)
