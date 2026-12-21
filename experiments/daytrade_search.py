@@ -30,6 +30,8 @@ C1 burst scalp, C2 flush reversion, C3 VWAP stretch reversion, C4 break of yeste
 FOLLOW-UP PRE-REGISTERED 2026-12-21 ~01:30 UTC after the crypto run (C2 beat its twin, p_bonf < 0.001, but net
 -0.08%/trade): --strong adds C6, only flushes of 2/3/5%+ on 5x/10x volume, wider targets/holds; --pick net chooses
 each family's variant by TRAIN NET per trade (what pays), not by the gap to the twin. Same hold-out rule.
+ROBUSTNESS PRE-REGISTERED 2026-12-21 ~01:35 UTC after C6 showed +0.48%/trade on the hold-out (p_bonf 0.66): rerun
+with --cost 0.002 (0.20% per side) and --delay 0.002 (enter at the NEXT bar's open, 0.20% worse). Only C6 is judged.
 Usage: daytrade_search.py --phase gap --daily-run RUN --min5-runs R1,R2 | --phase fixed --fixed-run RUN
        | --phase crypto --crypto-run RUN
 """
@@ -45,6 +47,7 @@ import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 
 COST, SLIP, BOOT = 0.001, 0.001, 3000
+DELAY, ENTRY_SLIP = False, 0.0
 TRAIN_END, HOLD_START = 2022, 2023
 ACCOUNT, PER_TRADE = 20000.0, 20000.0 / 3
 OUT = {}
@@ -93,6 +96,8 @@ def sim(p, k, side, stop_pct, tp_pct, hold):
     """Enter at the close of bar k; walk from bar k+1. Net return (fraction) after costs."""
     c, h, l, o = p["c"], p["h"], p["l"], p["o"]
     e = c[k]
+    if DELAY and k + 1 < len(o):                                   # robustness: enter at the next bar's open, worse
+        e = o[k + 1] * (1 + side * ENTRY_SLIP)                     # by ENTRY_SLIP (a market order into a fast move)
     if not e > 0:
         return None
     last = min(len(c) - 1, k + hold)
@@ -286,8 +291,12 @@ def crypto_signals(p):
 
 
 def phase_crypto():
-    global COST, SLIP
+    global COST, SLIP, DELAY, ENTRY_SLIP
     COST, SLIP = 0.001, 0.0005                                     # taker 0.10% per side; stop slippage 0.05%
+    if arg("--cost"):
+        COST = float(arg("--cost"))
+    if arg("--delay"):
+        DELAY, ENTRY_SLIP = True, float(arg("--delay"))
     d = fetch(arg("--crypto-run"), "/tmp/cr", name="experiment-output")
     m5 = pd.read_parquet(os.path.join(d, "crypto_5m.parquet"))
     m5["date"] = m5["t"].dt.floor("D").dt.tz_localize(None)
