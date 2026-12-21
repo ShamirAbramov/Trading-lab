@@ -520,4 +520,4 @@ def phase_fixed():
 
 
 if __name__ == "__main__":
-    {"gap": phase_gap, "fixed": phase_fixed, "crypto": phase_crypto}[arg("--phase")]()
+    {"gap": phase_gap, "small": phase_gap, "fixed": phase_fixed, "crypto": phase_crypto}[arg("--phase")]()
