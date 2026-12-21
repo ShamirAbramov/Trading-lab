@@ -153,6 +153,19 @@ class WatchReplay(unittest.TestCase):
         self.assertEqual(p["fills"], 2)
         self.assertEqual(p["skips"]["cash_or_size_limit"], 1)
 
+    def test_daily_cap_counts_closed_entries_and_resets_next_day(self):
+        self.a.max_alloc = .25
+        rows = [dict(symbol=sym, day=self.day, entry_time=self.op+i*2*replay.M, entry=100.,
+                     exit_time=self.op+(i*2+1)*replay.M, exit=100.)
+                for i,sym in enumerate(("AAA", "BBB", "CCC"))]
+        next_day = cal.next_trading_day(self.day)
+        op = cal.session(next_day)[0]
+        rows.append(dict(symbol="DDD", day=next_day, entry_time=op, entry=100., exit_time=op+replay.M, exit=100.))
+        p = replay.constrained(rows, self.a)
+        self.assertEqual(p["fills"], 3)
+        self.assertEqual(p["sessions_with_fills"], 2)
+        self.assertEqual(p["skips"]["daily_entry_limit"], 1)
+
     def test_cli_reports_all_names_and_both_windows(self):
         begin, end = date(2025, 8, 23), date(2025, 10, 2)
         days = list(cal.trading_days(begin, end))

@@ -136,7 +136,7 @@ class TestWatch(unittest.TestCase):
                         last=499.5, bars=12)}))
         r = c.watch()
         self.assertEqual(r["breakouts"], ["AAA"])
-        self.assertIn("הרובוט קנה AAA", self.alerts_logged(c))
+        self.assertIn("AAA · נפתחה עסקה מדומה", self.alerts_logged(c))
         ev = read_json(os.path.join(c.ws.home, "market", "radar.json"))["events"]
         self.assertEqual(ev[0]["symbol"], "AAA")
         self.assertEqual(len(tracking.load(c.ws.home, "radar")), 2)
@@ -145,6 +145,41 @@ class TestWatch(unittest.TestCase):
         self.assertEqual(self.alerts_logged(c2).count("AAA ·"), 1)
         self.assertEqual(len(tracking.load(c.ws.home, "radar")), 2)
         self.assertEqual(read_json(os.path.join(c.ws.home, "market", "radar.json"))["events"][0]["now"], 103.8)
+
+    def test_fast_arm_revisits_yesterdays_mover_and_deduplicates(self):
+        from unittest.mock import patch
+        day = date(2026, 1, 6)
+        op = cal.session(day)[0].astimezone(UTC)
+        c, y = self.cloud(op + timedelta(minutes=20), {})
+        bars = [Bar(op + timedelta(minutes=m), 100, 102, 99, 101, 1000) for m in (0, 5, 10)]
+        y.intraday = unittest.mock.Mock(return_value=Series("AAA", "5m", bars))
+        y.daily = unittest.mock.Mock(return_value=Series("AAA", "1d", []))
+        with patch("tradinglab.data.market_universe.movers", return_value=[{"symbol": "AAA"}] * 2):
+            got = c._fast_arm({"AAA": {"day": "2026-01-05"}, "BBB": {"day": str(day)}})
+        self.assertEqual(got["AAA"]["day"], str(day))
+        self.assertIn("BBB", got)
+        self.assertEqual(y.intraday.call_count, 1)
+
+    def test_tracking_only_alert_does_not_claim_buy(self):
+        from tradinglab import robot
+        from tradinglab.core.io import read_json, write_json
+        robot.US_TRADING = False
+        day = date(2026, 1, 6)
+        now = cal.session(day)[0].astimezone(UTC) + timedelta(minutes=88)
+        c, _ = self.cloud(now, {"AAA": (103.5, 1.2e6)})
+        write_json(os.path.join(c.ws.home, "signals", "track_radar.json"), dict(mode="radar", signals=[dict(
+            symbol="ZZZ", strategy="radar_b", signal_time=(now - timedelta(minutes=30)).isoformat(), status="closed",
+            ret_final=1.5, exit_time=(now - timedelta(minutes=5)).isoformat(), ref_price=10, stop=9.8)]))
+        write_json(os.path.join(c.ws.home, "market", "armed.json"), dict(levels={
+            "AAA": dict(day=day.isoformat(), orb_high=101.0, hod=103.0, vwap=101.8, atr5=.4,
+                        prev_close=100., adv=2e6, last=102.9, bars=12)}))
+        c.watch()
+        self.assertIn("AAA · למעקב בלבד", self.alerts_logged(c))
+        self.assertIn("לא נפתחה עסקה", self.alerts_logged(c))
+        self.assertNotIn("קונים", self.alerts_logged(c))
+        ev = read_json(os.path.join(c.ws.home, "market", "radar.json"))["events"][0]
+        self.assertFalse(ev["robot"]["ok"])
+        self.assertEqual(robot.Robot(c.ws.home, c.ws.kill_switch).s["positions"], {})
 
     def test_no_alert_below_level_or_when_closed(self):
         d = date(2026, 1, 6)

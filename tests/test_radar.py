@@ -139,10 +139,36 @@ class AlertQualityTest(unittest.TestCase):
                                      risk_ils=100))
         self.assertIn("-₪105", t)
 
+    def test_quote_timing_does_not_pass_missing_or_stale_data_as_current(self):
+        from datetime import datetime, timedelta, timezone
+        now = datetime(2026, 12, 21, 16, tzinfo=timezone.utc)
+        self.assertEqual(radar.observation_timing({}, now)["quote_freshness"], "unknown")
+        self.assertEqual(radar.observation_timing({"time": now + timedelta(seconds=1)}, now)["quote_freshness"], "invalid")
+        old = radar.observation_timing({"time": now - timedelta(seconds=95)}, now)
+        self.assertEqual((old["quote_age_seconds"], old["quote_freshness"]), (95, "stale"))
+        self.assertEqual(radar.observation_timing({"time": now}, now)["quote_freshness"], "fresh")
+
+    def test_declined_breakout_is_not_a_buy(self):
+        e = dict(symbol="DOGZ", price=.81, shares=2439, stop=.76, target=.90)
+        t, b = radar.entry_notice(e, dict(ok=False, reason="ניו יורק במעקב בלבד"))
+        self.assertIn("למעקב בלבד", t)
+        self.assertIn("לא נפתחה עסקה", b)
+        self.assertIn("$0.81", b)
+        for stale in ("קונים", "2439", "2,439", "0.90", "מוכרים"):
+            self.assertNotIn(stale, t + b)
+
+    def test_accepted_result_describes_paper_fill_not_candidate_size(self):
+        t, b = radar.entry_notice(dict(symbol="XYZ", price=10, shares=100),
+                                  dict(ok=True, order=dict(shares=32, price=10.02)))
+        self.assertIn("עסקה מדומה", t)
+        self.assertIn("32 מניות", b)
+        self.assertIn("בלי כסף אמיתי", b)
+        self.assertNotIn("100 מניות", b)
+
     def test_title_and_buttons(self):
         from tradinglab import radar
         e = dict(symbol="XYZ", price=12.4, shares=64)
-        self.assertEqual(radar.alert_title(e), "⚡ קונים XYZ · 64 מניות")
+        self.assertEqual(radar.alert_title(e), "👀 XYZ · למעקב בלבד")
         ex = radar.alert_extras("XYZ")
         self.assertTrue(ex["click"].endswith("#XYZ"))
         self.assertEqual(ex["actions"][0]["url"], ex["click"])

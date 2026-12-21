@@ -440,6 +440,7 @@ def constrained(rows, args):
         cash += sum(value for d, value in pending if d <= day)
         pending = [(d, value) for d, value in pending if d > day]
         open_positions = []
+        entries_today = 0
         events = sorted(batch, key=lambda r: (r["entry_time"], r["symbol"]))
         def close(to):
             nonlocal equity, peak, dd, losers
@@ -456,6 +457,9 @@ def constrained(rows, args):
             open_positions[:] = remain
         for row in events:
             close(row["entry_time"])
+            if entries_today >= getattr(args, "max_entries_per_day", 2):
+                skips["daily_entry_limit"] += 1
+                continue
             if len(open_positions) >= args.max_positions:
                 skips["positions_limit"] += 1
                 continue
@@ -467,6 +471,7 @@ def constrained(rows, args):
             cash -= paid
             open_positions.append((row["exit_time"], paid, value))
             fills += 1
+            entries_today += 1
             fill_dates.add(day)
         close(cal.session(day)[1])
     return dict(fills=fills, sessions_with_fills=len(fill_dates), realized_losses=losers, ending_cash_plus_unsettled=equity,
@@ -667,7 +672,7 @@ def configure_args(p):
         p.add_argument("--" + name, required=True, type=date.fromisoformat)
     defaults = dict(window=60, feed_lag=0, entry_lag=1, history=20, min_history=5, min_rvol=1.5,
                     min_dollars=2e6, max_spread_bps=20., trail_pct=2., slip_bps=12.,
-                    capital=6000., max_alloc=.25, max_positions=3, min_fee=.35, per_share_fee=.0035,
+                    capital=6000., max_alloc=.25, max_positions=3, max_entries_per_day=2, min_fee=.35, per_share_fee=.0035,
                     min_body=.55, full_body=.75, max_breakout_wick=.20, target_atr=1., min_room_atr=.15)
     for k, v in defaults.items():
         p.add_argument("--" + k.replace("_", "-"), default=v, type=type(v))
@@ -678,7 +683,7 @@ def validate_args(a):
     if a.allow_synthetic_cache and not a.series_dir:
         raise ValueError("--allow-synthetic-cache requires --series-dir")
     if not (a.begin < a.holdout_from <= a.end and 5 <= a.window <= 240 and a.feed_lag >= 0 and a.entry_lag >= 0
-            and a.capital > 0 and 0 < a.max_alloc <= 1 and a.max_positions > 0 and a.history >= a.min_history >= 1
+            and a.capital > 0 and 0 < a.max_alloc <= 1 and a.max_positions > 0 and 1 <= a.max_entries_per_day <= 2 and a.history >= a.min_history >= 1
             and 0 < a.trail_pct < 100 and 0 <= a.slip_bps < 10000 and a.min_fee >= 0 and a.per_share_fee >= 0
             and a.min_rvol > 0 and a.min_dollars >= 0 and a.max_spread_bps >= 0
             and 0 < a.min_body <= a.full_body <= 1 and 0 <= a.max_breakout_wick <= 1
