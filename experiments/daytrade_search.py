@@ -35,6 +35,10 @@ with --cost 0.002 (0.20% per side) and --delay 0.002 (enter at the NEXT bar's op
 SMALL-CAP ROBUSTNESS PRE-REGISTERED 2026-12-21 ~02:30 UTC after the small-cap run (F1 15-min range: train +0.36%,
 hold-out +0.24% a trade at 0.25%/side, p_bonf 0.52): rerun at --cost 0.005 (0.50% per side, the spread of a thin
 small cap in the first half hour) and report every family's net per year.
+EQUITY FILTER PRE-REGISTERED 2026-12-21 ~02:40 UTC (owner: "לא נסחר כל יום, מנצל הזדמנויות"; the C6 and small-cap
+F1 results worked for 2-3 years and then stopped): --equity-filter also reports each chosen variant traded only on
+days when the same rule's trades of the previous 60 calendar days (>= 10, closed before that day) averaged > 0.
+Bonferroni x2 more for this second look. PASS rule unchanged, applied to the filtered hold-out.
 Usage: daytrade_search.py --phase gap --daily-run RUN --min5-runs R1,R2 | --phase fixed --fixed-run RUN
        | --phase crypto --crypto-run RUN
 """
@@ -399,13 +403,38 @@ def judge(res, ndays_by_period):
         pb = None if p is None else min(1.0, p * nf)
         tpd = len(ho) / max(1, ndays_by_period["hold"])
         net = float(ho["net"].mean())
+        filt = {}
+        if arg("--equity-filter"):
+            # take a trade only if the same rule's trades of the previous 60 calendar days (at least 10, all closed
+            # before this day) averaged above zero: a point-in-time switch, no fitting
+            r2 = rows.sort_values("t").reset_index(drop=True)
+            daily = r2.groupby("t")["net"].agg(["sum", "count"])
+            cs, cc = daily["sum"].cumsum(), daily["count"].cumsum()
+            keep_day = {}
+            for t in daily.index:
+                lo = t - pd.Timedelta(days=60)
+                a = cs[(cs.index < t) & (cs.index >= lo)]
+                b = cc[(cc.index < t) & (cc.index >= lo)]
+                before = cs[cs.index < lo]
+                n_ = (b.iloc[-1] - (cc[cc.index < lo].iloc[-1] if len(before) else 0)) if len(b) else 0
+                s_ = (a.iloc[-1] - (before.iloc[-1] if len(before) else 0)) if len(a) else 0
+                keep_day[t] = bool(n_ >= 10 and s_ / n_ > 0)
+            fh = r2[r2["t"].map(keep_day) & (r2["t"].dt.year >= HOLD_START)].copy()
+            if len(fh) >= 50:
+                fh["d"] = fh["net"] - fh["tw"]
+                pf = boot(fh.groupby(fh["t"].dt.to_period("W"))["d"].mean().values)
+                filt = dict(filt_trades=int(len(fh)), filt_net=round(float(fh["net"].mean()), 5),
+                            filt_vs_random=round(float(fh["d"].mean()), 5),
+                            filt_p_bonf=None if pf is None else round(min(1.0, pf * nf * 2), 4),
+                            filt_ils_per_day_20k=round(float(fh["net"].mean()) * PER_TRADE * len(fh) / max(1, ndays_by_period["hold"]), 1),
+                            filt_by_year={int(y): [int(len(g)), round(float(g["net"].mean()), 5)] for y, g in fh.groupby(fh["t"].dt.year)})
         allr = rows.assign(y=rows["t"].dt.year)
         by_year = {int(y): [int(len(g)), round(float(g["net"].mean()), 5)] for y, g in allr.groupby("y")}
         verdicts[fam] = dict(chosen=best, by_year_n_net=by_year, hold_trades=int(len(ho)), trades_per_day=round(tpd, 2),
                              hold_net_per_trade=round(net, 5), hold_vs_random=round(float(ho["d"].mean()), 5),
                              p_bonf=None if pb is None else round(pb, 4),
                              ils_per_day_20k=round(net * PER_TRADE * tpd, 1),
-                             passed=bool(pb is not None and pb < 0.05 and ho["d"].mean() > 0 and net > 0))
+                             passed=bool(pb is not None and pb < 0.05 and ho["d"].mean() > 0 and net > 0), **filt)
     return table, verdicts
 
 
