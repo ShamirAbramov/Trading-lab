@@ -219,7 +219,7 @@ def part_smallgap():
     V = daily.pivot(index="date", columns="symbol", values="volume").reindex_like(O)
     dv = (C * V).rolling(20, min_periods=15).median().shift(1)
     pc = C.shift(1)
-    liq = pc.between(1, 20) & (dv >= 5e5)
+    liq = (pc >= 1) & (pc <= 20) & (dv >= 5e5)
     gap = O / pc - 1
     out = []
     for t in O.index[(O.index.year >= y0) & (O.index.year <= y1)]:
