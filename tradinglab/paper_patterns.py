@@ -146,11 +146,12 @@ def run_harmonic_trade(entry: float, stop: float, target: float, later: Sequence
 def opening15_trade(bars5: Sequence[Tuple[int, float, float, float, float, float]], normal5: float) -> Optional[dict]:
     """bars5: (minutes after 9:30, open, high, low, close, volume) of one regular session, ascending.
     Returns the trade dict or None (no setup / no break)."""
-    if not bars5 or bars5[0][0] != 0 or normal5 <= 0:
+    bars5 = _rows_per_day(bars5) if bars5 else bars5   # Codex 21.12: one bar per minute; an identical repeat counts
+    if not bars5 or normal5 <= 0:                       # once, two different bars at one minute drop the day
         return None
     first = [b for b in bars5 if b[0] < 15]
-    if len(first) < 3 or sum(b[5] for b in first) < 9 * normal5:
-        return None
+    if [b[0] for b in first] != [0, 5, 10] or sum(b[5] for b in first) < 9 * normal5:
+        return None                                     # all three opening bars, each once, before the volume test
     lvl, stp = max(b[2] for b in first), min(b[3] for b in first)
     rest = [b for b in bars5 if b[0] >= 15]
     for k, b in enumerate(rest):
@@ -171,7 +172,7 @@ def opening15_trade(bars5: Sequence[Tuple[int, float, float, float, float, float
 
 
 def _rows_per_day(rows):
-    """Rows sorted by day with one row per day: an identical repeated row is kept once, and None when one day has
+    """Rows sorted by their first field (a day, or minutes after the open) with one row per key: an identical repeated row is kept once, and None when one day has
     two different rows (Codex 20.12: a duplicate row filled the 20-day volume window and lifted its median)."""
     seen = {}
     for r in rows:

@@ -61,6 +61,21 @@ class Opening15Test(unittest.TestCase):
         self.assertEqual(tr["reason"], "stop")
         self.assertLess(tr["ret"], 0)
 
+    def test_opening15_counts_a_repeated_bar_once(self):
+        """Codex 21.12 on #1: a repeated 9:35 bar lifted the opening volume from 750 to 1,000, over the 900 bar, and
+        a trade was recorded. Identical repeats count once; two different bars at one minute, or a missing opening
+        bar, drop the day."""
+        first = [(m, 100.0, 101.0, 99.0, 100.0, 250.0) for m in (0, 5, 10)]
+        rest = [(m, 100.0, 104.0, 100.0, 103.0, 250.0) for m in range(15, 390, 5)]
+        self.assertIsNone(PP.opening15_trade(first + rest, normal5=100))
+        dup = first[:2] + [first[1]] + first[2:] + rest
+        self.assertIsNone(PP.opening15_trade(dup, normal5=100))
+        clash = first[:2] + [(5, 100.0, 101.0, 99.0, 100.0, 900.0)] + first[2:] + rest
+        self.assertIsNone(PP.opening15_trade(clash, normal5=10))
+        self.assertIsNone(PP.opening15_trade(first[:1] + first[2:] + rest, normal5=10))     # 9:35 missing
+        self.assertIsNotNone(PP.opening15_trade(first + rest, normal5=50))                  # a sound window still trades
+        self.assertIsNotNone(PP.opening15_trade(dup, normal5=50))
+
     def test_gap_candidates(self):
         rows = [("2026-12-%02d" % (i + 1), 10.0, 10.0, 3e6) for i in range(25)]
         rows.append(("2026-12-26", 10.6, 10.8, 3e6))
