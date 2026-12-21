@@ -18,8 +18,10 @@ import subprocess
 import sys
 import zipfile
 
-import numpy as np
-import pandas as pd
+subprocess.run([sys.executable, "-m", "pip", "install", "-q", "pandas", "pyarrow", "numpy"], check=False)  # runner only
+
+import numpy as np  # noqa: E402
+import pandas as pd  # noqa: E402
 
 RUN = sys.argv[sys.argv.index("--crypto-run") + 1]
 OUT = {}
