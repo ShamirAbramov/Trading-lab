@@ -393,6 +393,10 @@ def judge(res, ndays_by_period):
         key = "train_net" if arg("--pick") == "net" else "train_diff"
         best = max(cands, key=lambda k: cands[k][key])
         rows = pd.DataFrame(res[(fam, best.split(":", 1)[1])], columns=["t", "net", "tw"])
+        if arg("--dump"):                                          # per-trade record of the chosen variant, for
+            os.makedirs("out", exist_ok=True)                      # the adaptive layer (adaptive_switch.py)
+            rows.assign(family=fam, variant=best, phase=arg("--phase")).to_parquet(
+                f"out/trades_{arg('--phase')}_{fam}.parquet", index=False)
         ho = rows[rows["t"].dt.year >= HOLD_START].copy()
         if len(ho) < 50:
             verdicts[fam] = dict(chosen=best, note="too few hold-out trades")
