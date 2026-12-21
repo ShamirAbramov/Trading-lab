@@ -564,6 +564,8 @@ def main(argv=None):
     p.set_defaults(fn=cmd_cloud)
     from .brain.cli import add_parser as _brain
     _brain(sub, common)
+    from .opening_watch_replay import add_parser as _opening_watch_replay
+    _opening_watch_replay(sub)
     p = sub.add_parser("demo", help="full end-to-end demo on SYNTHETIC data (separate workspace)"); common(p, False, False)
     p.set_defaults(fn=cmd_demo)
     a = ap.parse_args(argv)
