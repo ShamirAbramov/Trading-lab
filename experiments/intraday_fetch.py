@@ -138,6 +138,49 @@ def part_min5():
                                           failed_days=fails, calls=al.calls)), flush=True)
 
 
+FIXED = ("SPY QQQ IWM DIA TQQQ SQQQ SPXL SPXS UPRO SOXL SOXS TNA TZA LABU LABD TSLL NVDL "
+         "AAPL MSFT NVDA AMZN META GOOGL TSLA AMD NFLX AVGO JPM XOM BAC INTC MU COIN PLTR SMCI BA DIS UBER SHOP").split()
+
+
+def part_fixed():
+    """owner 21.12 "תבדוק כל נתיב אפשרי": 1-minute regular-session bars, year by year, for index ETFs, leveraged
+    ETFs and big liquid stocks (the names scalpers trade). -> out/min1_fixed_<from>_<to>.parquet"""
+    y0, y1 = int(arg("--from")), int(arg("--to"))
+    syms = (arg("--symbols") or ",".join(FIXED)).split(",")
+    al = AlpacaData()
+    cap = datetime.now(timezone.utc) - timedelta(minutes=30)
+    frames, t0 = [], time.time()
+    for y in range(y0, y1 + 1):
+        for mo in range(1, 13):
+            s = datetime(y, mo, 1, tzinfo=timezone.utc)
+            e = min(datetime(y + (mo == 12), mo % 12 + 1, 1, tzinfo=timezone.utc), cap)
+            if e <= s:
+                continue
+            for k in range(0, len(syms), 10):
+                try:
+                    bars = al.bars(syms[k:k + 10], "1Min", s, e)
+                except Exception as ex:
+                    print("fixed failed", y, mo, k, str(ex)[:80], flush=True)
+                    continue
+                rows = [(sym, b.time, b.open, b.high, b.low, b.close, b.volume) for sym, bl in bars.items() for b in bl]
+                if rows:
+                    frames.append(pd.DataFrame(rows, columns=["symbol", "t", "open", "high", "low", "close", "volume"]))
+            print(f"fixed {y}-{mo:02d} calls {al.calls} {time.time() - t0:.0f}s", flush=True)
+    df = pd.concat(frames, ignore_index=True)
+    et = pd.to_datetime(df["t"], utc=True).dt.tz_convert("America/New_York")
+    mins = et.dt.hour * 60 + et.dt.minute
+    keep = (mins >= 570) & (mins < 960)
+    df = df[keep].copy()
+    df["date"] = pd.to_datetime(et[keep].dt.date)
+    df["m"] = (mins[keep] - 570).astype("int16")
+    df = df.drop(columns="t")
+    for c in ("open", "high", "low", "close", "volume"):
+        df[c] = df[c].astype("float32")
+    df.to_parquet(f"out/min1_fixed_{y0}_{y1}.parquet", index=False)
+    print("FETCH_JSON " + json.dumps(dict(part="fixed", years=[y0, y1], symbols=int(df["symbol"].nunique()),
+                                          rows=int(len(df)), days=int(df["date"].nunique()), calls=al.calls)), flush=True)
+
+
 if __name__ == "__main__":
     os.makedirs("out", exist_ok=True)
-    {"daily": part_daily, "min5": part_min5}[arg("--part")]()
+    {"daily": part_daily, "min5": part_min5, "fixed": part_fixed}[arg("--part")]()
