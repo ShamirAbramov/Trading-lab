@@ -55,6 +55,22 @@ def half_risk(m, n=10000, seed=1):
     return float((path.min(axis=1) <= 0.5).mean())
 
 
+def deposits(m, n=10000, seed=2):
+    """owner 21.12: ₪20,000 start + ₪2,000 every month, all profit reinvested. Account after 12 and 24 months from
+    random draws of the real monthly returns (median and the bad 10%). Deposits are not profit: the return shown
+    elsewhere is the monthly (time-weighted) return."""
+    rng = np.random.default_rng(seed)
+    x = rng.choice(m.values, size=(n, 24))
+    acc = np.full(n, 20000.0)
+    out = {}
+    for k in range(24):
+        acc = acc * (1 + x[:, k]) + 2000.0
+        if k + 1 in (12, 24):
+            out[f"m{k + 1}"] = dict(median=round(float(np.median(acc)), -2), bad10=round(float(np.quantile(acc, .1)), -2),
+                                    deposited=20000 + 2000 * (k + 1))
+    return out
+
+
 def report(name, tr):
     ho = tr[tr["t"].dt.year >= 2023]
     out = dict(trades=int(len(ho)))
@@ -62,7 +78,7 @@ def report(name, tr):
         m, dd_m, dd_d = monthly(ho, L)
         out[f"L{L}"] = dict(avg_month=round(float(m.mean()), 4), worst_month=round(float(m.min()), 4),
                             best_month=round(float(m.max()), 4), losing_months=int((m < 0).sum()), months=len(m),
-                            max_dd=round(dd_d, 3), half_in_12m=round(half_risk(m), 3))
+                            max_dd=round(dd_d, 3), half_in_12m=round(half_risk(m), 3), with_deposits=deposits(m))
     lo, hi = 0.1, 50.0
     for _ in range(40):
         mid = (lo + hi) / 2
@@ -71,6 +87,7 @@ def report(name, tr):
     m, dd_m, dd_d = monthly(ho, hi)
     out["for_6_5pct"] = dict(L=round(hi, 2), avg_month=round(float(m.mean()), 4), worst_month=round(float(m.min()), 4),
                              losing_months=int((m < 0).sum()), max_dd=round(dd_d, 3), half_in_12m=round(half_risk(m), 3),
+                             with_deposits=deposits(m),
                              reached=bool(m.mean() >= 0.06))
     print("LV_JSON " + json.dumps({name: out}), flush=True)
     return out
