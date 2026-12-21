@@ -111,7 +111,8 @@ def run_variant(df, idx, cost=0.001, next_open=False, rng_seed=11):
             # entering at the next open: the next bar itself can stop or hit the target
             t0 = t[i]
             end_t = min(t0 + np.timedelta64(30, "m"), t0.astype("datetime64[D]") + np.timedelta64(1, "D") - np.timedelta64(5, "m"))
-            j1 = np.searchsorted(t[:starts[sym[i]][1]], end_t, side="right")
+            a, b = starts[sym[i]]
+            j1 = a + np.searchsorted(t[a:b], end_t, side="right")      # search only this coin's (sorted) times
             sp, tq = e * 0.96, e * 1.05
             net = None
             for j in range(ii, j1):
