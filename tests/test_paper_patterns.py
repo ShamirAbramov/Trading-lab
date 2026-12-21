@@ -162,6 +162,23 @@ class Opening15Test(unittest.TestCase):
                 else:
                     self.assertEqual(trade["entry_min"], expected)
 
+    def test_opening15_rejects_a_negative_opening_volume(self):
+        """Codex 21.12 on #1 (its test, from its local branch codex/opening-volume-sign): volumes 500, -100, 500 sum to
+        900 and passed the 9x test though one bar is broken. A negative bar now drops the day; 0 and 1 still count."""
+        for end in (205, 385):
+            for minute in (0, 5, 10):
+                for volume in (-100, -1, 0, 1):
+                    with self.subTest(end=end, minute=minute, volume=volume):
+                        bars = [(i, 100, 101, 99, 100, volume if i == minute else 500)
+                                if i < 15 else (i, 100, 104, 100, 103, 250)
+                                for i in range(0, end + 1, 5)]
+                        result = PP.opening15_trade(bars, 100, end)
+                        if volume < 0:
+                            self.assertIsNone(result)
+                        else:
+                            self.assertEqual(result["entry_min"], 15)
+                            self.assertEqual(result["reason"], "close")
+
     def test_gap_candidates(self):
         rows = [("2026-12-%02d" % (i + 1), 10.0, 10.0, 3e6) for i in range(25)]
         rows.append(("2026-12-26", 10.6, 10.8, 3e6))

@@ -154,6 +154,8 @@ def opening15_trade(bars5: Sequence[Tuple[int, float, float, float, float, float
     first = [b for b in bars5 if b[0] < 15]
     if [b[0] for b in first] != [0, 5, 10]:             # all three opening bars, each once, before the volume test
         return None
+    if any(b[5] < 0 for b in first):                    # Codex 21.12: 500, -100, 500 summed to 900 and passed
+        return None
     opening_volume = sum(b[5] for b in first)           # Codex 21.12: a NaN or inf volume made the comparison pass
     if not math.isfinite(opening_volume) or opening_volume < 9 * normal5:
         return None
