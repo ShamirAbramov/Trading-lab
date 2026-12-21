@@ -8,8 +8,8 @@ bars, intraday_fetch.py --part fixed): index ETFs, 3x leveraged ETFs and big liq
 Costs: 0.10% per side for stocks (commission-free broker: spread + impact), a stop fills at the worse of the stop and
 the bar's open, minus 0.10% more. Take-profit fills at the target (a limit). If a bar touches both, the stop counts.
 Shorts pay the same costs (intraday only, no borrow fee assumed: an optimistic choice for hard-to-borrow gappers).
-Every trade has a RANDOM TWIN: another symbol of the same group on the same day (phase gap), or the same symbol at a
-random minute of the same window on the same day (phase fixed), same side, same stop/target distances, same holding
+Every trade has a RANDOM TWIN: another symbol of the same group on the same day (phase gap), or the same symbol at the
+same minute of a random one of its previous 10 days (phase fixed), same side, same stop/target distances, same holding
 limit, same costs. The score of a variant = weekly mean of (strategy - twin) per trade.
 Protocol: TRAIN 2016-2022, HOLD-OUT 2023-2026. In each family the variant with the best TRAIN score is chosen; only
 that variant is tested on the hold-out: 3-week block bootstrap, one-sided, Bonferroni x number of families.
@@ -24,7 +24,11 @@ F7 flush reversion (a 5-min bar down >= x% on volume: buy, small target).
 Families (phase fixed): F8 1-min momentum scalp (many small trades), F9 1-min extreme-move reversion, F10 opening
 range on leveraged ETFs, F11 VWAP trend on index/leveraged ETFs, F12 1-min scalp on big stocks only.
 Writes out/daytrade_search.json, prints DT_JSON lines.
+Phase "crypto" (5-minute Binance bars, top 50 pairs by lifetime dollar volume, dead ones included; UTC days;
+cost 0.10% per side = taker fee, stop slippage 0.05%; twin = same coin, same bar of the day, a random one of its previous 10 days):
+C1 burst scalp, C2 flush reversion, C3 VWAP stretch reversion, C4 break of yesterday's high, C5 US-open range.
 Usage: daytrade_search.py --phase gap --daily-run RUN --min5-runs R1,R2 | --phase fixed --fixed-run RUN
+       | --phase crypto --crypto-run RUN
 """
 import itertools
 import json
@@ -216,10 +220,95 @@ def fixed_signals(p):
                 break
 
 
+# ------------------------------------------------------------------ phase crypto: 5-minute bars, 24/7, UTC days
+def crypto_signals(p):
+    """C1 burst scalp, C2 flush reversion, C3 VWAP stretch, C4 break of yesterday's high, C5 US-open range (13:30 UTC).
+    p['nv'] = median 5-min volume of the coin's previous day; p['ph'] = previous day's high. Exits by 23:55 UTC."""
+    o, h, l, c, v, nv, n = p["o"], p["h"], p["l"], p["c"], p["v"], p["nv"], len(p["c"])
+    end = n - 1
+    vw = vwap(p)
+    f1 = f2 = 0
+    for k in range(1, n - 1):
+        r = c[k] / o[k] - 1
+        if f1 < 6 and r >= 0.01 and v[k] >= 3 * nv:
+            f1 += 1
+            for th in (0.01, 0.02):
+                if r < th:
+                    continue
+                for tpp, slp in ((0.005, 0.005), (0.01, 0.005), (0.01, 0.01), (0.02, 0.01), (0.03, 0.015)):
+                    for hold in (3, 12, 48):
+                        yield "C1", f"burst{th}_tp{tpp}_sl{slp}_h{hold}", k, 1, slp, tpp, min(hold, end - k)
+        if f2 < 6 and r <= -0.015 and v[k] >= 3 * nv:
+            f2 += 1
+            for tpp, slp in ((0.005, 0.01), (0.01, 0.01), (0.02, 0.02)):
+                for hold in (6, 24):
+                    yield "C2", f"flush_tp{tpp}_sl{slp}_h{hold}", k, 1, slp, tpp, min(hold, end - k)
+    for k in range(24, n - 2):
+        dev = c[k] / vw[k] - 1
+        if abs(dev) >= 0.04:
+            side = -1 if dev > 0 else 1
+            for hold in (12, 48):
+                yield "C3", f"vwst0.04_h{hold}", k, side, 0.02, abs(dev) * 0.8, min(hold, end - k)
+            break
+    if p.get("ph"):
+        for k in range(1, n - 1):
+            if c[k] > p["ph"] and c[k - 1] <= p["ph"]:
+                for vm in (0, 2):
+                    if vm and v[k] < vm * nv:
+                        continue
+                    for slp in (0.02, 0.04):
+                        yield "C4", f"brkph_v{vm}_sl{slp}", k, 1, slp, None, end - k
+                break
+    k0 = 162                                                       # 13:30 UTC = bar 162 of the UTC day
+    if n > k0 + 10:
+        for nb in (3, 6):
+            hi, lo = h[k0:k0 + nb].max(), l[k0:k0 + nb].min()
+            for k in range(k0 + nb, min(n - 1, k0 + nb + 24)):
+                if c[k] > hi:
+                    yield "C5", f"usopen_or{nb * 5}", k, 1, max(0.003, c[k] / lo - 1), None, end - k
+                    break
+
+
+def phase_crypto():
+    global COST, SLIP
+    COST, SLIP = 0.001, 0.0005                                     # taker 0.10% per side; stop slippage 0.05%
+    d = fetch(arg("--crypto-run"), "/tmp/cr", name="experiment-output")
+    m5 = pd.read_parquet(os.path.join(d, "crypto_5m.parquet"))
+    m5["date"] = m5["t"].dt.floor("D").dt.tz_localize(None)
+    m5["k"] = ((m5["t"] - m5["t"].dt.floor("D")).dt.total_seconds() // 300).astype(int)
+    m5 = m5.sort_values(["date", "symbol", "k"])
+    alldays = sorted(m5["date"].unique())
+    prev = {}
+
+    def days():
+        for t, day in m5.groupby("date", sort=True):
+            pairs = {}
+            for sym, g in day.groupby("symbol", sort=False):
+                v = g["volume"].values.astype(float)
+                h = g["high"].values.astype(float)
+                pv = prev.get(sym)
+                prev[sym] = (float(np.median(v)), float(h.max()), len(g))
+                if len(g) < 280 or g["k"].iloc[0] != 0 or pv is None or pv[2] < 280 or not pv[0] > 0:
+                    continue
+                pairs[sym] = dict(grp="crypto", sym=sym, o=g["open"].values.astype(float), h=h,
+                                  l=g["low"].values.astype(float), c=g["close"].values.astype(float), v=v,
+                                  nv=pv[0], ph=pv[1])
+            if pairs:
+                yield pd.Timestamp(t), pairs
+
+    res = run(days(), crypto_signals, "time")
+    nd = dict(hold=sum(1 for t in alldays if pd.Timestamp(t).year >= HOLD_START))
+    table, verdicts = judge(res, nd)
+    emit("data", dict(days=len(alldays), symbols=int(m5["symbol"].nunique()), first=str(pd.Timestamp(alldays[0]).date()),
+                      last=str(pd.Timestamp(alldays[-1]).date())))
+    emit("variants", table)
+    emit("verdicts", verdicts)
+
+
 # ------------------------------------------------------------------ the test
 def run(days, signal_fn, twin_mode):
     """days: iterable of (date, {sym: pair}). Returns per-variant arrays of (date, net, twin)."""
-    res, rng = {}, np.random.default_rng(42)
+    res, rng, hist = {}, np.random.default_rng(42), {}
     for t, pairs in days:
         syms = list(pairs)
         for sym, p in pairs.items():
@@ -235,13 +324,19 @@ def run(days, signal_fn, twin_mode):
                         continue
                     q, kk = pairs[others[rng.integers(len(others))]], k
                 else:
-                    q = p
-                    lo, hi = max(1, k - 60), min(len(p["c"]) - 2, k + 60)
-                    kk = int(rng.integers(lo, hi + 1))
+                    # same symbol, same bar of the day, a random one of its previous 10 days: a twin taken from the
+                    # same day would share the path that produced the signal (a bias in the strategy's favour)
+                    past = [q for q in hist.get(sym, []) if len(q["c"]) > k + 1]
+                    if not past:
+                        continue
+                    q, kk = past[rng.integers(len(past))], k
                 tw = sim(q, kk, side, sl, tp, min(hold, len(q["c"]) - 1 - kk))
                 if tw is None:
                     continue
                 res.setdefault((fam, var), []).append((t, net, tw))
+        for sym, p in pairs.items():
+            hist.setdefault(sym, []).append(p)
+            del hist[sym][:-10]
     return res
 
 
@@ -357,4 +452,4 @@ def phase_fixed():
 
 
 if __name__ == "__main__":
-    {"gap": phase_gap, "fixed": phase_fixed}[arg("--phase")]()
+    {"gap": phase_gap, "fixed": phase_fixed, "crypto": phase_crypto}[arg("--phase")]()
