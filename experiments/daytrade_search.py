@@ -27,6 +27,9 @@ Writes out/daytrade_search.json, prints DT_JSON lines.
 Phase "crypto" (5-minute Binance bars, top 50 pairs by lifetime dollar volume, dead ones included; UTC days;
 cost 0.10% per side = taker fee, stop slippage 0.05%; twin = same coin, same bar of the day, a random one of its previous 10 days):
 C1 burst scalp, C2 flush reversion, C3 VWAP stretch reversion, C4 break of yesterday's high, C5 US-open range.
+FOLLOW-UP PRE-REGISTERED 2026-12-21 ~01:30 UTC after the crypto run (C2 beat its twin, p_bonf < 0.001, but net
+-0.08%/trade): --strong adds C6, only flushes of 2/3/5%+ on 5x/10x volume, wider targets/holds; --pick net chooses
+each family's variant by TRAIN NET per trade (what pays), not by the gap to the twin. Same hold-out rule.
 Usage: daytrade_search.py --phase gap --daily-run RUN --min5-runs R1,R2 | --phase fixed --fixed-run RUN
        | --phase crypto --crypto-run RUN
 """
@@ -259,6 +262,19 @@ def crypto_signals(p):
                     for slp in (0.02, 0.04):
                         yield "C4", f"brkph_v{vm}_sl{slp}", k, 1, slp, None, end - k
                 break
+    if arg("--strong"):                                            # C6 (follow-up 21.12 ~01:30 UTC): only the
+        f6 = 0                                                     # strongest flushes, where the reversal might
+        for k in range(1, n - 1):                                  # outrun the costs
+            r = c[k] / o[k] - 1
+            if f6 < 4 and r <= -0.02 and v[k] >= 5 * nv:
+                f6 += 1
+                for th in (0.02, 0.03, 0.05):
+                    for vm in (5, 10):
+                        if r > -th or v[k] < vm * nv:
+                            continue
+                        for tpp, slp in ((0.01, 0.02), (0.02, 0.02), (0.03, 0.03), (0.05, 0.04)):
+                            for hold in (6, 24, 72):
+                                yield "C6", f"bigflush{th}_v{vm}_tp{tpp}_sl{slp}_h{hold}", k, 1, slp, tpp, min(hold, end - k)
     k0 = 162                                                       # 13:30 UTC = bar 162 of the UTC day
     if n > k0 + 10:
         for nb in (3, 6):
@@ -358,7 +374,8 @@ def judge(res, ndays_by_period):
         if not cands:
             verdicts[fam] = dict(note="too few train trades")
             continue
-        best = max(cands, key=lambda k: cands[k]["train_diff"])
+        key = "train_net" if arg("--pick") == "net" else "train_diff"
+        best = max(cands, key=lambda k: cands[k][key])
         rows = pd.DataFrame(res[(fam, best.split(":", 1)[1])], columns=["t", "net", "tw"])
         ho = rows[rows["t"].dt.year >= HOLD_START].copy()
         if len(ho) < 50:
