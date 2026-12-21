@@ -56,9 +56,10 @@ MIN_MINUTES_AFTER_OPEN = 60   # no entries in the first hour. experiments/win_fi
                               # better in both date halves.
 TARGET_R = 2.0             # reward:risk 2 (owner 14.12: "R2-2.5"). experiments/rr.py, confirmed New York breakouts after
                            # the first hour (158): 1R +0.43%/trade 66% win, 2R +0.56% 51% win, 2.5R +0.50%, 3R +0.28%.
-US_TRADING = False         # New York breakouts: tracking only, no paper money (owner's choice 13.12). Live record so far:
-                           # A breakouts 2 of 11 in profit (avg -0.76R), B 51 of 133 (avg -0.32R). The radar, its alerts
-                           # and its track record keep running, so the rule can be fixed and switched back on with proof.
+US_TRADING = True          # New York breakouts trade in the PAPER account again: owner 21.12 "תבצע עסקאות, זה גם ככה כסף
+                           # וירטואלי". (Tracking only from 13.12: A 2 of 11 in profit, avg -0.76R; B 51 of 133, -0.32R.)
+                           # Every limit still applies: no entry in the first hour, the daily ₪200 target and its rising
+                           # rule (one shared day with Tel Aviv), the daily and weekly loss caps, the 10% drawdown stop.
 MAX_FEE_SHARE_OF_RISK = 0.25   # skip a trade whose round-trip fees would eat over a quarter of its risk (9.12: 1 share
                                # of NU, ₪0.4 of risk and ₪6 of fees -> -16.8R)
 TASE_FRACTION = 1.0        # Tel Aviv may use the whole free cash (New York is tracking-only); each trade a fixed

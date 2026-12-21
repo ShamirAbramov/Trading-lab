@@ -109,9 +109,9 @@ class RobotTest(unittest.TestCase):
 
 
 class ImprovementsTest(unittest.TestCase):
-    def test_new_york_paused_by_default(self):
-        import tradinglab.robot as rmod
-        self.assertFalse(rmod.US_TRADING)
+    def test_new_york_paper_trading_on(self):
+        import tradinglab.robot as rmod                  # owner 21.12 "תבצע עסקאות, זה גם ככה כסף וירטואלי"
+        self.assertTrue(rmod.US_TRADING)
 
     def test_tase_fixed_amount_per_trade(self):
         from tradinglab import tase
