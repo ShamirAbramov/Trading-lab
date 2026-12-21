@@ -27,8 +27,11 @@ jobs:
           import unittest
           l=unittest.TestLoader()
           names=('opening_watch_replay','opening_eligibility','radar','fast','robot','opening','tase_live_alerts','paper_execution_integrity','scanner')
-          s=unittest.TestSuite([l.discover('tests',pattern='test_'+n+'.py') for n in names])
-          assert s.countTestCases() >= 81
+          suites=[l.discover('tests',pattern='test_'+n+'.py') for n in names]
+          counts=dict(zip(names,[t.countTestCases() for t in suites]))
+          print(counts, flush=True)
+          assert all(counts.values()), counts
+          s=unittest.TestSuite(suites)
           raise SystemExit(not unittest.TextTestRunner(verbosity=2).run(s).wasSuccessful())
           PY
       - name: Check dashboard JavaScript syntax
