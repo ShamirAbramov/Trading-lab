@@ -55,6 +55,41 @@ class RobotTest(unittest.TestCase):
         self.assertEqual(b.s["positions"], {})
         self.assertAlmostEqual(b.s["cash_ils"], robot.START_ILS + t["pnl_ils"], places=1)
 
+    def test_slippage_scales_with_price_and_never_improves_a_verified_spread(self):
+        self.assertAlmostEqual(robot._adverse_slippage(.81, "buy"), .01)
+        self.assertAlmostEqual(robot._adverse_slippage(100., "sell"), .10)
+        q = (99.80, 100.30, at(1, 10))
+        self.assertAlmostEqual(robot._adverse_slippage(100., "buy", q), .30)
+        self.assertAlmostEqual(robot._adverse_slippage(100., "sell", q), .25)
+
+    def test_sub_two_requires_current_bid_ask_and_ignores_last_trade_timestamp(self):
+        b = robot.Robot(self.home)
+        now = at(1, 10)
+        candidate = ev("DOGZ", price=.81, stop=.75, target=.93)
+        for q in (None, dict(bid=.807, ask=.814, time=now),
+                  dict(bid=.807, ask=.814, bid_ask_at=now-timedelta(seconds=61)),
+                  dict(bid=.807, ask=.814, bid_ask_at=now+timedelta(seconds=1)),
+                  dict(bid=.815, ask=.814, bid_ask_at=now)):
+            with self.subTest(q=q):
+                res = b.enter(candidate, 3.5, now, quote=q)
+                self.assertFalse(res["ok"])
+                self.assertIn("Bid/Ask", res["reason"])
+                self.assertNotIn("DOGZ", b.s["positions"])
+        res = b.enter(candidate, 3.5, now,
+                      quote=dict(bid=.807, ask=.814, bid_ask_at=(now-timedelta(seconds=30)).isoformat()))
+        self.assertTrue(res["ok"])
+        self.assertTrue(res["order"]["simulated"])
+        self.assertEqual(res["order"]["price"], .82)
+        exit_=b.manage({"DOGZ": .74}, now+timedelta(minutes=1))[0]
+        self.assertEqual(exit_["exit"], .73)
+        self.assertTrue(exit_["simulated"])
+
+    def test_two_dollars_and_above_keeps_relative_fallback_without_quote(self):
+        b = robot.Robot(self.home)
+        res = b.enter(ev(price=2., stop=1.85, target=2.3),3.5,at(1, 10))
+        self.assertTrue(res["ok"])
+        self.assertEqual(res["order"]["price"], 2.01)
+
     def test_stop_daily_loss_halt_and_limits(self):
         old, robot.WEEKLY_LOSS_ILS = robot.WEEKLY_LOSS_ILS, 1e9    # the weekly guard (tested apart) would stop it first
         self.addCleanup(setattr, robot, "WEEKLY_LOSS_ILS", old)
@@ -96,7 +131,7 @@ class RobotTest(unittest.TestCase):
     def test_size_compounds_with_equity(self):
         b = robot.Robot(self.home)
         n0 = b.enter(ev("A1", price=100, stop=90, target=120), 3.5, at(0, 30))["order"]["shares"]
-        b.manage({"A1": 121}, at(0, 40))                                    # a winner: equity up
+        b.manage({"A1": 138}, at(0, 40))                                    # a winner: equity up
         n1 = b.enter(ev("A2", price=100, stop=90, target=120), 3.5, at(0, 50))["order"]["shares"]
         self.assertGreater(n1, n0)
 
