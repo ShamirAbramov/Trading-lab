@@ -77,7 +77,13 @@ def judge(name, cands, k=3):
     ms, mb = months(s[s.index.year >= 2023], "2023-01", "2026-11"), months(b[b.index.year >= 2023], "2023-01", "2026-11")
     p = D.boot((ms - mb).values)
     pb = None if p is None else min(1.0, p * k)
+    allm = months(s, "2016-01", "2026-11")
+    by_year = {int(y): round(float(g.mean()), 4) for y, g in allm.groupby(allm.index.year) if (g != 0).any()}
+    hs = s[s.index.year >= 2023]
+    top5 = float(hs.nlargest(5).sum() / hs.sum()) if hs.sum() > 0 else None
     res = dict(chosen=best, train_avg_month=round(tr[best], 4), hold=summary(ms), baseline=summary(mb),
+               avg_month_by_year=by_year, hold_top5_days_share=None if top5 is None else round(top5, 3),
+               hold_without_top5_avg_month=round(float(months(hs.drop(hs.nlargest(5).index), "2023-01", "2026-11").mean()), 4),
                p_bonf_vs_baseline=pb,
                passed=bool(ms.mean() >= 0.06 and pb is not None and pb < 0.05 and ms.min() >= -0.20),
                all_train={v: round(x, 4) for v, x in sorted(tr.items(), key=lambda z: -z[1])[:8]})
