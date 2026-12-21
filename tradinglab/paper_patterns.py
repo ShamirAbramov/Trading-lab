@@ -154,18 +154,28 @@ def opening15_trade(bars5: Sequence[Tuple[int, float, float, float, float, float
         return None                                     # all three opening bars, each once, before the volume test
     lvl, stp = max(b[2] for b in first), min(b[3] for b in first)
     rest = [b for b in bars5 if b[0] >= 15]
+
+    def whole(upto):                                    # Codex 21.12: every 5-minute bar from the open to the exit
+        return [b[0] for b in bars5 if b[0] <= upto] == list(range(0, upto + 5, 5))   # must be there, or a stop
+                                                                                       # may have hit in the gap
     for k, b in enumerate(rest):
         if b[0] > 90:
             return None
         if b[2] > lvl:
             e = max(lvl, b[1])
             if b[3] <= stp:
+                if not whole(b[0]):
+                    return None
                 return dict(entry_min=b[0], entry_px=e, exit_px=min(stp, b[1]) * (1 - SLIP), reason="stop",
                             ret=round(min(stp, b[1]) * (1 - SLIP) / e - 1 - 2 * COST, 5))
             for b2 in rest[k + 1:]:
                 if b2[3] <= stp:
+                    if not whole(b2[0]):
+                        return None
                     x = min(stp, b2[1]) * (1 - SLIP)
                     return dict(entry_min=b[0], entry_px=e, exit_px=x, reason="stop", ret=round(x / e - 1 - 2 * COST, 5))
+            if not whole(bars5[-1][0]):
+                return None
             x = bars5[-1][4]
             return dict(entry_min=b[0], entry_px=e, exit_px=x, reason="close", ret=round(x / e - 1 - 2 * COST, 5))
     return None

@@ -76,6 +76,21 @@ class Opening15Test(unittest.TestCase):
         self.assertIsNotNone(PP.opening15_trade(first + rest, normal5=50))                  # a sound window still trades
         self.assertIsNotNone(PP.opening15_trade(dup, normal5=50))
 
+    def test_opening15_drops_a_day_with_a_bar_missing_before_the_exit(self):
+        """Codex 21.12 on #1: with the 10:00 bar (the one that hits the stop) missing, the trade ran to the close at
+        +1.78% instead of the -2.28% stop. A bar missing before the exit drops the day; one missing after a stop
+        doesn't change it."""
+        first = [(m, 100.0, 101.0, 99.0, 100.0, 350.0) for m in (0, 5, 10)]
+        rest = [(m, 100.0, 104.0, 98.0 if m == 30 else 100.0, 103.0, 250.0) for m in range(15, 390, 5)]
+        full = PP.opening15_trade(first + rest, normal5=100)
+        self.assertEqual((full["reason"], full["entry_px"]), ("stop", 101.0))
+        self.assertAlmostEqual(full["ret"], -0.02278, places=4)
+        self.assertIsNone(PP.opening15_trade(first + [b for b in rest if b[0] != 30], normal5=100))
+        after = PP.opening15_trade(first + [b for b in rest if b[0] != 45], normal5=100)
+        self.assertEqual((after["reason"], after["ret"]), (full["reason"], full["ret"]))
+        no_stop = [(m, 100.0, 104.0, 100.0, 103.0, 250.0) for m in range(15, 390, 5)]
+        self.assertIsNone(PP.opening15_trade(first + [b for b in no_stop if b[0] != 200], normal5=100))
+
     def test_gap_candidates(self):
         rows = [("2026-12-%02d" % (i + 1), 10.0, 10.0, 3e6) for i in range(25)]
         rows.append(("2026-12-26", 10.6, 10.8, 3e6))
