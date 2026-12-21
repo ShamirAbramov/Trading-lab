@@ -481,6 +481,7 @@ def evaluate(data, bad, premarket, universe, args, eligibility=None):
     history = defaultdict(list)
     completed = defaultdict(list)
     records = []
+    full_ohlcv_days = {k: set() for k in periods}
     for day in cal.trading_days(args.begin, args.end):
         op, end = cal.session(day)
         expected = int((end - op).total_seconds() / 60)
@@ -489,6 +490,9 @@ def evaluate(data, bad, premarket, universe, args, eligibility=None):
         ct["market_sessions_in_interval"] += 1
         complete_today = False
         eligible_today = False
+        eligible_symbols = set()
+        unresolved_eligibility = False
+        ohlcv_evaluable_symbols = set()
         evaluable = set()
         confirmed = set()
         for sym in sorted(universe):
@@ -499,6 +503,10 @@ def evaluate(data, bad, premarket, universe, args, eligibility=None):
             market = market_eligibility.decision(eligibility.get(k), op, args.min_market_cap_usd, args.min_median_dollar_volume_usd) if eligibility is not None else {"state": "unfiltered_research"}
             in_universe = market["state"] in ("eligible", "unfiltered_research")
             eligible_today |= in_universe
+            if in_universe:
+                eligible_symbols.add(sym)
+            unresolved_eligibility |= market["state"] in (
+                "no_snapshot", "not_known_before_open", "missing_reference")
             ct["universe_" + market["state"]] += 1
             previous = prior_context(completed[sym], day)
             context = before_open(premarket.get(k, {}), op, previous, args.feed_lag)
@@ -548,6 +556,7 @@ def evaluate(data, bad, premarket, universe, args, eligibility=None):
             if (in_universe and previous and previous["atr14"] and len(past_volume) >= args.min_history
                     and median(past_volume) > 0 and args.feed_lag < args.window):
                 evaluable.add("watch_confirm_ohlcv")
+                ohlcv_evaluable_symbols.add(sym)
                 first = signals.get("watch_confirm_ohlcv")
                 if ("watch_confirm_quotes" in signals
                         or (first and first["quote"] == "wide" and not dia.get("quote_unknown")
@@ -589,10 +598,19 @@ def evaluate(data, bad, premarket, universe, args, eligibility=None):
                 r.update(symbol=sym, day=day)
                 periods[period][arm].append(r)
                 records.append(dict(arm=arm, period=period, **r))
+        if unresolved_eligibility:
+            ct["market_sessions_incomplete_eligibility"] += 1
         if not eligible_today:
-            ct["market_sessions_no_eligible_symbols"] += 1
-        elif "watch_confirm_ohlcv" not in evaluable:
+            if unresolved_eligibility:
+                ct["market_sessions_unknown_eligibility_no_known_eligible"] += 1
+            else:
+                ct["market_sessions_no_eligible_symbols"] += 1
+        elif not unresolved_eligibility and eligible_symbols == ohlcv_evaluable_symbols:
+            full_ohlcv_days[period].add(day)
+        if eligible_today and "watch_confirm_ohlcv" not in evaluable:
             ct["market_sessions_eligible_but_not_evaluable"] += 1
+        if eligible_today and (unresolved_eligibility or eligible_symbols != ohlcv_evaluable_symbols):
+            ct["market_sessions_eligible_with_incomplete_evaluation"] += 1
         if complete_today:
             ct["market_sessions_with_usable_minute_data"] += 1
         else:
@@ -617,8 +635,14 @@ def evaluate(data, bad, premarket, universe, args, eligibility=None):
                     session_summary=dict(
                         sessions=coverage[k]["market_sessions_in_interval"],
                         no_eligible_symbols=coverage[k]["market_sessions_no_eligible_symbols"],
+                        unknown_eligibility_no_known_eligible=coverage[k]["market_sessions_unknown_eligibility_no_known_eligible"],
+                        sessions_with_incomplete_eligibility=coverage[k]["market_sessions_incomplete_eligibility"],
+                        eligible_with_incomplete_evaluation=coverage[k]["market_sessions_eligible_with_incomplete_evaluation"],
+                        fully_evaluable_ohlcv_sessions=len(full_ohlcv_days[k]),
                         eligible_without_complete_or_warmed_data=coverage[k]["market_sessions_eligible_but_not_evaluable"],
-                        testable_with_no_priced_confirmed_long=max(0, coverage[k]["watch_confirm_ohlcv_evaluable_market_sessions"]
+                        testable_with_no_priced_confirmed_long=len(full_ohlcv_days[k] -
+                            {r["day"] for r in periods[k]["watch_confirm_ohlcv"]}),
+                        observed_subset_without_priced_confirmed_long=max(0, coverage[k]["watch_confirm_ohlcv_evaluable_market_sessions"]
                             - len({r["day"] for r in periods[k]["watch_confirm_ohlcv"]}))),
                     arms={arm: arm_report(k, arm) for arm in ARMS}) for k in periods}, records
 
@@ -702,6 +726,7 @@ def run(a):
                   limitations=[
                       "Only complete minute sessions priced; observable crossings in incomplete sessions counted separately.",
                       "An evaluable session with no confirmation or fill is distinct from a session without required observations.",
+                      "Full-session no-fill summary requires resolved eligibility and warmed complete data for every eligible symbol. Subset statistics can be partial; unfiltered runs are still unfiltered research.",
                       "Historical PIT company-size selection is not established by the supplied symbol list; do not use current constituents as a historical universe.",
                       "Premarket uses only observed available 04:00–09:30 ET bars (strictly before the bell). Opening gap is a separate observation; missing premarket prints are not inferred.",
                       "Below prior low with bearish strength and volume is monitor-only; there is no verified borrow/locate or short execution model.",
