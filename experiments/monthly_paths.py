@@ -32,6 +32,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import daytrade_search as D  # noqa: E402
 
 OUT = {}
+PEN = float(D.arg("--pen", "0"))                 # ROBUSTNESS 21.12 ~19:25 UTC (pre-registered after T1 showed +10.9%/month):
+SAME_BAR_STOP = bool(D.arg("--same-bar-stop"))   # a fill needs the low PEN below the limit (queue / single prints), and the
+SLIP_STOP = 0.001 if SAME_BAR_STOP else 0.0      # bar that filled can also stop it out (the old code skipped that bar)
 ETFS = ["SPY", "QQQ", "IWM", "TQQQ", "UPRO", "SPXL", "SOXL", "TNA"]
 
 
@@ -96,14 +99,16 @@ def t1(cr):
                         o, h, l, c = (g[k].values.astype(float) for k in ("open", "high", "low", "close"))
                         t = g["t"].values
                         n, busy = len(c), -1
-                        cand = np.nonzero(l[1:] <= c[:-1] * (1 - x))[0] + 1
+                        cand = np.nonzero(l[1:] <= c[:-1] * (1 - x) * (1 - PEN))[0] + 1
                         for k in cand:
                             if k <= busy or k >= n - 1:
                                 continue
                             lim = c[k - 1] * (1 - x)
                             e = min(lim, o[k])                        # a gap through the limit fills at the open
                             r, j, last = None, k + 1, min(n - 1, k + hold)
-                            while j <= last:
+                            if SAME_BAR_STOP and l[k] <= e * (1 - sl):     # the fill bar itself went on to the stop
+                                r, j = e * (1 - sl) / e - 1 - SLIP_STOP, k
+                            while r is None and j <= last:
                                 if l[j] <= e * (1 - sl):
                                     r = min(e * (1 - sl), o[j]) / e - 1
                                     break
@@ -187,6 +192,9 @@ def t3(d):
 
 
 def main():
+    if D.arg("--only-t1"):
+        t1(D.fetch(D.arg("--crypto-run"), "/tmp/cr", name="experiment-output"))
+        return
     fx = D.fetch(D.arg("--fixed-run"), "/tmp/fx")
     d = etf_daily(fx)
     d["date"] = pd.to_datetime(d["date"])
