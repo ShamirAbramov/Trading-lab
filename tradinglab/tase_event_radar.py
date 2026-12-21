@@ -4,13 +4,15 @@ from __future__ import annotations
 import argparse
 from collections.abc import Mapping
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 import json
 from pathlib import Path
 import re
 import unicodedata
 
 from .event_radar import watch_payload
+from .radar_aggregator import timestamp
+from .event_radar.tase_opening import IL
 from .event_radar.maya import fetch_maya_events
 from .event_radar.tase_opening import INDICES, scan_opening
 
@@ -123,7 +125,76 @@ def scan_tase_opening_payload(**kwargs):
     """Stable callable used by future ingestion; preserves incomplete-coverage counters."""
     result = scan_opening(**kwargs)
     return dict(state=result.state, expected=result.expected, evaluable=result.evaluable,
-                rejected=result.rejected, watches=[watch_payload(e) for e in result.watches])
+                rejected=result.rejected, blocked=result.blocked, detection_time=kwargs["now"].isoformat(),
+                watches=[watch_payload(e) for e in result.watches])
+
+
+def build_tase_snapshot(*, maya_watches, opening_payload, quotes_by_symbol, as_of: datetime,
+                        issuers=(), quote_max_age=timedelta(minutes=5)):
+    """Map both TASE scanners to the shared wire contract without inventing quotes."""
+    now = timestamp(as_of)
+    if now is None or quote_max_age <= timedelta(0):
+        raise ValueError("timezone-aware as_of and positive quote_max_age required")
+    by_id = {i.security_id: i for i in issuers}
+    by_symbol = {(i.yahoo_symbol or i.exchange_symbol): i for i in issuers}
+    opening = opening_payload or {}
+    groups = {"active_watch": [], "blocked_watch": []}
+
+    def append(*, ident, raw, trigger, reject=None, sid=None):
+        sym = raw.get("symbol")
+        issuer = by_id.get(sid) or by_symbol.get(sym)
+        sym = sym or (issuer.yahoo_symbol or issuer.exchange_symbol if issuer else f"TASE:{sid}")
+        quote = quotes_by_symbol.get(sym, {})
+        bid, ask = quote.get("bid"), quote.get("ask")
+        from math import isfinite
+        valid_quotes = all(type(v) in (int, float) and isfinite(v) and v > 0 for v in (bid, ask)) and ask >= bid
+        qt = timestamp(quote.get("quote_time")) if valid_quotes else None
+        if reject is None:
+            if qt is None:
+                reject = "MISSING_DATA"
+            elif not now - quote_max_age <= qt <= now:
+                reject = "STALE_DATA"
+            elif quote.get("liquidity_passed") is not True:
+                reject = quote.get("reject_reason") or "LIQUIDITY_NOT_VERIFIED"
+        status = "WATCH_ONLY" if reject is None else "WATCH_ONLY_BLOCKED"
+        item = dict(alert_id=ident, market="TASE", symbol=sym, status=status,
+                    company_name=(issuer.maya_name or next(iter(issuer.aliases), None)) if issuer else None,
+                    trigger_type=trigger, headline=raw.get("title"),
+                    source_url=raw.get("source_url"), event_time=raw.get("event_time"),
+                    quote_time=qt.isoformat() if qt else None, detection_time=raw.get("detection_time"),
+                    is_simulated_fill=False,
+                    metrics=dict(last_price=quote.get("price"), currency="ILS",
+                                 gap_from_open_pct=quote.get("gap_from_open_pct"),
+                                 change_from_prev_close_pct=quote.get("change_from_prev_close_pct"),
+                                 opening_gap_from_prev_close_pct=raw.get("gap_pct"),
+                                 dollar_or_ils_volume=raw.get("turnover_ils", quote.get("turnover_ils")),
+                                 spread_pct=100 * (ask - bid) / ((ask + bid) / 2) if valid_quotes else None),
+                    eligibility=dict(liquidity_passed=reject is None, reject_reason=reject, is_simulated_fill=False))
+        groups["active_watch" if reject is None else "blocked_watch"].append(item)
+
+    for row in maya_watches:
+        published = timestamp(row.get("event_time"))
+        if published is None or not now - timedelta(hours=24) <= published <= now:
+            continue
+        append(ident=f"MAYA:{row['event_id']}:{row['symbol']}", raw=row, trigger="MAYA_REPORT")
+    if opening.get("detection_time"):
+        day = timestamp(opening["detection_time"]).astimezone(IL).date()
+        for row in opening.get("watches", []):
+            append(ident=f"TASE-OPEN:{day}:{row['security_id']}", raw=row, trigger="TASE_OPENING_GAP",
+                   sid=row["security_id"])
+        for sid, sym, why in opening.get("blocked", []):
+            codes = {"turnover_not_unusual": "LOW_ILS_VOLUME", "unverified_or_stale_snapshot": "STALE_DATA",
+                     "not_open_at_detection": "NOT_OPEN_AT_DETECTION"}
+            append(ident=f"TASE-OPEN:{day}:{sid}", raw={"symbol": sym, "detection_time": opening["detection_time"]},
+                   trigger="TASE_OPENING_CHECK", reject=codes.get(why, "MISSING_DATA"), sid=sid)
+    rejects = opening.get("rejected", {})
+    coverage = dict(source_status="verified" if opening.get("state") == "evaluated" else "partial",
+                    universe_size=opening.get("expected"), scanned_ok=opening.get("evaluable"),
+                    stale_data=rejects.get("unverified_or_stale_snapshot", 0) if opening else None,
+                    missing_data=sum(rejects.get(k, 0) for k in (
+                       "conflicting_snapshot", "missing_snapshot", "invalid_price_basis",
+                       "missing_comparable_turnover_baseline", "invalid_turnover")) if opening else None)
+    return {"as_of": now.isoformat(), "coverage": coverage, **groups}
 
 
 def main() -> None:

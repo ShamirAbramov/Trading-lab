@@ -79,3 +79,28 @@ or licensed raw records. Unknown Yahoo and authenticated MAYA names stay null.
 The snapshot's existence later in the day is not evidence it was available
 before the morning scan; a separately timestamped membership feed is required.
 The MTRN seed is discovery-only: this roster does not include it in either index.
+
+## Unified dashboard export
+
+The TASE `build_tase_snapshot` consumes the normalized MAYA watches, the
+10:05 opening scan and independently timestamped quotes. The US
+`build_us_snapshot` consumes normalized Alpaca/Finnhub headlines or SEC
+filings and an authorized quote snapshot. Spread uses the bid/ask midpoint.
+US volume means USD traded notional on the caller's documented intraday
+window, not share count. A snapshot's capture clock is not a quote clock.
+
+Pass each batch to `tradinglab.radar_aggregator.write_batch(home, market=...,
+batch=...)`, with `market="TASE"` or `market="US"`. The default makes the data
+private. Specify `distribution_approved=True` **only** after verifying the
+provider's redistribution terms for the exact payload: Pages is public.
+The existing site builder reads those approved batches and emits
+`data/live_radar.json`. The Pages publish script carries yesterday's public
+output forward; the aggregator deduplicates event IDs and expires detections
+older than 24 hours. If sources are not configured, the UI reports unavailable
+coverage rather than claiming a successful empty scan.
+
+Documented provider interfaces: [Alpaca stock snapshots](https://docs.alpaca.markets/us/reference/stocksnapshots),
+[Finnhub company news](https://finnhub.io/docs/api/company-news), and
+[SEC RSS](https://www.sec.gov/about/rss-feeds). Provider transport still
+needs deployment with authorized credentials and verified MAYA field mapping.
+No schedule, brokerage integration, fake fills, or live transport is enabled here.
