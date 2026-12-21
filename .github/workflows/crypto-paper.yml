@@ -1,0 +1,25 @@
+# Crypto paper book (owner 21.12 "תוסיף למערכת כל מה שצריך על קריפטו"). PAPER ONLY: Coinbase public prices, no keys,
+# no exchange account, no orders, no link to the live robot's money. One job every 6 hours, each runs ~5h50m.
+name: crypto-paper
+on:
+  schedule:
+    - cron: "2 */6 * * *"
+  workflow_dispatch: {}
+permissions:
+  contents: write
+concurrency:
+  group: crypto-paper
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 358
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Watch 5-minute bars and keep the paper book
+        run: python .github/scripts/crypto_paper_run.py
+      - if: always()
+        run: bash .github/scripts/commit_state.sh "crypto paper book"
