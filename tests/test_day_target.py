@@ -79,8 +79,12 @@ class TargetLadderTest(unittest.TestCase):
     def tearDown(self):
         R.TARGET_LADDER_SINCE = self._old
 
-    def test_off_by_default(self):
-        R.TARGET_LADDER_SINCE = self._old
+    def test_owner_numbers(self):
+        self.assertEqual((R.TARGET_STREAK, R.TARGET_STEP_ILS, R.TARGET_CAP_ILS), (3, 50.0, 400.0))
+        self.assertEqual(R.TARGET_LADDER_SINCE, "2026-12-21")
+
+    def test_off_before_start(self):
+        R.TARGET_LADDER_SINCE = "2099-01-01"
         with tempfile.TemporaryDirectory() as home:
             bot = self._bot(home, [("2026-12-21", 300), ("2026-12-22", 300), ("2026-12-23", 300)])
             self.assertEqual(bot.day_target("2026-12-24"), 200.0)
