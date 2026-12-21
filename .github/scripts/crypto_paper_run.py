@@ -1,0 +1,76 @@
+"""Crypto paper book loop (tradinglab/crypto_paper.py). Runs ~5h50m per job, checks every closed 5-minute bar of
+~40 coins on Coinbase's free public candles, records paper entries at the first price after the signal bar closed.
+PAPER ONLY: no keys, no exchange account, no orders."""
+import json
+import os
+import sys
+import time
+from datetime import datetime, timedelta, timezone
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+from tradinglab import crypto_paper as CP  # noqa: E402
+from tradinglab.data.http import HttpClient  # noqa: E402
+
+PATH = os.environ.get("CRYPTO_PAPER_BOOK", "out/crypto_book.json")
+RUN_MIN = float(sys.argv[1] if len(sys.argv) > 1 else os.environ.get("CRYPTO_PAPER_MINUTES", "350"))
+H = {"User-Agent": "trading-lab paper research", "Accept": "application/json"}
+http = HttpClient()
+
+
+def candles(coin, start, end):
+    url = (f"https://api.exchange.coinbase.com/products/{coin}-USD/candles?granularity=300"
+           f"&start={start.strftime('%Y-%m-%dT%H:%M:%SZ')}&end={end.strftime('%Y-%m-%dT%H:%M:%SZ')}")
+    rows = json.loads(http.get(url, headers=H).decode())
+    out = [dict(time=datetime.fromtimestamp(r[0], timezone.utc).isoformat(), low=float(r[1]), high=float(r[2]),
+                open=float(r[3]), close=float(r[4]), volume=float(r[5])) for r in rows]
+    return sorted(out, key=lambda b: b["time"])
+
+
+def ticker(coin):
+    return float(json.loads(http.get(f"https://api.exchange.coinbase.com/products/{coin}-USD/ticker",
+                                     headers=H).decode())["price"])
+
+
+def main():
+    book = CP.load(PATH)
+    t_end = time.time() + RUN_MIN * 60
+    prev, bad, last_bar = {}, set(), None
+    while time.time() < t_end:
+        now = CP.now_utc()
+        bar_end = now.replace(second=0, microsecond=0) - timedelta(minutes=now.minute % 5)
+        if bar_end == last_bar or (now - bar_end).total_seconds() < 15:
+            time.sleep(10)
+            continue
+        last_bar = bar_end
+        day0 = bar_end.replace(hour=0, minute=0)
+        for coin in CP.COINS:
+            if coin in bad:
+                continue
+            try:
+                if prev.get(coin, (None,))[0] != day0:
+                    pd_ = candles(coin, day0 - timedelta(days=1), day0 - timedelta(minutes=5))
+                    prev[coin] = (day0, pd_)
+                recent = candles(coin, bar_end - timedelta(minutes=120), bar_end - timedelta(minutes=5))
+            except Exception as e:
+                if "404" in str(e) or "NotFound" in str(e):
+                    bad.add(coin)
+                continue
+            closed = [b for b in recent if datetime.fromisoformat(b["time"]) <= bar_end - timedelta(minutes=5)]
+            CP.manage(book, coin, closed, CP.now_utc())
+            sig = CP.signal(closed, prev[coin][1])
+            if sig and datetime.fromisoformat(sig["bar_time"]) == bar_end - timedelta(minutes=5):
+                try:
+                    px = ticker(coin)
+                except Exception:
+                    continue
+                t = CP.open_trade(book, coin, sig, px, CP.now_utc())
+                if t:
+                    print("ENTRY", json.dumps(t), flush=True)
+            time.sleep(0.15)
+        CP.save(PATH, book)
+    CP.save(PATH, book)
+    print("BOOK", json.dumps(CP.summary(book)), flush=True)
+
+
+if __name__ == "__main__":
+    main()
