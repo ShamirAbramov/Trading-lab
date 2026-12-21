@@ -1,0 +1,29 @@
+name: TASE Event Radar fixture CI
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/tase-event-radar-ci.yml'
+      - 'tradinglab/event_radar/**'
+      - 'tradinglab/tase_event_radar.py'
+      - 'tests/test_event_radar*'
+      - 'tests/test_tase_event_radar.py'
+      - 'tests/tase_event_radar_wire.cjs'
+permissions:
+  contents: read
+jobs:
+  fixtures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install pytest==8.4.2
+      - run: python -m pytest -q tests/test_event_radar_maya.py tests/test_event_radar_opening.py tests/test_tase_event_radar.py
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tests/tase_event_radar_wire.cjs
