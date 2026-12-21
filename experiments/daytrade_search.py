@@ -32,6 +32,9 @@ FOLLOW-UP PRE-REGISTERED 2026-12-21 ~01:30 UTC after the crypto run (C2 beat its
 each family's variant by TRAIN NET per trade (what pays), not by the gap to the twin. Same hold-out rule.
 ROBUSTNESS PRE-REGISTERED 2026-12-21 ~01:35 UTC after C6 showed +0.48%/trade on the hold-out (p_bonf 0.66): rerun
 with --cost 0.002 (0.20% per side) and --delay 0.002 (enter at the NEXT bar's open, 0.20% worse). Only C6 is judged.
+SMALL-CAP ROBUSTNESS PRE-REGISTERED 2026-12-21 ~02:30 UTC after the small-cap run (F1 15-min range: train +0.36%,
+hold-out +0.24% a trade at 0.25%/side, p_bonf 0.52): rerun at --cost 0.005 (0.50% per side, the spread of a thin
+small cap in the first half hour) and report every family's net per year.
 Usage: daytrade_search.py --phase gap --daily-run RUN --min5-runs R1,R2 | --phase fixed --fixed-run RUN
        | --phase crypto --crypto-run RUN
 """
@@ -396,7 +399,9 @@ def judge(res, ndays_by_period):
         pb = None if p is None else min(1.0, p * nf)
         tpd = len(ho) / max(1, ndays_by_period["hold"])
         net = float(ho["net"].mean())
-        verdicts[fam] = dict(chosen=best, hold_trades=int(len(ho)), trades_per_day=round(tpd, 2),
+        allr = rows.assign(y=rows["t"].dt.year)
+        by_year = {int(y): [int(len(g)), round(float(g["net"].mean()), 5)] for y, g in allr.groupby("y")}
+        verdicts[fam] = dict(chosen=best, by_year_n_net=by_year, hold_trades=int(len(ho)), trades_per_day=round(tpd, 2),
                              hold_net_per_trade=round(net, 5), hold_vs_random=round(float(ho["d"].mean()), 5),
                              p_bonf=None if pb is None else round(pb, 4),
                              ils_per_day_20k=round(net * PER_TRADE * tpd, 1),
