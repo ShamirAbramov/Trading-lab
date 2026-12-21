@@ -876,10 +876,6 @@ function ladder(stop, entry, target, now, z) {
   if (now != null && isFinite(now)) h += `<div class="now" style="left:${x(now)}%"></div><div class="nowl" style="left:${x(now)}%">עכשיו ${usd(now)}</div>`;
   return h + `</div>`;
 }
-function copyOrder(sym, n, entry, stop, target) {
-  const t = `BUY ${n} ${sym} LIMIT ${entry.toFixed(2)} | STOP ${stop.toFixed(2)} | TARGET ${target.toFixed(2)} | EXIT BY CLOSE`;
-  (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast("הפקודה הועתקה — הדבק אצל הברוקר"), () => prompt("העתק את הפקודה:", t));
-}
 function takeSig(sym, n, px, stop, target) {
   const cash = myPf().cash, fit = Math.floor((cash - COMMISSION) / px);   // a second signal may not fit in the book
   if (fit < 1) return toast("אין מזומן פנוי בתיק הווירטואלי — כבר יש עסקה פתוחה. מוכרים אותה קודם.");
@@ -891,7 +887,7 @@ function sigCard(e, opts = {}) {
   const entry = rec?.entry ?? e.price, closed = rec && rec.status === "closed";
   const px = closed ? rec.exit : (e.now ?? e.price);
   const R = rOf(entry, e.stop, px), pnl = z.shares ? Math.round(z.shares * (px - entry) * fx) : null;
-  const isA = e.grade === "A", live = st.k === "live" && isA;
+  const isA = e.grade === "A", booked = e.robot?.ok === true, live = st.k === "live" && isA && booked;
   const ageMin = Math.round((Date.now() - new Date(e.time)) / 60000), left = 45 - ageMin;
   const chase = live && R != null && R > 0.5;            // price already ran > half the risk above entry
   const held = myPf().pos?.[e.symbol];
@@ -904,16 +900,15 @@ function sigCard(e, opts = {}) {
   return `<div class="sigc ${live ? "live" : ""}">
     <div class="top">${logo(e.symbol)}<div class="nm"><b>${esc(name(e.symbol))} <span class="mut" style="font-size:13px;font-weight:500">${esc(e.symbol)}</span></b>
       <small>${isA ? "פריצה A" : "פריצה B"} · ${ilTime(e.time)} · ${ago(e.time)}</small></div><span class="pill ${st.k}">${st.he}</span></div>
-    ${isA ? `<div class="act">${closed ? "נסגרה" : held ? "✅ בתיק שלך" : "⚡ קונים"} ${shares(held ? held.qty : z.shares)} ב-<span class="num">${usd(held ? held.avg : entry)}</span><small>≈${ils(z.cost)} מהתיק${closed ? "" : " · לא הגיעה לסטופ/יעד? מוכרים בסוף היום"}</small></div>`
-          : `<div class="act" style="font-size:15px">לא נכנסים — רק מעקב<small>נכנסים רק אחרי שפריצה אחת היום כבר הצליחה</small></div>`}
-    ${e.robot ? `<div class="${e.robot.ok ? "okl" : "warnl"}">🤖 ${e.robot.ok ? `הרובוט נכנס: ${e.robot.shares} מניות ב-${usd(e.robot.price)}` : `הרובוט לא נכנס: ${esc(e.robot.reason)}`}</div>` : ""}
+    ${isA && (booked || held || closed) ? `<div class="act">${closed ? "תוצאת מעקב מדומה" : held ? "✅ בתיק הווירטואלי" : "🧪 נפתחה עסקה מדומה"} ${shares(held ? held.qty : z.shares)} ב-<span class="num">${usd(held ? held.avg : entry)}</span><small>≈${ils(z.cost)} מהתיק${closed ? "" : " · לא הגיעה לסטופ/יעד? מוכרים בסוף היום"}</small></div>`
+          : `<div class="act" style="font-size:15px">למעקב בלבד<small>לא מוצגת עסקה מאושרת</small></div>`}
+    ${e.robot ? `<div class="${e.robot.ok ? "okl" : "warnl"}">🤖 ${e.robot.ok ? `הרובוט נכנס בסימולציה: ${e.robot.shares} מניות ב-${usd(e.robot.price)}` : `הרובוט לא נכנס: ${esc(e.robot.reason)}`}</div>` : ""}
     ${note}
     ${ladder(e.stop, entry, e.target, closed ? rec.exit : (e.now ?? null), isA ? z : null)}
-    ${isA && R != null ? `<div class="pnl"><span>${closed ? "תוצאה" : "רווח/הפסד עכשיו"}</span><span><b class="num ${cls(pnl)}">${pnl != null ? (pnl > 0 ? "+" : "") + ils(pnl) : "—"}</b> <small class="mut">${R >= 0 ? "+" : ""}${R.toFixed(2)}R</small></span></div>` : ""}
+    ${isA && R != null ? `<div class="pnl"><span>${closed ? "תוצאה מדומה" : "רווח/הפסד תאורטי"}</span><span><b class="num ${cls(pnl)}">${pnl != null ? (pnl > 0 ? "+" : "") + ils(pnl) : "—"}</b> <small class="mut">${R >= 0 ? "+" : ""}${R.toFixed(2)}R</small></span></div>` : ""}
     ${opts.noBtn ? "" : `<div class="acts">
       ${live && !held && !chase && z.shares ? `<button class="btn buy" onclick="takeSig('${e.symbol}',${z.shares},${(e.now ?? entry).toFixed(4)},${e.stop},${e.target})">✅ נכנסתי</button>` : ""}
       ${live && held ? `<button class="btn sell" onclick="sell('${e.symbol}',${held.qty},${px.toFixed(4)});render()">מכרתי</button>` : ""}
-      ${isA && !closed ? `<button class="btn ghost" onclick="copyOrder('${e.symbol}',${z.shares},${entry},${e.stop},${e.target})">📋 פקודה</button>` : ""}
       <button class="btn ghost" onclick="openStock('${e.symbol}','day')">📈 גרף</button></div>`}
     <details class="whyd"><summary>למה הסיגנל הזה?</summary><div style="margin-top:6px">${why.map(w => `<span class="chip ${w.includes("✓") ? "g" : ""}">${esc(w)}</span>`).join("")}</div>${fc ? `<div style="margin-top:6px;font-size:13.5px">📊 ${esc(fc)}</div>` : ""}</details>
   </div>`;

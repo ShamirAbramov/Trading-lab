@@ -58,6 +58,52 @@ class PointInTimeEligibility(unittest.TestCase):
         self.assertEqual(result["session_summary"]["no_eligible_symbols"], 0)
         self.assertEqual(records[0]["market_eligibility"]["state"], "eligible")
 
+    def test_unresolved_eligibility_is_not_no_eligible_names(self):
+        args = SimpleNamespace(begin=self.day, end=self.day, holdout_from=self.day, feed_lag=0,
+                               min_market_cap_usd=10e9, min_median_dollar_volume_usd=100e6, capital=6000.)
+        for snapshot in ({}, {("AAA", self.day): (self.open, "common_stock", 15e9, 101e6)},
+                         {("AAA", self.day): (self.open-replay.M, "common_stock", None, 101e6)}):
+            with self.subTest(snapshot=snapshot):
+                report, _ = replay.evaluate({}, {}, {}, {"AAA"}, args, snapshot)
+                summary = report["holdout_replay"]["session_summary"]
+                self.assertEqual(summary["unknown_eligibility_no_known_eligible"], 1)
+                self.assertEqual(summary["no_eligible_symbols"], 0)
+                self.assertEqual(summary["testable_with_no_priced_confirmed_long"], 0)
+
+    def test_missing_snapshot_alongside_eligible_name_is_partial(self):
+        args = SimpleNamespace(begin=self.day, end=self.day, holdout_from=self.day, feed_lag=0,
+                               min_market_cap_usd=10e9, min_median_dollar_volume_usd=100e6, capital=6000.)
+        snapshot = {("AAA", self.day): (self.open-replay.M, "common_stock", 15e9, 101e6)}
+        report, _ = replay.evaluate({}, {}, {}, {"AAA", "BBB"}, args, snapshot)
+        summary = report["holdout_replay"]["session_summary"]
+        self.assertEqual(summary["sessions_with_incomplete_eligibility"], 1)
+        self.assertEqual(summary["eligible_with_incomplete_evaluation"], 1)
+        self.assertEqual(summary["eligible_without_complete_or_warmed_data"], 1)
+        self.assertEqual(summary["no_eligible_symbols"], 0)
+
+    def test_partial_market_day_is_not_full_no_trade_day(self):
+        begin = date(2025, 9, 1)
+        days = list(cal.trading_days(begin, self.day))
+        args = SimpleNamespace(begin=begin, end=self.day, holdout_from=self.day, feed_lag=0,
+                               window=60, history=20, min_history=5, min_rvol=1.5, min_dollars=0, max_spread_bps=20.,
+                               min_market_cap_usd=10e9, min_median_dollar_volume_usd=100e6, capital=6000.)
+        data, snapshot = {}, {}
+        for d in days:
+            op, end = cal.session(d)
+            data["AAA", d] = {
+                op + replay.M*i: replay.Candle(Bar(op + replay.M*i, 100, 101, 99, 100, 100))
+                for i in range(int((end-op)/replay.M))}
+            for sym in ("AAA", "BBB"):
+                snapshot[sym, d] = (op-replay.M, "common_stock", 15e9, 101e6)
+        for symbols, full, partial in (({"AAA"}, 1, 0), ({"AAA", "BBB"}, 0, 1)):
+            with self.subTest(symbols=symbols):
+                report, _ = replay.evaluate(data, set(), {}, symbols, args, snapshot)
+                summary = report["holdout_replay"]["session_summary"]
+                self.assertEqual(summary["fully_evaluable_ohlcv_sessions"], full)
+                self.assertEqual(summary["testable_with_no_priced_confirmed_long"], full)
+                self.assertEqual(summary["eligible_with_incomplete_evaluation"], partial)
+                self.assertEqual(summary["observed_subset_without_priced_confirmed_long"], 1)
+
     def test_rejects_duplicates_and_naive_timestamp(self):
         with TemporaryDirectory() as d:
             p = Path(d, "market.csv")

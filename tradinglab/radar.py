@@ -116,8 +116,33 @@ def alert_text(e: dict) -> str:
 
 
 def alert_title(e: dict) -> str:
-    q = f" · {e['shares']} מניות" if e.get("shares") else ""
-    return f"⚡ קונים {e['symbol']}{q}"
+    return f"👀 {e['symbol']} · למעקב בלבד"
+
+
+def observation_timing(quote: dict, observed_at) -> dict:
+    """Record feed time separately from local detection; don't assume fresh when missing."""
+    t = quote.get("time")
+    if t is None or getattr(t, "tzinfo", None) is None or t.utcoffset() is None:
+        return dict(observed_at=observed_at.isoformat(), quote_at=None,
+                    quote_age_seconds=None, quote_freshness="unknown")
+    age = (observed_at - t).total_seconds()
+    return dict(observed_at=observed_at.isoformat(), quote_at=t.isoformat(),
+                quote_age_seconds=round(age, 1),
+                quote_freshness="fresh" if 0 <= age <= 90 else "stale" if age > 90 else "invalid")
+
+
+def entry_notice(candidate: dict, result: dict) -> tuple[str, str]:
+    """Describe the actual decision; a candidate is never an executed order."""
+    sym = candidate["symbol"]
+    if result.get("ok") is not True:
+        reason = result.get("reason") or "לא התקבל אישור כניסה"
+        quality = {"stale": " · הציטוט באיחור", "invalid": " · זמן ציטוט לא תקין",
+                   "unknown": " · זמן הציטוט לא אומת"}.get(candidate.get("quote_freshness"), "")
+        return alert_title(candidate), (f"מחיר בזיהוי: ${candidate['price']:.4g}{quality} · לא נפתחה עסקה.\n"
+                                        f"סיבה: {reason}")
+    order = result["order"]
+    return (f"🧪 {sym} · נפתחה עסקה מדומה",
+            f"{order['shares']:,} מניות במחיר מדומה ${order['price']:.4g} · בלי כסף אמיתי.")
 
 
 def alert_extras(sym: str) -> dict:

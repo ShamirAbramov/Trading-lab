@@ -678,10 +678,12 @@ class Cloud:
         from .core.io import write_json
         from .data.market_universe import movers
         from .radar import arm_levels
-        new = [m["symbol"] for m in movers(self.http) if m["symbol"] not in armed][:max_new]
+        day = self.now.astimezone(cal.ET).date()
+        # Yesterday's levels do not mean the symbol is armed for today's opening.
+        armed = {sym: levels for sym, levels in armed.items() if levels.get("day") == day.isoformat()}
+        new = list(dict.fromkeys(m["symbol"] for m in movers(self.http) if m["symbol"] not in armed))[:max_new]
         if not new:
             return armed
-        day = self.now.astimezone(cal.ET).date()
         for sym in new:
             try:
                 bars = self.provider.intraday(sym, "5m", 2).bars
@@ -779,7 +781,7 @@ class Cloud:
                 from .robot import RISK_FRACTION, MAX_POSITION_FRACTION
                 ev.update(radar.size(ev["price"], ev["stop"], fx_rate, risk_ils=_eq * RISK_FRACTION,
                                      max_pos_ils=_eq * MAX_POSITION_FRACTION))
-                ev["time"] = self.now.isoformat()
+                ev.update(time=self.now.isoformat(), **radar.observation_timing(q, self.now))
                 events.append(ev)
                 breakouts.append(sym)
                 # alerts only for A-grade breakouts (the ones the breakouts-only book takes); one per level
@@ -791,19 +793,14 @@ class Cloud:
                         forecasts.save(self.ws.home, {sym: fa}, self.now)
                     except Exception as e:
                         _log(f"forecast failed for {sym}: {type(e).__name__}: {e}")
-                    # the robot executes it by itself; one alert per stock per day (a higher break is not a new trade)
-                    from .robot import TARGET_R
-                    shown = dict(ev, target=round(ev["price"] + TARGET_R * (ev["price"] - ev["stop"]), 4))
+                    # The internal paper book decides; the alert must describe that decision.
                     res = bot.enter(ev, fx_rate, self.now)
                     if res["ok"]:
                         o = res["order"]
                         ev.update(robot=dict(ok=True, shares=o["shares"], price=o["price"]))
-                        title = f"🤖 הרובוט קנה {sym} · {o['shares']} מניות"
-                        body = radar.alert_text(dict(shown, shares=o["shares"], price=o["price"],
-                                                     cost_ils=round(o["shares"] * o["price"] * fx_rate)))
                     else:
                         ev.update(robot=dict(ok=False, reason=res["reason"]))
-                        title, body = radar.alert_title(ev), radar.alert_text(shown) + f"\n🤖 הרובוט לא נכנס: {res['reason']}"
+                    title, body = radar.entry_notice(ev, res)
                     sent += hub.notify("signal", title, body, key=f"radar-{sym}-{day}",
                                        priority=5, tags=["zap"], extras=radar.alert_extras(sym), phone=True)
                 continue
@@ -835,7 +832,7 @@ class Cloud:
                 rv = round(q["day_volume"] / (lv["adv"] * radar.expected_volume_fraction(mins)), 2)
             thin = rv is not None and rv < radar.MIN_RVOL
             ev = dict(symbol=sym, price=round(q["price"], 4), level=float(th), change_pct=round(chg, 2), rvol=rv,
-                      grade="W", time=self.now.isoformat(), thin=thin)
+                      grade="W", time=self.now.isoformat(), thin=thin, **radar.observation_timing(q, self.now))
             events.append(ev)
             breakouts.append(sym)
             vol_txt = (f"נפח נמוך (פי {rv} מהרגיל לשעה הזו) — תנועה דלילה, לא איתות כניסה" if thin else
