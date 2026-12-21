@@ -11,6 +11,8 @@ complete days, with its own seed.
 Extra checks (all pre-registered here before the run): next-bar-open entry; 0.20% per side; without each coin's last
 30 days before it stopped trading (> 40 days before the data end); top 20 coins by dollar volume only; how much of
 the profit comes from the best 10 trades, the best 3 coins and the best 5 days.
+Codex 21.12: a window whose closing bar is missing (and no stop or target hit) is flagged; the base result is
+also reported on full windows only (strategy and twin).
 Usage: c6_rerun.py --crypto-run RUN. Writes out/c6_rerun.json, prints C6R lines."""
 import json
 import os
@@ -84,10 +86,12 @@ def walk(t, o, h, l, c, i, e, cost, stop=0.04, tp=0.05, slip=0.0005, mins=30):
     sp, tq = e * (1 - stop), e * (1 + tp)
     for j in range(i + 1, j1):
         if l[j] <= sp:
-            return min(sp, o[j]) * (1 - slip) / e - 1 - 2 * cost
+            return min(sp, o[j]) * (1 - slip) / e - 1 - 2 * cost, True
         if h[j] >= tq:
-            return tq / e - 1 - 2 * cost
-    return c[j1 - 1] / e - 1 - 2 * cost
+            return tq / e - 1 - 2 * cost, True
+    return c[j1 - 1] / e - 1 - 2 * cost, bool(t[j1 - 1] == end_t)   # Codex 21.12: the bar that ends the window
+                                                                     # may be missing; flag it instead of using
+                                                                     # the last close quietly
 
 
 def run_variant(df, idx, cost=0.001, next_open=False, rng_seed=11):
@@ -114,7 +118,7 @@ def run_variant(df, idx, cost=0.001, next_open=False, rng_seed=11):
             a, b = starts[sym[i]]
             j1 = a + np.searchsorted(t[a:b], end_t, side="right")      # search only this coin's (sorted) times
             sp, tq = e * 0.96, e * 1.05
-            net = None
+            net, full = None, True
             for j in range(ii, j1):
                 if l[j] <= sp:
                     net = min(sp, o[j]) * 0.9995 / e - 1 - 2 * cost
@@ -124,10 +128,11 @@ def run_variant(df, idx, cost=0.001, next_open=False, rng_seed=11):
                     break
             else:
                 if j1 > ii:
-                    net = c[j1 - 1] / e - 1 - 2 * cost
+                    net, full = c[j1 - 1] / e - 1 - 2 * cost, bool(t[j1 - 1] == end_t)
         else:
             a, b = starts[sym[i]]
-            net = walk(t[a:b], o[a:b], h[a:b], l[a:b], c[a:b], i - a, c[i], cost)
+            w = walk(t[a:b], o[a:b], h[a:b], l[a:b], c[a:b], i - a, c[i], cost)
+            net, full = w if w else (None, True)
         if net is None:
             continue
         # twin: same coin, same time of day, one of its previous 10 complete days
@@ -142,11 +147,12 @@ def run_variant(df, idx, cost=0.001, next_open=False, rng_seed=11):
         if not cands:
             continue
         j = cands[rng.integers(len(cands))]
-        tw = walk(t[a:b], o[a:b], h[a:b], l[a:b], c[a:b], j - a, c[j], cost)
-        if tw is None:
+        w = walk(t[a:b], o[a:b], h[a:b], l[a:b], c[a:b], j - a, c[j], cost)
+        if w is None:
             continue
-        rows.append((pd.Timestamp(t[i]), sym[i], net, tw))
-    return pd.DataFrame(rows, columns=["t", "sym", "net", "tw"])
+        tw, tw_full = w
+        rows.append((pd.Timestamp(t[i]), sym[i], net, tw, full, tw_full))
+    return pd.DataFrame(rows, columns=["t", "sym", "net", "tw", "full", "tw_full"])
 
 
 def boot_p(x, days, n=2000, seed=5):
@@ -197,6 +203,11 @@ def main():
     top20 = set(dv.index[:20])
     base = run_variant(df, idx)
     emit("base", summary(base, None))
+    yr = base["t"].dt.year
+    emit("missing_window_end_by_year", {int(y): dict(trades=int(len(g)), strategy_missing=int((~g["full"]).sum()),
+                                                     twin_missing=int((~g["tw_full"]).sum()))
+                                        for y, g in base.groupby(yr)})
+    emit("base_full_windows_only", summary(base[base["full"] & base["tw_full"]], None))
     near_dead = base.apply(lambda r: r["sym"] in dead.index and r["t"] >= dead[r["sym"]] - pd.Timedelta(days=30), axis=1)
     emit("without_last_30_days_of_dead_coins", summary(base[~near_dead], None))
     emit("top20_coins", summary(base[base["sym"].isin(top20)], None))
