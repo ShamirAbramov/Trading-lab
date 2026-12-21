@@ -65,6 +65,32 @@ class CryptoPaperTest(unittest.TestCase):
         done = CP.manage(book, "AAA", bars, datetime(2026, 12, 21, 10, 40, 15, tzinfo=timezone.utc))
         self.assertEqual((done[0]["exit_reason"], done[0]["exit"]), ("time", 100))
 
+    def test_limit_fill_needs_penetration(self):
+        prev = bar(0, 100, 100, 100, 100, 1)
+        self.assertIsNone(CP.limit_fill([prev, bar(1, 100, 100, 97, 99, 1)]))      # touches 97, not 0.3% through
+        f = CP.limit_fill([prev, bar(1, 100, 100, 96.6, 99, 1)])
+        self.assertAlmostEqual(f["price"], 97.0)
+        f = CP.limit_fill([prev, bar(1, 95, 96, 94, 95, 1)])                      # opened under the limit
+        self.assertAlmostEqual(f["price"], 95.0)
+
+    def test_limit_same_bar_stop_and_caps(self):
+        end = T0 + timedelta(minutes=10)
+        book = CP.empty_book("crypto_limit")
+        f = CP.limit_fill([bar(0, 100, 100, 100, 100, 1), bar(1, 100, 100, 88, 89, 1)])
+        t = CP.open_limit(book, "AAA", f, end)
+        self.assertEqual((t["exit_reason"], book["open"]), ("stop", []))
+        self.assertLess(t["pnl_ils"], 0)
+        f = CP.limit_fill([bar(0, 100, 100, 100, 100, 1), bar(1, 100, 100, 96, 99, 1)])
+        self.assertIsNotNone(CP.open_limit(book, "BBB", f, end))
+        self.assertIsNone(CP.open_limit(book, "BBB", dict(f, bar_time="y"), end))   # one per coin
+        CP.open_limit(book, "CCC", f, end)
+        CP.open_limit(book, "DDD", f, end)
+        self.assertIsNone(CP.open_limit(book, "EEE", f, end))                      # max 3 open
+        done = CP.manage(book, "BBB", [bar(2, 97, 101, 96.5, 100, 1)], end + timedelta(minutes=5))
+        self.assertEqual(done[0]["exit_reason"], "target")
+        done = CP.manage(book, "CCC", [bar(2, 97, 98, 96.5, 97, 1)], end + timedelta(minutes=40))
+        self.assertEqual(done, [])                                                 # 6-hour hold, not 30 min
+
     def test_paper_only(self):
         src = open(CP.__file__).read() + open(".github/scripts/crypto_paper_run.py").read()
         for word in ("api_key", "secret", "/orders", "ALPACA", "binance.com/api"):

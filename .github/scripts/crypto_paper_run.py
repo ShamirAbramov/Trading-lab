@@ -31,8 +31,12 @@ def ticker(coin):
                                      headers=H).decode())["price"])
 
 
+LIMIT_PATH = os.path.join(os.path.dirname(PATH), "limit.json")
+
+
 def main():
     book = CP.load(PATH)
+    lbook = CP.load(LIMIT_PATH) if os.path.exists(LIMIT_PATH) else CP.empty_book("crypto_limit")
     t_end = time.time() + RUN_MIN * 60
     prev, bad, last_bar = {}, set(), None
     while time.time() < t_end:
@@ -61,6 +65,12 @@ def main():
                 ok += 1
                 moves.append((round(100 * (closed[-1]["close"] / closed[-1]["open"] - 1), 2), coin))
             CP.manage(book, coin, closed, CP.now_utc())
+            CP.manage(lbook, coin, closed, CP.now_utc())
+            fill = CP.limit_fill(closed)
+            if fill and datetime.fromisoformat(fill["bar_time"]) == bar_end - timedelta(minutes=5):
+                lt = CP.open_limit(lbook, coin, fill, bar_end)
+                if lt:
+                    print("LIMIT", json.dumps(lt), flush=True)
             sig = CP.signal(closed, prev[coin][1])
             if sig and datetime.fromisoformat(sig["bar_time"]) == bar_end - timedelta(minutes=5):
                 try:
@@ -72,10 +82,12 @@ def main():
                     print("ENTRY", json.dumps(t), flush=True)
             time.sleep(0.15)
         print(f"bar {bar_end:%H:%M} coins {ok}/{len(CP.COINS)} no-market {sorted(bad)} "
-              f"biggest drop {min(moves) if moves else None} open {len(book['open'])}", flush=True)
+              f"biggest drop {min(moves) if moves else None} open {len(book['open'])}+{len(lbook['open'])}", flush=True)
         CP.save(PATH, book)
+        CP.save(LIMIT_PATH, lbook)
     CP.save(PATH, book)
-    print("BOOK", json.dumps(CP.summary(book)), flush=True)
+    CP.save(LIMIT_PATH, lbook)
+    print("BOOK", json.dumps(CP.summary(book)), "LIMIT", json.dumps(CP.summary(lbook)), flush=True)
 
 
 if __name__ == "__main__":

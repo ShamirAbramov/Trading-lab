@@ -30,8 +30,49 @@ COINS = ["BTC", "ETH", "SOL", "XRP", "DOGE", "ADA", "SHIB", "DOT", "LINK", "LTC"
          "HBAR", "ICP", "FET", "WIF", "PEPE", "AXS", "RUNE", "TRUMP", "WLD", "ENA"]
 
 
-def empty_book() -> dict:
-    return dict(kind="crypto_flush", start=START, account_ils=ACCOUNT_ILS, open=[], closed=[], seen={})
+# Rule 2 (owner 21.12 "להוסיף", experiments/monthly_paths.py T1, strict fills): a buy order rests 3% under the last
+# closed 5-minute bar; it fills when the next bar's low goes 0.3% through it, at the limit (or the bar's open if it
+# opened below); +4% target, -8% stop (the fill bar itself can stop it), out after 6 hours. Hold-out 2023-2026
+# +3.7% a month on average, but +8.1% (2023), +7.2% (2024), +0.1% (2025), -1.1% (2026): tracked forward to see.
+# The order is placed before the bar (from the previous close), so a fill read from that bar is not an entry back
+# in time; its time is recorded as the end of the bar that filled it.
+LIMIT_DIST, LIMIT_PEN = 0.03, 0.003
+LIMIT_TARGET, LIMIT_STOP, LIMIT_HOLD_MIN = 0.04, 0.08, 360
+
+
+def empty_book(kind: str = "crypto_flush") -> dict:
+    return dict(kind=kind, start=START, account_ils=ACCOUNT_ILS, open=[], closed=[], seen={})
+
+
+def limit_fill(bars: List[dict]) -> Optional[dict]:
+    """The last bar is the one just closed; the order rested at the bar before's close x (1 - 3%)."""
+    if len(bars) < 2 or not bars[-2]["close"] > 0:
+        return None
+    lim = bars[-2]["close"] * (1 - LIMIT_DIST)
+    b = bars[-1]
+    if b["low"] <= lim * (1 - LIMIT_PEN):
+        return dict(bar_time=b["time"], limit=lim, price=min(lim, b["open"]), bar_low=b["low"])
+    return None
+
+
+def open_limit(book: dict, coin: str, fill: dict, now_bar_end: datetime) -> Optional[dict]:
+    key = f"{coin}@{fill['bar_time']}"
+    busy = any(t["coin"] == coin for t in book["open"])
+    if key in book["seen"] or busy or len(book["open"]) >= MAX_OPEN:
+        book["seen"].setdefault(key, "skipped")
+        return None
+    t = dict(coin=coin, signal_bar=fill["bar_time"], entry=round(fill["price"], 10), limit=round(fill["limit"], 10),
+             entered_at=now_bar_end.isoformat(), size_ils=round(PER_TRADE, 2), target=LIMIT_TARGET, stop=LIMIT_STOP,
+             hold_min=LIMIT_HOLD_MIN, day=now_bar_end.astimezone(IL).date().isoformat())
+    book["seen"][key] = "opened"
+    if fill["bar_low"] <= t["entry"] * (1 - LIMIT_STOP):             # the fill bar went on down to the stop
+        ret = -LIMIT_STOP - 0.001 - 2 * FEE
+        t.update(exit=round(t["entry"] * (1 - LIMIT_STOP), 10), exit_reason="stop", closed_at=now_bar_end.isoformat(),
+                 ret_pct=round(100 * ret, 3), pnl_ils=round(t["size_ils"] * ret, 2))
+        book["closed"].append(t)
+        return t
+    book["open"].append(t)
+    return t
 
 
 def signal(bars: List[dict], prev_day: List[dict]) -> Optional[dict]:
@@ -67,8 +108,8 @@ def manage(book: dict, coin: str, bars_after: List[dict], now: datetime) -> List
     done = []
     for t in [t for t in book["open"] if t["coin"] == coin]:
         ent = datetime.fromisoformat(t["entered_at"])
-        end = ent + timedelta(minutes=HOLD_MIN)
-        stop, tgt = t["entry"] * (1 - STOP), t["entry"] * (1 + TARGET)
+        end = ent + timedelta(minutes=t.get("hold_min", HOLD_MIN))
+        stop, tgt = t["entry"] * (1 - t.get("stop", STOP)), t["entry"] * (1 + t.get("target", TARGET))
         px, why = None, None
         for b in sorted(bars_after, key=lambda b: b["time"]):
             bt = datetime.fromisoformat(b["time"])
