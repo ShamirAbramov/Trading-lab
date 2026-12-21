@@ -51,3 +51,31 @@ of passing fixtures. Before connecting live, verify authenticated catalogue acce
 provider schema and time precision, legal use of any derived public display, official
 effective constituent history, exchange session/auction state and same-time comparable
 turnover availability. Then observe coverage and alert lag in a private paper pilot.
+
+## Scanner facade and user-supplied example
+The scanner-facing module is `tradinglab/tase_event_radar.py`.
+`python -m tradinglab.tase_event_radar` inspects the local universe; it cannot
+make requests or trigger trades. The canonical payload carries `status`,
+`is_simulated_fill=False`, source `event_time` and `detection_time` in UTC,
+and explicit `event_time_ist` and `detection_time_ist` with Israel offsets.
+
+The user-proposed path is `https://mayaapi.tase.co.il/api/report/filter`.
+It has not been verified as a documented, authorized feed by us. Do not send
+guessed authentication headers, assume `Reports/RptCode/PubDate` are current,
+or turn fetch errors into empty results. The response adapter is configured
+with the verified provider envelope and field map; fixtures demonstrate the
+contract only. A missing publication time cannot fall back to detection time.
+Issuer fallback strips the legal suffix from a name only when it matches
+exactly one validated issuer; stable security ID takes precedence. The bundled
+`tase_universe.json` remains incomplete until both memberships and mapping
+are sourced and date-validated; it is not passed to a live scheduler.
+
+`PYTHONPATH=. python -m pytest -q tests/test_event_radar_maya.py tests/test_event_radar_opening.py tests/test_tase_event_radar.py`
+
+The included historical roster is derived from the public TASE weights exports
+for 2026-12-21 at index IDs 137 and 147, with exactly 124 and 60 displayed
+constituents. It stores identifiers and display names only, not weights/prices
+or licensed raw records. Unknown Yahoo and authenticated MAYA names stay null.
+The snapshot's existence later in the day is not evidence it was available
+before the morning scan; a separately timestamped membership feed is required.
+The MTRN seed is discovery-only: this roster does not include it in either index.

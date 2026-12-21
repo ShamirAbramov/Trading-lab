@@ -2,7 +2,7 @@
 from dataclasses import asdict
 
 from .maya import MayaEvent
-from .tase_opening import OpeningWatch
+from .tase_opening import IL, OpeningWatch
 
 
 def watch_payload(event: MayaEvent | OpeningWatch) -> dict:
@@ -20,4 +20,8 @@ def watch_payload(event: MayaEvent | OpeningWatch) -> dict:
             if t.tzinfo is None or t.utcoffset() is None:
                 raise ValueError("timezone-aware source and detection timestamps required")
             payload[field] = t.isoformat()
+    for field in ("event_time", "detection_time"):
+        t = getattr(event, field)
+        payload[field + "_ist"] = t.astimezone(IL).isoformat()
+    payload["is_simulated_fill"] = False
     return payload
