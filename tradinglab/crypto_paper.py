@@ -61,14 +61,18 @@ def open_trade(book: dict, coin: str, sig: dict, price: float, now: datetime) ->
 
 
 def manage(book: dict, coin: str, bars_after: List[dict], now: datetime) -> List[dict]:
-    """Close this coin's open trades on the bars that STARTED after entry (stop first if a bar hits both)."""
+    """Close this coin's open trades. Only bars that START at or after the entry and before entry + HOLD_MIN count
+    (a bar that starts inside the window and ends after it is the last one); the stop counts first if a bar hits
+    both. When the window is over, the trade exits at the close of the last bar inside it."""
     done = []
     for t in [t for t in book["open"] if t["coin"] == coin]:
         ent = datetime.fromisoformat(t["entered_at"])
+        end = ent + timedelta(minutes=HOLD_MIN)
         stop, tgt = t["entry"] * (1 - STOP), t["entry"] * (1 + TARGET)
         px, why = None, None
-        for b in bars_after:
-            if datetime.fromisoformat(b["time"]) < ent:
+        for b in sorted(bars_after, key=lambda b: b["time"]):
+            bt = datetime.fromisoformat(b["time"])
+            if bt < ent or bt >= end:
                 continue
             if b["low"] <= stop:
                 px, why = min(stop, b["open"]), "stop"
@@ -77,7 +81,7 @@ def manage(book: dict, coin: str, bars_after: List[dict], now: datetime) -> List
                 px, why = tgt, "target"
                 break
             px = b["close"]
-        if why is None and now >= ent + timedelta(minutes=HOLD_MIN) and px is not None:
+        if why is None and now >= end + timedelta(minutes=5) and px is not None:
             why = "time"
         if why:
             ret = px / t["entry"] - 1 - 2 * FEE

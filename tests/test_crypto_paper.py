@@ -42,7 +42,8 @@ class CryptoPaperTest(unittest.TestCase):
         book = CP.empty_book()
         CP.open_trade(book, "AAA", dict(bar_time="x", drop=-0.05, vol_x=12), 95.0, now)
         self.assertEqual(CP.manage(book, "AAA", [bar(2, 95, 96, 94, 95.5, 1)], now + timedelta(minutes=10)), [])
-        done = CP.manage(book, "AAA", [bar(2, 95, 96, 94, 95.5, 1)], now + timedelta(minutes=31))
+        self.assertEqual(CP.manage(book, "AAA", [bar(2, 95, 96, 94, 95.5, 1)], now + timedelta(minutes=31)), [])
+        done = CP.manage(book, "AAA", [bar(2, 95, 96, 94, 95.5, 1)], now + timedelta(minutes=36))
         self.assertEqual(done[0]["exit_reason"], "time")
         self.assertAlmostEqual(done[0]["ret_pct"], 100 * (95.5 / 95 - 1 - 0.002), places=2)
 
@@ -51,6 +52,18 @@ class CryptoPaperTest(unittest.TestCase):
         book = CP.empty_book()
         CP.open_trade(book, "AAA", dict(bar_time="x", drop=-0.05, vol_x=12), 95.0, now)
         self.assertEqual(CP.manage(book, "AAA", [bar(0, 100, 100, 50, 94.9, 1)], now + timedelta(minutes=2)), [])
+
+    def test_bar_after_window_ignored(self):
+        # Codex 21.12 01:51Z: a bar that starts after entry + 30 min must not stop the trade
+        now = datetime(2026, 12, 21, 10, 0, 15, tzinfo=timezone.utc)
+        book = CP.empty_book()
+        CP.open_trade(book, "AAA", dict(bar_time="x", drop=-0.05, vol_x=12), 100.0, now)
+        bars = [dict(time=(datetime(2026, 12, 21, 10, 0, tzinfo=timezone.utc) + timedelta(minutes=5 * i)).isoformat(),
+                     open=100, high=101, low=99, close=100, volume=1) for i in range(1, 7)]
+        bars.append(dict(time=datetime(2026, 12, 21, 10, 35, tzinfo=timezone.utc).isoformat(), open=100, high=106,
+                         low=95, close=100, volume=1))
+        done = CP.manage(book, "AAA", bars, datetime(2026, 12, 21, 10, 40, 15, tzinfo=timezone.utc))
+        self.assertEqual((done[0]["exit_reason"], done[0]["exit"]), ("time", 100))
 
     def test_paper_only(self):
         src = open(CP.__file__).read() + open(".github/scripts/crypto_paper_run.py").read()
