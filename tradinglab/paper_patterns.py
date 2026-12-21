@@ -163,6 +163,8 @@ def opening15_trade(bars5: Sequence[Tuple[int, float, float, float, float, float
     rest = [b for b in bars5 if b[0] >= 15]
 
     def whole(upto):                                    # Codex 21.12: every 5-minute bar from the open to the exit
+        if any(not math.isfinite(b[3]) for b in bars5 if b[0] <= upto):   # Codex 21.12: a bar with no real low
+            return False                                # can't show whether the stop was hit, so it counts as missing
         return [b[0] for b in bars5 if b[0] <= upto] == list(range(0, upto + 5, 5))   # must be there, or a stop
                                                                                        # may have hit in the gap
     for k, b in enumerate(rest):

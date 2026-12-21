@@ -179,6 +179,29 @@ class Opening15Test(unittest.TestCase):
                             self.assertEqual(result["entry_min"], 15)
                             self.assertEqual(result["reason"], "close")
 
+    def test_opening15_a_bar_without_a_real_low_counts_as_missing(self):
+        """Codex 21.12 on #1 (its test, from its local branch codex/qa-missing-low): a bar whose low is NaN or inf
+        was counted as present, so a stop could hide in it and the day closed at a profit. Up to the exit it now
+        counts as a missing bar; a broken bar after a stop exit doesn't matter."""
+        for end in (205, 385):
+            rows = [(m, 100, 101, 99, 100, 500) if m < 15 else
+                    (m, 102, 104, 101, 103, 500) for m in range(0, end + 1, 5)]
+            def trade(data):
+                return PP.opening15_trade(data, 100, end)
+            self.assertEqual(trade(rows)["reason"], "close")
+            self.assertIsNone(trade(rows[:4] + rows[5:]))
+            stop = rows.copy()
+            stop[4] = (20, 102, 104, 98, 103, 500)
+            self.assertEqual(trade(stop)["reason"], "stop")
+            for i in (0, 1, 2, 3, 4, len(rows) - 1):
+                for low in (float("nan"), float("inf"), -float("inf")):
+                    with self.subTest(end=end, i=i, low=low):
+                        bad = rows.copy()
+                        bad[i] = (*rows[i][:3], low, *rows[i][4:])
+                        self.assertIsNone(trade(bad))
+            stop[5] = (25, 102, 104, float("nan"), 103, 500)
+            self.assertEqual(trade(stop)["reason"], "stop")
+
     def test_gap_candidates(self):
         rows = [("2026-12-%02d" % (i + 1), 10.0, 10.0, 3e6) for i in range(25)]
         rows.append(("2026-12-26", 10.6, 10.8, 3e6))
