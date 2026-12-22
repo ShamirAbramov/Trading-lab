@@ -56,7 +56,9 @@ class Opening15Test(unittest.TestCase):
         self.assertIsNone(PP.opening15_trade(b, normal5=1000))
 
     def test_stop(self):
-        b = self.bars([10, 10.2, 10.1, 10.5, 9.0] + [9] * 73, lows=[9.5, 9.6, 9.7, 10.0, 8.9] + [8.9] * 73)
+        # the stop bar opens at 8.5 (high 9.0 - 0.5), so its low must be at or under 8.5 to be a real bar (22.12: the
+        # old 8.9 low was impossible, and an open outside its own bar now drops the day)
+        b = self.bars([10, 10.2, 10.1, 10.5, 9.0] + [9] * 73, lows=[9.5, 9.6, 9.7, 10.0, 8.4] + [8.4] * 73)
         tr = PP.opening15_trade(b, normal5=100)
         self.assertEqual(tr["reason"], "stop")
         self.assertLess(tr["ret"], 0)
@@ -306,6 +308,28 @@ class Opening15Test(unittest.TestCase):
                 stop = rows.copy()
                 stop[4] = (20, 102, 104, 98, 103, 500)
                 self.assertEqual(PP.opening15_trade(stop, 100, end)["reason"], "stop")
+
+    def test_opening15_fill_open_must_sit_inside_its_bar(self):
+        """Codex 22.12 on #1 (its test, from its local branch codex/qa-open-range): a positive open outside its own
+        bar's low-high range (another price scale, e.g. an entry at 204 when the high is 104) was used as the fill.
+        Such a day now drops; an open on the bar's low or high still counts."""
+        for end in (205, 385):
+            rows = [(m, 100, 101, 99, 100, 500) if m < 15 else
+                    (m, 102, 104, 101, 103, 500) for m in range(0, end + 1, 5)]
+            rows[4] = (20, 98, 100, 97, 99, 500)
+            for i in (3, 4):
+                m, op, hi, lo, close, vol = rows[i]
+                for px in (op / 2, op * 2, lo - .01, hi + .01, lo, hi):
+                    with self.subTest(end=end, minute=m, price=px):
+                        data = rows.copy()
+                        data[i] = (m, px, hi, lo, close, vol)
+                        result = PP.opening15_trade(data, 100, end)
+                        if px not in (lo, hi):
+                            self.assertIsNone(result)
+                        elif i == 3:
+                            self.assertEqual(result["entry_px"], px)
+                        else:
+                            self.assertAlmostEqual(result["exit_px"], min(99, px) * .999)
 
     def test_gap_candidates(self):
         rows = [("2026-12-%02d" % (i + 1), 10.0, 10.0, 3e6) for i in range(25)]

@@ -165,7 +165,8 @@ def opening15_trade(bars5: Sequence[Tuple[int, float, float, float, float, float
 
     def bad_open(row):                                  # Codex 22.12: an open used as a fill price
         px = row[1]
-        return px is None or not math.isfinite(px) or px <= 0
+        return (px is None or not math.isfinite(px) or px <= 0 or px < row[3]   # outside its own bar's range
+                or (not bad_high(row) and px > row[2]))                           # (another scale, Codex 22.12)
 
     def bad_high(row):                                  # Codex 22.12: the high sets the breakout level and timing
         high = row[2]
