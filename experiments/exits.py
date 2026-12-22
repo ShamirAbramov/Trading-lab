@@ -57,6 +57,8 @@ SWING_VARIANTS = {
 }
 DAY_VARIANTS = {
     "base": {},
+    "old_bands": dict(fresh_bands=False),               # bb_squeeze before 22.12: bands carried from yesterday
+    "old_bands_skip30": dict(fresh_bands=False, x_skip_open_min=30),
     "skip15": dict(x_skip_open_min=15),
     "skip30": dict(x_skip_open_min=30),
     "cut120": dict(x_last_entry_min=120),

@@ -227,12 +227,20 @@ class HighOfDayBreakout(_DayStrategy):
 
 class BollingerSqueeze(_DayStrategy):
     name, title_he = "bb_squeeze", "פריצה מכיווץ בולינגר"
-    params = dict(n=20, k=2.0, lookback=100, pct=0.2, recent=5, reward=2.0, min_to_close=60)
+    params = dict(n=20, k=2.0, lookback=100, pct=0.2, recent=5, reward=2.0, min_to_close=60, fresh_bands=True)
 
     def init(self):
         self.bb = Bollinger(self.p["n"], self.p["k"])
         self.widths = deque(maxlen=self.p["lookback"])
         self.since_squeeze = 999
+
+    def new_day(self, ctx):
+        # 22.12 (Codex's finding, Claude's fix): bands carried over from yesterday's quiet last bars made the first bar
+        # of the day, gap included, look like a breakout in almost every stock that opened higher (21 of the day book's
+        # 32 trades, all at 9:35). The bands now start fresh each session, so a breakout needs n bars of today.
+        if self.p["fresh_bands"]:
+            self.bb = Bollinger(self.p["n"], self.p["k"])
+            self.since_squeeze = 999
 
     def step(self, ctx, atr, avg_vol):
         s, b = ctx.session, ctx.bar
