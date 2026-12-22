@@ -78,3 +78,20 @@ def test_real_15m_candidate_then_hourly_period_bound_survives():
     assert counts["15:raw_signals"]>=1
     assert candidates[(15,"next_open","raw")]
     assert "60:raw_signals" in counts
+
+
+def test_raw_prior_price_screen_requires_observed_prior_and_excludes_below_floor():
+    from dataclasses import replace
+    from tradinglab.candlestick_engine.backtest.ablation_study import prepare_candidates
+    ss=[session(d) for d in calendar.trading_days(date(2025,1,2),date(2025,1,10))]
+    s=ss[-1];bs=list(s.bars)
+    for j in range(60,75):
+        bs[j]=Bar(bs[j].time,100.,100.15,94. if j==65 else 99.95,100. if j<74 else 100.1,1000)
+    rank={str(s.session_date):{"SPY"}}
+    def run(prior):
+        data=ss[:-1]+[replace(s,bars=tuple(bs),prior_close=prior)]
+        return prepare_candidates(data,rank,start="2025-01-02",end="2025-01-10",raw_price_floor=15.)
+    a,ac=run(None);b,bc=run(14.99);c,cc=run(15.)
+    assert not a[(15,"next_open","raw")] and ac["raw_prior_price_missing"]>=1
+    assert not b[(15,"next_open","raw")] and bc["raw_prior_price_below_floor"]>=1
+    assert c[(15,"next_open","raw")]

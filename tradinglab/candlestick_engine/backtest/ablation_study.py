@@ -105,7 +105,7 @@ def next_open(s,end,low,atr):
     return (j,b.open,stop),"next_open"
 
 
-def prepare_candidates(sessions,eligibility=None,start=None,end=None):
+def prepare_candidates(sessions,eligibility=None,start=None,end=None,raw_price_floor=None):
     """Adapter for arbitrary grouped SessionData iterable, optional eligible date->symbols."""
     sessions=list(sessions)
     byday={str(s.session_date):s for s in sessions if s.status=="complete"}
@@ -132,6 +132,13 @@ def prepare_candidates(sessions,eligibility=None,start=None,end=None):
                 if day not in eligibility:counts["missing_rank_day"]+=1;continue
                 if symbol not in eligibility[day]:counts["not_pti_eligible"]+=1;continue
             s=byday[day]
+            if raw_price_floor is not None:
+                # All arms share the same independently observed prior raw close.
+                # The adjusted-pool ranking remains a proxy; do not rerank on the current session.
+                if s.prior_close is None or not np.isfinite(s.prior_close):
+                    counts["raw_prior_price_missing"]+=1;continue
+                if s.prior_close<raw_price_floor:
+                    counts["raw_prior_price_below_floor"]+=1;continue
             p="+".join([n for n,mask in (("hammer",hammer),("engulfing",engulf)) if mask.loc[ts]])
             for entry in ENTRIES:
                 if entry=="next_open":found,why=next_open(s,signal_end,r.low,r.atr_14)
@@ -154,7 +161,7 @@ def prepare_candidates(sessions,eligibility=None,start=None,end=None):
     return out,counts
 
 
-def study(sessions, *, start=START, end="2026-12-18",eligibility=None,source=None):
+def study(sessions, *, start=START, end="2026-12-18",eligibility=None,source=None,raw_price_floor=None):
     groups=defaultdict(list);coverage=defaultdict(Counter);counts={};symbols=[]
     for sym,ss in groupby(sessions,key=lambda s:s.symbol):
         if sym in symbols:raise ValueError("session input must be grouped by symbol")
@@ -166,7 +173,7 @@ def study(sessions, *, start=START, end="2026-12-18",eligibility=None,source=Non
                 if eligibility is not None and sym in eligibility.get(d,()):
                     coverage[d]["rank_eligible"]+=1
                     if s.status=="complete":coverage[d]["rank_eligible_complete"]+=1
-        cs,stats=prepare_candidates(ss,eligibility,start,end);counts[sym]=dict(stats)
+        cs,stats=prepare_candidates(ss,eligibility,start,end,raw_price_floor=raw_price_floor);counts[sym]=dict(stats)
         for arm,items in cs.items():groups[arm].extend(c for c in items if start<=c.day<=end)
         print("ABLATION_SYMBOL",sym,dict(stats),flush=True)
     days=[str(d) for d in calendar.trading_days(date.fromisoformat(start),date.fromisoformat(end))]
@@ -209,7 +216,7 @@ def study(sessions, *, start=START, end="2026-12-18",eligibility=None,source=Non
                     results.append(row)
     return {"mode":"OFFLINE_RESEARCH","trading_enabled":False,"promotion_eligible":False,
             "period":[start,end],"source":source,"symbols":symbols,"universe_count":len(symbols),
-            "rank_filter_provided":eligibility is not None,
+            "rank_filter_provided":eligibility is not None,"raw_prior_price_floor":raw_price_floor,
             "rank_days_available":sum(d in eligibility for d in days) if eligibility is not None else None,
             "rank_days_all_eligible_complete":sum(d in eligibility and bool(eligibility[d]) and coverage[d]["rank_eligible_complete"]==len(eligibility[d]) for d in days) if eligibility is not None else None,
             "coverage_summary":coverage_summary,"coverage":{d:dict(coverage[d]) for d in days},"covered_months_any_symbol":months,
@@ -244,16 +251,29 @@ def main():
     ap=argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--archive",required=True);ap.add_argument("--out",required=True,type=Path)
     ap.add_argument("--symbols",nargs="+");ap.add_argument("--eligibility-json",type=Path)
-    ap.add_argument("--start",default=START);ap.add_argument("--end",default="2026-12-18")
+    ap.add_argument("--start",default=None);ap.add_argument("--end",default=None)
+    ap.add_argument("--raw-price-floor",type=float,default=None)
     args=ap.parse_args();rank=None
     if args.eligibility_json:
         raw=json.loads(args.eligibility_json.read_text())
         if not isinstance(raw,dict) or any(not isinstance(v,list) or not all(isinstance(s,str) for s in v) for v in raw.values()):
             raise ValueError("expected date->symbol list")
         rank={d:set(v) for d,v in raw.items()}
-    ar=MinuteArchive(args.archive)
-    warm=str(date.fromisoformat(args.start)-timedelta(days=120))
-    report=study(ar.sessions(warm,args.end,symbols=args.symbols),start=args.start,end=args.end,eligibility=rank,source=ar.metadata)
+    if Path(args.archive).is_dir():
+        from .top100_minute_archive import Top100MinuteArchive
+        ar=Top100MinuteArchive(args.archive)
+        if rank is not None:raise ValueError("raw archive already provides verified rank map; do not override it")
+        rank={d:set(v) for d,v in ar.eligibility.items()}
+        start=args.start or min(rank);end=args.end or max(rank)
+        if args.raw_price_floor is None:args.raw_price_floor=15.
+        warm=str(ar._expected_from)
+    else:
+        ar=MinuteArchive(args.archive)
+        start=args.start or START;end=args.end or "2026-12-18"
+        if args.raw_price_floor is not None:raise ValueError("raw price floor requires raw SIP archive provenance")
+        warm=str(date.fromisoformat(start)-timedelta(days=120))
+    report=study(ar.sessions(warm,end,symbols=args.symbols),start=start,end=end,eligibility=rank,
+                 source=ar.metadata,raw_price_floor=args.raw_price_floor)
     args.out.parent.mkdir(parents=True,exist_ok=True)
     args.out.write_text(json.dumps(report,indent=2,allow_nan=False))
     write_markdown(report,args.out.with_suffix(".md"))

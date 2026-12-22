@@ -1,0 +1,100 @@
+name: Top100 prior-session universe and raw SIP data [DOT]
+on:
+  push:
+    branches: [research/candlestick-engine-dot]
+    paths:
+      - '.github/workflows/candlestick-top100-data-dot.yml'
+      - 'tradinglab/candlestick_engine/backtest/top100_universe.py'
+      - 'tradinglab/candlestick_engine/backtest/top100_minute_archive.py'
+  workflow_dispatch:
+    inputs:
+      from_month:
+        description: 'First target month (YYYY-MM); warmup retrieved separately'
+        default: '2025-01'
+        required: true
+      through_month:
+        description: 'Last target month (YYYY-MM)'
+        default: '2026-12'
+        required: true
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: top100-raw-sip-dot-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  raw_research:
+    if: github.event.repository.private == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install pytest==8.4.2 pandas numpy pyarrow alpaca-py==0.45.0
+      - run: python -m pytest -q tests/test_candlestick_top100_universe_dot.py
+      - name: Download exact pinned private daily archive
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          curl -fsSL --retry 3 -H "Authorization: Bearer $GITHUB_TOKEN" -o /tmp/daily-17338908552.zip "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/17338908552/zip"
+          printf '%s  %s\n' 846f650c4f6c3299493a639bfd6c508ee7de45f60ad7244a603db4618c2ae83f /tmp/daily-17338908552.zip | sha256sum -c -
+      - name: Rank prior-day eligibility separately
+        run: python -m tradinglab.candlestick_engine.backtest.top100_universe --archive /tmp/daily-17338908552.zip --out /tmp/top100-universe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: top100-prior-day-eligibility-private-dot
+          path: /tmp/top100-universe/
+          retention-days: 14
+      - name: Read-only raw SIP RTH minute acquisition
+        env:
+          ALPACA_API_KEY_ID: ${{ secrets.ALPACA_API_KEY_ID }}
+          ALPACA_API_SECRET_KEY: ${{ secrets.ALPACA_API_SECRET_KEY }}
+          FROM_MONTH: ${{ inputs.from_month || '2025-01' }}
+          THROUGH_MONTH: ${{ inputs.through_month || '2026-12' }}
+        run: |
+          python -m tradinglab.candlestick_engine.backtest.top100_minute_archive --universe /tmp/top100-universe --out /tmp/top100-raw-sip --from-month "$FROM_MONTH" --through-month "$THROUGH_MONTH" --max-symbol-sessions 70000
+      - name: Retain aggregate metadata even on acquisition error
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: top100-raw-sip-coverage-private-dot
+          path: |
+            /tmp/top100-raw-sip/coverage.json
+            /tmp/top100-raw-sip/eligibility.json
+          retention-days: 14
+      - name: Private raw archive for subsequent offline research only
+        if: success() && github.event.repository.private == true
+        uses: actions/upload-artifact@v4
+        with:
+          name: top100-raw-sip-minute-private-dot
+          path: |
+            /tmp/top100-raw-sip/coverage.json
+            /tmp/top100-raw-sip/eligibility.json
+            /tmp/top100-raw-sip/symbols/
+          retention-days: 7
+      - name: Preserve partial day chunks for resumable acquisition only on failure
+        if: failure() && github.event.repository.private == true
+        uses: actions/upload-artifact@v4
+        with:
+          name: top100-raw-sip-partial-resume-private-dot
+          path: |
+            /tmp/top100-raw-sip/coverage.json
+            /tmp/top100-raw-sip/eligibility.json
+            /tmp/top100-raw-sip/sessions/
+          retention-days: 7
+      - name: Run isolated ablation on acquired raw SIP archive (research only)
+        if: success()
+        run: |
+          python -m pytest -q tests/test_candlestick_ablation_dot.py
+          python -m tradinglab.candlestick_engine.backtest.ablation_study --archive /tmp/top100-raw-sip --out out/top100_ablation_dot.json --raw-price-floor 15
+      - name: Retain aggregate ablation results only
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: top100-ablation-aggregate-dot
+          path: out/top100_ablation_dot.*
+          retention-days: 30
