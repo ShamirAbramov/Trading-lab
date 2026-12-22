@@ -251,3 +251,20 @@ def test_tel_aviv_reserve_frees_new_york_cash_from_16(tmp_path):
     assert bot.free_cash(datetime(2026, 12, 23, 7, 0, tzinfo=timezone.utc)) == 20000.0    # a stale reserve from yesterday
     res = bot.enter(dict(symbol="TEST", price=50.0, stop=49.0), 3.6, datetime(2026, 12, 22, 15, 32, tzinfo=timezone.utc))
     assert res["ok"], res
+
+
+def test_paper_slippage_follows_the_measured_opening_spreads():
+    # 22.12 measurement: half-spreads are widest in the first minutes and narrow through the first two hours.
+    from datetime import datetime, timezone
+    from tradinglab.robot import _adverse_slippage, _minutes_from_open
+    open_ = datetime(2026, 12, 22, 14, 30, tzinfo=timezone.utc)                     # 09:30 ET
+    assert round(_minutes_from_open(open_.replace(minute=31)), 1) == 1.0
+    m = lambda t: _minutes_from_open(datetime(2026, 12, 22, *t, tzinfo=timezone.utc))
+    assert round(_adverse_slippage(100.0, "buy", None, m((14, 31))), 4) == 0.15               # first 5 minutes: 0.15%
+    assert round(_adverse_slippage(100.0, "buy", None, m((14, 40))), 4) == 0.10               # 5-15 minutes: 0.10%
+    assert round(_adverse_slippage(100.0, "buy", None, m((15, 0))), 4) == 0.06       # 15-60 minutes: 0.06%
+    assert round(_adverse_slippage(100.0, "buy", None, m((17, 0))), 4) == 0.04       # after an hour: 0.04%
+    assert _adverse_slippage(5.0, "buy", None, m((17, 0))) == 0.01                   # never under one cent
+    assert _adverse_slippage(100.0, "buy", None, None) == 0.10                       # time unknown: PR #24's 0.10%
+    q = (99.80, 100.20, open_)                                                       # a real wide quote still wins
+    assert round(_adverse_slippage(100.0, "buy", q, m((17, 0))), 4) == 0.20

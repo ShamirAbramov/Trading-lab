@@ -55,7 +55,7 @@ SLIPPAGE_FLOOR_USD = .01
 SLIPPAGE_FRACTION = .001
 PENNY_PRICE_USD = 2.0
 MAX_QUOTE_AGE_SEC = 60
-COST_MODEL_VERSION = "us-paper-rel-or-spread-v1"
+COST_MODEL_VERSION = "us-paper-measured-or-spread-v2"
 FEE_PER_SHARE, FEE_MIN = 0.005, 1.0
 EXIT_BEFORE_CLOSE_MIN = 5
 MIN_MINUTES_AFTER_OPEN = 0    # owner 22.12: "הקנייה הראשונה לא צריכה להיות בחמש וחצי, הבורסה נפתחת ב-4 וחצי": entries from
@@ -104,16 +104,41 @@ def _verified_quote(q, now):
     return (bid, ask, stamp) if 0 <= age <= MAX_QUOTE_AGE_SEC else None
 
 
-def _adverse_slippage(price, side, quote=None):
+# Measured 22.12 (owner "קודם למדוד"): Alpaca SIP bid/ask, 62 stocks of the day universe, 10 sessions 8-21.12, 4,273
+# quotes. Half-spread (one side against the mid), median / 75th percentile in bps, by minutes after the open:
+# 1: 10.6/27.8, 5: 6.1/16.7, 15: 3.9/10.0, 30: 3.6/8.9, 60: 2.5/6.4, 90: 2.3/5.5, 120: 2.1/5.0. The floor below is
+# about the 75th percentile of its window (the flat $0.02 was under the real spread 71% of the time, the flat 0.10%
+# over it 77% of the time).
+MEASURED_SLIPPAGE = ((5, .0015), (15, .0010), (60, .0006), (None, .0004))   # (minutes after the open below, fraction)
+
+
+def _slippage_fraction(minutes_from_open=None):
+    if minutes_from_open is None:
+        return SLIPPAGE_FRACTION
+    for until, frac in MEASURED_SLIPPAGE:
+        if until is None or minutes_from_open < until:
+            return frac
+    return SLIPPAGE_FRACTION
+
+
+def _adverse_slippage(price, side, quote=None, minutes_from_open=None):
     """Paper fill allowance. The quote may worsen a fill, never improve the modeled floor."""
     if not isinstance(price, (int, float)) or isinstance(price, bool) or not isfinite(price) or price <= 0:
         raise ValueError("invalid paper reference price")
-    floor = max(SLIPPAGE_FLOOR_USD, SLIPPAGE_FRACTION * price)
+    floor = max(SLIPPAGE_FLOOR_USD, _slippage_fraction(minutes_from_open) * price)
     if quote is None:
         return floor
     bid, ask, _ = quote
     side_distance = (ask - price) if side == "buy" else (price - bid)
     return max(floor, (ask - bid) / 2, side_distance)
+
+
+def _minutes_from_open(now):
+    try:
+        sess = cal.session(now.astimezone(cal.ET).date())
+    except Exception:
+        return None
+    return (now - sess[0]).total_seconds() / 60 if sess and now >= sess[0] else None
 
 
 class Robot:
@@ -330,7 +355,7 @@ class Robot:
         bidask = _verified_quote(quote, now)
         if ref < PENNY_PRICE_USD and bidask is None:
             return dict(ok=False, reason="מתחת ל־$2: חסר ציטוט Bid/Ask טרי ומתוזמן")
-        slip = _adverse_slippage(ref, "buy", bidask)
+        slip = _adverse_slippage(ref, "buy", bidask, _minutes_from_open(now))
         px = round(ref + slip, 4)
         eq = self.equity({}, fx)                            # compounding: size follows the account, not a fixed sum
         risk = eq * RISK_FRACTION * mult
@@ -383,7 +408,7 @@ class Robot:
     def _sell(self, sym, p, price, why, now, quote=None) -> dict:
         bidask = _verified_quote(quote, now)
         # A missing quote must never prevent an existing simulated position from exiting.
-        slip = _adverse_slippage(price, "sell", bidask)
+        slip = _adverse_slippage(price, "sell", bidask, _minutes_from_open(now))
         px = round(max(0., price - slip), 4)
         fx = p.get("fx") or 3.6
         proceeds = p["shares"] * px - _fee(p["shares"])
