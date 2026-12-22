@@ -56,7 +56,9 @@ class Opening15Test(unittest.TestCase):
         self.assertIsNone(PP.opening15_trade(b, normal5=1000))
 
     def test_stop(self):
-        b = self.bars([10, 10.2, 10.1, 10.5, 9.0] + [9] * 73, lows=[9.5, 9.6, 9.7, 10.0, 8.9] + [8.9] * 73)
+        # the stop bar opens at 8.5 (high 9.0 - 0.5), so its low must be at or under 8.5 to be a real bar (22.12: the
+        # old 8.9 low was impossible, and an open outside its own bar now drops the day)
+        b = self.bars([10, 10.2, 10.1, 10.5, 9.0] + [9] * 73, lows=[9.5, 9.6, 9.7, 10.0, 8.4] + [8.4] * 73)
         tr = PP.opening15_trade(b, normal5=100)
         self.assertEqual(tr["reason"], "stop")
         self.assertLess(tr["ret"], 0)
@@ -253,6 +255,81 @@ class Opening15Test(unittest.TestCase):
                 sample[i] = (*rows[i][:5], 0)
                 self.assertEqual(PP.opening15_trade(sample, 100, end)["reason"], "close")
                 self.assertIsNone(PP.opening15_trade(sample, 112, end))
+
+    def test_opening15_a_broken_high_up_to_the_entry_drops_the_day(self):
+        """Codex 22.12 on #1 (its test, from its local branch codex/qa-high): the high sets the breakout level and its
+        timing but went in unchecked. None crashed; NaN, inf, 0 or -1 moved or made the entry. Up to the entry such
+        a bar now drops the day; a broken high after the entry doesn't change it."""
+        for end in (205, 385):
+            rows = [(m, 100, 101, 99, 100, 500) if m < 20 else
+                    (m, 102, 104, 101, 103, 500) for m in range(0, end + 1, 5)]
+            expected = PP.opening15_trade(rows, 100, end)
+            self.assertEqual(expected["entry_min"], 20)
+            for high in (None, float("nan"), float("inf"), -float("inf"), 0, -1):
+                for i in range(6):
+                    with self.subTest(end=end, minute=i * 5, high=high):
+                        bad = rows.copy()
+                        bad[i] = (*rows[i][:2], high, *rows[i][3:])
+                        self.assertEqual(PP.opening15_trade(bad, 100, end), expected if i == 5 else None)
+
+    def test_opening15_entry_and_stop_need_a_real_open(self):
+        """Codex 22.12 on #1 (its test, from its local branch codex/qa-fill-open): the open of the entry bar and of the
+        stop bar went into the fill price unchecked. None crashed; NaN, inf, 0 or -1 made a fill with no known open
+        (a stop at 98.901). Such a day now drops; a broken open after the exit doesn't change the trade."""
+        for end in (205, 385):
+            rows = [(m, 100, 101, 99, 100, 500) if m < 15 else
+                    (m, 102, 104, 101, 103, 500) for m in range(0, end + 1, 5)]
+            rows[4] = (20, 98, 100, 97, 99, 500)
+            expected = PP.opening15_trade(rows, 100, end)
+            self.assertEqual(expected["entry_px"], 102)
+            self.assertAlmostEqual(expected["exit_px"], 98 * .999)
+            for price in (None, float("nan"), float("inf"), -float("inf"), 0, -1):
+                for i in (3, 4, 5):
+                    with self.subTest(end=end, minute=i * 5, price=price):
+                        bad = rows.copy()
+                        bad[i] = (rows[i][0], price, *rows[i][2:])
+                        self.assertEqual(PP.opening15_trade(bad, 100, end), expected if i == 5 else None)
+
+    def test_opening15_close_exit_needs_a_close_inside_its_bar(self):
+        """Codex 22.12 on #1 (its test, from its local branch codex/qa-close-range): a closing price outside the last
+        bar's own low-high range (another price scale, e.g. 51.5 against a low of 101) was taken as the exit. Such a
+        day now drops; a close on the bar's low or high still counts, and an earlier stop exit stands."""
+        for end in (205, 385):
+            rows = [(m, 100, 101, 99, 100, 500) if m < 15 else
+                    (m, 102, 104, 101, 103, 500) for m in range(0, end + 1, 5)]
+            for price in (51.5, 100.99, 104.01, 206, 101, 104):
+                rows[-1] = (end, 102, 104, 101, price, 500)
+                with self.subTest(end=end, price=price):
+                    result = PP.opening15_trade(rows, 100, end)
+                    if price in (101, 104):
+                        self.assertEqual(result["exit_px"], price)
+                    else:
+                        self.assertIsNone(result)
+                stop = rows.copy()
+                stop[4] = (20, 102, 104, 98, 103, 500)
+                self.assertEqual(PP.opening15_trade(stop, 100, end)["reason"], "stop")
+
+    def test_opening15_fill_open_must_sit_inside_its_bar(self):
+        """Codex 22.12 on #1 (its test, from its local branch codex/qa-open-range): a positive open outside its own
+        bar's low-high range (another price scale, e.g. an entry at 204 when the high is 104) was used as the fill.
+        Such a day now drops; an open on the bar's low or high still counts."""
+        for end in (205, 385):
+            rows = [(m, 100, 101, 99, 100, 500) if m < 15 else
+                    (m, 102, 104, 101, 103, 500) for m in range(0, end + 1, 5)]
+            rows[4] = (20, 98, 100, 97, 99, 500)
+            for i in (3, 4):
+                m, op, hi, lo, close, vol = rows[i]
+                for px in (op / 2, op * 2, lo - .01, hi + .01, lo, hi):
+                    with self.subTest(end=end, minute=m, price=px):
+                        data = rows.copy()
+                        data[i] = (m, px, hi, lo, close, vol)
+                        result = PP.opening15_trade(data, 100, end)
+                        if px not in (lo, hi):
+                            self.assertIsNone(result)
+                        elif i == 3:
+                            self.assertEqual(result["entry_px"], px)
+                        else:
+                            self.assertAlmostEqual(result["exit_px"], min(99, px) * .999)
 
     def test_gap_candidates(self):
         rows = [("2026-12-%02d" % (i + 1), 10.0, 10.0, 3e6) for i in range(25)]
