@@ -84,6 +84,31 @@ class RobotTest(unittest.TestCase):
         self.assertEqual(exit_["exit"], .73)
         self.assertTrue(exit_["simulated"])
 
+    def test_adverse_fill_at_or_above_target_rejects_before_cash_or_admission_dot(self):
+        b = robot.Robot(self.home)
+        now = at(1, 10)
+        initial_cash = b.s["cash_ils"]
+        for ask in (10.6, 10.61, 11.0):
+            with self.subTest(ask=ask):
+                res = b.enter(ev(), 3.5, now,
+                              quote=dict(bid=9.99, ask=ask, bid_ask_at=now))
+                self.assertFalse(res["ok"])
+                self.assertIn("יעד", res["reason"])
+                self.assertEqual(b.s["cash_ils"], initial_cash)
+                self.assertEqual(b.s["positions"], {})
+                self.assertEqual(b.s["orders"], [])
+                self.assertEqual(b.today(now)["entries"], 0)
+
+    def test_invalid_stop_rejects_without_booking_dot(self):
+        b = robot.Robot(self.home)
+        now = at(1, 10)
+        for stop in (None, True, float("nan"), float("inf"), 0, 10, 11):
+            with self.subTest(stop=stop):
+                res = b.enter(ev(stop=stop), 3.5, now)
+                self.assertFalse(res["ok"])
+                self.assertEqual(b.s["positions"], {})
+                self.assertEqual(b.s["orders"], [])
+
     def test_two_dollars_and_above_keeps_relative_fallback_without_quote(self):
         b = robot.Robot(self.home)
         res = b.enter(ev(price=2., stop=1.85, target=2.3),3.5,at(1, 10))
