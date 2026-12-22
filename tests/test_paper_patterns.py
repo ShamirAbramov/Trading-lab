@@ -270,6 +270,24 @@ class Opening15Test(unittest.TestCase):
                         bad[i] = (*rows[i][:2], high, *rows[i][3:])
                         self.assertEqual(PP.opening15_trade(bad, 100, end), expected if i == 5 else None)
 
+    def test_opening15_entry_and_stop_need_a_real_open(self):
+        """Codex 22.12 on #1 (its test, from its local branch codex/qa-fill-open): the open of the entry bar and of the
+        stop bar went into the fill price unchecked. None crashed; NaN, inf, 0 or -1 made a fill with no known open
+        (a stop at 98.901). Such a day now drops; a broken open after the exit doesn't change the trade."""
+        for end in (205, 385):
+            rows = [(m, 100, 101, 99, 100, 500) if m < 15 else
+                    (m, 102, 104, 101, 103, 500) for m in range(0, end + 1, 5)]
+            rows[4] = (20, 98, 100, 97, 99, 500)
+            expected = PP.opening15_trade(rows, 100, end)
+            self.assertEqual(expected["entry_px"], 102)
+            self.assertAlmostEqual(expected["exit_px"], 98 * .999)
+            for price in (None, float("nan"), float("inf"), -float("inf"), 0, -1):
+                for i in (3, 4, 5):
+                    with self.subTest(end=end, minute=i * 5, price=price):
+                        bad = rows.copy()
+                        bad[i] = (rows[i][0], price, *rows[i][2:])
+                        self.assertEqual(PP.opening15_trade(bad, 100, end), expected if i == 5 else None)
+
     def test_gap_candidates(self):
         rows = [("2026-12-%02d" % (i + 1), 10.0, 10.0, 3e6) for i in range(25)]
         rows.append(("2026-12-26", 10.6, 10.8, 3e6))

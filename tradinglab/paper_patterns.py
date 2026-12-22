@@ -163,6 +163,10 @@ def opening15_trade(bars5: Sequence[Tuple[int, float, float, float, float, float
         low = row[3]                                    # can't show whether the stop was hit
         return low is None or not math.isfinite(low) or low <= 0
 
+    def bad_open(row):                                  # Codex 22.12: an open used as a fill price
+        px = row[1]
+        return px is None or not math.isfinite(px) or px <= 0
+
     def bad_high(row):                                  # Codex 22.12: the high sets the breakout level and timing
         high = row[2]
         return high is None or not math.isfinite(high) or high <= 0
@@ -183,6 +187,8 @@ def opening15_trade(bars5: Sequence[Tuple[int, float, float, float, float, float
         if b[2] > lvl:
             if bad_low(b):                              # checked before the stop test (Codex 22.12)
                 return None
+            if bad_open(b):                             # the fill price needs a real open (Codex 22.12)
+                return None
             e = max(lvl, b[1])
             if b[3] <= stp:
                 if not whole(b[0]):
@@ -193,7 +199,7 @@ def opening15_trade(bars5: Sequence[Tuple[int, float, float, float, float, float
                 if bad_low(b2):
                     return None
                 if b2[3] <= stp:
-                    if not whole(b2[0]):
+                    if not whole(b2[0]) or bad_open(b2):
                         return None
                     x = min(stp, b2[1]) * (1 - SLIP)
                     return dict(entry_min=b[0], entry_px=e, exit_px=x, reason="stop", ret=round(x / e - 1 - 2 * COST, 5))
