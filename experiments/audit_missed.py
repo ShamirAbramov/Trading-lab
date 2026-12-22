@@ -144,6 +144,21 @@ def crypto(cr):
                           per_trade_net_hold=round(float(P.loc[P["t"].dt.year >= 2023, "rn"].mean()), 5),
                           trades_hold=int((P["t"].dt.year >= 2023).sum()))
     emit("A1_research_way_random3_per_day", res)
+    # A3: the same per-coin trades, but the FIRST 3 of each UTC day in time order (what a rule "at most 3 a day" can
+    # really do; picking 3 at random needs to know the whole day's fills in advance)
+    res3 = {}
+    P["rn"] = [net(r, k, FEES["binance"]) for r, k in zip(P["r"], P["kind"])]
+    first = P.sort_values("t").groupby("d").head(3).groupby("d")["rn"].sum() / 3
+    last = P.sort_values("t").groupby("d").tail(3).groupby("d")["rn"].sum() / 3
+    for nm, ser in (("first3_by_time", first), ("last3_by_time", last)):
+        res3[nm] = dict(hold=mstats(months_of(ser.clip(lower=-1))),
+                        by_year=by_year(months_of(ser.clip(lower=-1), "2017-01", "2026-11")))
+    cnt = P.groupby("d")["rn"].transform("size")
+    H = P[P["t"].dt.year >= 2023].assign(n=cnt[P["t"].dt.year >= 2023])
+    res3["per_trade_by_fills_that_day_hold"] = {
+        b: dict(trades=int(len(g)), days=int(g["d"].nunique()), avg_net=round(float(g["rn"].mean()), 5))
+        for b, g in H.groupby(pd.cut(H["n"], [0, 1, 3, 6, 12, 10000], labels=["1", "2-3", "4-6", "7-12", "13+"]), observed=True)}
+    emit("A3_same_trades_first_3_a_day", res3)
 
     # A2: time-ordered account, max 3 open, a third of equity each, first fills first
     def book(fees, stop_extra=0.0, pit=False, delay=False):
@@ -232,6 +247,11 @@ def ny(fx):
             out[f"overnight_cost_{cost}"] = dict(hold=mstats(months_of(night)), by_year=by_year(months_of(night, "2016-01", "2026-11")))
         out["buy_and_hold"] = dict(hold=mstats(months_of(hold.dropna())), by_year=by_year(months_of(hold.dropna(), "2016-01", "2026-11")))
         out["day_open_to_close"] = dict(hold=mstats(months_of((g["close"] / g["open"] - 1).dropna())))
+        if sym == "SOXL":
+            out["around_2026_11_20"] = g.loc["2026-11-16":"2026-11-27", ["open", "close"]].round(4).astype(str).to_dict()
+            nn = (gross - 0.001).dropna()
+            nn = nn[nn.abs() < 0.3]
+            out["overnight_cost_0.0005_without_nights_over_30pct"] = dict(hold=mstats(months_of(nn)))
         big = gross.dropna().abs().nlargest(5)
         out["biggest_nights"] = {str(k.date()): round(float(gross[k]), 4) for k in big.index}
         res[sym] = out
@@ -285,6 +305,9 @@ def tase():
 def main():
     cr = D.fetch(D.arg("--crypto-run"), "/tmp/cr", name="experiment-output")
     fx = D.fetch(D.arg("--fixed-run"), "/tmp/fx")
+    if D.arg("--only"):
+        {"tase": tase, "ny": lambda: ny(fx)}[D.arg("--only")]()
+        return
     ckeep = crypto(cr)
     nkeep = ny(fx)
     res = {}
@@ -306,7 +329,8 @@ def main():
     try:
         tase()
     except Exception as e:  # noqa: BLE001
-        emit("D_tel_aviv_error", repr(e))
+        import traceback
+        emit("D_tel_aviv_error", traceback.format_exc()[-1500:])
 
 
 if __name__ == "__main__":
