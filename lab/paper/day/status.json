@@ -121,8 +121,8 @@
   "yahoo"
  ],
  "created": "2026-12-01T22:34:53.870359+00:00",
- "last_step": "2026-12-22T20:05:21.233025+00:00",
- "last_bar": "2026-12-22T20:00:00+00:00",
+ "last_step": "2026-12-22T21:10:04.966736+00:00",
+ "last_bar": "2026-12-22T20:55:00+00:00",
  "fetch_errors": {},
  "portfolio": {
   "cash_settled_usd": 5800.52,
@@ -165,32 +165,13 @@
   "rejections": {
    "max_positions": 9432,
    "no_cash": 65,
-   "max_trades": 1231,
+   "max_trades": 1234,
    "cooldown": 159,
    "news_risk": 1,
    "weekly_loss": 296
   }
  },
- "pending": [
-  {
-   "symbol": "AMAT",
-   "strategy": "ema_pullback",
-   "created": "2026-12-22T20:00:00+00:00",
-   "stop_hint": 297.874483318913
-  },
-  {
-   "symbol": "LRCX",
-   "strategy": "ema_pullback",
-   "created": "2026-12-22T20:00:00+00:00",
-   "stop_hint": 179.03853755567533
-  },
-  {
-   "symbol": "KLAC",
-   "strategy": "ema_pullback",
-   "created": "2026-12-22T20:00:00+00:00",
-   "stop_hint": 137.91073375073967
-  }
- ],
+ "pending": [],
  "trades": [
   {
    "symbol": "ABBV",
@@ -898,35 +879,6 @@
   }
  ],
  "events": [
-  {
-   "seq": 3414,
-   "time": "2026-12-22T17:15:00+00:00",
-   "kind": "signal",
-   "symbol": "ABNB",
-   "message": "איתות קנייה ABNB — פריצה מכיווץ בולינגר (bb_squeeze)",
-   "strategy": "bb_squeeze",
-   "price": 184.6199951171875,
-   "score": 0.5
-  },
-  {
-   "seq": 3415,
-   "time": "2026-12-22T17:15:00+00:00",
-   "kind": "signal",
-   "symbol": "CL",
-   "message": "איתות קנייה CL — קפיצה מ-VWAP במגמה (vwap_bounce)",
-   "strategy": "vwap_bounce",
-   "price": 95.8550033569336,
-   "score": 0.5
-  },
-  {
-   "seq": 3416,
-   "time": "2026-12-22T17:20:00+00:00",
-   "kind": "rejected",
-   "symbol": "ABNB",
-   "message": "ABNB: כניסה נדחתה — מקסימום עסקאות ליום",
-   "strategy": "bb_squeeze",
-   "reason": "max_trades"
-  },
   {
    "seq": 3417,
    "time": "2026-12-22T17:20:00+00:00",
@@ -2798,6 +2750,33 @@
    "strategy": "ema_pullback",
    "price": 299.1499938964844,
    "score": 1.0
+  },
+  {
+   "seq": 3614,
+   "time": "2026-12-22T20:05:00+00:00",
+   "kind": "rejected",
+   "symbol": "AMAT",
+   "message": "AMAT: כניסה נדחתה — מקסימום עסקאות ליום",
+   "strategy": "ema_pullback",
+   "reason": "max_trades"
+  },
+  {
+   "seq": 3615,
+   "time": "2026-12-22T20:05:00+00:00",
+   "kind": "rejected",
+   "symbol": "KLAC",
+   "message": "KLAC: כניסה נדחתה — מקסימום עסקאות ליום",
+   "strategy": "ema_pullback",
+   "reason": "max_trades"
+  },
+  {
+   "seq": 3616,
+   "time": "2026-12-22T20:05:00+00:00",
+   "kind": "rejected",
+   "symbol": "LRCX",
+   "message": "LRCX: כניסה נדחתה — מקסימום עסקאות ליום",
+   "strategy": "ema_pullback",
+   "reason": "max_trades"
   }
  ],
  "daily_equity": {
@@ -2824,7 +2803,7 @@
   ],
   "mode": "day",
   "start": "2026-12-02T14:30:00+00:00",
-  "end": "2026-12-22T20:00:00+00:00",
+  "end": "2026-12-22T20:55:00+00:00",
   "trading_days": 15,
   "trades": 32,
   "start_ils": 20000,
@@ -2856,7 +2835,7 @@
   "rejections": {
    "max_positions": 9432,
    "no_cash": 65,
-   "max_trades": 1231,
+   "max_trades": 1234,
    "cooldown": 159,
    "news_risk": 1,
    "weekly_loss": 296
