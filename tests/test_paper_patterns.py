@@ -202,6 +202,22 @@ class Opening15Test(unittest.TestCase):
             stop[5] = (25, 102, 104, float("nan"), 103, 500)
             self.assertEqual(trade(stop)["reason"], "stop")
 
+    def test_opening15_close_exit_needs_a_real_closing_price(self):
+        """Codex 21.12 on #1 (its test, from its local branch codex/qa-close-price): the last bar's close went into the
+        return unchecked. None crashed, and NaN, inf, 0 or -1 made a wrong trade. Such a day now drops, like a
+        missing last bar; an earlier stop exit still stands."""
+        for end in (205, 385):
+            rows = [(m, 100, 101, 99, 100, 500) if m < 15 else
+                    (m, 102, 104, 101, 103, 500) for m in range(0, end + 1, 5)]
+            self.assertEqual(PP.opening15_trade(rows, 100, end)["exit_px"], 103)
+            self.assertIsNone(PP.opening15_trade(rows[:-1], 100, end))
+            for price in (None, float("nan"), float("inf"), -float("inf"), 0, -1):
+                bad = rows[:-1] + [(end, 102, 104, 101, price, 500)]
+                with self.subTest(end=end, price=price):
+                    self.assertIsNone(PP.opening15_trade(bad, 100, end))
+                bad[4] = (20, 102, 104, 98, 103, 500)
+                self.assertEqual(PP.opening15_trade(bad, 100, end)["reason"], "stop")
+
     def test_gap_candidates(self):
         rows = [("2026-12-%02d" % (i + 1), 10.0, 10.0, 3e6) for i in range(25)]
         rows.append(("2026-12-26", 10.6, 10.8, 3e6))
