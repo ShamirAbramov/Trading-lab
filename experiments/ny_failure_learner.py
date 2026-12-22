@@ -8,6 +8,10 @@ each trade's R; a trade is taken only if the prediction is above 0. Checks: plac
 half-year), random filters with the same kept share (200 draws), and money by month (research sizing, ₪20,000).
 "Learns from failures" = test-period average month above unfiltered, above the 95th percentile of random filters,
 and the placebo gains at most half as much.
+CONFIRM MODE (--confirm, PRE-REGISTERED 2026-12-22 ~16:00 UTC, after the first run): symbols 1-50 of the day universe
+train the model, symbols 51-110 (never used) are only tested, still walk-forward by half-year. PASS: kept trades on the
+unseen symbols average above 0 R over 2023-2026, positive in at least 4 of the 7 half-years, above the 95th percentile
+of random filters; and the shuffled-results placebo keeps under a third as many trades or its kept trades average <= 0 R.
 Below: the original data loader.
 
 Each strategy alone, with its fixed live parameters, through the same Engine and the live cost model (IBKR fixed
@@ -38,7 +42,8 @@ from tradinglab.engine.engine import Engine  # noqa: E402
 from tradinglab.strategies import DAY_STRATEGIES  # noqa: E402
 
 BASE = "https://huggingface.co/datasets/syncster-data/historical-market-data/resolve/main/data/stocks/1m/"
-N = int(sys.argv[1]) if len(sys.argv) > 1 else 50
+CONFIRM = "--confirm" in sys.argv
+N = 110 if CONFIRM else (int(sys.argv[1]) if len(sys.argv) > 1 and sys.argv[1].isdigit() else 50)
 CHUNKS = [(f"{y}-{m:02d}-01", f"{y + (m == 7)}-{1 if m == 7 else 7:02d}-01") for y in range(2022, 2027) for m in (1, 7)][:-1]
 CHUNKS[-1] = ("2026-01-01", "2026-09-01")
 BUDGET_MIN = 105
@@ -158,7 +163,8 @@ for name, tr in allt.items():
         px = upto["close"].iloc[-1]
         rng_ = (prev["high"] - prev["low"]).tail(14).mean() if len(prev) else np.nan
         entry, stop = t.get("entry_price") or t.get("entry"), t.get("stop") or t.get("stop_price")
-        rows.append(dict(strategy=names.index(name), R=float(R), pnl=float(t.get("pnl_ils") or 0), chunk=t["chunk"], t=et,
+        rows.append(dict(train_sym=(syms.index(sym) < 50) if CONFIRM else True, test_sym=(syms.index(sym) >= 50) if CONFIRM else True,
+                         strategy=names.index(name), R=float(R), pnl=float(t.get("pnl_ils") or 0), chunk=t["chunk"], t=et,
                          mins=(et.hour * 60 + et.minute) - 570, weekday=et.weekday(),
                          gap=(dfd["open"].iloc[0] / pc - 1) if pc == pc and pc else np.nan,
                          since_open=px / dfd["open"].iloc[0] - 1, vwap_dist=px / vwap - 1 if vwap else np.nan,
@@ -177,7 +183,7 @@ def walk(shuffle=False):
     g["pred"] = np.nan
     rng = np.random.default_rng(5)
     for i, c in enumerate(ch):
-        tr = g[g["chunk"] < c]
+        tr = g[(g["chunk"] < c) & g["train_sym"]]
         if tr["chunk"].nunique() < 2:
             continue
         y = tr["R"].values.copy()
@@ -187,7 +193,7 @@ def walk(shuffle=False):
                 y[idx] = rng.permutation(y[idx])
         m = HistGradientBoostingRegressor(max_depth=3, max_iter=200, learning_rate=0.05, min_samples_leaf=100, random_state=0)
         m.fit(tr[FE], y)
-        te = g["chunk"] == c
+        te = (g["chunk"] == c) & g["test_sym"]
         g.loc[te, "pred"] = m.predict(g.loc[te, FE])
     return g[g["pred"].notna()]
 
@@ -227,6 +233,14 @@ def report(g, label):
 real, plac = report(walk(), "ny_real"), report(walk(True), "ny_placebo_shuffled")
 gain = real["learned"]["avg_month"] - real["unfiltered"]["avg_month"]
 pgain = plac["learned"]["avg_month"] - plac["unfiltered"]["avg_month"]
+if CONFIRM:
+    pos = sum(1 for x in real["by_chunk"].values() if (x["kept_R"] or -1) > 0)
+    kr = real["learned"].get("meanR") or -1
+    pk, pr = plac["learned"].get("n", 0), plac["learned"].get("meanR") or 0
+    emit("confirm_verdict", dict(kept_meanR=kr, positive_half_years=pos, of=len(real["by_chunk"]),
+                                 random_pct=real["random_filter_percentile"], placebo_kept=pk, placebo_meanR=pr,
+                                 passed=bool(kr > 0 and pos >= 4 and real["random_filter_percentile"] >= 0.95
+                                             and (pk < real["learned"]["n"] / 3 or pr <= 0))))
 emit("verdict", dict(real_gain_per_month=round(gain, 4), placebo_gain_per_month=round(pgain, 4),
                      learns_from_failures=bool(gain > 0 and real["random_filter_percentile"] >= 0.95 and pgain <= gain / 2),
                      reaches_6pct=bool(real["learned"]["avg_month"] >= 0.06 and real["learned"].get("worst_month", -1) >= -0.20)))
