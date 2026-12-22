@@ -205,9 +205,12 @@ def opening15_trade(bars5: Sequence[Tuple[int, float, float, float, float, float
                     return dict(entry_min=b[0], entry_px=e, exit_px=x, reason="stop", ret=round(x / e - 1 - 2 * COST, 5))
             if not whole(last_min):                     # Codex 21.12: the close exit needs the session's own last
                 return None                             # bar (from the calendar), not just the last bar that came
-            x = next(b2[4] for b2 in bars5 if b2[0] == last_min)
+            final = next(b2 for b2 in bars5 if b2[0] == last_min)
+            x = final[4]
             if x is None or not math.isfinite(x) or x <= 0:   # Codex 21.12: the closing price went in unchecked
                 return None
+            if x < final[3] or (not bad_high(final) and x > final[2]):   # Codex 22.12: a close outside its own bar
+                return None                                               # (another price scale) drops the day
             return dict(entry_min=b[0], entry_px=e, exit_px=x, reason="close", ret=round(x / e - 1 - 2 * COST, 5))
     return None
 

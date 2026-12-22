@@ -288,6 +288,25 @@ class Opening15Test(unittest.TestCase):
                         bad[i] = (rows[i][0], price, *rows[i][2:])
                         self.assertEqual(PP.opening15_trade(bad, 100, end), expected if i == 5 else None)
 
+    def test_opening15_close_exit_needs_a_close_inside_its_bar(self):
+        """Codex 22.12 on #1 (its test, from its local branch codex/qa-close-range): a closing price outside the last
+        bar's own low-high range (another price scale, e.g. 51.5 against a low of 101) was taken as the exit. Such a
+        day now drops; a close on the bar's low or high still counts, and an earlier stop exit stands."""
+        for end in (205, 385):
+            rows = [(m, 100, 101, 99, 100, 500) if m < 15 else
+                    (m, 102, 104, 101, 103, 500) for m in range(0, end + 1, 5)]
+            for price in (51.5, 100.99, 104.01, 206, 101, 104):
+                rows[-1] = (end, 102, 104, 101, price, 500)
+                with self.subTest(end=end, price=price):
+                    result = PP.opening15_trade(rows, 100, end)
+                    if price in (101, 104):
+                        self.assertEqual(result["exit_px"], price)
+                    else:
+                        self.assertIsNone(result)
+                stop = rows.copy()
+                stop[4] = (20, 102, 104, 98, 103, 500)
+                self.assertEqual(PP.opening15_trade(stop, 100, end)["reason"], "stop")
+
     def test_gap_candidates(self):
         rows = [("2026-12-%02d" % (i + 1), 10.0, 10.0, 3e6) for i in range(25)]
         rows.append(("2026-12-26", 10.6, 10.8, 3e6))
