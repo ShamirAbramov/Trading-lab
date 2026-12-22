@@ -54,3 +54,15 @@ Official references:
 - [Alpaca-py crypto historical data](https://alpaca.markets/sdks/python/api_reference/data/crypto/historical.html)
 - [Historical endpoint and pagination](https://docs.alpaca.markets/us/reference/cryptobars-1)
 - [Historical spot crypto semantics](https://docs.alpaca.markets/us/docs/historical-crypto-data-1)
+
+### Optional native 5m sensitivity
+
+`python -m tradinglab.candlestick_engine.crypto_native_archive --out /tmp/alpaca-native-5m`
+uses official SDK `TimeFrame(5, TimeFrameUnit.Minute)` and the **same** Alpaca
+US pairs/range, in a **separate** archive with explicit
+`aggregation_mode: ALPACA_NATIVE_5M`. Native provider aggregates can exist
+even where some of the five component minutes were missing. Such bars are
+useful for separate signal sensitivity, but are not proof of a complete
+minute-by-minute path, fill, or depth; they are never combined with or used
+to patch missing primary 1m records. Native 5m requests are batched into
+14-day windows, with the same checksums and missing-data metadata.

@@ -79,7 +79,7 @@ def _validated(frame,symbol,left,right,timeframe):
 
 def acquire_archive(out: Path, *, start=DEFAULT_START, end=DEFAULT_END_EXCLUSIVE,
                     timeframe="1m", chunk_days=7, client=None, clock=_utc_now,
-                    progress=lambda line: print(line,flush=True)) -> dict:
+                    progress=lambda line: print(line,flush=True), aggregation_mode=None) -> dict:
     """Retrieve one explicit US feed; SDK follows all pagination (no row limit).
 
     Each successful chunk is verified and written atomically before next
@@ -103,6 +103,10 @@ def acquire_archive(out: Path, *, start=DEFAULT_START, end=DEFAULT_END_EXCLUSIVE
                 market_scope="ALPACA_US_CRYPTO",symbols=list(SYMBOLS),timeframe=timeframe,
                 start_utc=left.isoformat(),end_exclusive_utc=right.isoformat(),chunk_days=chunk_days,
                 point_in_time_receipt_history=False,trading_enabled=False,is_simulated_fill=False)
+    if aggregation_mode is not None:
+        if aggregation_mode != "ALPACA_NATIVE_5M" or timeframe != "5m":
+            raise ValueError("unsupported aggregation mode")
+        config["aggregation_mode"] = aggregation_mode
     if manifest_path.exists():
         report=json.loads(manifest_path.read_text())
         if report.get("config")!=config:
