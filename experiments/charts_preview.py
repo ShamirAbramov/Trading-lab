@@ -28,12 +28,16 @@ pick = [k for k in ("ORA.TA", "GILT.TA", "NVMI.TA") if k in idx][:2] + [k for k,
        [k for k, v in idx.items() if v["market"] == "crypto"][:2]
 with sync_playwright() as p:
     b = p.chromium.launch()
-    pg = b.new_page(viewport={"width": 400, "height": 820}, device_scale_factor=2, locale="he-IL", timezone_id="Asia/Jerusalem")
+    pg = b.new_page(viewport={"width": 400, "height": 820}, device_scale_factor=1.5, locale="he-IL", timezone_id="Asia/Jerusalem")
     pg.goto("http://127.0.0.1:8765/index.html"); pg.wait_for_timeout(4000)
     for key in pick:
         for tf in ("m5", "d1", "m1", "h1"):
             pg.evaluate(f"chartTf='{tf}'; openChart('{key}', '{key}')"); pg.wait_for_timeout(2500)
-            pg.screenshot(path=f"out/{key}_{tf}.png")
+            pg.screenshot(path=f"out/{key}_{tf}.jpg", type="jpeg", quality=72)
     pg.evaluate("closeStock()"); pg.wait_for_timeout(500); pg.screenshot(path="out/home.png", full_page=False)
     b.close()
 print("SHOTS", sorted(os.listdir("out")), flush=True)
+import base64
+for f in sorted(os.listdir("out")):
+    if f.endswith(".jpg") and any(x in f for x in ("_m5", "_d1")):
+        print("IMG", f, base64.b64encode(open(f"out/{f}", "rb").read()).decode(), flush=True)
