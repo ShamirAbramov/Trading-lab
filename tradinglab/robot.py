@@ -52,15 +52,18 @@ TARGET_LADDER_SINCE = "2026-12-21"   # owner 21.12 picked "בינוני": 3 days
 SLIP = 0.02
 FEE_PER_SHARE, FEE_MIN = 0.005, 1.0
 EXIT_BEFORE_CLOSE_MIN = 5
-MIN_MINUTES_AFTER_OPEN = 60   # no entries in the first hour. experiments/win_filters.py (10.12): confirmed breakouts in the
-                              # first 60 min: 24 trades, 38% win, -0.77%/trade; after: 162 trades, 66% win, +0.44%/trade,
-                              # better in both date halves.
+MIN_MINUTES_AFTER_OPEN = 0    # owner 22.12: "הקנייה הראשונה לא צריכה להיות בחמש וחצי, הבורסה נפתחת ב-4 וחצי": entries from
+                              # the open (paper). Was 60: experiments/win_filters.py (10.12) found confirmed breakouts in the
+                              # first 60 min: 24 trades, 38% win, -0.77%/trade; after: 162 trades, 66% win, +0.44%/trade.
+                              # The paper book now measures the first hour forward; the owner decides from that.
 TARGET_R = 2.0             # reward:risk 2 (owner 14.12: "R2-2.5"). experiments/rr.py, confirmed New York breakouts after
                            # the first hour (158): 1R +0.43%/trade 66% win, 2R +0.56% 51% win, 2.5R +0.50%, 3R +0.28%.
 US_TRADING = True          # New York breakouts trade in the PAPER account again: owner 21.12 "תבצע עסקאות, זה גם ככה כסף
                            # וירטואלי". (Tracking only from 13.12: A 2 of 11 in profit, avg -0.76R; B 51 of 133, -0.32R.)
-                           # Every limit still applies: no entry in the first hour, the daily ₪200 target and its rising
+                           # Every limit still applies (entries from the open since 22.12): the daily ₪200 target and its rising
                            # rule (one shared day with Tel Aviv), the daily and weekly loss caps, the 10% drawdown stop.
+TASE_RESERVE_UNTIL_MIN = 16 * 60   # Israel time: Tel Aviv holds the whole account only until 16:00 (owner 22.12 "תל אביב
+                                   # מחזיקה את כל הכסף עד 16:00"). New York may enter from its 16:30 open (22.12).
 MAX_FEE_SHARE_OF_RISK = 0.25   # skip a trade whose round-trip fees would eat over a quarter of its risk (9.12: 1 share
                                # of NU, ₪0.4 of risk and ₪6 of fees -> -16.8R)
 TASE_FRACTION = 1.0        # Tel Aviv may use the whole free cash (New York is tracking-only); each trade a fixed
@@ -98,9 +101,19 @@ class Robot:
     def equity(self, prices: Dict[str, float], fx: float) -> float:
         return self.s["cash_ils"] + sum(p["shares"] * prices.get(sym, p["last"]) * fx for sym, p in self.s["positions"].items())
 
-    def free_cash(self) -> float:
-        """Cash not already used: minus what today's Tel Aviv trades are holding."""
-        return self.s["cash_ils"] - (self.s.get("tase_reserved") or {}).get("ils", 0.0)
+    def free_cash(self, now=None) -> float:
+        """Cash not already used: minus what today's Tel Aviv trades are holding, until 16:00 Israel time (owner
+        22.12) or on a later day. The evening run that books Tel Aviv starts only at 17:40, and New York may enter
+        from 17:30, so without this New York found no cash. In winter New York's first entry (17:30) comes after
+        Tel Aviv's 17:25 close, so the money is never used twice; when the US clocks move first (March) it is 16:30."""
+        r = self.s.get("tase_reserved") or {}
+        held = r.get("ils", 0.0)
+        if held and now is not None:
+            from zoneinfo import ZoneInfo
+            il = now.astimezone(ZoneInfo("Asia/Jerusalem"))
+            if (r.get("day") or "") < il.date().isoformat() or il.hour * 60 + il.minute >= TASE_RESERVE_UNTIL_MIN:
+                held = 0.0
+        return self.s["cash_ils"] - held
 
     # ------------------------------------------------------------------ Tel Aviv (same account)
     def reserve_tase(self, day: str, fraction: float = TASE_FRACTION, now=None) -> float:
@@ -278,7 +291,7 @@ class Robot:
         eq = self.equity({}, fx)                            # compounding: size follows the account, not a fixed sum
         risk = eq * RISK_FRACTION * mult
         want = int(radar.size(ev["price"], ev["stop"], fx, risk_ils=risk, max_pos_ils=eq * MAX_POSITION_FRACTION)["shares"])
-        fit = int((self.free_cash() / fx - FEE_MIN) // px)
+        fit = int((self.free_cash(now) / fx - FEE_MIN) // px)
         n = min(want, fit)
         if n < 1 or n < want * MIN_FILL_FRACTION:
             return dict(ok=False, reason="אין מספיק מזומן פנוי (3 עסקאות פתוחות כבר)" if n < want * MIN_FILL_FRACTION and n >= 1

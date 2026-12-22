@@ -200,3 +200,19 @@ def test_tel_aviv_log_shows_the_real_exit(tmp_path):
     notes = {o["symbol"]: o["note"] for o in bot.s["orders"]}   # Codex 19.12: the order note follows the real exit too
     assert "יציאה ₪285.49" in notes["ORA"] and "286.0" not in notes["ORA"]
     assert "סגירה ₪10.5" in notes["OLD"] and "סגירה ₪10.3" in notes["CLS"]
+
+
+def test_tel_aviv_reserve_frees_new_york_cash_from_16(tmp_path):
+    # 22.12: owner "תל אביב מחזיקה את כל הכסף עד 16:00". Tel Aviv reserved the whole account in the morning and its evening run releases it only from 17:40,
+    # so New York's first allowed entries (17:30 Israel time, an hour after the open) found no free cash.
+    from datetime import datetime, timezone
+    from tradinglab.robot import Robot
+    bot = Robot(str(tmp_path))
+    bot.reserve_tase("2026-12-22", 1.0, now=datetime(2026, 12, 22, 7, 15, tzinfo=timezone.utc))
+    assert bot.free_cash() == 0.0                                                    # no time given: still held
+    assert bot.free_cash(datetime(2026, 12, 22, 13, 0, tzinfo=timezone.utc)) == 0.0  # 15:00 Israel: Tel Aviv trading
+    assert bot.free_cash(datetime(2026, 12, 22, 13, 59, tzinfo=timezone.utc)) == 0.0  # 15:59 Israel: still held
+    assert bot.free_cash(datetime(2026, 12, 22, 14, 0, tzinfo=timezone.utc)) == 20000.0   # 16:00 Israel: released (owner)
+    assert bot.free_cash(datetime(2026, 12, 23, 7, 0, tzinfo=timezone.utc)) == 20000.0    # a stale reserve from yesterday
+    res = bot.enter(dict(symbol="TEST", price=50.0, stop=49.0), 3.6, datetime(2026, 12, 22, 15, 32, tzinfo=timezone.utc))
+    assert res["ok"], res

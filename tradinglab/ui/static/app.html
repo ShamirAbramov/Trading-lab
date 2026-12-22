@@ -194,10 +194,10 @@ async function liveOverlay() {
 // ------------------------------------------------------------------ data
 const D = {};
 async function load() {
-  const files = ["overview", "paper_swing", "paper_day", "scan_swing", "scan_day", "evidence_swing", "evidence_day", "market_daily", "market_intraday", "calendar", "market_live", "market_premarket", "market_breadth", "track_swing", "track_day", "ai_swing", "ai_day", "names", "market_movers", "market_surges", "track_surge", "market_context", "market_radar", "track_radar", "radar_book", "momentum", "forecasts", "market_afterhours", "market_open_watch", "combined", "robot", "tase", "tase_indices", "agents", "desk", "authority", "missed", "opening", "opening_novol", "strategy_lab", "strategy_track_daily", "manager", "alerts", "settings"];
+  const files = ["overview", "paper_swing", "paper_day", "scan_swing", "scan_day", "evidence_swing", "evidence_day", "market_daily", "market_intraday", "calendar", "market_live", "market_premarket", "market_breadth", "track_swing", "track_day", "ai_swing", "ai_day", "names", "market_movers", "market_surges", "track_surge", "market_context", "market_radar", "live_radar", "track_radar", "radar_book", "momentum", "forecasts", "market_afterhours", "market_open_watch", "combined", "robot", "tase", "tase_indices", "agents", "desk", "authority", "missed", "opening", "opening_novol", "strategy_lab", "strategy_track_daily", "manager", "alerts", "settings"];
   const res = await Promise.all(files.map(f => get(`data/${f}.json`)));
   let failed = 0;
-  files.forEach((f, i) => { if (res[i] != null) D[f] = res[i]; else failed++; });   // a failed refresh keeps the previous data
+  files.forEach((f, i) => { if (res[i] != null) D[f] = res[i]; else { failed++; if (f === "live_radar") D[f] = null; } });   // do not retain stale event radar on fetch failure
   const [ci, cp] = await Promise.all([get("data/charts/index.json"), get("data/crypto_paper.json")]);
   if (ci) D.chartIdx = ci;
   if (cp) D.crypto_paper = cp;
@@ -540,7 +540,7 @@ function robotCard() {
     ${pos ? `<div class="mut" style="margin-top:10px;font-size:13px">${Object.keys(r.positions).length} פוזיציות פתוחות — מופיעות למעלה</div>` : ""}
     ${dayTable(sm.by_day)}
     ${ord ? `<div style="margin-top:10px;font-size:13px" class="mut">פעולות אחרונות</div>${ord}` : ""}
-    <details class="whyd"><summary>מה הרובוט עושה?</summary><div style="margin-top:6px;line-height:1.8">חשבון אחד של ₪20,000. תל אביב: כל מניה שנפתחת בפער של 0.75% עד 4% מהמחיר בניו יורק (מ-15.12) — כל החשבון מתחלק בין העסקאות של אותו יום, עד חצי חשבון למניה, סטופ מגן לכל עסקה (עד 3% מהחשבון מ-15.12, לפני כן 2%) ועצירה יומית בהפסד 2%, רק מניות סחירות ובלי מניות שהעבר שלהן שלילי. מוכרים כשהמחיר מגיע למחיר של ניו יורק, או בסגירה (17:25). ניו יורק: מ-21.12 הרובוט שוב קונה פריצות A בכסף הווירטואלי, לא בשעה הראשונה, ועם אותן מגבלות: יעד יומי ₪200 משותף לתל אביב, עצירה בהפסד יומי ושבועי, ועצירה בירידה של 10%. אף פעם לא מחזיק ללילה. עוצר להיום אחרי הפסד של ₪1,000. כסף וירטואלי בלבד — לא מחובר לברוקר.</div></details>
+    <details class="whyd"><summary>מה הרובוט עושה?</summary><div style="margin-top:6px;line-height:1.8">חשבון אחד של ₪20,000. תל אביב: כל מניה שנפתחת בפער של 0.75% עד 4% מהמחיר בניו יורק (מ-15.12) — כל החשבון מתחלק בין העסקאות של אותו יום, עד חצי חשבון למניה, סטופ מגן לכל עסקה (עד 3% מהחשבון מ-15.12, לפני כן 2%) ועצירה יומית בהפסד 2%, רק מניות סחירות ובלי מניות שהעבר שלהן שלילי. מוכרים כשהמחיר מגיע למחיר של ניו יורק, או בסגירה (17:25). ניו יורק: מ-21.12 הרובוט שוב קונה פריצות A בכסף הווירטואלי, מהפתיחה ב-16:30 (מ-22.12), ועם אותן מגבלות: יעד יומי ₪200 משותף לתל אביב, עצירה בהפסד יומי ושבועי, ועצירה בירידה של 10%. אף פעם לא מחזיק ללילה. עוצר להיום אחרי הפסד של ₪1,000. כסף וירטואלי בלבד — לא מחובר לברוקר.</div></details>
   </div>`;
 }
 function managerCard() {
@@ -919,10 +919,77 @@ function openPositions() {
         ${bar}${x.chart || ""}${x.act ? `<div style="margin-top:8px;text-align:left">${x.act}</div>` : ""}${x.note ? `<div class="mut" style="font-size:12px;margin-top:6px">${x.note}</div>` : ""}${x.click ? '<div class="mut" style="font-size:12px;margin-top:6px">לחץ לגרף ←</div>' : ""}</div>`;
     }).join("");
 }
+// Published same-origin read model only. No executable actions or fallback to other clocks.
+function liveRadarClock(value) {
+  if (typeof value !== "string") return "לא נרשם";
+  const m = /^(\d{4}-\d{2}-\d{2})T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,9})?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/.exec(value);
+  if (!m || !Number.isFinite(Date.parse(value)) ||
+      new Date(m[1] + "T00:00:00Z").toISOString().slice(0,10) !== m[1]) return "לא נרשם";
+  return `<bdi dir="ltr">${esc(value)}</bdi>`;
+}
+function liveRadarLink(value) {
+  if (typeof value !== "string" || !/^https?:\/\//i.test(value)) return "";
+  try {
+    const u = new URL(value);
+    if (!["http:", "https:"].includes(u.protocol) || !u.hostname || u.username || u.password) return "";
+    return `<a href="${esc(u.href)}" target="_blank" rel="noopener noreferrer">מקור האירוע</a>`;
+  } catch (_) { return ""; }
+}
+const LIVE_RADAR_REASONS = {
+  WIDE_SPREAD: "מרווח קנייה–מכירה רחב",
+  LOW_DOLLAR_VOLUME: "מחזור כספי נמוך",
+  PRICE_BELOW_1_USD: "מחיר נמוך מדולר אחד"
+};
+function liveRadarCard(e, blocked) {
+  const x = e.metrics || {}, reason = e.eligibility.reject_reason;
+  const price = typeof x.last_price === "number" && Number.isFinite(x.last_price)
+    ? `<div class="mut">מחיר אחרון: <bdi dir="ltr">${esc(x.last_price.toLocaleString("en-US", {maximumFractionDigits: 6}))} ${esc(x.currency)}</bdi></div>` : "";
+  return `<article class="card"><bdi dir="ltr"><b>${esc(e.symbol || "—")}</b></bdi>
+    <span class="mut">${esc(e.market)} · ${blocked ? "מעקב חסום" : "מעקב בלבד"}</span>
+    <div>${esc(e.company_name)}</div><div>${esc(e.headline)}</div>${price}
+    <div class="mut"><bdi dir="ltr">Event Time</bdi>: ${liveRadarClock(e.event_time)}</div>
+    <div class="mut"><bdi dir="ltr">Quote Time</bdi>: ${liveRadarClock(e.quote_time)}</div>
+    <div class="mut"><bdi dir="ltr">Detection Time</bdi>: ${liveRadarClock(e.detection_time)}</div>
+    ${blocked ? `<div class="mut">סיבת חסימה: ${esc(Object.prototype.hasOwnProperty.call(LIVE_RADAR_REASONS, reason) ? LIVE_RADAR_REASONS[reason] : "לא נרשמה סיבה מוכרת")} ${typeof reason === "string" ? `<bdi dir="ltr">${esc(reason)}</bdi>` : ""}</div>` : ""}
+    ${liveRadarLink(e.source_url)}</article>`;
+}
+function liveRadarCoverage(data) {
+  const count = v => Number.isInteger(v) && v >= 0 ? v : "לא נרשם";
+  return [["tase", "תל אביב", [["universe_size", "יקום"], ["scanned_ok", "נסרקו"], ["stale_data", "לא עדכניים"], ["missing_data", "חסרים"]]],
+          ["us", "ארה״ב", [["news_checked", "בדיקות חדשות"], ["sec_filings_checked", "בדיקות SEC"]]]]
+    .map(([key, label, fields]) => {
+      const c = data.coverage_summary?.[key];
+      const source = typeof c?.source_status === "string" && c.source_status ? c.source_status : "לא נרשם";
+      return `<div class="mut">${label}: מקור <bdi>${esc(source)}</bdi> · ${fields.map(([field, title]) => `${title}: ${count(c?.[field])}`).join(" · ")}</div>`;
+    }).join("");
+}
+function liveRadarSection() {
+  const data = D.live_radar;
+  const header = `<div class="sec"><h2>רדאר אירועים</h2><span>מעקב בלבד</span></div>
+    <div class="card"><b>מעקב אירועים בזמן אמת כשהמקורות זמינים — התראות Watch בלבד, אינן מהוות איתות כניסה או ביצוע מדומה</b></div>`;
+  if (data == null) return header + `<div class="empty">נתוני רדאר האירועים לא זמינים.</div>`;
+  const valid = (e, state) => e && typeof e === "object" && e.status === state &&
+    (e.trading_enabled === undefined || e.trading_enabled === false) &&
+    e.is_simulated_fill === false && e.eligibility?.is_simulated_fill === false &&
+    e.eligibility.liquidity_passed === (state === "WATCH_ONLY");
+  if (data.schema_version !== "1.0.0" || data.trading_enabled !== false ||
+      !Array.isArray(data.active_watch) || !Array.isArray(data.blocked_watch) ||
+      !data.active_watch.every(e => valid(e, "WATCH_ONLY")) || !data.blocked_watch.every(e => valid(e, "WATCH_ONLY_BLOCKED"))) {
+    return header + `<div class="empty">נתוני הרדאר לא הוצגו: פורמט או מצב בטיחות לא תקינים.</div>`;
+  }
+  return header + `<div class="card"><div class="mut">נוצר (UTC): ${liveRadarClock(data.generated_at_utc)}</div>
+    <div class="mut">נוצר (שעון ישראל): ${liveRadarClock(data.generated_at_ist)}</div>${liveRadarCoverage(data)}</div>
+    <div class="sec"><h2>מעקב פעיל</h2><span>${data.active_watch.length}</span></div>` +
+    (data.active_watch.length ? data.active_watch.map(e => liveRadarCard(e, false)).join("") :
+      `<div class="empty">אין פריטים פעילים בתוצר שקיבלנו. מצב המקורות והכיסוי מוצג בנפרד.</div>`) +
+    `<details class="whyd"><summary>מעקב חסום (${data.blocked_watch.length})</summary>
+    ${data.blocked_watch.length ? data.blocked_watch.map(e => liveRadarCard(e, true)).join("") : '<div class="empty">לא התקבלו פריטים חסומים בתוצר.</div>'}</details>`;
+}
 function renderToday() {
-  if (!D.ok) return `<div class="empty">לא הצלחתי לטעון נתונים. בדוק חיבור לאינטרנט ולחץ רענון למעלה.</div>`;
+  if (!D.ok) return liveRadarSection() + `<div class="empty">לא הצלחתי לטעון את שאר הנתונים. בדוק חיבור לאינטרנט ולחץ רענון למעלה.</div>`;
   const m = market();
   let h = `<div class="mut" style="font-size:14px;margin:4px 2px">${m.open ? "🟢" : "⚪"} ${esc(m.label)}${m.hours ? " · " + m.hours + " (שעון ישראל)" : ""}</div>`;
+  h += liveRadarSection();
   h += openPositions();
   h += cryptoCard();
   h += openingCard();
@@ -1062,12 +1129,13 @@ function alertsSection(limit, title) {
   }).join("");
 }
 function renderBreakouts() {
-  if (!D.ok) return `<div class="empty">לא הצלחתי לטעון נתונים.</div>`;
+  if (!D.ok) return liveRadarSection() + `<div class="empty">לא הצלחתי לטעון את שאר הנתונים.</div>`;
   const m = market(), td = todayET();
   const ev = (D.market_radar?.events || []).filter(e => (e.time || "").slice(0, 10) === td || (Date.now() - new Date(e.time)) / 36e5 < 8);
   const aToday = radarRecs().filter(r => r.strategy === "radar_a" && (r.signal_time || "").slice(0, 10) === td);
   const done = aToday.filter(r => r.status === "closed"), dayIls = done.reduce((a, r) => a + (tradeIls(r) || 0), 0);
   let h = `<div class="mut" style="font-size:13.5px;margin:4px 2px">${m.open ? "🟢 סורק את כל השוק כל דקה" : "⚪ " + esc(m.label)}${D.market_radar?.updated ? " · עדכון " + ago(D.market_radar.updated) : ""}</div>`;
+  h += liveRadarSection();
   h += `<div class="tally"><div><div class="k">סיגנלים A היום</div><div class="v num">${aToday.length}</div></div>
     <div><div class="k">נסגרו</div><div class="v num">${done.length}${done.length ? ` <small class="mut" style="font-size:12px">${done.filter(r => r.ret_final > 0).length}✓</small>` : ""}</div></div>
     <div><div class="k">היום בשקלים</div><div class="v num ${cls(dayIls)}">${done.length ? (dayIls > 0 ? "+" : "") + ils(dayIls) : "—"}</div></div></div>`;
@@ -1136,7 +1204,7 @@ function renderMore() {
 function go(t) { tab = t; document.querySelectorAll("#nav button").forEach(x => x.classList.toggle("on", x.dataset.t === t)); render(); scrollTo(0, 0); }
 function renderSignals() {
   const m = market();
-  if (!D.ok) return `<div class="empty">לא הצלחתי לטעון נתונים. בדוק חיבור לאינטרנט ולחץ רענון למעלה.</div>`;
+  if (!D.ok) return liveRadarSection() + `<div class="empty">לא הצלחתי לטעון את שאר הנתונים. בדוק חיבור לאינטרנט ולחץ רענון למעלה.</div>`;
   const all = signals();
   let h = healthBanner() + `<div class="mut" style="font-size:12.5px;margin:2px 2px 0">${m.label}${m.hours ? " · " + m.hours + " (שעון ישראל)" : ""}</div>`;
   if (D.paper_swing?.risk && D.paper_swing.risk.regime_ok === false)

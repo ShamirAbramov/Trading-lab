@@ -163,7 +163,16 @@ def opening15_trade(bars5: Sequence[Tuple[int, float, float, float, float, float
         low = row[3]                                    # can't show whether the stop was hit
         return low is None or not math.isfinite(low) or low <= 0
 
-    if any(bad_low(b) for b in first):
+    def bad_open(row):                                  # Codex 22.12: an open used as a fill price
+        px = row[1]
+        return (px is None or not math.isfinite(px) or px <= 0 or px < row[3]   # outside its own bar's range
+                or (not bad_high(row) and px > row[2]))                           # (another scale, Codex 22.12)
+
+    def bad_high(row):                                  # Codex 22.12: the high sets the breakout level and timing
+        high = row[2]
+        return high is None or not math.isfinite(high) or high <= 0
+
+    if any(bad_low(b) or bad_high(b) for b in first):
         return None
     lvl, stp = max(b[2] for b in first), min(b[3] for b in first)
     rest = [b for b in bars5 if b[0] >= 15]
@@ -174,10 +183,12 @@ def opening15_trade(bars5: Sequence[Tuple[int, float, float, float, float, float
         return [b[0] for b in bars5 if b[0] <= upto] == list(range(0, upto + 5, 5))   # must be there, or a stop
                                                                                        # may have hit in the gap
     for k, b in enumerate(rest):
-        if b[0] > 90:
+        if b[0] > 90 or bad_high(b):                    # a broken high up to the entry drops the day (Codex 22.12)
             return None
         if b[2] > lvl:
             if bad_low(b):                              # checked before the stop test (Codex 22.12)
+                return None
+            if bad_open(b):                             # the fill price needs a real open (Codex 22.12)
                 return None
             e = max(lvl, b[1])
             if b[3] <= stp:
@@ -189,15 +200,18 @@ def opening15_trade(bars5: Sequence[Tuple[int, float, float, float, float, float
                 if bad_low(b2):
                     return None
                 if b2[3] <= stp:
-                    if not whole(b2[0]):
+                    if not whole(b2[0]) or bad_open(b2):
                         return None
                     x = min(stp, b2[1]) * (1 - SLIP)
                     return dict(entry_min=b[0], entry_px=e, exit_px=x, reason="stop", ret=round(x / e - 1 - 2 * COST, 5))
             if not whole(last_min):                     # Codex 21.12: the close exit needs the session's own last
                 return None                             # bar (from the calendar), not just the last bar that came
-            x = next(b2[4] for b2 in bars5 if b2[0] == last_min)
+            final = next(b2 for b2 in bars5 if b2[0] == last_min)
+            x = final[4]
             if x is None or not math.isfinite(x) or x <= 0:   # Codex 21.12: the closing price went in unchecked
                 return None
+            if x < final[3] or (not bad_high(final) and x > final[2]):   # Codex 22.12: a close outside its own bar
+                return None                                               # (another price scale) drops the day
             return dict(entry_min=b[0], entry_px=e, exit_px=x, reason="close", ret=round(x / e - 1 - 2 * COST, 5))
     return None
 

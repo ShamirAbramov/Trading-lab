@@ -1666,6 +1666,25 @@ def build_site(home: str, out: str, repo: Optional[str] = None) -> str:
     rd = _read(os.path.join(md, "radar.json"))
     if rd:
         dump("market_radar.json", rd)
+    # The event radar is a different, read-only surface from the legacy radar.
+    from .radar_aggregator import aggregate as aggregate_event_radar
+    def approved_event_batch(market):
+        data = _rj(os.path.join(md, f"event_radar_{market}.json"), None)
+        if isinstance(data, dict) and data.get("visibility") == "public_approved":
+            return data
+        return None
+
+    try:
+        dump("live_radar.json", aggregate_event_radar(now=datetime.now(UTC),
+             tase=approved_event_batch("tase"), us=approved_event_batch("us"),
+             previous=_rj(os.path.join(md, "prev_live_radar.json"), None)))
+    except Exception as e:
+        # An optional observation feed must not stop the main dashboard.
+        # The new site has no stale radar payload; the UI displays unavailable.
+        _log(f"event radar build failed: {type(e).__name__}")
+        radar_path = os.path.join(data, "live_radar.json")
+        if os.path.isfile(radar_path):
+            os.unlink(radar_path)
     fc = _read(os.path.join(ws.home, "forecasts.json"))
     if fc:
         dump("forecasts.json", fc)
