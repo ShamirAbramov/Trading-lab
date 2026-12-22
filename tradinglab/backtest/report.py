@@ -5,6 +5,7 @@ import csv
 import html
 import json
 import os
+import re
 from datetime import datetime
 from typing import List, Optional
 
@@ -90,6 +91,22 @@ def evidence_banner(ev: dict) -> str:
     return f'<div class="banner {cls}">{html.escape(txt)}</div>'
 
 
+_EXPLICIT_EVENT_TIME = re.compile(r"^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?(?:Z|[+-]\d{2}:\d{2})$")
+
+
+def event_time_html(value) -> str:
+    """Display the captured provider/detection value only; entry/exit times are not substitutes."""
+    if not isinstance(value, str) or not _EXPLICIT_EVENT_TIME.fullmatch(value):
+        return "לא נרשם"
+    try:
+        t = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return "לא נרשם"
+    if t.utcoffset() is None or (not value.endswith("Z") and (int(value[-5:-3]) > 23 or int(value[-2:]) > 59)):
+        return "לא נרשם"
+    return f'<time dir="ltr" datetime="{html.escape(value.replace(" ", "T"), quote=True)}">{html.escape(value.replace("T", " "))}</time>'
+
+
 def render_html(res: dict, s: dict, mc: Optional[dict] = None, title: str = "דוח בדיקה היסטורית") -> str:
     e = html.escape
     eq = [v for _, v, *_ in res["equity"]]
@@ -120,7 +137,8 @@ def render_html(res: dict, s: dict, mc: Optional[dict] = None, title: str = "ד�
         f"<td><span class='badge'>{e(r['evidence']['grade_he'])}</span></td></tr>"
         for n, r in s["by_strategy"].items())
     trade_rows = "".join(
-        f"<tr><td>{e(t['symbol'])}</td><td>{e(t['entry_time'][:16].replace('T', ' '))}</td>"
+        f"<tr><td>{e(t['symbol'])}</td><td>{event_time_html(t.get('quote_at'))}</td>"
+        f"<td>{event_time_html(t.get('observed_at'))}</td><td>{e(t['entry_time'][:16].replace('T', ' '))}</td>"
         f"<td>{e(t['exit_time'][:16].replace('T', ' '))}</td><td>{t['qty']:g}</td><td>{t['entry']:,.2f}</td>"
         f"<td>{t['exit']:,.2f}</td><td class='{'pos' if t['pnl_ils'] > 0 else 'neg'}'>{ils(t['pnl_ils'])}</td>"
         f"<td>{fmt(t['r_multiple'])}</td><td>{e(EXIT_HE.get(t['reason'], t['reason']))}</td>"
@@ -145,7 +163,7 @@ def render_html(res: dict, s: dict, mc: Optional[dict] = None, title: str = "ד�
     eq_d = _down(daily)
     return f"""<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>{e(title)}</title><style>{CSS}</style></head>
-<body><div class="wrap"><h1>{e(title)} — סימולציה בלבד</h1>
+<body><div class="wrap"><h1>{e(title)} — סימולציה בלבד (Simulated)</h1>
 <div class="sub">{e((res['start'] or '')[:10])} → {e((res['end'] or '')[:10])} · {len(res['symbols'])} מניות · {s['trading_days']} ימי מסחר</div>
 <div class="sub">{meta}</div>
 {synthetic_banner(res.get('synthetic'))}{evidence_banner(s['evidence'])}
@@ -157,8 +175,10 @@ def render_html(res: dict, s: dict, mc: Optional[dict] = None, title: str = "ד�
 {mc_html}
 <h2>סיבות יציאה</h2><div class="sub">{exits}</div>
 <h2>כניסות שנחסמו על ידי מערכת הסיכונים</h2><div class="sub">{rej}</div>
-<h2>עסקאות אחרונות</h2><div class="panel"><table><thead><tr><th>מניה</th><th>כניסה</th><th>יציאה</th><th>כמות</th><th>מחיר כניסה</th><th>מחיר יציאה</th><th>רווח</th><th>R</th><th>סיבה</th><th>אסטרטגיה</th></tr></thead>
-<tbody>{trade_rows or '<tr><td colspan=10>אין עסקאות</td></tr>'}</tbody></table></div>
+<h2>עסקאות מדומות אחרונות</h2>
+<div class="sub">מועדי הציטוט והזיהוי מוצגים רק אם נרשמו במקור; הם אינם מועדי הכניסה והיציאה בסימולציה.</div>
+<div class="panel"><table><thead><tr><th>מניה</th><th>זמן ציטוט (Quote Time)</th><th>זמן זיהוי (Detection Time)</th><th>כניסה מדומה</th><th>יציאה מדומה</th><th>כמות</th><th>מחיר כניסה</th><th>מחיר יציאה</th><th>רווח</th><th>R</th><th>סיבה</th><th>אסטרטגיה</th></tr></thead>
+<tbody>{trade_rows or '<tr><td colspan=12>אין עסקאות</td></tr>'}</tbody></table></div>
 <div class="note">ההנחות: כניסה בפתיחת הנר הבא אחרי האיתות, סטופ לפני יעד בנר דו-משמעי, מרווח והחלקה בכל פקודת שוק, עמלות ועמלות רגולטוריות, המרת מט"ח וסליקה T+1.
 תוצאות עבר אינן מבטיחות תוצאות עתידיות. רשימת מניות של היום יוצרת הטיית שרידות (survivorship bias) כלפי מעלה.
 נוצר {datetime.now().strftime('%Y-%m-%d %H:%M')} · Trading Lab 0.4</div></div></body></html>"""

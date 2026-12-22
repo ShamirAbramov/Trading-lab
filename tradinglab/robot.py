@@ -16,12 +16,14 @@ Safety rules (a professional robot stops itself):
     the daily loss stop also counts Tel Aviv results; a weekly loss of WEEKLY_LOSS_ILS stops new entries until the
     next week; a fall of MAX_DRAWDOWN_FRACTION below the account's highest equity locks all new entries until the
     owner resumes (control workflow kill-off); each guard that trips sends one phone alert;
-  * costs: $0.02/share slippage each way + $0.005/share commission (min $1) each way.
+  * costs: max($0.01/share, 0.10% of price), or more for a verified spread; unchanged commission.
+  * sub-$2 candidates require fresh, timestamped bid/ask; prices alone do not qualify.
 """
 from __future__ import annotations
 
 import os
 from datetime import datetime, timedelta
+from math import isfinite
 from typing import Dict, List, Optional
 
 from . import radar
@@ -49,7 +51,11 @@ TARGET_STREAK = 3
 TARGET_CAP_ILS = 400.0
 TARGET_RESET_DRAWDOWN = 0.05
 TARGET_LADDER_SINCE = "2026-12-21"   # owner 21.12 picked "בינוני": 3 days, +₪50, up to ₪400
-SLIP = 0.02
+SLIPPAGE_FLOOR_USD = .01
+SLIPPAGE_FRACTION = .001
+PENNY_PRICE_USD = 2.0
+MAX_QUOTE_AGE_SEC = 60
+COST_MODEL_VERSION = "us-paper-rel-or-spread-v1"
 FEE_PER_SHARE, FEE_MIN = 0.005, 1.0
 EXIT_BEFORE_CLOSE_MIN = 5
 MIN_MINUTES_AFTER_OPEN = 0    # owner 22.12: "הקנייה הראשונה לא צריכה להיות בחמש וחצי, הבורסה נפתחת ב-4 וחצי": entries from
@@ -77,6 +83,37 @@ def _path(home):
 
 def _fee(shares):
     return max(FEE_MIN, FEE_PER_SHARE * shares)
+
+
+def _verified_quote(q, now):
+    """Validate a timestamp for the bid/ask itself, never the last-trade timestamp."""
+    if not isinstance(q, dict):
+        return None
+    bid, ask, t = q.get("bid"), q.get("ask"), q.get("bid_ask_at")
+    if not (isinstance(bid, (int, float)) and not isinstance(bid, bool)
+            and isinstance(ask, (int, float)) and not isinstance(ask, bool)
+            and isfinite(bid) and isfinite(ask) and 0 < bid < ask):
+        return None
+    try:
+        stamp = datetime.fromisoformat(t.replace("Z", "+00:00")) if isinstance(t, str) else t
+        if not isinstance(stamp, datetime) or stamp.utcoffset() is None:
+            return None
+        age = (now - stamp).total_seconds()
+    except (AttributeError, TypeError, ValueError, OverflowError):
+        return None
+    return (bid, ask, stamp) if 0 <= age <= MAX_QUOTE_AGE_SEC else None
+
+
+def _adverse_slippage(price, side, quote=None):
+    """Paper fill allowance. The quote may worsen a fill, never improve the modeled floor."""
+    if not isinstance(price, (int, float)) or isinstance(price, bool) or not isfinite(price) or price <= 0:
+        raise ValueError("invalid paper reference price")
+    floor = max(SLIPPAGE_FLOOR_USD, SLIPPAGE_FRACTION * price)
+    if quote is None:
+        return floor
+    bid, ask, _ = quote
+    side_distance = (ask - price) if side == "buy" else (price - bid)
+    return max(floor, (ask - bid) / 2, side_distance)
 
 
 class Robot:
@@ -262,7 +299,7 @@ class Robot:
         return "בפוזיציה" if self.s["positions"] else "ממתין לפריצה A"
 
     # ------------------------------------------------------------------ entries
-    def enter(self, ev: dict, fx: float, now) -> dict:
+    def enter(self, ev: dict, fx: float, now, quote=None) -> dict:
         """Try to buy an A breakout. Returns {ok, reason|order}."""
         self.s["start"] = self.s["start"] or self._day(now)
         d = self.today(now)
@@ -287,10 +324,17 @@ class Robot:
         mult = manager.multiplier(self.home, "robot")      # the manager sizes the robot by its live record
         if mult <= 0:
             return dict(ok=False, reason="המנהל השהה את הרובוט (הפסד מובהק בזמן אמת)")
-        px = ev["price"] + SLIP
+        ref = ev["price"]
+        if not isinstance(ref, (int, float)) or isinstance(ref, bool) or not isfinite(ref) or ref <= 0:
+            return dict(ok=False, reason="מחיר ייחוס לא תקין")
+        bidask = _verified_quote(quote, now)
+        if ref < PENNY_PRICE_USD and bidask is None:
+            return dict(ok=False, reason="מתחת ל־$2: חסר ציטוט Bid/Ask טרי ומתוזמן")
+        slip = _adverse_slippage(ref, "buy", bidask)
+        px = round(ref + slip, 4)
         eq = self.equity({}, fx)                            # compounding: size follows the account, not a fixed sum
         risk = eq * RISK_FRACTION * mult
-        want = int(radar.size(ev["price"], ev["stop"], fx, risk_ils=risk, max_pos_ils=eq * MAX_POSITION_FRACTION)["shares"])
+        want = int(radar.size(px, ev["stop"], fx, risk_ils=risk, max_pos_ils=eq * MAX_POSITION_FRACTION)["shares"])
         fit = int((self.free_cash(now) / fx - FEE_MIN) // px)
         n = min(want, fit)
         if n < 1 or n < want * MIN_FILL_FRACTION:
@@ -302,16 +346,18 @@ class Robot:
         self.s["cash_ils"] -= cost * fx
         target = round(ev["price"] + TARGET_R * (ev["price"] - ev["stop"]), 4)
         self.s["positions"][sym] = dict(shares=n, entry=round(px, 4), stop=ev["stop"], target=target, last=px,
-                                        opened=now.isoformat(), day=self._day(now), fx=fx,
+                                        opened=now.isoformat(), day=self._day(now), fx=fx, cost_model=COST_MODEL_VERSION,
                                         risk_ils=round(n * (px - ev["stop"]) * fx, 2))
         d["entries"] += 1
         o = dict(time=now.isoformat(), side="קנייה", symbol=sym, shares=n, price=round(px, 4),
+                 simulated=True, cost_model=COST_MODEL_VERSION, slippage_usd_per_share=round(slip, 6),
+                 bid_ask_at=bidask[2].isoformat() if bidask else None,
                  note=f"פריצה A · סטופ {ev['stop']:.2f} · יעד {target:.2f}" + (f" · מזומן ל-{n}/{want}" if n < want else ""))
         self.s["orders"].append(o)
         return dict(ok=True, order=o, partial=n < want, target=target)
 
     # ------------------------------------------------------------------ exits
-    def manage(self, prices: Dict[str, float], now) -> List[dict]:
+    def manage(self, prices: Dict[str, float], now, quotes=None) -> List[dict]:
         """Sell at stop / target / near the close (or a stale position from an earlier day). Returns closed trades."""
         closed = []
         et = now.astimezone(cal.ET)
@@ -331,11 +377,14 @@ class Robot:
             elif near_close:
                 why = "time"
             if why:
-                closed.append(self._sell(sym, p, p["last"], why, now))
+                closed.append(self._sell(sym, p, p["last"], why, now, (quotes or {}).get(sym)))
         return closed
 
-    def _sell(self, sym, p, price, why, now) -> dict:
-        px = price - SLIP
+    def _sell(self, sym, p, price, why, now, quote=None) -> dict:
+        bidask = _verified_quote(quote, now)
+        # A missing quote must never prevent an existing simulated position from exiting.
+        slip = _adverse_slippage(price, "sell", bidask)
+        px = round(max(0., price - slip), 4)
         fx = p.get("fx") or 3.6
         proceeds = p["shares"] * px - _fee(p["shares"])
         self.s["cash_ils"] += proceeds * fx
@@ -349,10 +398,13 @@ class Robot:
         del self.s["positions"][sym]
         label = {"stop": "סטופ", "target": "יעד", "time": "סוף היום"}[why]
         o = dict(time=now.isoformat(), side="מכירה", symbol=sym, shares=p["shares"], price=round(px, 4),
+                 simulated=True, cost_model=COST_MODEL_VERSION, slippage_usd_per_share=round(slip, 6),
+                 bid_ask_at=bidask[2].isoformat() if bidask else None,
                  note=f"{label} · {'+' if pnl_ils >= 0 else '-'}₪{abs(pnl_ils):,.0f}")
         self.s["orders"].append(o)
         t = dict(symbol=sym, day=p["day"], opened=p["opened"], closed=now.isoformat(), shares=p["shares"], entry=p["entry"],
-                 exit=round(px, 4), outcome=why, pnl_ils=pnl_ils, R=R)
+                 exit=round(px, 4), outcome=why, pnl_ils=pnl_ils, R=R, simulated=True,
+                 entry_cost_model=p.get("cost_model", "legacy"), exit_cost_model=COST_MODEL_VERSION)
         self.s["trades"].append(t)
         return t
 
