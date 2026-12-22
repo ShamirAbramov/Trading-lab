@@ -46,9 +46,10 @@ class Candidate:
     screen_proxy:bool
     fixed:tuple
     active:tuple
+    rvol:float=1.5
 
 
-def find_entry(bars, signal_end, session_close, signal_high, signal_low, atr):
+def find_entry(bars, signal_end, session_close, signal_high, signal_low, atr, timeframe_minutes=5):
     """Observe the first one-minute cross, submit only at the subsequent open.
     Must be within the two subsequent 5m bars and within the 5bp entry limit.
     Do not backdate to the pattern close or assume intrabar queue access.
@@ -57,7 +58,7 @@ def find_entry(bars, signal_end, session_close, signal_high, signal_low, atr):
     cap=rounded(trigger*D('1.0005'),False)
     stop=rounded(D(str(signal_low))-D('.25')*D(str(atr)),False)
     if not 0<stop<trigger<=cap:return None,'invalid_levels'
-    deadline=signal_end+timedelta(minutes=10)
+    deadline=signal_end+timedelta(minutes=2*timeframe_minutes)
     flat=session_close-timedelta(minutes=5)
     for i,b in enumerate(bars[:-1]):
         if b.time<signal_end:continue
@@ -118,7 +119,8 @@ def exit_paths(bars, entry_idx, entry, stop, atr_by_start, session_close):
     return tuple(fixed),tuple(active)
 
 
-def prepare_symbol(sessions):
+def prepare_symbol(sessions, timeframe_minutes=5):
+    if timeframe_minutes not in (5,15,60):raise ValueError("unsupported research timeframe")
     count=Counter();daybars={};aggregated=[];proxy={};adv=deque(maxlen=20)
     for s in sessions:
         d=str(s.session_date);count[s.status]+=1
@@ -133,7 +135,21 @@ def prepare_symbol(sessions):
     if not aggregated:return [],count
     f=pd.DataFrame([(b.open,b.high,b.low,b.close,b.volume) for b in aggregated],columns=['open','high','low','close','volume'],index=pd.DatetimeIndex([b.time for b in aggregated]))
     sym=sessions[0].symbol
-    rows=analyze_closed_bars(f,asset_class='EQUITY',symbol=sym,timeframe='5m',as_of=f.index[-1]+pd.Timedelta('5m'))
+    # Policy still manages completed 5m bars, while entry signals may use 15m/1h.
+    policy_rows=analyze_closed_bars(f,asset_class='EQUITY',symbol=sym,timeframe='5m',as_of=f.index[-1]+pd.Timedelta('5m'))
+    if timeframe_minutes==5: rows=policy_rows
+    else:
+        # Anchor 1h buckets to 09:30 ET, not UTC hour; reject partial session tails.
+        step=timedelta(minutes=timeframe_minutes)
+        combined=[]
+        for sess in daybars.values():
+            for offset in range(0,len(sess.bars)-timeframe_minutes+1,timeframe_minutes):
+                chunk=sess.bars[offset:offset+timeframe_minutes]
+                combined.append(Bar(chunk[0].time,chunk[0].open,max(x.high for x in chunk),min(x.low for x in chunk),chunk[-1].close,sum(x.volume for x in chunk)))
+        if not combined:return [],count
+        f=pd.DataFrame([(b.open,b.high,b.low,b.close,b.volume) for b in combined],columns=['open','high','low','close','volume'],index=pd.DatetimeIndex([b.time for b in combined]))
+        tf={15:'15m',60:'1h'}[timeframe_minutes]
+        rows=analyze_closed_bars(f,asset_class='EQUITY',symbol=sym,timeframe=tf,as_of=f.index[-1]+step)
     count['closed_bars']+=len(f);count['raw_watch']+=int((rows.status=='WATCH_ONLY').sum())
     count['bearish_no_borrow']+=int(((rows.status=='CONFIRMED_RESEARCH')&(rows.direction=='SHORT')).sum())
     confirmed=rows[(rows.status=='CONFIRMED_RESEARCH')&(rows.direction=='LONG')]
@@ -142,26 +158,29 @@ def prepare_symbol(sessions):
     signal_dates={str(r.bar_end.date()) for r in confirmed.itertuples()}
     count['complete_sessions_with_qualified_long']+=len(signal_dates)
     count['complete_sessions_without_qualified_long']+=len(daybars)-len(signal_dates)
-    atr_map=rows['atr_14'].to_dict();out=[]
+    atr_map=policy_rows['atr_14'].to_dict();out=[]
     for _,r in confirmed.iterrows():
         end=r.bar_end.to_pydatetime();d=str(end.astimezone(sessions[0].start.tzinfo).date())
         # All US regular sessions start/end on the same UTC date.
         s=daybars.get(d)
         if not s:count['missing_session_for_signal']+=1;continue
-        result,reason=find_entry(s.bars,end,s.close,r.high,r.low,r.atr_14)
+        result,reason=find_entry(s.bars,end,s.close,r.high,r.low,r.atr_14,timeframe_minutes)
         count[reason]+=1
         if result is None:continue
         i,entry,stop=result
         try:fixed,active=exit_paths(s.bars,i,entry,stop,atr_map,s.close)
         except ValueError:count['missing_exit_evidence']+=1;continue
-        out.append(Candidate(sym,d,r.signal_id,'+'.join(r.pattern_names),s.bars[i].time,entry,stop,proxy[d],fixed,active))
+        out.append(Candidate(sym,d,r.signal_id,'+'.join(r.pattern_names),s.bars[i].time,entry,stop,proxy[d],fixed,active,float(r.rvol)))
     return out,count
 
 
-def run_portfolio(candidates,days,variant,proxy_only,slip_bps,initial=6000.):
-    cash=initial;peak=initial;dd=0.;profits=[];curve=[];rejected=Counter();patterns=defaultdict(list); byday=defaultdict(list)
+def run_portfolio(candidates,days,variant,proxy_only,slip_bps,initial=6000., *,
+                  risk_fraction=.01, min_rvol=1.5, costs=None, performance_range=None,
+                  covered_months=()):
+    if not 0<risk_fraction<=.01:raise ValueError("invalid modeled risk")
+    cash=initial;peak=initial;dd=0.;profits=[];r_trades=[];curve=[];rejected=Counter();patterns=defaultdict(list); byday=defaultdict(list)
     for c in candidates:
-        if proxy_only and not c.screen_proxy:continue
+        if (proxy_only and not c.screen_proxy) or c.rvol<min_rvol:continue
         byday[c.day].append(c)
     slip=slip_bps/1e4;per_share=.0035;minimum=.35
     for day in days:
@@ -175,24 +194,47 @@ def run_portfolio(candidates,days,variant,proxy_only,slip_bps,initial=6000.):
             if c.symbol in seen:rejected['duplicate_symbol_day']+=1;continue
             if n>=2:rejected['daily_cap']+=1;continue
             equity=cash+committed
-            qty=_size(min(cash,equity/3),equity,c.entry,c.stop,slip,.01,per_share,minimum)
+            if costs is None:
+                qty=_size(min(cash,equity/3),equity,c.entry,c.stop,slip,risk_fraction,per_share,minimum)
+                entry_px=c.entry
+                buy_fee=lambda q:_commission(q,per_share,minimum)
+                sell_fee=lambda q,p:_commission(q,per_share,minimum)
+            else:
+                entry_px=c.entry*(1+costs.slip)
+                slip=costs.slip
+                buy_fee=lambda q:costs.fees(q,entry_px,'BUY')
+                sell_fee=lambda q,p:costs.fees(q,p,'SELL')
+                risk_per=entry_px-c.stop*(1-slip)
+                hi=int(min(cash/entry_px,equity*risk_fraction/risk_per,equity/3/entry_px))/2
+                lo=0;hi=int(hi)
+                while lo<hi:
+                    mid=(lo+hi+1)//2;q=2*mid
+                    # Reserve two separately rounded exit legs.
+                    stop_fee=2*sell_fee(mid,c.stop*(1-slip))
+                    if q*entry_px+buy_fee(q)<=min(cash,equity/3) and q*risk_per+buy_fee(q)+stop_fee<=equity*risk_fraction:lo=mid
+                    else:hi=mid-1
+                qty=2*lo
             qty=(qty//2)*2  # same sizing for both arms, exact half scale
             if not qty:rejected['risk_or_cash_or_half_share']+=1;continue
-            buy=qty*c.entry+_commission(qty,per_share,minimum);cash-=buy;committed+=qty*c.entry
+            buy=qty*entry_px+buy_fee(qty);cash-=buy;committed+=qty*entry_px
             value=0.
             for fraction,price,at,_ in getattr(c,variant):
-                q=int(qty*fraction);proceeds=q*price*(1-slip)-_commission(q,per_share,minimum)
-                value+=proceeds;seq+=1;heappush(heap,(at,seq,proceeds,q*c.entry))
-            p=value-buy;profits.append((p,p/buy,day,c.pattern));patterns[c.pattern].append(p);seen.add(c.symbol);n+=1
+                q=int(qty*fraction);proceeds=q*price*(1-slip)-sell_fee(q,price*(1-slip))
+                value+=proceeds;seq+=1;heappush(heap,(at,seq,proceeds,q*entry_px))
+            p=value-buy;r_trades.append((p,qty*(c.entry-c.stop)));profits.append((p,p/buy,day,c.pattern));patterns[c.pattern].append(p);seen.add(c.symbol);n+=1
         advance();peak=max(peak,cash);dd=max(dd,(peak-cash)/peak);curve.append((day,cash))
     gross=sum(max(0,x[0]) for x in profits);loss=-sum(min(0,x[0]) for x in profits)
     monthly=pd.Series({pd.Period(d,freq='M'):v for d,v in curve},dtype=float)
     # First/last incomplete calendar months aren't compared as monthly performance.
     monthly_ret=monthly.pct_change().iloc[:-1] if len(monthly)>1 else pd.Series(dtype=float)
-    return dict(trades=len(profits),wins=sum(x[0]>0 for x in profits),win_rate_pct=100*sum(x[0]>0 for x in profits)/len(profits) if profits else None,
+    result=dict(trades=len(profits),wins=sum(x[0]>0 for x in profits),win_rate_pct=100*sum(x[0]>0 for x in profits)/len(profits) if profits else None,
         profit_factor=gross/loss if loss else None,mean_trade_pct=100*sum(x[1] for x in profits)/len(profits) if profits else None,
         start_usd=initial,end_usd=cash,return_pct=100*(cash/initial-1),mean_full_month_pct=100*float(monthly_ret.mean()) if len(monthly_ret.dropna()) else None,
         max_session_end_drawdown_pct=100*dd,rejected=dict(rejected),by_pattern={p:{'n':len(v),'net_usd':sum(v)} for p,v in patterns.items()})
+    if performance_range:
+        from .backtest.performance import metrics
+        result['performance']=metrics(curve,r_trades,initial,start=performance_range[0],end=performance_range[1],covered_months=covered_months)
+    return result
 
 
 def main():

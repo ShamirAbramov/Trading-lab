@@ -1,0 +1,710 @@
+{
+  "report_id": "candlestick_historical_replay_dot_20261222",
+  "source_run": 51155152825,
+  "source_job": 157985659535,
+  "commit": "4ee4e82ccd07a6e1332b0b5fad1c7cd96ef5e172",
+  "archive": {
+    "artifact_id": 17399064285,
+    "sha256": "333f4a9a49c0df6f493c24f61190e4cf5c67b6a29286c055532c356552798b02",
+    "symbol_count": 39,
+    "kind": "split-adjusted minute archive; no historical quotes or point-in-time premarket universe"
+  },
+  "model": {
+    "timeframe": "5m",
+    "risk_pct": 1,
+    "max_entries_day": 2,
+    "commission_usd_share": 0.0035,
+    "minimum_usd_order": 0.35,
+    "exit_slippage_bps": [
+      10,
+      15
+    ],
+    "starting_equity_usd": 6000,
+    "drawdown_frequency": "session end",
+    "mode": "RESEARCH_ONLY",
+    "orders_submitted": 0
+  },
+  "limitations": [
+    "incomplete universe sessions",
+    "not actual historical dynamic premarket membership",
+    "borrow unavailable, long-only",
+    "no historical bid/ask",
+    "no fresh holdout"
+  ],
+  "results": {
+    "2016-2022": {
+      "fixed_all_10bps": {
+        "trades": 520,
+        "wins": 152,
+        "win_rate_pct": 29.23076923076923,
+        "profit_factor": 0.49117041161761765,
+        "mean_trade_pct": -0.18417671217136652,
+        "start_usd": 6000,
+        "end_usd": 4497.755464661386,
+        "return_pct": -25.037408922310235,
+        "mean_full_month_pct": -0.340022930683467,
+        "max_session_end_drawdown_pct": 25.0519526946898,
+        "rejected": {
+          "duplicate_symbol_day": 19,
+          "daily_cap": 18,
+          "risk_or_cash_or_half_share": 8
+        },
+        "by_pattern": {
+          "bullish_engulfing": {
+            "n": 307,
+            "net_usd": -786.534905679669
+          },
+          "bullish_hammer": {
+            "n": 213,
+            "net_usd": -715.7096296589324
+          }
+        }
+      },
+      "fixed_all_15bps": {
+        "trades": 520,
+        "wins": 141,
+        "win_rate_pct": 27.115384615384617,
+        "profit_factor": 0.40119209004086226,
+        "mean_trade_pct": -0.23653963419445184,
+        "start_usd": 6000,
+        "end_usd": 4136.297740868817,
+        "return_pct": -31.061704318853057,
+        "mean_full_month_pct": -0.4408414740433416,
+        "max_session_end_drawdown_pct": 31.06735375834689,
+        "rejected": {
+          "duplicate_symbol_day": 19,
+          "daily_cap": 18,
+          "risk_or_cash_or_half_share": 8
+        },
+        "by_pattern": {
+          "bullish_engulfing": {
+            "n": 307,
+            "net_usd": -1015.0883427503094
+          },
+          "bullish_hammer": {
+            "n": 213,
+            "net_usd": -848.6139163808692
+          }
+        }
+      },
+      "fixed_screen_proxy_10bps": {
+        "trades": 341,
+        "wins": 112,
+        "win_rate_pct": 32.84457478005865,
+        "profit_factor": 0.5789983413364165,
+        "mean_trade_pct": -0.17151539479240713,
+        "start_usd": 6000,
+        "end_usd": 4987.376682822169,
+        "return_pct": -16.877055286297182,
+        "mean_full_month_pct": -0.21475280331520827,
+        "max_session_end_drawdown_pct": 17.11959835783538,
+        "rejected": {
+          "duplicate_symbol_day": 12,
+          "daily_cap": 5
+        },
+        "by_pattern": {
+          "bullish_engulfing": {
+            "n": 211,
+            "net_usd": -458.54742229808573
+          },
+          "bullish_hammer": {
+            "n": 130,
+            "net_usd": -554.07589487974
+          }
+        }
+      },
+      "fixed_screen_proxy_15bps": {
+        "trades": 341,
+        "wins": 104,
+        "win_rate_pct": 30.498533724340177,
+        "profit_factor": 0.4977225919499633,
+        "mean_trade_pct": -0.22301103924240434,
+        "start_usd": 6000,
+        "end_usd": 4731.811682251973,
+        "return_pct": -21.136471962467105,
+        "mean_full_month_pct": -0.27688066123468713,
+        "max_session_end_drawdown_pct": 21.142121401960928,
+        "rejected": {
+          "duplicate_symbol_day": 12,
+          "daily_cap": 5
+        },
+        "by_pattern": {
+          "bullish_engulfing": {
+            "n": 211,
+            "net_usd": -608.388818766726
+          },
+          "bullish_hammer": {
+            "n": 130,
+            "net_usd": -659.799498981291
+          }
+        }
+      },
+      "active_all_10bps": {
+        "trades": 520,
+        "wins": 152,
+        "win_rate_pct": 29.23076923076923,
+        "profit_factor": 0.4431564571801906,
+        "mean_trade_pct": -0.18572615253851374,
+        "start_usd": 6000,
+        "end_usd": 4481.769874870422,
+        "return_pct": -25.303835418826292,
+        "mean_full_month_pct": -0.34546974929611934,
+        "max_session_end_drawdown_pct": 25.318379191205864,
+        "rejected": {
+          "duplicate_symbol_day": 19,
+          "daily_cap": 18,
+          "risk_or_cash_or_half_share": 8
+        },
+        "by_pattern": {
+          "bullish_engulfing": {
+            "n": 307,
+            "net_usd": -819.3001180304511
+          },
+          "bullish_hammer": {
+            "n": 213,
+            "net_usd": -698.930007099124
+          }
+        }
+      },
+      "active_all_15bps": {
+        "trades": 520,
+        "wins": 145,
+        "win_rate_pct": 27.884615384615383,
+        "profit_factor": 0.3515671061358262,
+        "mean_trade_pct": -0.23830058691826775,
+        "start_usd": 6000,
+        "end_usd": 4121.6852260138385,
+        "return_pct": -31.30524623310269,
+        "mean_full_month_pct": -0.44634150620431573,
+        "max_session_end_drawdown_pct": 31.310895672596523,
+        "rejected": {
+          "duplicate_symbol_day": 19,
+          "daily_cap": 18,
+          "risk_or_cash_or_half_share": 8
+        },
+        "by_pattern": {
+          "bullish_engulfing": {
+            "n": 307,
+            "net_usd": -1041.3504804048089
+          },
+          "bullish_hammer": {
+            "n": 213,
+            "net_usd": -836.9642935813469
+          }
+        }
+      },
+      "active_screen_proxy_10bps": {
+        "trades": 341,
+        "wins": 112,
+        "win_rate_pct": 32.84457478005865,
+        "profit_factor": 0.5319391616178784,
+        "mean_trade_pct": -0.17402534927053975,
+        "start_usd": 6000,
+        "end_usd": 4976.7304989510085,
+        "return_pct": -17.054491684149863,
+        "mean_full_month_pct": -0.21894848437643732,
+        "max_session_end_drawdown_pct": 17.49476123647712,
+        "rejected": {
+          "duplicate_symbol_day": 12,
+          "daily_cap": 5
+        },
+        "by_pattern": {
+          "bullish_engulfing": {
+            "n": 211,
+            "net_usd": -480.1575380999408
+          },
+          "bullish_hammer": {
+            "n": 130,
+            "net_usd": -543.1119629490483
+          }
+        }
+      },
+      "active_screen_proxy_15bps": {
+        "trades": 341,
+        "wins": 106,
+        "win_rate_pct": 31.085043988269796,
+        "profit_factor": 0.4466102752700606,
+        "mean_trade_pct": -0.22575835118114582,
+        "start_usd": 6000,
+        "end_usd": 4721.345290825728,
+        "return_pct": -21.31091181957121,
+        "mean_full_month_pct": -0.2812313885966085,
+        "max_session_end_drawdown_pct": 21.31656125906502,
+        "rejected": {
+          "duplicate_symbol_day": 12,
+          "daily_cap": 5
+        },
+        "by_pattern": {
+          "bullish_engulfing": {
+            "n": 211,
+            "net_usd": -629.822395202317
+          },
+          "bullish_hammer": {
+            "n": 130,
+            "net_usd": -648.832313971948
+          }
+        }
+      }
+    },
+    "2023-2024": {
+      "fixed_all_10bps": {
+        "trades": 211,
+        "wins": 71,
+        "win_rate_pct": 33.649289099526065,
+        "profit_factor": 0.6661569635387757,
+        "mean_trade_pct": -0.13766369501121745,
+        "start_usd": 6000,
+        "end_usd": 5522.384033305087,
+        "return_pct": -7.960266111581893,
+        "mean_full_month_pct": -0.233657952944087,
+        "max_session_end_drawdown_pct": 8.045878463869407,
+        "rejected": {
+          "daily_cap": 15,
+          "duplicate_symbol_day": 4,
+          "risk_or_cash_or_half_share": 4
+        },
+        "by_pattern": {
+          "bullish_hammer": {
+            "n": 90,
+            "net_usd": -346.4884978634467
+          },
+          "bullish_engulfing": {
+            "n": 121,
+            "net_usd": -131.12746883145985
+          }
+        }
+      },
+      "fixed_all_15bps": {
+        "trades": 211,
+        "wins": 68,
+        "win_rate_pct": 32.22748815165877,
+        "profit_factor": 0.5767527854686952,
+        "mean_trade_pct": -0.1882954658200445,
+        "start_usd": 6000,
+        "end_usd": 5354.197072755935,
+        "return_pct": -10.763382120734422,
+        "mean_full_month_pct": -0.3688765935291867,
+        "max_session_end_drawdown_pct": 10.821486381282702,
+        "rejected": {
+          "daily_cap": 15,
+          "duplicate_symbol_day": 4,
+          "risk_or_cash_or_half_share": 4
+        },
+        "by_pattern": {
+          "bullish_hammer": {
+            "n": 90,
+            "net_usd": -415.3046965955873
+          },
+          "bullish_engulfing": {
+            "n": 121,
+            "net_usd": -230.49823064846578
+          }
+        }
+      },
+      "fixed_screen_proxy_10bps": {
+        "trades": 173,
+        "wins": 61,
+        "win_rate_pct": 35.26011560693642,
+        "profit_factor": 0.7352048994762019,
+        "mean_trade_pct": -0.10684938167792092,
+        "start_usd": 6000,
+        "end_usd": 5658.020148606901,
+        "return_pct": -5.69966418988499,
+        "mean_full_month_pct": -0.13725301596983938,
+        "max_session_end_drawdown_pct": 6.800763526071814,
+        "rejected": {
+          "daily_cap": 5,
+          "duplicate_symbol_day": 1
+        },
+        "by_pattern": {
+          "bullish_hammer": {
+            "n": 75,
+            "net_usd": -312.45972249845795
+          },
+          "bullish_engulfing": {
+            "n": 98,
+            "net_usd": -29.520128894635718
+          }
+        }
+      },
+      "fixed_screen_proxy_15bps": {
+        "trades": 173,
+        "wins": 58,
+        "win_rate_pct": 33.52601156069364,
+        "profit_factor": 0.652574716642141,
+        "mean_trade_pct": -0.15806162736775178,
+        "start_usd": 6000,
+        "end_usd": 5527.50282075062,
+        "return_pct": -7.874952987489658,
+        "mean_full_month_pct": -0.23616069115850558,
+        "max_session_end_drawdown_pct": 7.934937978649678,
+        "rejected": {
+          "daily_cap": 5,
+          "duplicate_symbol_day": 1
+        },
+        "by_pattern": {
+          "bullish_hammer": {
+            "n": 75,
+            "net_usd": -370.40941393506796
+          },
+          "bullish_engulfing": {
+            "n": 98,
+            "net_usd": -102.08776531430249
+          }
+        }
+      },
+      "active_all_10bps": {
+        "trades": 211,
+        "wins": 71,
+        "win_rate_pct": 33.649289099526065,
+        "profit_factor": 0.6704499769750268,
+        "mean_trade_pct": -0.11863754726052818,
+        "start_usd": 6000,
+        "end_usd": 5582.91859259563,
+        "return_pct": -6.951356790072838,
+        "mean_full_month_pct": -0.21760448964280157,
+        "max_session_end_drawdown_pct": 7.856851716185992,
+        "rejected": {
+          "daily_cap": 15,
+          "duplicate_symbol_day": 4,
+          "risk_or_cash_or_half_share": 4
+        },
+        "by_pattern": {
+          "bullish_hammer": {
+            "n": 90,
+            "net_usd": -358.441044820619
+          },
+          "bullish_engulfing": {
+            "n": 121,
+            "net_usd": -58.64036258375154
+          }
+        }
+      },
+      "active_all_15bps": {
+        "trades": 211,
+        "wins": 66,
+        "win_rate_pct": 31.27962085308057,
+        "profit_factor": 0.5798538768777681,
+        "mean_trade_pct": -0.16932132565998884,
+        "start_usd": 6000,
+        "end_usd": 5431.556433725629,
+        "return_pct": -9.47405943790618,
+        "mean_full_month_pct": -0.33450562209619183,
+        "max_session_end_drawdown_pct": 10.115121432292565,
+        "rejected": {
+          "daily_cap": 15,
+          "duplicate_symbol_day": 4,
+          "risk_or_cash_or_half_share": 4
+        },
+        "by_pattern": {
+          "bullish_hammer": {
+            "n": 90,
+            "net_usd": -419.50195852639933
+          },
+          "bullish_engulfing": {
+            "n": 121,
+            "net_usd": -148.94160774796273
+          }
+        }
+      },
+      "active_screen_proxy_10bps": {
+        "trades": 173,
+        "wins": 62,
+        "win_rate_pct": 35.83815028901734,
+        "profit_factor": 0.7522380638730963,
+        "mean_trade_pct": -0.08841721608300247,
+        "start_usd": 6000,
+        "end_usd": 5721.043084194661,
+        "return_pct": -4.649281930088989,
+        "mean_full_month_pct": -0.1207187734918907,
+        "max_session_end_drawdown_pct": 6.42994524421778,
+        "rejected": {
+          "daily_cap": 5,
+          "duplicate_symbol_day": 1
+        },
+        "by_pattern": {
+          "bullish_hammer": {
+            "n": 75,
+            "net_usd": -311.0645626385358
+          },
+          "bullish_engulfing": {
+            "n": 98,
+            "net_usd": 32.10764683320758
+          }
+        }
+      },
+      "active_screen_proxy_15bps": {
+        "trades": 173,
+        "wins": 58,
+        "win_rate_pct": 33.52601156069364,
+        "profit_factor": 0.6493509321230904,
+        "mean_trade_pct": -0.13972288863697457,
+        "start_usd": 6000,
+        "end_usd": 5578.796015233156,
+        "return_pct": -7.020066412780734,
+        "mean_full_month_pct": -0.22575621783470298,
+        "max_session_end_drawdown_pct": 7.807219024336562,
+        "rejected": {
+          "daily_cap": 5,
+          "duplicate_symbol_day": 1
+        },
+        "by_pattern": {
+          "bullish_hammer": {
+            "n": 75,
+            "net_usd": -375.14378424600613
+          },
+          "bullish_engulfing": {
+            "n": 98,
+            "net_usd": -46.06020052083318
+          }
+        }
+      }
+    },
+    "2025-2026": {
+      "fixed_all_10bps": {
+        "trades": 243,
+        "wins": 67,
+        "win_rate_pct": 27.57201646090535,
+        "profit_factor": 0.6179935343386007,
+        "mean_trade_pct": -0.15594794965941786,
+        "start_usd": 6000,
+        "end_usd": 5406.868226609836,
+        "return_pct": -9.885529556502737,
+        "mean_full_month_pct": -0.4394434064880644,
+        "max_session_end_drawdown_pct": 13.063546460752008,
+        "rejected": {
+          "daily_cap": 24,
+          "duplicate_symbol_day": 5,
+          "risk_or_cash_or_half_share": 1
+        },
+        "by_pattern": {
+          "bullish_hammer": {
+            "n": 90,
+            "net_usd": -194.16219230772515
+          },
+          "bullish_engulfing": {
+            "n": 153,
+            "net_usd": -398.969581082431
+          }
+        }
+      },
+      "fixed_all_15bps": {
+        "trades": 243,
+        "wins": 61,
+        "win_rate_pct": 25.102880658436213,
+        "profit_factor": 0.5356449049847247,
+        "mean_trade_pct": -0.20691336806219354,
+        "start_usd": 6000,
+        "end_usd": 5226.524045444701,
+        "return_pct": -12.89126590925498,
+        "mean_full_month_pct": -0.5776252003944973,
+        "max_session_end_drawdown_pct": 15.451968328663682,
+        "rejected": {
+          "daily_cap": 24,
+          "duplicate_symbol_day": 5,
+          "risk_or_cash_or_half_share": 1
+        },
+        "by_pattern": {
+          "bullish_hammer": {
+            "n": 90,
+            "net_usd": -259.00070711637113
+          },
+          "bullish_engulfing": {
+            "n": 153,
+            "net_usd": -514.4752474389254
+          }
+        }
+      },
+      "fixed_screen_proxy_10bps": {
+        "trades": 177,
+        "wins": 59,
+        "win_rate_pct": 33.333333333333336,
+        "profit_factor": 0.6691585833672173,
+        "mean_trade_pct": -0.1476742108947246,
+        "start_usd": 6000,
+        "end_usd": 5551.6539060834075,
+        "return_pct": -7.47243489860987,
+        "mean_full_month_pct": -0.3092975590025769,
+        "max_session_end_drawdown_pct": 11.076115814214159,
+        "rejected": {
+          "daily_cap": 7,
+          "duplicate_symbol_day": 3
+        },
+        "by_pattern": {
+          "bullish_hammer": {
+            "n": 61,
+            "net_usd": -67.88382090605637
+          },
+          "bullish_engulfing": {
+            "n": 116,
+            "net_usd": -380.4622730105391
+          }
+        }
+      },
+      "fixed_screen_proxy_15bps": {
+        "trades": 177,
+        "wins": 53,
+        "win_rate_pct": 29.943502824858758,
+        "profit_factor": 0.5898005722209804,
+        "mean_trade_pct": -0.19844581583180873,
+        "start_usd": 6000,
+        "end_usd": 5410.258400267683,
+        "return_pct": -9.829026662205287,
+        "mean_full_month_pct": -0.4154505947085945,
+        "max_session_end_drawdown_pct": 12.867077971312144,
+        "rejected": {
+          "daily_cap": 7,
+          "duplicate_symbol_day": 3
+        },
+        "by_pattern": {
+          "bullish_hammer": {
+            "n": 61,
+            "net_usd": -123.38137811247077
+          },
+          "bullish_engulfing": {
+            "n": 116,
+            "net_usd": -466.3602216198426
+          }
+        }
+      },
+      "active_all_10bps": {
+        "trades": 243,
+        "wins": 65,
+        "win_rate_pct": 26.74897119341564,
+        "profit_factor": 0.5870252883477677,
+        "mean_trade_pct": -0.15825773452252892,
+        "start_usd": 6000,
+        "end_usd": 5384.199251694899,
+        "return_pct": -10.263345805085011,
+        "mean_full_month_pct": -0.4468025651530139,
+        "max_session_end_drawdown_pct": 13.30376436970289,
+        "rejected": {
+          "daily_cap": 24,
+          "duplicate_symbol_day": 5,
+          "risk_or_cash_or_half_share": 1
+        },
+        "by_pattern": {
+          "bullish_hammer": {
+            "n": 90,
+            "net_usd": -180.76521993407118
+          },
+          "bullish_engulfing": {
+            "n": 153,
+            "net_usd": -435.0355283710262
+          }
+        }
+      },
+      "active_all_15bps": {
+        "trades": 243,
+        "wins": 60,
+        "win_rate_pct": 24.691358024691358,
+        "profit_factor": 0.5021848017835497,
+        "mean_trade_pct": -0.20929584006902927,
+        "start_usd": 6000,
+        "end_usd": 5200.4940662837,
+        "return_pct": -13.325098895271669,
+        "mean_full_month_pct": -0.5887695300848755,
+        "max_session_end_drawdown_pct": 15.660655268724863,
+        "rejected": {
+          "daily_cap": 24,
+          "duplicate_symbol_day": 5,
+          "risk_or_cash_or_half_share": 1
+        },
+        "by_pattern": {
+          "bullish_hammer": {
+            "n": 90,
+            "net_usd": -255.99329693464244
+          },
+          "bullish_engulfing": {
+            "n": 153,
+            "net_usd": -543.5126367816576
+          }
+        }
+      },
+      "active_screen_proxy_10bps": {
+        "trades": 177,
+        "wins": 54,
+        "win_rate_pct": 30.508474576271187,
+        "profit_factor": 0.6441805272831209,
+        "mean_trade_pct": -0.15195851450461095,
+        "start_usd": 6000,
+        "end_usd": 5536.125254439646,
+        "return_pct": -7.731245759339234,
+        "mean_full_month_pct": -0.3035505399284297,
+        "max_session_end_drawdown_pct": 11.143259604677064,
+        "rejected": {
+          "daily_cap": 7,
+          "duplicate_symbol_day": 3
+        },
+        "by_pattern": {
+          "bullish_hammer": {
+            "n": 61,
+            "net_usd": -71.82116907836144
+          },
+          "bullish_engulfing": {
+            "n": 116,
+            "net_usd": -392.05357648199333
+          }
+        }
+      },
+      "active_screen_proxy_15bps": {
+        "trades": 177,
+        "wins": 50,
+        "win_rate_pct": 28.24858757062147,
+        "profit_factor": 0.5657236538167436,
+        "mean_trade_pct": -0.2027010347794265,
+        "start_usd": 6000,
+        "end_usd": 5395.430977546996,
+        "return_pct": -10.076150374216741,
+        "mean_full_month_pct": -0.40946502871157936,
+        "max_session_end_drawdown_pct": 12.953792694701747,
+        "rejected": {
+          "daily_cap": 7,
+          "duplicate_symbol_day": 3
+        },
+        "by_pattern": {
+          "bullish_hammer": {
+            "n": 61,
+            "net_usd": -124.08737530943426
+          },
+          "bullish_engulfing": {
+            "n": 116,
+            "net_usd": -480.4816471435661
+          }
+        }
+      }
+    }
+  },
+  "coverage_periods": {
+    "2016-2022": {
+      "symbol_sessions": {
+        "complete": 42885,
+        "missing_data": 25833
+      },
+      "market_sessions": {
+        "partial": 1757,
+        "none_complete": 5
+      }
+    },
+    "2023-2024": {
+      "symbol_sessions": {
+        "complete": 17251,
+        "missing_data": 2327
+      },
+      "market_sessions": {
+        "partial": 501,
+        "all_complete": 1
+      }
+    },
+    "2025-2026": {
+      "symbol_sessions": {
+        "complete": 16799,
+        "missing_data": 2428
+      },
+      "market_sessions": {
+        "partial": 491,
+        "all_complete": 2
+      }
+    }
+  }
+}
