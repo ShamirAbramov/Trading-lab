@@ -1738,7 +1738,15 @@ def build_site(home: str, out: str, repo: Optional[str] = None) -> str:
         dump("market_daily.json", dict(updated=upd, bars=compact, full="bars/"))
     cpd = os.path.join(ws.home, "crypto_paper")             # crypto paper books (virtual money)
     if os.path.isdir(cpd):
-        dump("crypto_paper.json", dict(flush=_read(os.path.join(cpd, "book.json")), limit=_read(os.path.join(cpd, "limit.json"))))
+        mix = None
+        mp = os.path.join(ws.home, "mix_paper", "book.json")
+        if os.path.exists(mp):
+            from . import mix_paper
+            mx = mix_paper.load(mp)
+            mix = dict(mix_paper.summary(mx), start=mx["start"], weights=mx["weights"], etf=mx["etf"],
+                       nights=mx["nights"][-5:])
+        dump("crypto_paper.json", dict(flush=_read(os.path.join(cpd, "book.json")), limit=_read(os.path.join(cpd, "limit.json")),
+                                       mix=mix))
     chd = os.path.join(md, "charts")                       # candle charts (charts.py), one file per symbol
     if os.path.isdir(chd):
         shutil.copytree(chd, os.path.join(data, "charts"), dirs_exist_ok=True)

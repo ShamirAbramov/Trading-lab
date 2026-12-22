@@ -804,8 +804,14 @@ function cryptoCard() {                    // the crypto paper books (virtual mo
   for (const [nm, b] of [["קנייה אחרי צניחה", c.flush], ["פקודה 3% מתחת למחיר", c.limit]]) {
     for (const t of [...(b?.open || []), ...((b?.closed || []).slice(-5).reverse())]) rows.push({nm, t});
   }
-  if (!rows.length) return "";
-  return `<div class="sec"><h2>🪙 קריפטו בנייר</h2></div>` + rows.map(({nm, t}) => `<div class="card" style="border:1px solid var(--line);margin-bottom:8px" onclick="openChart('${t.coin}-USD','${t.coin}')">
+  const m = c.mix;
+  const mixHtml = m ? `<div class="sec"><h2>🧩 ספר משולב: קריפטו וניו יורק (נייר)</h2></div><div class="card" style="border:1px solid var(--line);margin-bottom:8px">
+    <div style="display:flex;justify-content:space-between"><div><b>${ils(m.equity_ils)}</b><div class="mut" style="font-size:12.5px">הופקד ${ils(m.deposited_ils)} · מ-${esc(m.start)}</div></div>
+    <div style="text-align:left"><div class="num ${cls(m.return_pct)}" style="font-weight:800">${m.return_pct >= 0 ? "+" : ""}${m.return_pct}%</div><div class="mut" style="font-size:12px">תשואה בלי ההפקדות</div></div></div>
+    <div class="mut" style="font-size:12.5px;margin-top:6px">קריפטו ${Math.round(100 * m.weights.crypto)}%: ${ils(m.crypto_ils)} · ${m.crypto_trades} עסקאות · ניו יורק ${Math.round(100 * m.weights.ny)}% (${esc(m.etf)} בלילה): ${ils(m.ny_ils)} · ${m.nights} לילות</div>
+    <div class="mut" style="font-size:12px;margin-top:4px">כסף וירטואלי בלבד. בבדיקות 2023-2026 ‏+4.4% בחודש, עוד לא הוכח קדימה.</div></div>` : "";
+  if (!rows.length) return mixHtml;
+  return mixHtml + `<div class="sec"><h2>🪙 קריפטו בנייר</h2></div>` + rows.map(({nm, t}) => `<div class="card" style="border:1px solid var(--line);margin-bottom:8px" onclick="openChart('${t.coin}-USD','${t.coin}')">
     <div style="display:flex;justify-content:space-between"><div><b>${esc(t.coin)}</b><div class="mut" style="font-size:12.5px">${nm} · כניסה ${fmtPx(t.entry)} · ${ilTime(t.entered_at)}</div></div>
     <div style="text-align:left">${t.closed_at ? `<div class="num ${cls(t.pnl_ils)}" style="font-weight:800">${t.pnl_ils >= 0 ? "+" : ""}${ils(t.pnl_ils)}</div><div class="mut" style="font-size:12px">נסגרה ${ilTime(t.closed_at)}</div>` : '<div class="mut">פתוחה</div>'}</div></div>
     <div class="mut" style="font-size:12px;margin-top:6px">לחץ לגרף ←</div></div>`).join("");
