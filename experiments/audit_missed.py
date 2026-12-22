@@ -147,11 +147,13 @@ def crypto(cr):
     # A3: the same per-coin trades, but the FIRST 3 of each UTC day in time order (what a rule "at most 3 a day" can
     # really do; picking 3 at random needs to know the whole day's fills in advance)
     res3 = {}
+    F3 = {}
     P["rn"] = [net(r, k, FEES["binance"]) for r, k in zip(P["r"], P["kind"])]
     first = P.sort_values("t").groupby("d").head(3).groupby("d")["rn"].sum() / 3
     for fname in ("kraken", "coinbase"):
         rn2 = pd.Series([net(r, k, FEES[fname]) for r, k in zip(P["r"], P["kind"])], index=P.index)
         f2 = P.assign(rn=rn2).sort_values("t").groupby("d").head(3).groupby("d")["rn"].sum() / 3
+        F3[fname] = f2.clip(lower=-1)
         res3[f"first3_by_time_{fname}"] = dict(hold=mstats(months_of(f2.clip(lower=-1))),
                                                by_year=by_year(months_of(f2.clip(lower=-1), "2017-01", "2026-11")))
     last = P.sort_values("t").groupby("d").tail(3).groupby("d")["rn"].sum() / 3
@@ -163,6 +165,7 @@ def crypto(cr):
     res3["per_trade_by_fills_that_day_hold"] = {
         b: dict(trades=int(len(g)), days=int(g["d"].nunique()), avg_net=round(float(g["rn"].mean()), 5))
         for b, g in H.groupby(pd.cut(H["n"], [0, 1, 3, 6, 12, 10000], labels=["1", "2-3", "4-6", "7-12", "13+"]), observed=True)}
+    F3["binance"] = first.clip(lower=-1)
     emit("A3_same_trades_first_3_a_day", res3)
 
     # A2: time-ordered account, max 3 open, a third of equity each, first fills first
@@ -230,6 +233,8 @@ def crypto(cr):
         res2[name] = dict(hold=mstats(mh), by_year=by_year(months_of(daily, "2017-01", "2026-11")),
                           last_23_months=mstats(months_of(daily, "2025-01", "2026-11")), trades_all_years=taken)
         emit("A2_time_ordered_book", res2)
+    for k, v in F3.items():
+        keep["first3_" + k] = v
     return keep
 
 
@@ -348,7 +353,7 @@ def main():
     nkeep = ny(fx)
     res = {}
     if "SOXL" in nkeep:
-        for cname in ("binance", "coinbase"):
+        for cname in ("binance", "coinbase", "first3_binance", "first3_kraken"):
             c = ckeep[cname].copy()
             c.index = pd.to_datetime(c.index)
             n_ = nkeep["SOXL"].copy()
@@ -362,6 +367,8 @@ def main():
                                                     project_2025_26_months_only=project(m_recent.values),
                                                     project_6_month_blocks=project(m.values, block=6))
         emit("C_mix", res)
+    if D.arg("--skip-tase"):
+        return
     try:
         tase()
     except Exception as e:  # noqa: BLE001
