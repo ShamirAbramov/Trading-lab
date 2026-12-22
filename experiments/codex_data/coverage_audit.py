@@ -9,7 +9,10 @@ import duckdb
 import exchange_calendars as xc
 import numpy as np
 import pandas as pd
-from fetch import REV
+if __package__:
+    from .fetch import REV
+else:
+    from fetch import REV
 
 BEGIN, END = '2006-12-15', '2026-12-14'
 

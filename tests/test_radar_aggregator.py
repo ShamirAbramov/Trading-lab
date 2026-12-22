@@ -75,6 +75,21 @@ class RadarAggregatorTest(unittest.TestCase):
                          {"WIDE_SPREAD","LOW_DOLLAR_VOLUME"})
         self.assertEqual(d["active_watch"][0]["source_url"],"https://www.sec.gov/Archives/example")
 
+    def test_tase_independent_gate_missing_price_turnover_and_stale(self):
+        a=item("thin",market="TASE")
+        a["metrics"]["dollar_or_ils_volume"]=249999
+        b=item("noknown",market="TASE")
+        b["symbol"]="UNMAPPED.TA"
+        c=item("noprice",market="TASE")
+        c["metrics"]["last_price"]=0
+        e=item("stale",market="TASE",delay=7)
+        f=item("valid",market="TASE")
+        f["metrics"]["dollar_or_ils_volume"]=250000
+        d=aggregate(now=NOW,tase=batch(a,b,c,e,f))
+        self.assertEqual([x["alert_id"] for x in d["active_watch"]],["valid"])
+        self.assertEqual({x["eligibility"]["reject_reason"] for x in d["blocked_watch"]},
+                         {"UNKNOWN_SYMBOL_MAPPING","LOW_TURNOVER_ILS","MISSING_DATA","STALE_DATA"})
+
     def test_unrepresentable_price_blocks_instead_of_crashing(self):
         x = item()
         x["metrics"]["last_price"] = 10 ** 400

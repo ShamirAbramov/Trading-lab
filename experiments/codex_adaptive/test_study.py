@@ -1,7 +1,7 @@
 import unittest
 import numpy as np
 import pandas as pd
-from study import net, simulate
+from .study import net, simulate
 
 
 class Checks(unittest.TestCase):

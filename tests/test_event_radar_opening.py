@@ -3,7 +3,7 @@ from dataclasses import asdict, replace
 from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
-from tradinglab.event_radar.tase_opening import IndexMembers, OpeningSnapshot, scan_opening
+from tradinglab.event_radar.tase_opening import EquityRoster, IndexMembers, OpeningSnapshot, scan_opening
 
 IL = ZoneInfo('Asia/Jerusalem')
 UTC = timezone.utc
@@ -16,24 +16,25 @@ class OpeningScannerTest(unittest.TestCase):
         self.prior_known = self.now - timedelta(days=1)
         self.ta125 = IndexMembers('TA-125', self.day, self.prior_known, frozenset({'AA', 'AB'}))
         self.sme = IndexMembers('TA-SME60', self.day, self.prior_known, frozenset({'AB', 'BC'}))
+        self.roster = EquityRoster(self.day, self.prior_known, frozenset({'AA','AB','BC','OFF'}), 4, True)
         self.snap = OpeningSnapshot(
             'AB', 'AB.TA', 104., 100., self.now.replace(minute=0, second=0),
             self.now.replace(second=1), 450_000, 150_000, 12, self.prior_known,
             verified_price_basis=True)
 
     def scan(self, rows=None, **kw):
-        params = dict(now=self.now, verified_trading_session=self.day, memberships=[self.ta125, self.sme],
+        params = dict(now=self.now, verified_trading_session=self.day, memberships=[self.ta125, self.sme], roster=self.roster,
                       snapshots=[self.snap] if rows is None else rows)
         params.update(kw)
         return scan_opening(**params)
 
     def test_union_no_duplicates_and_watch_only_timestamps(self):
         r = self.scan([self.snap, self.snap])
-        self.assertEqual((r.state, r.expected, r.evaluable), ('partial', 3, 1))
-        self.assertEqual(r.rejected, {'missing_snapshot': 2})
+        self.assertEqual((r.state, r.expected, r.evaluable), ('partial', 4, 1))
+        self.assertEqual(r.rejected, {'missing_snapshot': 3})
         self.assertEqual(len(r.watches), 1)
         w = r.watches[0]
-        self.assertEqual((w.indices, w.gap_pct, w.turnover_multiple), (('TA-125','TA-SME60'), 4, 3))
+        self.assertEqual((w.indices, w.gap_pct, w.turnover_multiple), ((), 4, 3))
         self.assertEqual((w.status, w.kind), ('WATCH_ONLY', 'TASE_OPENING_GAP'))
         self.assertEqual(w.event_time, datetime(2026, 12, 21, 8, tzinfo=UTC))
         self.assertEqual(w.detection_time, self.now.astimezone(UTC))
@@ -92,12 +93,32 @@ class OpeningScannerTest(unittest.TestCase):
             with self.subTest(reason=reason):
                 self.assertIn(reason, self.scan([row]).rejected)
 
-    def test_missing_membership_no_claim_of_zero_signals(self):
-        self.assertEqual(self.scan(memberships=[self.ta125]).state, 'missing_index_membership')
-        bad = replace(self.sme, available_at=self.now)
-        self.assertEqual(self.scan(memberships=[self.ta125, bad]).state, 'invalid_index_membership')
-        bad = replace(self.sme, effective_session=self.prior_known.date())
-        self.assertEqual(self.scan(memberships=[self.ta125, bad]).state, 'invalid_index_membership')
+    def test_missing_full_roster_no_claim_of_zero_signals(self):
+        self.assertEqual(self.scan(roster=None).state, 'full_equity_roster_required')
+        for bad in (replace(self.roster, available_at=self.now),
+                    replace(self.roster, effective_session=self.prior_known.date()),
+                    replace(self.roster, official_count=99),
+                    replace(self.roster, all_equities_verified=False)):
+            self.assertEqual(self.scan(roster=bad).state, 'invalid_full_equity_roster')
+        self.assertTrue(self.scan(memberships=[]).watches)
+
+    def test_off_index_and_absolute_turnover(self):
+        off = replace(self.snap, security_id="OFF", symbol="MTRN.TA",
+                      opening_price=119, turnover_ils=300_000)
+        r = self.scan([off])
+        self.assertEqual((r.watches[0].symbol, r.watches[0].gap_pct), ("MTRN.TA", 19))
+        low = replace(off, turnover_ils=249_999)
+        self.assertEqual(self.scan([low]).rejected["low_turnover_ils"], 1)
+        self.assertIn(("OFF", "MTRN.TA", "low_turnover_ils"), self.scan([low]).blocked)
+
+    def test_later_checkpoint_with_distinct_baseline(self):
+        from datetime import time
+        late = self.now.replace(minute=15)
+        row = replace(self.snap, open_at=late.replace(second=0), captured_at=late, baseline_checkpoint=time(10,15))
+        self.assertTrue(self.scan([row], now=late, checkpoint_time=time(10,15)).watches)
+        self.assertIn("missing_comparable_turnover_baseline",
+                      self.scan([replace(row, baseline_checkpoint=time(10,5))], now=late,
+                                checkpoint_time=time(10,15)).rejected)
 
     def test_contradictory_snapshots_and_outside_index_not_emitted(self):
         r = self.scan([self.snap, replace(self.snap, opening_price=106), replace(self.snap, security_id='ZZ')])

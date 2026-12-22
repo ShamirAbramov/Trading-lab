@@ -92,7 +92,7 @@ run() {
   local rc=$?
   if [ "$rc" = 124 ] || [ "$rc" = 137 ]; then
     log "$1 scan cut by the time cap ($cap s)"
-    grep -E "^([0-9]{2}:){2}[0-9]{2} (day|swing) phase: (paper done; scan starting|intraday fetch starting|intraday fetch done|daily context done|core scan checkpoint saved; enrichment starting)" /tmp/run.log | tail -5 | while IFS= read -r phase; do log "$phase"; done
+    grep -E "^([0-9]{2}:){2}[0-9]{2} (day|swing) phase: (paper done; scan starting|intraday fetch starting|intraday fetch done|daily context done|daily fetch starting|daily fetch done|swing screening starting|swing screening done|core scan checkpoint saved; enrichment starting)" /tmp/run.log | tail -5 | while IFS= read -r phase; do log "$phase"; done
   elif [ "$rc" != 0 ]; then log "$1 scan failed: $(tail -1 /tmp/run.log | cut -c1-160)"; fi
   scans=$((scans + 1)); log "$1 scan #$scans: $(tail -1 /tmp/run.log | cut -c1-140)"
 }

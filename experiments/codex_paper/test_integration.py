@@ -2,23 +2,17 @@
 import hashlib
 from datetime import datetime
 from pathlib import Path
-import sys
 import tempfile
 from types import SimpleNamespace
 import unittest
-from unittest.mock import patch
 
 from experiments.codex_paper.paper import Ledger, model_digest, record_event
 from tradinglab import ml, ml_us
 
-DATA = Path(__file__).resolve().parents[1] / "codex_data"
-
-
 class Integration(unittest.TestCase):
     def test_frozen_minutes_to_real_model_and_outcome(self):
         import duckdb
-        with patch.object(sys, "path", [str(DATA), *sys.path]):
-            from minute_store import index_store
+        from experiments.codex_data.minute_store import index_store
 
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)

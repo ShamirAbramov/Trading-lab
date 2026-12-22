@@ -1,5 +1,5 @@
 import unittest
-from replay import replay
+from .replay import replay
 
 
 class TestReplay(unittest.TestCase):

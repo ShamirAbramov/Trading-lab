@@ -4,7 +4,8 @@ from __future__ import annotations
 import argparse
 from collections.abc import Mapping
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import date, datetime, time, timedelta
+import hashlib
 import json
 from pathlib import Path
 import re
@@ -14,7 +15,7 @@ from .event_radar import watch_payload
 from .radar_aggregator import timestamp
 from .event_radar.tase_opening import IL
 from .event_radar.maya import fetch_maya_events
-from .event_radar.tase_opening import INDICES, scan_opening
+from .event_radar.tase_opening import EquityRoster, INDICES, MIN_TURNOVER_ILS, MAX_TASE_QUOTE_AGE, scan_opening
 
 # Requested path. Its wire schema, permission and headers have NOT been verified.
 # No request is made by this module; transport must be supplied and authorized.
@@ -24,12 +25,13 @@ _SUFFIX = re.compile(r'(?:\s+|[,–-])\s*(?:בע\s*["\'״׳]?\s*מ|\(בע\s*["\'
 
 
 def normalize_company_name(value: object) -> str:
-    """Conservative matching: normalize whitespace and terminal corporate suffix only."""
+    """Normalize whitespace, quote variants and a terminal corporate suffix."""
     if not isinstance(value, str):
         return ""
     value = unicodedata.normalize("NFKC", value)
     value = " ".join(value.split()).strip()
-    return _SUFFIX.sub("", value).strip(" ,–-")
+    value = _SUFFIX.sub("", value)
+    return " ".join(value.translate(str.maketrans("", "", '"\'״׳‘’“”')).split()).strip(" ,–-").casefold()
 
 
 @dataclass(frozen=True)
@@ -73,6 +75,31 @@ def load_universe(path: Path = DEFAULT_UNIVERSE) -> tuple[dict, tuple[Issuer, ..
     return raw, tuple(rows)
 
 
+def load_equity_roster(path: Path) -> tuple[EquityRoster, tuple[Issuer, ...]]:
+    """Read an explicitly supplied, authorized normalized full-equity export.
+
+    The caller attests the official roster separately from provider symbol
+    mappings. The bundled historical index list never meets this contract.
+    No network request, source authorization or mapping is implied by this reader.
+    """
+    meta, issuers = load_universe(path)
+    data = meta.get("equity_roster")
+    if not isinstance(data, Mapping) or data.get("all_equities_verified") is not True:
+        raise ValueError("verified full-equity roster required")
+    known = timestamp(data.get("available_at"))
+    try:
+        effective = date.fromisoformat(data.get("effective_session"))
+    except (TypeError, ValueError):
+        raise ValueError("invalid full-equity effective session") from None
+    ids = data.get("security_ids")
+    count = data.get("official_count")
+    if (known is None or type(count) is not int or count <= 0 or not isinstance(ids, list)
+            or not all(isinstance(sid, str) and sid.isascii() and sid.isdigit() for sid in ids)
+            or len(ids) != count or len(set(ids)) != count or not set(ids) <= {i.security_id for i in issuers}):
+        raise ValueError("full-equity roster count/identity/clock mismatch")
+    return EquityRoster(effective, known, frozenset(ids), count, True), issuers
+
+
 def resolve_issuer(issuers: tuple[Issuer, ...], *, security_id=None, company_name=None) -> Issuer | None:
     """Prefer security identifier; never resolve an ambiguous or mismatched identity."""
     if security_id not in (None, ""):
@@ -107,9 +134,13 @@ def adapt_report_rows(payload: Mapping, *,
             continue
         row = {canon: raw.get(field) for canon, field in field_map.items()}
         issuer = resolve_issuer(issuers, security_id=row.get("security_id"), company_name=row.get("company_name"))
+        # Unknown or ambiguous material reports remain observable, even without
+        # a quote-provider mapping. Never invent *.TA from an exchange ticker.
+        row["symbol"] = issuer.yahoo_symbol if issuer and issuer.yahoo_symbol else "UNMAPPED.TA"
         if issuer:
-            row["symbol"] = issuer.yahoo_symbol or issuer.exchange_symbol
-            out.append(row)
+            row["security_id"] = issuer.security_id
+            row["company_name"] = row.get("company_name") or issuer.maya_name or next(iter(issuer.aliases), None)
+        out.append(row)
     return tuple(out)
 
 
@@ -130,45 +161,82 @@ def scan_tase_opening_payload(**kwargs):
 
 
 def build_tase_snapshot(*, maya_watches, opening_payload, quotes_by_symbol, as_of: datetime,
-                        issuers=(), quote_max_age=timedelta(minutes=5)):
-    """Map both TASE scanners to the shared wire contract without inventing quotes."""
+                        issuers=(), quote_max_age=MAX_TASE_QUOTE_AGE, session_open=None):
+    """Map observations to the shared, fail-closed, observation-only contract.
+
+    Quotes must come from an authorized current-session source with price in ILS
+    and cumulative ILS turnover, not index membership or old provider flags.
+    session_open (or a per-symbol quote session_open) is an authorized session
+    decision; an opening watch already entails a verified opening print.
+    """
+    from math import isfinite
+
     now = timestamp(as_of)
-    if now is None or quote_max_age <= timedelta(0):
-        raise ValueError("timezone-aware as_of and positive quote_max_age required")
+    if now is None or not isinstance(quote_max_age, timedelta) or not timedelta(0) < quote_max_age <= MAX_TASE_QUOTE_AGE:
+        raise ValueError("timezone-aware as_of and bounded positive quote_max_age required")
     by_id = {i.security_id: i for i in issuers}
-    by_symbol = {(i.yahoo_symbol or i.exchange_symbol): i for i in issuers}
+    by_symbol = {i.yahoo_symbol: i for i in issuers if i.yahoo_symbol}
     opening = opening_payload or {}
     groups = {"active_watch": [], "blocked_watch": []}
+
+    def number(v, *, positive=False):
+        if isinstance(v, bool) or not isinstance(v, (int, float)):
+            return None
+        try:
+            return v if isfinite(v) and (v > 0 if positive else v >= 0) else None
+        except (TypeError, OverflowError):
+            return None
 
     def append(*, ident, raw, trigger, reject=None, sid=None):
         sym = raw.get("symbol")
         issuer = by_id.get(sid) or by_symbol.get(sym)
-        sym = sym or (issuer.yahoo_symbol or issuer.exchange_symbol if issuer else f"TASE:{sid}")
-        quote = quotes_by_symbol.get(sym, {})
-        bid, ask = quote.get("bid"), quote.get("ask")
-        from math import isfinite
-        valid_quotes = all(type(v) in (int, float) and isfinite(v) and v > 0 for v in (bid, ask)) and ask >= bid
-        qt = timestamp(quote.get("quote_time")) if valid_quotes else None
+        if issuer and issuer.yahoo_symbol and (not sym or sym == issuer.yahoo_symbol):
+            sym = issuer.yahoo_symbol
+        elif not isinstance(sym, str) or not re.fullmatch(r"[0-9A-Z][0-9A-Z.\-]{0,25}\.TA", sym):
+            sym = "UNMAPPED.TA"
+        elif trigger.startswith("TASE_OPENING") and (issuer is None or issuer.yahoo_symbol != sym):
+            # The symbol in an opening snapshot is not a verified mapping by itself.
+            sym = "UNMAPPED.TA"
+        mapped = sym != "UNMAPPED.TA"
+        quote = quotes_by_symbol.get(sym, {}) if mapped else {}
+        if not isinstance(quote, Mapping):
+            quote = {}
+        bid, ask = number(quote.get("bid"), positive=True), number(quote.get("ask"), positive=True)
+        valid_quotes = bid is not None and ask is not None and ask >= bid
+        qt = timestamp(quote.get("quote_time"))
+        price = number(quote.get("price"), positive=True)
+        turnover = number(quote.get("turnover_ils"))
+        local_open = quote.get("session_open", session_open)
         if reject is None:
-            if qt is None:
+            if not mapped:
+                reject = "UNKNOWN_SYMBOL_MAPPING"
+            elif now.astimezone(IL).time() < time(10) or local_open is False:
+                reject = "PRE_OPEN_PENDING_LIQUIDITY"
+            elif qt is None or price is None or turnover is None:
                 reject = "MISSING_DATA"
-            elif not now - quote_max_age <= qt <= now:
+            elif not now - quote_max_age <= qt <= now or qt.astimezone(IL).date() != now.astimezone(IL).date():
                 reject = "STALE_DATA"
-            elif quote.get("liquidity_passed") is not True:
+            elif local_open is not True and trigger != "TASE_OPENING_GAP":
+                reject = "MISSING_SESSION_STATE"
+            elif turnover < MIN_TURNOVER_ILS:
+                reject = "LOW_TURNOVER_ILS"
+            elif quote.get("liquidity_passed") is False and quote.get("reject_reason") not in (
+                "LOW_TURNOVER_ILS", "LOW_ILS_VOLUME", "PRE_OPEN_PENDING_LIQUIDITY"
+            ):
                 reject = quote.get("reject_reason") or "LIQUIDITY_NOT_VERIFIED"
         status = "WATCH_ONLY" if reject is None else "WATCH_ONLY_BLOCKED"
         item = dict(alert_id=ident, market="TASE", symbol=sym, status=status,
-                    company_name=(issuer.maya_name or next(iter(issuer.aliases), None)) if issuer else None,
+                    security_id=sid, company_name=raw.get("company_name") or ((issuer.maya_name or next(iter(issuer.aliases), None)) if issuer else None),
                     trigger_type=trigger, headline=raw.get("title"),
                     source_url=raw.get("source_url"), event_time=raw.get("event_time"),
                     quote_time=qt.isoformat() if qt else None, detection_time=raw.get("detection_time"),
-                    is_simulated_fill=False,
-                    metrics=dict(last_price=quote.get("price"), currency="ILS",
+                    eligibility_time=now.isoformat(), is_simulated_fill=False,
+                    metrics=dict(last_price=price, currency="ILS",
                                  gap_from_open_pct=quote.get("gap_from_open_pct"),
                                  change_from_prev_close_pct=quote.get("change_from_prev_close_pct"),
                                  opening_gap_from_prev_close_pct=raw.get("gap_pct"),
-                                 dollar_or_ils_volume=raw.get("turnover_ils", quote.get("turnover_ils")),
-                                 spread_pct=100 * (ask - bid) / ((ask + bid) / 2) if valid_quotes else None),
+                                 dollar_or_ils_volume=turnover,
+                                 spread_pct=100 * (ask - bid) / (ask / 2 + bid / 2) if valid_quotes else None),
                     eligibility=dict(liquidity_passed=reject is None, reject_reason=reject, is_simulated_fill=False))
         groups["active_watch" if reject is None else "blocked_watch"].append(item)
 
@@ -176,24 +244,37 @@ def build_tase_snapshot(*, maya_watches, opening_payload, quotes_by_symbol, as_o
         published = timestamp(row.get("event_time"))
         if published is None or not now - timedelta(hours=24) <= published <= now:
             continue
-        append(ident=f"MAYA:{row['event_id']}:{row['symbol']}", raw=row, trigger="MAYA_REPORT")
+        sid = row.get("security_id")
+        # Keep an unmapped event visible and stable if a later roster resolves
+        # its identity. Full company name is used only for a deterministic ID,
+        # never as an unverified market symbol.
+        name = normalize_company_name(row.get("company_name"))
+        identity = sid or (hashlib.sha256(name.encode()).hexdigest()[:24] if name else row.get("symbol"))
+        append(ident=f"MAYA:{row['event_id']}:{identity}", raw=row, trigger="MAYA_REPORT", sid=sid)
     if opening.get("detection_time"):
-        day = timestamp(opening["detection_time"]).astimezone(IL).date()
+        detected = timestamp(opening["detection_time"])
+        if detected is None:
+            raise ValueError("invalid opening detection time")
+        day = detected.astimezone(IL).date()
         for row in opening.get("watches", []):
             append(ident=f"TASE-OPEN:{day}:{row['security_id']}", raw=row, trigger="TASE_OPENING_GAP",
                    sid=row["security_id"])
         for sid, sym, why in opening.get("blocked", []):
-            codes = {"turnover_not_unusual": "LOW_ILS_VOLUME", "unverified_or_stale_snapshot": "STALE_DATA",
-                     "not_open_at_detection": "NOT_OPEN_AT_DETECTION"}
+            codes = {"turnover_not_unusual": "LOW_ILS_VOLUME", "low_turnover_ils": "LOW_TURNOVER_ILS",
+                     "unverified_or_stale_snapshot": "STALE_DATA",
+                     "not_open_at_detection": "PRE_OPEN_PENDING_LIQUIDITY"}
             append(ident=f"TASE-OPEN:{day}:{sid}", raw={"symbol": sym, "detection_time": opening["detection_time"]},
                    trigger="TASE_OPENING_CHECK", reject=codes.get(why, "MISSING_DATA"), sid=sid)
     rejects = opening.get("rejected", {})
-    coverage = dict(source_status="verified" if opening.get("state") == "evaluated" else "partial",
-                    universe_size=opening.get("expected"), scanned_ok=opening.get("evaluable"),
-                    stale_data=rejects.get("unverified_or_stale_snapshot", 0) if opening else None,
+    state = opening.get("state")
+    coverage = dict(source_status="verified" if state == "evaluated" else
+                    "partial" if state == "partial" or groups["active_watch"] or groups["blocked_watch"] else "unavailable",
+                    universe_size=opening.get("expected") if state in ("evaluated", "partial") else None,
+                    scanned_ok=opening.get("evaluable") if state in ("evaluated", "partial") else None,
+                    stale_data=rejects.get("unverified_or_stale_snapshot", 0) if state in ("evaluated", "partial") else None,
                     missing_data=sum(rejects.get(k, 0) for k in (
                        "conflicting_snapshot", "missing_snapshot", "invalid_price_basis",
-                       "missing_comparable_turnover_baseline", "invalid_turnover")) if opening else None)
+                       "missing_comparable_turnover_baseline", "invalid_turnover")) if state in ("evaluated", "partial") else None)
     return {"as_of": now.isoformat(), "coverage": coverage, **groups}
 
 
@@ -206,6 +287,7 @@ def main() -> None:
                           issuer_rows=len(rows), snapshot_as_of=meta.get("snapshot_as_of"),
                           membership_complete=meta.get("membership_complete") is True,
                           official_index_counts=meta.get("official_index_counts"),
+                          all_equities_verified=False, full_exchange_roster_source_status="unavailable",
                           mode_has_no_live_ingestion=True), ensure_ascii=False))
 
 

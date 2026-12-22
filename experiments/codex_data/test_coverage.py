@@ -1,7 +1,7 @@
 import unittest
 import pandas as pd
 import numpy as np
-from coverage_audit import count_minutes, summarize, calendar, epoch_minute, inventory, REV
+from .coverage_audit import count_minutes, summarize, calendar, epoch_minute, inventory, REV
 
 
 class TestInventory(unittest.TestCase):
@@ -47,7 +47,7 @@ class TestInventory(unittest.TestCase):
     def test_manifest_freezes_membership(self):
         import tempfile, hashlib, duckdb
         from pathlib import Path
-        from minute_store import index_store
+        from .minute_store import index_store
         with tempfile.TemporaryDirectory() as folder:
             root=Path(folder)
             raw=root/'raw'
@@ -94,7 +94,7 @@ class Snapshot(unittest.TestCase):
         self.manifest.write_text('symbol,digest\nAAA,' + hashlib.sha256(self.source.read_bytes()).hexdigest()+'\n')
 
     def test_identity(self):
-        from minute_store import index_store
+        from .minute_store import index_store
         for values in ("('BBB',100)", "(NULL,100)", "('AAA',100),('AAA',900)", "('AAA',100),('AAA',100)"):
             with self.subTest(values=values):
                 self.write(values)
@@ -102,7 +102,7 @@ class Snapshot(unittest.TestCase):
                     index_store(self.root)
 
     def test_manifest_key(self):
-        from minute_store import index_store
+        from .minute_store import index_store
         data = self.manifest.read_text()
         self.manifest.write_text(data + data.splitlines(True)[1])
         with self.assertRaises(ValueError):
@@ -110,7 +110,7 @@ class Snapshot(unittest.TestCase):
 
     def test_frozen(self):
         import duckdb
-        from minute_store import index_store
+        from .minute_store import index_store
         index_store(self.root)
         original = self.manifest.read_text()
         query = 'SELECT sum(volume) FROM development_minutes'

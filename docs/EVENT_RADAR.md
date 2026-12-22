@@ -19,24 +19,41 @@ closed-candle confirmation stage are intentionally not implemented in phase 1.
   guidance, using verified documentation. No headline-only guess is treated
   as material. Bad timestamps and unsupported categories are excluded; fetch
   errors propagate. Dedup is within a batch only.
-- Index adapter inputs are normalized point-in-time memberships of both
-  [TA-125](https://market.tase.co.il/en/market_data/index/137/components/securities_data)
-  and [TA-SME60](https://market.tase.co.il/en/market_data/index/147/components/securities_data).
-  Membership effective session must be today's verified session, with
-  information available before pre-opening. Deduplicate on exchange security
-  IDs, not on the issuer title. User-supplied fixtures are not an official stock list.
-- `scan_opening(now=..., verified_trading_session=..., memberships=..., snapshots=...)` is
-  pure logic. The caller supplies a verified TASE calendar session (not inferred from
-  weekday), verified comparable opening and previous-close prices on the same basis,
-  a timestamped regular opening print and cumulative ILS turnover snapshot captured
-  during 10:05 local, and median turnover at the same time from completed prior sessions.
-- At 10:05 Asia/Jerusalem the default test is upward gap **strictly above 3%**
-  and turnover **at least 2x** its comparable median (research default, minimum
-  five historical sessions). This tests opening price / previous close, not last price.
-  [Official TASE schedule](https://www.tase.co.il/en/content/knowledge_center/trading_vacation_schedule)
-  lists shares in Group B as opening at 10:15, and openings can be extended.
-  Instruments without a confirmed open are counted under missing/not-open, never
-  as zero gappers or fake prices. A later observation is a separate future stage.
+- The opening adapter requires a dated, authorized **all listed equities** roster,
+  not TA-125/TA-SME60 memberships. Index metadata is no longer an eligibility
+  gate. IDs must be unique and reconcile with the official independent count.
+  The [official TASE All Shares list](https://market.tase.co.il/he/market_data/securities/info/all?cl1=1&dType=1)
+  displayed **556 records as of 2026-12-21** (19 pages), including different
+  trading statuses. Its CSV export required registered-user login; a full
+  authorized export and provider symbol mapping have **not** been obtained.
+  Do not infer Yahoo `.TA` symbols from exchange display names.
+- `load_equity_roster(path)` accepts a normalized authorized JSON export with
+  existing `issuers` rows (security_id, verified provider symbol when available,
+  verified MAYA name/aliases), and an `equity_roster` object containing
+  `effective_session` (ISO date), `available_at` (offset-aware), `security_ids`,
+  `official_count`, and `all_equities_verified: true`. The last flag is a
+  caller attestation, not proof of live authorization. No complete export
+  means unavailable opening coverage, never index-only coverage masquerading
+  as the whole exchange.
+- `scan_opening(now=..., verified_trading_session=..., roster=..., snapshots=...)`
+  uses a verified TASE calendar session, roster available before 09:25,
+  comparable opening and previous-close prices, an actual opening print
+  and current ILS turnover. At 10:05 local, a gap **strictly above 3%** and
+  turnover **at least 2x** the comparable median (five prior sessions minimum)
+  remain the opening-gap tests; an absolute **₪250,000** turnover floor is
+  also mandatory. A later explicitly configured checkpoint requires its
+  own matching baseline, useful for Group B's 10:15 opening or extended
+  auctions. A not-yet-open instrument remains blocked, not a zero gap.
+- For all material MAYA events, retain unrecognized companies with the
+  original name, report ID/link and `UNMAPPED.TA` as a non-tradable
+  placeholder. The dashboard records `UNKNOWN_SYMBOL_MAPPING`.
+  With a verified mapped identity, pre-opening or closed-session reports
+  remain `PRE_OPEN_PENDING_LIQUIDITY`; after open, missing quote/price/turnover
+  means `MISSING_DATA`, stale quotes mean `STALE_DATA`, and turnover below
+  ₪250,000 means `LOW_TURNOVER_ILS`. An active watch needs a valid positive
+  price and verified current session quote, never an invented clock.
+  Re-evaluation may change block status without replacing the original
+  detection clock. All remain watches; no orders or simulated fills.
 - `watch_payload` returns a canonical `WATCH_ONLY` record with `event_time`
   (exchange opening or provider publication) and `detection_time` distinct.
   Opening snapshots also keep `snapshot_time`, not an invented bid/ask quote time.
@@ -49,7 +66,7 @@ closed-candle confirmation stage are intentionally not implemented in phase 1.
 All tests use fixtures; do not call live services or enable trading on the strength
 of passing fixtures. Before connecting live, verify authenticated catalogue access,
 provider schema and time precision, legal use of any derived public display, official
-effective constituent history, exchange session/auction state and same-time comparable
+effective all-equity roster, exchange session/auction state and same-time comparable
 turnover availability. Then observe coverage and alert lag in a private paper pilot.
 
 ## Scanner facade and user-supplied example
@@ -67,8 +84,8 @@ with the verified provider envelope and field map; fixtures demonstrate the
 contract only. A missing publication time cannot fall back to detection time.
 Issuer fallback strips the legal suffix from a name only when it matches
 exactly one validated issuer; stable security ID takes precedence. The bundled
-`tase_universe.json` remains incomplete until both memberships and mapping
-are sourced and date-validated; it is not passed to a live scheduler.
+`tase_universe.json` is an explicitly partial historical index roster; a verified complete
+all-equity dataset and mappings are still needed; it is not passed to a live scheduler.
 
 `PYTHONPATH=. python -m pytest -q tests/test_event_radar_maya.py tests/test_event_radar_opening.py tests/test_tase_event_radar.py`
 
@@ -77,7 +94,7 @@ for 2026-12-21 at index IDs 137 and 147, with exactly 124 and 60 displayed
 constituents. It stores identifiers and display names only, not weights/prices
 or licensed raw records. Unknown Yahoo and authenticated MAYA names stay null.
 The snapshot's existence later in the day is not evidence it was available
-before the morning scan; a separately timestamped membership feed is required.
+before the morning scan; a separately timestamped full-equity roster is required.
 The MTRN seed is discovery-only: this roster does not include it in either index.
 
 ## Unified dashboard export
