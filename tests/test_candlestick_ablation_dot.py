@@ -1,0 +1,63 @@
+import pandas as pd
+import pytest
+from datetime import datetime,date,timedelta,timezone
+from types import SimpleNamespace
+from tradinglab.core.bars import Bar
+from tradinglab.core import calendar
+from tradinglab.candlestick_engine.alpha_enhancements import prepare_alpha_tape
+from tradinglab.candlestick_engine.backtest.ablation_study import (
+    next_open, in_session_window, factor_masks, aligned_hourly_gate, raw_long,
+    study, ARMS, ENTRIES, EXITS, TIMEFRAMES, make_features,
+)
+from tradinglab.vwap_pullback_data import SessionData
+
+T=datetime(2025,1,2,14,30,tzinfo=timezone.utc)
+M=timedelta(minutes=1)
+
+def session(day=date(2025,1,2)):
+    a,b=calendar.session(day)
+    a=a.astimezone(timezone.utc);b=b.astimezone(timezone.utc);n=int((b-a)/M)
+    bars=tuple(Bar(a+i*M,100,101,99,100.5,1000) for i in range(n))
+    return SessionData("SPY",day,a,b,bars,"complete",n,n,0,0,0,0)
+
+def test_signal_next_open_not_prior_close():
+    s=session()
+    r,why=next_open(s,T+15*M,99,1)
+    assert r[0]==15 and r[1]==100 and why=="next_open"
+    assert next_open(s,T+15*M,101,1)[0] is None
+
+def test_lunch_window_boundaries():
+    assert in_session_window(T+134*M)
+    assert not in_session_window(T+135*M)
+    assert not in_session_window(T+269*M)
+    assert in_session_window(T+270*M)
+
+def test_independent_masks_no_stacked_baseline():
+    ss=[session(d) for d in calendar.trading_days(date(2025,1,2),date(2025,2,28))]
+    f=make_features(ss,15);hour=prepare_alpha_tape(make_features(ss,5),"EQUITY",source_minutes=5)
+    f.loc[f.index[-1],"rvol"]=0
+    masks=factor_masks(f,hour)
+    assert masks["raw"].all() and not masks["rvol"].iloc[-1]
+    assert set(masks)==set(ARMS)
+    # Prefix invariance: future hourly rows cannot change earlier MTF.
+    prefix=f.iloc[:200]
+    assert aligned_hourly_gate(prefix,hour).equals(aligned_hourly_gate(f,hour).iloc[:200])
+
+def test_raw_hammer_has_no_countertrend_requirement():
+    ss=[session(d) for d in calendar.trading_days(date(2025,1,2),date(2025,2,28))]
+    f=make_features(ss,15)
+    i=f.index[-1]
+    f.loc[i,["body_ratio","body","lower_wick","upper_wick","price_range","atr_14","warmup_ready"]]=[.2,.2,.79,.01,1.,1.,True]
+    f.loc[i,"close_lag1"]=1000
+    raw,hammer,_=raw_long(f)
+    assert raw.iloc[-1] and hammer.iloc[-1]
+
+def test_empty_study_reports_low_sample_without_false_pf():
+    r=study([],start="2025-01-02",end="2025-01-03")
+    assert len(r["results"])==len(ARMS)*len(TIMEFRAMES)*len(ENTRIES)*len(EXITS)
+    assert not r["promotion_eligible"] and not r["trading_enabled"]
+    for row in r["results"]:
+        assert len(row["costs"])==2
+        for result in row["costs"].values():
+            assert result["count"]==0 and result["pf"] is None and result["return_pct"] is None
+            assert result["sample_status"]=="LOW_SAMPLE_LT_200"
