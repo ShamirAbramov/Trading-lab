@@ -77,6 +77,29 @@ class Audit(unittest.TestCase):
 
 
 class NormalBookKeepsNoCandidateLog(unittest.TestCase):
+    def test_same_candidate_logged_only_in_a_proof_book(self):
+        """Codex 22.12 on #1: a behavior check, not only a text check. The same scripted buy runs once with
+        proof_rules None (a normal book) and once with a proof rule dated before it. The normal book keeps no
+        candidate log; the proof book logs it as queued. Both books make the same trade."""
+        from datetime import datetime as _dt, timezone as _tz
+        import test_engine as TE
+        from tradinglab.engine.engine import Engine
+        from tradinglab.strategies import Buy
+        series = [TE.daily("AAA", [(100, 101, 99, 100), (100, 101, 99, 100), (101, 112, 100, 111),
+                                   (111, 112, 110, 111)])]
+        out = {}
+        for label, rules in (("normal", None), ("proof", {"script_swing": _dt(2000, 1, 1, tzinfo=_tz.utc)})):
+            TE.SCRIPT.clear()
+            TE.SCRIPT.update({("AAA", 0): Buy(stop_pct=0.05, target_r=2)})
+            e = Engine(TE.swing_cfg(), ["script_swing"], ["AAA"])
+            e.proof_rules = rules
+            r = e.run(series)
+            out[label] = ([t["entry_time"] for t in r["trades"]], getattr(e, "selection", None))
+        self.assertEqual(out["normal"][0], out["proof"][0])
+        self.assertEqual(len(out["normal"][0]), 1)
+        self.assertIsNone(out["normal"][1])
+        self.assertEqual([x["decision"] for x in out["proof"][1]], ["queued"])
+
     def test_proof_rules_none_logs_nothing(self):
         """Claude review 22.12: a normal paper book sets proof_rules to None. The candidate log is for proof books
         only, so None must not start it (the patch first checked hasattr, which is true for None too)."""

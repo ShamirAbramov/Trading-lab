@@ -163,7 +163,11 @@ def opening15_trade(bars5: Sequence[Tuple[int, float, float, float, float, float
         low = row[3]                                    # can't show whether the stop was hit
         return low is None or not math.isfinite(low) or low <= 0
 
-    if any(bad_low(b) for b in first):
+    def bad_high(row):                                  # Codex 22.12: the high sets the breakout level and timing
+        high = row[2]
+        return high is None or not math.isfinite(high) or high <= 0
+
+    if any(bad_low(b) or bad_high(b) for b in first):
         return None
     lvl, stp = max(b[2] for b in first), min(b[3] for b in first)
     rest = [b for b in bars5 if b[0] >= 15]
@@ -174,7 +178,7 @@ def opening15_trade(bars5: Sequence[Tuple[int, float, float, float, float, float
         return [b[0] for b in bars5 if b[0] <= upto] == list(range(0, upto + 5, 5))   # must be there, or a stop
                                                                                        # may have hit in the gap
     for k, b in enumerate(rest):
-        if b[0] > 90:
+        if b[0] > 90 or bad_high(b):                    # a broken high up to the entry drops the day (Codex 22.12)
             return None
         if b[2] > lvl:
             if bad_low(b):                              # checked before the stop test (Codex 22.12)

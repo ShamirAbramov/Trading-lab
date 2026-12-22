@@ -254,6 +254,22 @@ class Opening15Test(unittest.TestCase):
                 self.assertEqual(PP.opening15_trade(sample, 100, end)["reason"], "close")
                 self.assertIsNone(PP.opening15_trade(sample, 112, end))
 
+    def test_opening15_a_broken_high_up_to_the_entry_drops_the_day(self):
+        """Codex 22.12 on #1 (its test, from its local branch codex/qa-high): the high sets the breakout level and its
+        timing but went in unchecked. None crashed; NaN, inf, 0 or -1 moved or made the entry. Up to the entry such
+        a bar now drops the day; a broken high after the entry doesn't change it."""
+        for end in (205, 385):
+            rows = [(m, 100, 101, 99, 100, 500) if m < 20 else
+                    (m, 102, 104, 101, 103, 500) for m in range(0, end + 1, 5)]
+            expected = PP.opening15_trade(rows, 100, end)
+            self.assertEqual(expected["entry_min"], 20)
+            for high in (None, float("nan"), float("inf"), -float("inf"), 0, -1):
+                for i in range(6):
+                    with self.subTest(end=end, minute=i * 5, high=high):
+                        bad = rows.copy()
+                        bad[i] = (*rows[i][:2], high, *rows[i][3:])
+                        self.assertEqual(PP.opening15_trade(bad, 100, end), expected if i == 5 else None)
+
     def test_gap_candidates(self):
         rows = [("2026-12-%02d" % (i + 1), 10.0, 10.0, 3e6) for i in range(25)]
         rows.append(("2026-12-26", 10.6, 10.8, 3e6))
