@@ -94,7 +94,9 @@ def main():
     vol = tr.std()
     w_iv = (1 / vol) / (1 / vol).sum()
     mixes = dict(crypto=dict(crypto=1.0), ta=dict(ta=1.0), ny=dict(ny=1.0),
-                 equal_thirds=dict(crypto=1 / 3, ta=1 / 3, ny=1 / 3), inverse_vol=w_iv.round(3).to_dict())
+                 equal_thirds=dict(crypto=1 / 3, ta=1 / 3, ny=1 / 3), inverse_vol=w_iv.round(3).to_dict(),
+                 ny_crypto_half=dict(crypto=0.5, ny=0.5),         # owner 22.12 "ניו יורק וקריפטו לבד?"
+                 ny_crypto_inverse_vol=((1 / vol[["crypto", "ny"]]) / (1 / vol[["crypto", "ny"]]).sum()).round(3).to_dict())
     res = dict(chosen=dict(crypto=kc, ny=kn, ta="gap rule, New York-price exit, own-record skip"))
     months = {}
     for name, w in mixes.items():
