@@ -1,0 +1,1515 @@
+{
+  "report_id": "adaptive_mix_independent_audit_dot_20261222",
+  "run_id": 51151853010,
+  "job_id": 157974179202,
+  "research_commit": "44638cf9fb8fdde0b82805a6cd58628506c7fa81",
+  "status": "RESEARCH_ONLY",
+  "archive_sha256": {
+    "crypto": "173815571947371f295a2bb456defcff97fbf5af142523e4af1b7a4c27710c3c",
+    "etf": "333f4a9a49c0df6f493c24f61190e4cf5c67b6a29286c055532c356552798b02"
+  },
+  "limitations": [
+    "No new pristine holdout; universe membership not point-in-time (coins selected by lifetime volume).",
+    "OHLC execution and costs are modeled, not observed fills; quote/queue and exact intrabar order unavailable.",
+    "Only month-end drawdown; tax, subscription, FX and rebalancing costs excluded.",
+    "Missing months not treated as zero; no claim of full 2023–2026 result."
+  ],
+  "results": {
+    "fixed": {
+      "2017_2022": {
+        "months_expected": 72,
+        "months_available": 16,
+        "missing_months": [
+          "2017-01",
+          "2017-02",
+          "2017-03",
+          "2017-04",
+          "2017-05",
+          "2017-06",
+          "2017-07",
+          "2017-08",
+          "2017-09",
+          "2017-10",
+          "2017-11",
+          "2017-12",
+          "2018-01",
+          "2018-02",
+          "2018-03",
+          "2018-04",
+          "2018-05",
+          "2018-06",
+          "2018-07",
+          "2018-08",
+          "2018-09",
+          "2018-10",
+          "2018-11",
+          "2018-12",
+          "2019-01",
+          "2019-02",
+          "2019-03",
+          "2019-04",
+          "2019-05",
+          "2019-06",
+          "2019-07",
+          "2019-08",
+          "2019-09",
+          "2019-10",
+          "2019-11",
+          "2019-12",
+          "2020-01",
+          "2020-02",
+          "2020-03",
+          "2020-04",
+          "2020-05",
+          "2020-06",
+          "2020-07",
+          "2020-08",
+          "2020-09",
+          "2020-10",
+          "2020-11",
+          "2020-12",
+          "2021-01",
+          "2021-02",
+          "2021-03",
+          "2021-04",
+          "2021-05",
+          "2021-08",
+          "2021-09",
+          "2022-05"
+        ],
+        "status": "NOT_AVAILABLE",
+        "observed_month_avg": -0.046885902666051006,
+        "observed_worst_month": -0.20172364943789872
+      },
+      "2023_2026": {
+        "months_expected": 47,
+        "months_available": 45,
+        "missing_months": [
+          "2023-03",
+          "2023-06"
+        ],
+        "status": "NOT_AVAILABLE",
+        "observed_month_avg": 0.03725686664143107,
+        "observed_worst_month": -0.23183866310710435
+      },
+      "2025_2026": {
+        "months_expected": 23,
+        "months_available": 23,
+        "missing_months": [],
+        "status": "COMPLETE",
+        "avg_month": 0.028433871869983224,
+        "geometric_month": 0.021321212782428933,
+        "worst_month": -0.23183866310710435,
+        "max_month_end_drawdown": -0.30599289912296623,
+        "losing_months": 9,
+        "end_no_deposits": 32491.076292802634,
+        "contributions": 66000,
+        "ending_with_contributions": 100301.00738449891,
+        "net_pnl_with_contributions": 34301.00738449891
+      }
+    },
+    "fixed_two_entries": {
+      "2017_2022": {
+        "months_expected": 72,
+        "months_available": 16,
+        "missing_months": [
+          "2017-01",
+          "2017-02",
+          "2017-03",
+          "2017-04",
+          "2017-05",
+          "2017-06",
+          "2017-07",
+          "2017-08",
+          "2017-09",
+          "2017-10",
+          "2017-11",
+          "2017-12",
+          "2018-01",
+          "2018-02",
+          "2018-03",
+          "2018-04",
+          "2018-05",
+          "2018-06",
+          "2018-07",
+          "2018-08",
+          "2018-09",
+          "2018-10",
+          "2018-11",
+          "2018-12",
+          "2019-01",
+          "2019-02",
+          "2019-03",
+          "2019-04",
+          "2019-05",
+          "2019-06",
+          "2019-07",
+          "2019-08",
+          "2019-09",
+          "2019-10",
+          "2019-11",
+          "2019-12",
+          "2020-01",
+          "2020-02",
+          "2020-03",
+          "2020-04",
+          "2020-05",
+          "2020-06",
+          "2020-07",
+          "2020-08",
+          "2020-09",
+          "2020-10",
+          "2020-11",
+          "2020-12",
+          "2021-01",
+          "2021-02",
+          "2021-03",
+          "2021-04",
+          "2021-05",
+          "2021-08",
+          "2021-09",
+          "2022-05"
+        ],
+        "status": "NOT_AVAILABLE",
+        "observed_month_avg": -0.04730491549224727,
+        "observed_worst_month": -0.2168326483434554
+      },
+      "2023_2026": {
+        "months_expected": 47,
+        "months_available": 45,
+        "missing_months": [
+          "2023-03",
+          "2023-06"
+        ],
+        "status": "NOT_AVAILABLE",
+        "observed_month_avg": 0.03483507881145283,
+        "observed_worst_month": -0.1899476871850613
+      },
+      "2025_2026": {
+        "months_expected": 23,
+        "months_available": 23,
+        "missing_months": [],
+        "status": "COMPLETE",
+        "avg_month": 0.02653938432183091,
+        "geometric_month": 0.019890127417230064,
+        "worst_month": -0.1899476871850613,
+        "max_month_end_drawdown": -0.32153188310984626,
+        "losing_months": 9,
+        "end_no_deposits": 31459.941838888353,
+        "contributions": 66000,
+        "ending_with_contributions": 99064.85387579093,
+        "net_pnl_with_contributions": 33064.85387579093
+      }
+    },
+    "A_yearly_24m": {
+      "2017_2022": {
+        "months_expected": 72,
+        "months_available": 0,
+        "missing_months": [
+          "2017-01",
+          "2017-02",
+          "2017-03",
+          "2017-04",
+          "2017-05",
+          "2017-06",
+          "2017-07",
+          "2017-08",
+          "2017-09",
+          "2017-10",
+          "2017-11",
+          "2017-12",
+          "2018-01",
+          "2018-02",
+          "2018-03",
+          "2018-04",
+          "2018-05",
+          "2018-06",
+          "2018-07",
+          "2018-08",
+          "2018-09",
+          "2018-10",
+          "2018-11",
+          "2018-12",
+          "2019-01",
+          "2019-02",
+          "2019-03",
+          "2019-04",
+          "2019-05",
+          "2019-06",
+          "2019-07",
+          "2019-08",
+          "2019-09",
+          "2019-10",
+          "2019-11",
+          "2019-12",
+          "2020-01",
+          "2020-02",
+          "2020-03",
+          "2020-04",
+          "2020-05",
+          "2020-06",
+          "2020-07",
+          "2020-08",
+          "2020-09",
+          "2020-10",
+          "2020-11",
+          "2020-12",
+          "2021-01",
+          "2021-02",
+          "2021-03",
+          "2021-04",
+          "2021-05",
+          "2021-06",
+          "2021-07",
+          "2021-08",
+          "2021-09",
+          "2021-10",
+          "2021-11",
+          "2021-12",
+          "2022-01",
+          "2022-02",
+          "2022-03",
+          "2022-04",
+          "2022-05",
+          "2022-06",
+          "2022-07",
+          "2022-08",
+          "2022-09",
+          "2022-10",
+          "2022-11",
+          "2022-12"
+        ],
+        "status": "NOT_AVAILABLE",
+        "observed_month_avg": null,
+        "observed_worst_month": null
+      },
+      "2023_2026": {
+        "months_expected": 47,
+        "months_available": 11,
+        "missing_months": [
+          "2023-01",
+          "2023-02",
+          "2023-03",
+          "2023-04",
+          "2023-05",
+          "2023-06",
+          "2023-07",
+          "2023-08",
+          "2023-09",
+          "2023-10",
+          "2023-11",
+          "2023-12",
+          "2024-01",
+          "2024-02",
+          "2024-03",
+          "2024-04",
+          "2024-05",
+          "2024-06",
+          "2024-07",
+          "2024-08",
+          "2024-09",
+          "2024-10",
+          "2024-11",
+          "2024-12",
+          "2025-01",
+          "2025-02",
+          "2025-03",
+          "2025-04",
+          "2025-05",
+          "2025-06",
+          "2025-07",
+          "2025-08",
+          "2025-09",
+          "2025-10",
+          "2025-11",
+          "2025-12"
+        ],
+        "status": "NOT_AVAILABLE",
+        "observed_month_avg": 0.020672905338255974,
+        "observed_worst_month": -0.22842340419677448
+      },
+      "2025_2026": {
+        "months_expected": 23,
+        "months_available": 11,
+        "missing_months": [
+          "2025-01",
+          "2025-02",
+          "2025-03",
+          "2025-04",
+          "2025-05",
+          "2025-06",
+          "2025-07",
+          "2025-08",
+          "2025-09",
+          "2025-10",
+          "2025-11",
+          "2025-12"
+        ],
+        "status": "NOT_AVAILABLE",
+        "observed_month_avg": 0.020672905338255974,
+        "observed_worst_month": -0.22842340419677448
+      }
+    },
+    "B_monthly_12m": {
+      "2017_2022": {
+        "months_expected": 72,
+        "months_available": 0,
+        "missing_months": [
+          "2017-01",
+          "2017-02",
+          "2017-03",
+          "2017-04",
+          "2017-05",
+          "2017-06",
+          "2017-07",
+          "2017-08",
+          "2017-09",
+          "2017-10",
+          "2017-11",
+          "2017-12",
+          "2018-01",
+          "2018-02",
+          "2018-03",
+          "2018-04",
+          "2018-05",
+          "2018-06",
+          "2018-07",
+          "2018-08",
+          "2018-09",
+          "2018-10",
+          "2018-11",
+          "2018-12",
+          "2019-01",
+          "2019-02",
+          "2019-03",
+          "2019-04",
+          "2019-05",
+          "2019-06",
+          "2019-07",
+          "2019-08",
+          "2019-09",
+          "2019-10",
+          "2019-11",
+          "2019-12",
+          "2020-01",
+          "2020-02",
+          "2020-03",
+          "2020-04",
+          "2020-05",
+          "2020-06",
+          "2020-07",
+          "2020-08",
+          "2020-09",
+          "2020-10",
+          "2020-11",
+          "2020-12",
+          "2021-01",
+          "2021-02",
+          "2021-03",
+          "2021-04",
+          "2021-05",
+          "2021-06",
+          "2021-07",
+          "2021-08",
+          "2021-09",
+          "2021-10",
+          "2021-11",
+          "2021-12",
+          "2022-01",
+          "2022-02",
+          "2022-03",
+          "2022-04",
+          "2022-05",
+          "2022-06",
+          "2022-07",
+          "2022-08",
+          "2022-09",
+          "2022-10",
+          "2022-11",
+          "2022-12"
+        ],
+        "status": "NOT_AVAILABLE",
+        "observed_month_avg": null,
+        "observed_worst_month": null
+      },
+      "2023_2026": {
+        "months_expected": 47,
+        "months_available": 32,
+        "missing_months": [
+          "2023-01",
+          "2023-02",
+          "2023-03",
+          "2023-04",
+          "2023-05",
+          "2023-06",
+          "2023-07",
+          "2023-08",
+          "2023-09",
+          "2023-10",
+          "2023-11",
+          "2023-12",
+          "2024-01",
+          "2024-02",
+          "2024-03"
+        ],
+        "status": "NOT_AVAILABLE",
+        "observed_month_avg": 0.029756690401745486,
+        "observed_worst_month": -0.12459734969432956
+      },
+      "2025_2026": {
+        "months_expected": 23,
+        "months_available": 23,
+        "missing_months": [],
+        "status": "COMPLETE",
+        "avg_month": 0.02607955294094936,
+        "geometric_month": 0.024397401179573786,
+        "worst_month": -0.12459734969432956,
+        "max_month_end_drawdown": -0.24401990683836117,
+        "losing_months": 7,
+        "end_no_deposits": 34818.07530400911,
+        "contributions": 66000,
+        "ending_with_contributions": 107666.76395040359,
+        "net_pnl_with_contributions": 41666.76395040359
+      }
+    },
+    "fixed_crypto_only": {
+      "2017_2022": {
+        "months_expected": 72,
+        "months_available": 39,
+        "missing_months": [
+          "2017-01",
+          "2017-02",
+          "2017-03",
+          "2017-04",
+          "2017-05",
+          "2017-06",
+          "2017-07",
+          "2017-08",
+          "2017-09",
+          "2017-12",
+          "2018-01",
+          "2018-02",
+          "2018-06",
+          "2018-07",
+          "2018-10",
+          "2018-11",
+          "2019-03",
+          "2019-05",
+          "2019-06",
+          "2019-08",
+          "2019-11",
+          "2020-02",
+          "2020-03",
+          "2020-04",
+          "2020-06",
+          "2020-11",
+          "2020-12",
+          "2021-02",
+          "2021-03",
+          "2021-04",
+          "2021-08",
+          "2021-09",
+          "2022-05"
+        ],
+        "status": "NOT_AVAILABLE",
+        "observed_month_avg": -0.030690246674375563,
+        "observed_worst_month": -0.3041995911967077
+      },
+      "2023_2026": {
+        "months_expected": 47,
+        "months_available": 46,
+        "missing_months": [
+          "2023-03"
+        ],
+        "status": "NOT_AVAILABLE",
+        "observed_month_avg": 0.02126863047071107,
+        "observed_worst_month": -0.14735163977102705
+      },
+      "2025_2026": {
+        "months_expected": 23,
+        "months_available": 23,
+        "missing_months": [],
+        "status": "COMPLETE",
+        "avg_month": -0.0038698669523376888,
+        "geometric_month": -0.007566643330059297,
+        "worst_month": -0.14735163977102705,
+        "max_month_end_drawdown": -0.3383915032155591,
+        "losing_months": 12,
+        "end_no_deposits": 16794.26929100637,
+        "contributions": 66000,
+        "ending_with_contributions": 60899.80724415059,
+        "net_pnl_with_contributions": -5100.1927558494135
+      }
+    },
+    "fixed_etf_only": {
+      "2017_2022": {
+        "months_expected": 72,
+        "months_available": 20,
+        "missing_months": [
+          "2017-01",
+          "2017-02",
+          "2017-03",
+          "2017-04",
+          "2017-05",
+          "2017-06",
+          "2017-07",
+          "2017-08",
+          "2017-09",
+          "2017-10",
+          "2017-11",
+          "2017-12",
+          "2018-01",
+          "2018-02",
+          "2018-03",
+          "2018-04",
+          "2018-05",
+          "2018-06",
+          "2018-07",
+          "2018-08",
+          "2018-09",
+          "2018-10",
+          "2018-11",
+          "2018-12",
+          "2019-01",
+          "2019-02",
+          "2019-03",
+          "2019-04",
+          "2019-05",
+          "2019-06",
+          "2019-07",
+          "2019-08",
+          "2019-09",
+          "2019-10",
+          "2019-11",
+          "2019-12",
+          "2020-01",
+          "2020-02",
+          "2020-03",
+          "2020-04",
+          "2020-05",
+          "2020-06",
+          "2020-07",
+          "2020-08",
+          "2020-09",
+          "2020-10",
+          "2020-11",
+          "2020-12",
+          "2021-01",
+          "2021-02",
+          "2021-03",
+          "2021-05"
+        ],
+        "status": "NOT_AVAILABLE",
+        "observed_month_avg": -0.05968147991571919,
+        "observed_worst_month": -0.24887893497532787
+      },
+      "2023_2026": {
+        "months_expected": 47,
+        "months_available": 46,
+        "missing_months": [
+          "2023-06"
+        ],
+        "status": "NOT_AVAILABLE",
+        "observed_month_avg": 0.06164846524519837,
+        "observed_worst_month": -0.4487133409362498
+      },
+      "2025_2026": {
+        "months_expected": 23,
+        "months_available": 23,
+        "missing_months": [],
+        "status": "COMPLETE",
+        "avg_month": 0.08320220534502325,
+        "geometric_month": 0.0521146449358485,
+        "worst_month": -0.4487133409362498,
+        "max_month_end_drawdown": -0.538858141005212,
+        "losing_months": 8,
+        "end_no_deposits": 64339.91894317716,
+        "contributions": 66000,
+        "ending_with_contributions": 183646.99918715502,
+        "net_pnl_with_contributions": 117646.99918715502
+      }
+    }
+  },
+  "coverage": {
+    "rows": 33151400,
+    "symbols": 50,
+    "eligible_months": 85,
+    "duplicate_rows": 0,
+    "by_month": {
+      "2017-01": {
+        "expected": 0,
+        "observed": 0,
+        "coverage": 0,
+        "complete_btc": false,
+        "eligible": false
+      },
+      "2017-02": {
+        "expected": 0,
+        "observed": 0,
+        "coverage": 0,
+        "complete_btc": false,
+        "eligible": false
+      },
+      "2017-03": {
+        "expected": 0,
+        "observed": 0,
+        "coverage": 0,
+        "complete_btc": false,
+        "eligible": false
+      },
+      "2017-04": {
+        "expected": 0,
+        "observed": 0,
+        "coverage": 0,
+        "complete_btc": false,
+        "eligible": false
+      },
+      "2017-05": {
+        "expected": 0,
+        "observed": 0,
+        "coverage": 0,
+        "complete_btc": false,
+        "eligible": false
+      },
+      "2017-06": {
+        "expected": 0,
+        "observed": 0,
+        "coverage": 0,
+        "complete_btc": false,
+        "eligible": false
+      },
+      "2017-07": {
+        "expected": 0,
+        "observed": 0,
+        "coverage": 0,
+        "complete_btc": false,
+        "eligible": false
+      },
+      "2017-08": {
+        "expected": 8544,
+        "observed": 8544,
+        "coverage": 1,
+        "complete_btc": false,
+        "eligible": false
+      },
+      "2017-09": {
+        "expected": 17280,
+        "observed": 17112,
+        "coverage": 0.9902777777777778,
+        "complete_btc": false,
+        "eligible": false
+      },
+      "2017-10": {
+        "expected": 17856,
+        "observed": 17856,
+        "coverage": 1,
+        "complete_btc": true,
+        "eligible": true
+      },
+      "2017-11": {
+        "expected": 24434,
+        "observed": 24434,
+        "coverage": 1,
+        "complete_btc": true,
+        "eligible": true
+      },
+      "2017-12": {
+        "expected": 32214,
+        "observed": 32162,
+        "coverage": 0.9983857949959645,
+        "complete_btc": false,
+        "eligible": false
+      },
+      "2018-01": {
+        "expected": 35712,
+        "observed": 35616,
+        "coverage": 0.9973118279569892,
+        "complete_btc": false,
+        "eligible": false
+      },
+      "2018-02": {
+        "expected": 32256,
+        "observed": 29651,
+        "coverage": 0.9192398313492064,
+        "complete_btc": false,
+        "eligible": false
+      },
+      "2018-03": {
+        "expected": 35712,
+        "observed": 35712,
+        "coverage": 1,
+        "complete_btc": true,
+        "eligible": true
+      },
+      "2018-04": {
+        "expected": 38544,
+        "observed": 38544,
+        "coverage": 1,
+        "complete_btc": true,
+        "eligible": true
+      },
+      "2018-05": {
+        "expected": 53872,
+        "observed": 53872,
+        "coverage": 1,
+        "complete_btc": true,
+        "eligible": true
+      },
+      "2018-06": {
+        "expected": 80184,
+        "observed": 78894,
+        "coverage": 0.9839120023944926,
+        "complete_btc": false,
+        "eligible": false
+      },
+      "2018-07": {
+        "expected": 91248,
+        "observed": 90338,
+        "coverage": 0.9900271786778888,
+        "complete_btc": false,
+        "eligible": false
+      },
+      "2018-08": {
+        "expected": 98208,
+        "observed": 98208,
+        "coverage": 1,
+        "complete_btc": true,
+        "eligible": true
+      },
+      "2018-09": {
+        "expected": 95040,
+        "observed": 95040,
+        "coverage": 1,
+        "complete_btc": true,
+        "eligible": true
+      },
+      "2018-10": {
+        "expected": 98208,
+        "observed": 97746,
+        "coverage": 0.9952956989247311,
+        "complete_btc": false,
+        "eligible": false
+      },
+      "2018-11": {
+        "expected": 95040,
+        "observed": 94116,
+        "coverage": 0.9902777777777778,
+        "complete_btc": false,
+        "eligible": false
+      },
+      "2018-12": {
+        "expected": 98208,
+        "observed": 98208,
+        "coverage": 1,
+        "complete_btc": true,
+        "eligible": true
+      },
+      "2019-01": {
+        "expected": 102696,
+        "observed": 102696,
+        "coverage": 1,
+        "complete_btc": true,
+        "eligible": true
+      },
+      "2019-02": {
+        "expected": 96936,
+        "observed": 96936,
+        "coverage": 1,
+        "complete_btc": true,
+        "eligible": true
+      },
+      "2019-03": {
+        "expected": 119184,
+        "observed": 118248,
+        "coverage": 0.9921465968586387,
+        "complete_btc": false,
+        "eligible": false
+      },
+      "2019-04": {
+        "expected": 128748,
+        "observed": 128748,
+        "coverage": 1,
+        "complete_btc": true,
+        "eligible": true
+      },
+      "2019-05": {
+        "expected": 151776,
+        "observed": 149736,
+        "coverage": 0.9865591397849462,
+        "complete_btc": false,
+        "eligible": false
+      },
+      "2019-06": {
+        "expected": 152592,
+        "observed": 152388,
+        "coverage": 0.9986631016042781,
+        "complete_btc": false,
+        "eligible": false
+      },
+      "2019-07": {
+        "expected": 168336,
+        "observed": 168336,
+        "coverage": 1,
+        "complete_btc": true,
+        "eligible": true
+      },
+      "2019-08": {
+        "expected": 169632,
+        "observed": 167808,
+        "coverage": 0.989247311827957,
+        "complete_btc": false,
+        "eligible": false
+      },
+      "2019-09": {
+        "expected": 171840,
+        "observed": 171840,
+        "coverage": 1,
+        "complete_btc": true,
+        "eligible": true
+      },
+      "2019-10": {
+        "expected": 187488,
+        "observed": 187488,
+        "coverage": 1,
+        "complete_btc": true,
+        "eligible": true
+      },
+      "2019-11": {
+        "expected": 182184,
+        "observed": 181092,
+        "coverage": 0.994006059807667,
+        "complete_btc": false,
+        "eligible": false
+      },
+      "2019-12": {
+        "expected": 196416,
+        "observed": 196416,
+        "coverage": 1,
+        "complete_btc": true,
+        "eligible": true
+      },
+      "2020-01": {
+        "expected": 196416,
+        "observed": 196416,
+        "coverage": 1,
+        "complete_btc": true,
+        "eligible": true
+      },
+      "2020-02": {
+        "expected": 183744,
+        "observed": 181940,
+        "coverage": 0.9901819923371648,
+        "complete_btc": false,
+        "eligible": false
+      },
+      "2020-03": {
+        "expected": 196416,
+        "observed": 195866,
+        "coverage": 0.9971998207885304,
+        "complete_btc": false,
+        "eligible": false
+      },
+      "2020-04": {
+        "expected": 190080,
+        "observed": 189420,
+        "coverage": 0.9965277777777778,
+        "complete_btc": false,
+        "eligible": false
+      },
+      "2020-05": {
+        "expected": 196416,
+        "observed": 196416,
+        "coverage": 1,
+        "complete_btc": true,
+        "eligible": true
+      },
+      "2020-06": {
+        "expected": 190080,
+        "observed": 189156,
+        "coverage": 0.9951388888888889,
+        "complete_btc": false,
+        "eligible": false
+      },
+      "2020-07": {
+        "expected": 196416,
+        "observed": 196416,
+        "coverage": 1,
+        "complete_btc": true,
+        "eligible": true
+      },
+      "2020-08": {
+        "expected": 226440,
+        "observed": 226440,
+        "coverage": 1,
+        "complete_btc": true,
+        "eligible": true
+      },
+      "2020-09": {
+        "expected": 256124,
+        "observed": 256124,
+        "coverage": 1,
+        "complete_btc": true,
+        "eligible": true
+      },
+      "2020-10": {
+        "expected": 291444,
+        "observed": 291444,
+        "coverage": 1,
+        "complete_btc": true,
+        "eligible": true
+      },
+      "2020-11": {
+        "expected": 301380,
+        "observed": 300960,
+        "coverage": 0.9986064105116464,
+        "complete_btc": false,
+        "eligible": false
+      },
+      "2020-12": {
+        "expected": 312480,
+        "observed": 310450,
+        "coverage": 0.9935035842293907,
+        "complete_btc": false,
+        "eligible": false
+      },
+      "2021-01": {
+        "expected": 312480,
+        "observed": 312480,
+        "coverage": 1,
+        "complete_btc": true,
+        "eligible": true
+      },
+      "2021-02": {
+        "expected": 285048,
+        "observed": 284523,
+        "coverage": 0.9981582049339058,
+        "complete_btc": false,
+        "eligible": false
+      },
+      "2021-03": {
+        "expected": 321408,
+        "observed": 320760,
+        "coverage": 0.9979838709677419,
+        "complete_btc": false,
+        "eligible": false
+      },
+      "2021-04": {
+        "expected": 311040,
+        "observed": 307944,
+        "coverage": 0.9900462962962963,
+        "complete_btc": false,
+        "eligible": false
+      },
+      "2021-05": {
+        "expected": 333648,
+        "observed": 333648,
+        "coverage": 1,
+        "complete_btc": true,
+        "eligible": true
+      },
+      "2021-06": {
+        "expected": 328320,
+        "observed": 328320,
+        "coverage": 1,
+        "complete_btc": true,
+        "eligible": true
+      },
+      "2021-07": {
+        "expected": 339264,
+        "observed": 339264,
+        "coverage": 1,
+        "complete_btc": true,
+        "eligible": true
+      },
+      "2021-08": {
+        "expected": 339264,
+        "observed": 337212,
+        "coverage": 0.9939516129032258,
+        "complete_btc": false,
+        "eligible": false
+      },
+      "2021-09": {
+        "expected": 333432,
+        "observed": 332496,
+        "coverage": 0.997192830922047,
+        "complete_btc": false,
+        "eligible": false
+      },
+      "2021-10": {
+        "expected": 348192,
+        "observed": 348192,
+        "coverage": 1,
+        "complete_btc": true,
+        "eligible": true
+      },
+      "2021-11": {
+        "expected": 336960,
+        "observed": 336960,
+        "coverage": 1,
+        "complete_btc": true,
+        "eligible": true
+      },
+      "2021-12": {
+        "expected": 348192,
+        "observed": 348192,
+        "coverage": 1,
+        "complete_btc": true,
+        "eligible": true
+      },
+      "2022-01": {
+        "expected": 348192,
+        "observed": 348192,
+        "coverage": 1,
+        "complete_btc": true,
+        "eligible": true
+      },
+      "2022-02": {
+        "expected": 314496,
+        "observed": 314496,
+        "coverage": 1,
+        "complete_btc": true,
+        "eligible": true
+      },
+      "2022-03": {
+        "expected": 358818,
+        "observed": 358818,
+        "coverage": 1,
+        "complete_btc": true,
+        "eligible": true
+      },
+      "2022-04": {
+        "expected": 354240,
+        "observed": 354240,
+        "coverage": 1,
+        "complete_btc": true,
+        "eligible": true
+      },
+      "2022-05": {
+        "expected": 366048,
+        "observed": 360800,
+        "coverage": 0.985663082437276,
+        "complete_btc": true,
+        "eligible": false
+      },
+      "2022-06": {
+        "expected": 362784,
+        "observed": 362784,
+        "coverage": 1,
+        "complete_btc": true,
+        "eligible": true
+      },
+      "2022-07": {
+        "expected": 374976,
+        "observed": 374976,
+        "coverage": 1,
+        "complete_btc": true,
+        "eligible": true
+      },
+      "2022-08": {
+        "expected": 374976,
+        "observed": 374976,
+        "coverage": 1,
+        "complete_btc": true,
+        "eligible": true
+      },
+      "2022-09": {
+        "expected": 362880,
+        "observed": 362880,
+        "coverage": 1,
+        "complete_btc": true,
+        "eligible": true
+      },
+      "2022-10": {
+        "expected": 378708,
+        "observed": 378708,
+        "coverage": 1,
+        "complete_btc": true,
+        "eligible": true
+      },
+      "2022-11": {
+        "expected": 371520,
+        "observed": 371520,
+        "coverage": 1,
+        "complete_btc": true,
+        "eligible": true
+      },
+      "2022-12": {
+        "expected": 383904,
+        "observed": 383904,
+        "coverage": 1,
+        "complete_btc": true,
+        "eligible": true
+      },
+      "2023-01": {
+        "expected": 383904,
+        "observed": 383904,
+        "coverage": 1,
+        "complete_btc": true,
+        "eligible": true
+      },
+      "2023-02": {
+        "expected": 346752,
+        "observed": 346752,
+        "coverage": 1,
+        "complete_btc": true,
+        "eligible": true
+      },
+      "2023-03": {
+        "expected": 386316,
+        "observed": 385612,
+        "coverage": 0.9981776576688514,
+        "complete_btc": false,
+        "eligible": false
+      },
+      "2023-04": {
+        "expected": 380160,
+        "observed": 380160,
+        "coverage": 1,
+        "complete_btc": true,
+        "eligible": true
+      },
+      "2023-05": {
+        "expected": 408600,
+        "observed": 408600,
+        "coverage": 1,
+        "complete_btc": true,
+        "eligible": true
+      },
+      "2023-06": {
+        "expected": 397440,
+        "observed": 397440,
+        "coverage": 1,
+        "complete_btc": true,
+        "eligible": true
+      },
+      "2023-07": {
+        "expected": 412884,
+        "observed": 412884,
+        "coverage": 1,
+        "complete_btc": true,
+        "eligible": true
+      },
+      "2023-08": {
+        "expected": 419616,
+        "observed": 419616,
+        "coverage": 1,
+        "complete_btc": true,
+        "eligible": true
+      },
+      "2023-09": {
+        "expected": 406080,
+        "observed": 406080,
+        "coverage": 1,
+        "complete_btc": true,
+        "eligible": true
+      },
+      "2023-10": {
+        "expected": 419616,
+        "observed": 419616,
+        "coverage": 1,
+        "complete_btc": true,
+        "eligible": true
+      },
+      "2023-11": {
+        "expected": 406080,
+        "observed": 406080,
+        "coverage": 1,
+        "complete_btc": true,
+        "eligible": true
+      },
+      "2023-12": {
+        "expected": 419616,
+        "observed": 419616,
+        "coverage": 1,
+        "complete_btc": true,
+        "eligible": true
+      },
+      "2024-01": {
+        "expected": 419616,
+        "observed": 419616,
+        "coverage": 1,
+        "complete_btc": true,
+        "eligible": true
+      },
+      "2024-02": {
+        "expected": 392544,
+        "observed": 392544,
+        "coverage": 1,
+        "complete_btc": true,
+        "eligible": true
+      },
+      "2024-03": {
+        "expected": 427224,
+        "observed": 427224,
+        "coverage": 1,
+        "complete_btc": true,
+        "eligible": true
+      },
+      "2024-04": {
+        "expected": 422976,
+        "observed": 422976,
+        "coverage": 1,
+        "complete_btc": true,
+        "eligible": true
+      },
+      "2024-05": {
+        "expected": 437472,
+        "observed": 437472,
+        "coverage": 1,
+        "complete_btc": true,
+        "eligible": true
+      },
+      "2024-06": {
+        "expected": 423360,
+        "observed": 423360,
+        "coverage": 1,
+        "complete_btc": true,
+        "eligible": true
+      },
+      "2024-07": {
+        "expected": 437472,
+        "observed": 437472,
+        "coverage": 1,
+        "complete_btc": true,
+        "eligible": true
+      },
+      "2024-08": {
+        "expected": 437472,
+        "observed": 437472,
+        "coverage": 1,
+        "complete_btc": true,
+        "eligible": true
+      },
+      "2024-09": {
+        "expected": 417348,
+        "observed": 417348,
+        "coverage": 1,
+        "complete_btc": true,
+        "eligible": true
+      },
+      "2024-10": {
+        "expected": 428544,
+        "observed": 428544,
+        "coverage": 1,
+        "complete_btc": true,
+        "eligible": true
+      },
+      "2024-11": {
+        "expected": 414720,
+        "observed": 414720,
+        "coverage": 1,
+        "complete_btc": true,
+        "eligible": true
+      },
+      "2024-12": {
+        "expected": 428544,
+        "observed": 428544,
+        "coverage": 1,
+        "complete_btc": true,
+        "eligible": true
+      },
+      "2025-01": {
+        "expected": 426750,
+        "observed": 426750,
+        "coverage": 1,
+        "complete_btc": true,
+        "eligible": true
+      },
+      "2025-02": {
+        "expected": 387072,
+        "observed": 387072,
+        "coverage": 1,
+        "complete_btc": true,
+        "eligible": true
+      },
+      "2025-03": {
+        "expected": 428544,
+        "observed": 428544,
+        "coverage": 1,
+        "complete_btc": true,
+        "eligible": true
+      },
+      "2025-04": {
+        "expected": 414720,
+        "observed": 414720,
+        "coverage": 1,
+        "complete_btc": true,
+        "eligible": true
+      },
+      "2025-05": {
+        "expected": 426852,
+        "observed": 426852,
+        "coverage": 1,
+        "complete_btc": true,
+        "eligible": true
+      },
+      "2025-06": {
+        "expected": 406080,
+        "observed": 406080,
+        "coverage": 1,
+        "complete_btc": true,
+        "eligible": true
+      },
+      "2025-07": {
+        "expected": 419616,
+        "observed": 419616,
+        "coverage": 1,
+        "complete_btc": true,
+        "eligible": true
+      },
+      "2025-08": {
+        "expected": 419616,
+        "observed": 419616,
+        "coverage": 1,
+        "complete_btc": true,
+        "eligible": true
+      },
+      "2025-09": {
+        "expected": 406080,
+        "observed": 406080,
+        "coverage": 1,
+        "complete_btc": true,
+        "eligible": true
+      },
+      "2025-10": {
+        "expected": 419616,
+        "observed": 419616,
+        "coverage": 1,
+        "complete_btc": true,
+        "eligible": true
+      },
+      "2025-11": {
+        "expected": 406080,
+        "observed": 406080,
+        "coverage": 1,
+        "complete_btc": true,
+        "eligible": true
+      },
+      "2025-12": {
+        "expected": 419616,
+        "observed": 419616,
+        "coverage": 1,
+        "complete_btc": true,
+        "eligible": true
+      },
+      "2026-01": {
+        "expected": 419616,
+        "observed": 419616,
+        "coverage": 1,
+        "complete_btc": true,
+        "eligible": true
+      },
+      "2026-02": {
+        "expected": 379008,
+        "observed": 379008,
+        "coverage": 1,
+        "complete_btc": true,
+        "eligible": true
+      },
+      "2026-03": {
+        "expected": 419616,
+        "observed": 419616,
+        "coverage": 1,
+        "complete_btc": true,
+        "eligible": true
+      },
+      "2026-04": {
+        "expected": 406080,
+        "observed": 406080,
+        "coverage": 1,
+        "complete_btc": true,
+        "eligible": true
+      },
+      "2026-05": {
+        "expected": 419616,
+        "observed": 419616,
+        "coverage": 1,
+        "complete_btc": true,
+        "eligible": true
+      },
+      "2026-06": {
+        "expected": 406080,
+        "observed": 406080,
+        "coverage": 1,
+        "complete_btc": true,
+        "eligible": true
+      },
+      "2026-07": {
+        "expected": 419616,
+        "observed": 419616,
+        "coverage": 1,
+        "complete_btc": true,
+        "eligible": true
+      },
+      "2026-08": {
+        "expected": 419616,
+        "observed": 419616,
+        "coverage": 1,
+        "complete_btc": true,
+        "eligible": true
+      },
+      "2026-09": {
+        "expected": 406080,
+        "observed": 406080,
+        "coverage": 1,
+        "complete_btc": true,
+        "eligible": true
+      },
+      "2026-10": {
+        "expected": 419616,
+        "observed": 419616,
+        "coverage": 1,
+        "complete_btc": true,
+        "eligible": true
+      },
+      "2026-11": {
+        "expected": 406080,
+        "observed": 406080,
+        "coverage": 1,
+        "complete_btc": true,
+        "eligible": true
+      }
+    }
+  },
+  "quality_fixed": {
+    "candidates": 29387,
+    "fills": 4719,
+    "wins": 2839,
+    "profit_factor": 0.9430884365990119,
+    "rejected": {
+      "same_symbol_open": 777,
+      "daily_cap": 23742,
+      "cash": 22,
+      "concurrent_cap": 127
+    },
+    "exit_reasons": {
+      "timer_or_month_close": 1822,
+      "target": 2130,
+      "stop": 688,
+      "same_bar_stop": 70,
+      "unresolved_missing_bar": 8,
+      "month_close": 1
+    },
+    "cap": 3
+  },
+  "fixed_two": {
+    "candidates": 29387,
+    "fills": 3604,
+    "wins": 2159,
+    "profit_factor": 0.9305390536244963,
+    "rejected": {
+      "same_symbol_open": 407,
+      "daily_cap": 25363,
+      "concurrent_cap": 12,
+      "cash": 1
+    },
+    "exit_reasons": {
+      "timer_or_month_close": 1440,
+      "target": 1596,
+      "stop": 504,
+      "same_bar_stop": 57,
+      "unresolved_missing_bar": 7
+    },
+    "cap": 2
+  }
+}
