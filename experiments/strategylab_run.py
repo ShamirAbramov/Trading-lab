@@ -66,7 +66,7 @@ def get(url, tries=4):
 
 def load(sym):
     raw = get(f"{BASE}data/stocks/1m/{sym[0] if sym[0].isalpha() else '0-9'}/{sym}.parquet")
-    df = pd.read_parquet(io.BytesIO(raw), columns=["ts", "open", "high", "low", "close", "volume"])
+    df = pd.read_parquet(io.BytesIO(raw))  # retain symbol/ticker/padding for validation
     df["ts"] = sdata.research_timestamps(df["ts"])
     df = df[(df["ts"] >= START) & (df["ts"] < END)]
     if len(df) < 5000:
@@ -128,21 +128,23 @@ def worker(sym):
         return dict(sym=sym, err=str(e)[:80])
     if sd is None:
         return dict(sym=sym, err="no data")
+    splits = sd.splits
+    sd = sd.raw or sd
     spy, qqq = G["SPY"], G["QQQ"]
     f = feat.build(sd, spy, qqq)
     D = sd.n
     days_i = sd.dates.astype("int64")
     q_prev = np.concatenate([[0.0], sd.quality[:-1]])           # previous day: today's share is known only at the close
-    from tradinglab.core.calendar import prev_trading_day
+    from tradinglab.core.calendar import session
     calendar_days = sd.dates.astype("datetime64[D]").tolist()
-    consecutive = np.array([False] + [
-        prev_trading_day(day) == prior for prior, day in zip(calendar_days, calendar_days[1:])
-    ], dtype=bool)
-    q_prev[~consecutive] = 0
-    elig = (f["opening_ok"] & (q_prev >= 0.9) & (np.nan_to_num(f["pc"]) >= 5) & (np.nan_to_num(f["adv20"]) >= 20e6)
+    full_session = np.array([session(day) is not None and
+                             (session(day)[1] - session(day)[0]).total_seconds() == 390 * 60
+                             for day in calendar_days], dtype=bool)
+    q_prev[~sdata.consecutive(sd)] = 0
+    elig = (full_session & f["opening_ok"] & (q_prev >= 0.9) & (np.nan_to_num(f["pc"]) >= 5) & (np.nan_to_num(f["adv20"]) >= 20e6)
             & np.isfinite(f["atr_d"]) & np.isfinite(f["atr5"]) & (sd.dates >= DEV_FROM)
             & np.isfinite(f["spy_ret"][:, 0]) & np.isfinite(f["qqq_ret"][:, 0]))
-    res = dict(sym=sym, elig_days=int(elig.sum()), splits=sd.splits, unresolved={})
+    res = dict(sym=sym, elig_days=int(elig.sum()), splits=splits, unresolved={})
     if not elig.any():
         return res
     m1 = st.minute_arrays(sd, f)
