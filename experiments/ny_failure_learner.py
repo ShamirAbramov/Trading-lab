@@ -12,6 +12,10 @@ CONFIRM MODE (--confirm, PRE-REGISTERED 2026-12-22 ~16:00 UTC, after the first r
 train the model, symbols 51-110 (never used) are only tested, still walk-forward by half-year. PASS: kept trades on the
 unseen symbols average above 0 R over 2023-2026, positive in at least 4 of the 7 half-years, above the 95th percentile
 of random filters; and the shuffled-results placebo keeps under a third as many trades or its kept trades average <= 0 R.
+CLEAN MODE (--clean, PRE-REGISTERED 2026-12-22 ~16:50 UTC, before its run): the Engine fills at the OPEN of the entry
+bar, so the earlier runs leaked that bar's close/volume into the features (look-ahead). --clean builds every intraday
+feature only from bars that closed BEFORE the entry bar (index < entry time); same model, same pass rules. Only a clean
+pass counts; the earlier "passed" result is void.
 Below: the original data loader.
 
 Each strategy alone, with its fixed live parameters, through the same Engine and the live cost model (IBKR fixed
@@ -43,6 +47,7 @@ from tradinglab.strategies import DAY_STRATEGIES  # noqa: E402
 
 BASE = "https://huggingface.co/datasets/syncster-data/historical-market-data/resolve/main/data/stocks/1m/"
 CONFIRM = "--confirm" in sys.argv
+CLEAN = "--clean" in sys.argv
 N = 110 if CONFIRM else (int(sys.argv[1]) if len(sys.argv) > 1 and sys.argv[1].isdigit() else 50)
 CHUNKS = [(f"{y}-{m:02d}-01", f"{y + (m == 7)}-{1 if m == 7 else 7:02d}-01") for y in range(2022, 2027) for m in (1, 7)][:-1]
 CHUNKS[-1] = ("2026-01-01", "2026-09-01")
@@ -124,7 +129,7 @@ OUT = {}
 def emit(k, v):
     OUT[k] = v
     os.makedirs("out", exist_ok=True)
-    json.dump(OUT, open("out/ny_failure_learner.json", "w"), indent=1, default=str)
+    json.dump(OUT, open("out/ny_failure_learner%s.json" % ("_clean" if CLEAN else ""), "w"), indent=1, default=str)
     print("MP_JSON " + json.dumps({k: v}, default=str), flush=True)
 
 
@@ -151,24 +156,26 @@ for name, tr in allt.items():
         if R is None or sym not in frames:
             continue
         dfd = day_frame(sym, et.date())
-        upto = dfd[dfd.index <= et]
-        if len(upto) < 1:
+        upto = dfd[dfd.index < et] if CLEAN else dfd[dfd.index <= et]
+        if len(upto) < 1 and not CLEAN:
             continue
         o = frames[sym]
         prev = o[o.index.date < et.date()]
         pday = prev[prev.index.date == prev.index[-1].date()] if len(prev) else prev
         pc = pday["close"].iloc[-1] if len(pday) else np.nan
         tp = (upto["high"] + upto["low"] + upto["close"]) / 3
-        vwap = (tp * upto["volume"]).sum() / max(upto["volume"].sum(), 1)
-        px = upto["close"].iloc[-1]
+        vwap = (tp * upto["volume"]).sum() / max(upto["volume"].sum(), 1) if len(upto) else np.nan
+        px = upto["close"].iloc[-1] if len(upto) else (pc if pc == pc else np.nan)
         rng_ = (prev["high"] - prev["low"]).tail(14).mean() if len(prev) else np.nan
         entry, stop = t.get("entry_price") or t.get("entry"), t.get("stop") or t.get("stop_price")
         rows.append(dict(train_sym=(syms.index(sym) < 50) if CONFIRM else True, test_sym=(syms.index(sym) >= 50) if CONFIRM else True,
                          strategy=names.index(name), R=float(R), pnl=float(t.get("pnl_ils") or 0), chunk=t["chunk"], t=et,
                          mins=(et.hour * 60 + et.minute) - 570, weekday=et.weekday(),
                          gap=(dfd["open"].iloc[0] / pc - 1) if pc == pc and pc else np.nan,
-                         since_open=px / dfd["open"].iloc[0] - 1, vwap_dist=px / vwap - 1 if vwap else np.nan,
-                         atr5=rng_ / px if px else np.nan, vol_ratio=upto["volume"].iloc[-1] / max(upto["volume"].mean(), 1),
+                         since_open=(px / dfd["open"].iloc[0] - 1) if len(upto) else np.nan,
+                         vwap_dist=(px / vwap - 1) if len(upto) and vwap else np.nan,
+                         atr5=rng_ / px if px else np.nan,
+                         vol_ratio=(upto["volume"].iloc[-1] / max(upto["volume"].mean(), 1)) if len(upto) else np.nan,
                          prev_range=(pday["high"].max() / pday["low"].min() - 1) if len(pday) else np.nan,
                          risk_pct=abs(float(entry) - float(stop)) / float(entry) if entry and stop else np.nan))
 df = pd.DataFrame(rows)
