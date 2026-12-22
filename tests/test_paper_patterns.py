@@ -218,6 +218,25 @@ class Opening15Test(unittest.TestCase):
                 bad[4] = (20, 102, 104, 98, 103, 500)
                 self.assertEqual(PP.opening15_trade(bad, 100, end)["reason"], "stop")
 
+    def test_opening15_a_missing_zero_or_negative_low_counts_as_missing(self):
+        """Codex 22.12 on #1 (its test, from its local branch codex/qa-null-low): a low of None crashed, and 0 or -1
+        made a wrong trade (a stop at 98.901), because the stop test ran before the low was checked. Up to the exit
+        such a bar now counts as missing; after a stop exit it doesn't matter."""
+        for end in (205, 385):
+            rows = [(m, 100, 101, 99, 100, 500) if m < 15 else
+                    (m, 102, 104, 101, 103, 500) for m in range(0, end + 1, 5)]
+            self.assertEqual(PP.opening15_trade(rows, 100, end)["reason"], "close")
+            for low in (None, 0, -1):
+                for i in (0, 1, 2, 3, 4, len(rows) - 1):
+                    with self.subTest(end=end, low=low, minute=i * 5):
+                        bad = rows.copy()
+                        bad[i] = (*rows[i][:3], low, *rows[i][4:])
+                        self.assertIsNone(PP.opening15_trade(bad, 100, end))
+                stop = rows.copy()
+                stop[4] = (20, 102, 104, 98, 103, 500)
+                stop[5] = (25, 102, 104, low, 103, 500)
+                self.assertEqual(PP.opening15_trade(stop, 100, end)["reason"], "stop")
+
     def test_gap_candidates(self):
         rows = [("2026-12-%02d" % (i + 1), 10.0, 10.0, 3e6) for i in range(25)]
         rows.append(("2026-12-26", 10.6, 10.8, 3e6))

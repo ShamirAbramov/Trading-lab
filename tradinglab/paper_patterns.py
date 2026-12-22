@@ -159,11 +159,17 @@ def opening15_trade(bars5: Sequence[Tuple[int, float, float, float, float, float
     opening_volume = sum(b[5] for b in first)           # Codex 21.12: a NaN or inf volume made the comparison pass
     if not math.isfinite(opening_volume) or opening_volume < 9 * normal5:
         return None
+    def bad_low(row):                                   # Codex 21-22.12: a low that is None, NaN, inf, 0 or below
+        low = row[3]                                    # can't show whether the stop was hit
+        return low is None or not math.isfinite(low) or low <= 0
+
+    if any(bad_low(b) for b in first):
+        return None
     lvl, stp = max(b[2] for b in first), min(b[3] for b in first)
     rest = [b for b in bars5 if b[0] >= 15]
 
     def whole(upto):                                    # Codex 21.12: every 5-minute bar from the open to the exit
-        if any(not math.isfinite(b[3]) for b in bars5 if b[0] <= upto):   # Codex 21.12: a bar with no real low
+        if any(bad_low(b) for b in bars5 if b[0] <= upto):   # Codex 21.12: a bar with no real low
             return False                                # can't show whether the stop was hit, so it counts as missing
         return [b[0] for b in bars5 if b[0] <= upto] == list(range(0, upto + 5, 5))   # must be there, or a stop
                                                                                        # may have hit in the gap
@@ -171,6 +177,8 @@ def opening15_trade(bars5: Sequence[Tuple[int, float, float, float, float, float
         if b[0] > 90:
             return None
         if b[2] > lvl:
+            if bad_low(b):                              # checked before the stop test (Codex 22.12)
+                return None
             e = max(lvl, b[1])
             if b[3] <= stp:
                 if not whole(b[0]):
@@ -178,6 +186,8 @@ def opening15_trade(bars5: Sequence[Tuple[int, float, float, float, float, float
                 return dict(entry_min=b[0], entry_px=e, exit_px=min(stp, b[1]) * (1 - SLIP), reason="stop",
                             ret=round(min(stp, b[1]) * (1 - SLIP) / e - 1 - 2 * COST, 5))
             for b2 in rest[k + 1:]:
+                if bad_low(b2):
+                    return None
                 if b2[3] <= stp:
                     if not whole(b2[0]):
                         return None
