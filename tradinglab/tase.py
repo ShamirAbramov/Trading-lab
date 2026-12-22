@@ -163,7 +163,7 @@ def half_gap_exit(provider, ta: str, d: date, entry: float, implied_raw: float, 
 
 def evaluate(provider, day: str, p: List[dict], mult: float = 1.0, position: float = POSITION_ILS,
              budget: Optional[float] = None, cap: Optional[float] = None, equity: Optional[float] = None,
-             live: Optional[dict] = None) -> List[dict]:
+             live: Optional[dict] = None, fixed_sizes: Optional[dict] = None) -> List[dict]:
     """After the close: which plans triggered at the real open, and what the paper trade made.
     mult = the manager's size multiplier (0 = paused: trades are recorded at size 0 so the record keeps growing).
     From RISK_SINCE the protective stop and the day's loss stop are enforced: a live row's stop/day_stop/target exit
@@ -172,6 +172,8 @@ def evaluate(provider, day: str, p: List[dict], mult: float = 1.0, position: flo
     d = date.fromisoformat(day)
     improved = day >= IMPROVED_SINCE
     for r in p:
+        if fixed_sizes is not None and r["symbol"] not in fixed_sizes:
+            continue
         if improved and r.get("skip"):
             continue
         try:
@@ -199,7 +201,7 @@ def evaluate(provider, day: str, p: List[dict], mult: float = 1.0, position: flo
             stop = stop_pct(provider, r, d)
             t["stop_pct"] = stop
             lv = (live or {}).get(r["symbol"]) or {}
-            for k in ("review_at", "desk_mult", "ret_at_review", "manage"):
+            for k in ("review_at", "desk_mult", "ret_at_review", "manage", "detection_time", "execution_basis"):
                 if lv.get(k) is not None:
                     t[k] = lv[k]
             if lv.get("size_after_ils") is not None:
@@ -222,10 +224,13 @@ def evaluate(provider, day: str, p: List[dict], mult: float = 1.0, position: flo
         size = position * eff_mult(day, mult)
         if t.get("stop_pct"):
             size = risk_size(size, t["stop_pct"], equity, day)
+        if fixed_sizes is not None:
+            size = fixed_sizes[t["symbol"]]  # use the actual recorded paper admission, never rescale retrospectively
         t["size_ils"] = round(size)
         t["pnl_ils"] = round(size * t["ret_pct"] / 100, 2)
         if t.pop("desk_active", None) and t.get("ret_at_review") is not None:   # the desk's size after its decision
-            after = desk_size(size, t["desk_mult"], t.get("stop_pct"), equity, day)
+            after = (int((live or {})[t["symbol"]]["size_after_ils"]) if fixed_sizes is not None else
+                     desk_size(size, t["desk_mult"], t.get("stop_pct"), equity, day))
             t["size_after_ils"] = after
             t["pnl_ils"] = round((size * t["ret_at_review"] + after * (t["ret_pct"] - t["ret_at_review"])) / 100, 2)
     return trades
@@ -303,7 +308,7 @@ def risk_size(size: float, stop: float, equity: Optional[float], day: Optional[s
 
 
 def live_rows(provider, il_day, plan_rows, budget, cap, mult=1.0, equity=None, manage=None, reviews=None,
-              desk_active=False, target_ils=None):
+              desk_active=False, target_ils=None, max_entries=None, fixed_sizes=None):
     """Which planned stocks really opened 1%+ away from the New York price, from today's intraday bars
     (Yahoo .TA; prices in agorot for most). Returns {symbol: row} with open/last/return and the robot's size.
     manage: an exit method that earned authority (authority.py: "break_even" / "trailing"), else None.
@@ -315,6 +320,8 @@ def live_rows(provider, il_day, plan_rows, budget, cap, mult=1.0, equity=None, m
     trig = {}
     improved = il_day >= IMPROVED_SINCE
     for r in plan_rows:
+        if fixed_sizes is not None and r["symbol"] not in fixed_sizes:
+            continue
         if improved and r.get("skip"):
             continue                                       # a stock with a negative own record: not traded
         try:
@@ -381,10 +388,14 @@ def live_rows(provider, il_day, plan_rows, budget, cap, mult=1.0, equity=None, m
             if sw and (not exited or exited >= sw.time.isoformat()):
                 trig[r["symbol"]].update(review_at=sw.time.isoformat(), desk_mult=rv["mult"],
                                          ret_at_review=round(100 * (sw.open / o - 1) * sign, 3))
+    if max_entries is not None and fixed_sizes is None:
+        selected = sorted(trig, key=lambda sym: (-abs(trig[sym]["gap_diff"]), sym))[:max(0, max_entries)]
+        trig = {sym: trig[sym] for sym in selected}
     if trig:
         pos = day_size(il_day, budget, len(trig), cap, equity) * eff_mult(il_day, mult)
         for t in trig.values():
-            t["size_ils"] = round(risk_size(pos, t["stop_pct"], equity, il_day) if t["stop_pct"] else pos)
+            t["size_ils"] = (fixed_sizes[t["symbol"]] if fixed_sizes is not None else
+                             round(risk_size(pos, t["stop_pct"], equity, il_day) if t["stop_pct"] else pos))
         if il_day >= RISK_SINCE and equity:
             tgt = target_ils if target_ils is not None else DAY_TARGET_ILS
             _day_stop(trig, equity, tgt / equity if il_day >= TARGET_SINCE else None)
@@ -393,6 +404,8 @@ def live_rows(provider, il_day, plan_rows, budget, cap, mult=1.0, equity=None, m
             t["pnl_ils"] = round(t["size_ils"] * t["ret_pct"] / 100, 2)
             if desk_active and t.get("ret_at_review") is not None:
                 after = desk_size(t["size_ils"], t["desk_mult"], t["stop_pct"], equity, il_day)
+                if fixed_sizes is not None or max_entries is not None:
+                    after = min(t["size_ils"], after)  # the shared-cap ledger never admits extra capital later
                 t["size_after_ils"] = after
                 t["pnl_ils"] = round((t["size_ils"] * t["ret_at_review"] + after * (t["ret_pct"] - t["ret_at_review"])) / 100, 2)
     return trig
@@ -590,6 +603,7 @@ def live_alerts(il_day: str, live: Dict[str, dict], old: Dict[str, dict], advice
            + " · ".join(f"{t['name']} ₪{t['size_ils']:,}" for t in resized)) if resized else ""
     for sym, t in live.items():
         verb = "קנה" if t["side"] == "קנייה" else "מכר בחסר"
+        simulated = t.get("execution_basis") == "simulated_open_model"
         if sym not in old:
             head = (f"מחיר פתיחה: ₪{t['open']:,.2f} · סכום ₪{t['size_ils']:,}\n"
                     f"לפי ניו יורק המחיר צריך להיות ₪{t['implied']:,.2f} (פער {abs(t['gap_diff']):.1f}%)")
@@ -606,6 +620,9 @@ def live_alerts(il_day: str, live: Dict[str, dict], old: Dict[str, dict], advice
                         + f" · עכשיו: ₪{t['last']:,.2f} ({t['ret_pct']:+.2f}%)"
                         + (("\n🕯️ סוכן הכניסה: " + advice) if advice else ""))
                 title = f"🇮🇱 הרובוט {verb} {t['name']} · ₪{t['size_ils']:,}"
+            if simulated:
+                title = f"🇮🇱 סימולציית פתיחה — {t['name']} · ₪{t['size_ils']:,}"
+                body += f"\nמחיר פתיחה מודל בלבד; זוהה ב-{_il_hm(t.get('detection_time'))}. לא בוצעה פקודה אמיתית."
             out.append((f"tase-live-{il_day}-{sym}", title, body + fix))
             fix = ""                                       # the correction goes once, on the first new message
         elif t.get("exited_at") and not old[sym].get("exited_at"):

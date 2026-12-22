@@ -106,6 +106,7 @@ body.lock{overflow:hidden}
 details.watch summary::-webkit-details-marker{display:none}
 details.watch summary{min-height:44px;align-items:center}
 .chip:not(.buy):not(.sell):not(.g):not(.y):not(.r){background:var(--card2);color:var(--mut)}
+.event-times{color:var(--mut);font-size:11.5px;line-height:1.35;margin:4px 0}.event-times>span{display:block}.event-times time{display:inline-block;white-space:nowrap;font-variant-numeric:tabular-nums}
 </style>
 </head>
 <body>
@@ -208,27 +209,54 @@ async function load() {
 }
 function daily(sym) { return D.market_daily?.bars?.[sym] || null; }
 function intraday(sym) { return D.market_intraday?.bars?.[sym] || null; }
+// Display only explicitly captured times; neither the candle label nor refresh time is a quote or detection.
+function explicitEventStamp(value) {
+  if (typeof value !== "string") return null;
+  const t = value.match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2}):(\d{2})(?:\.\d{1,9})?(?:Z|[+-]\d{2}:\d{2})$/);
+  if (!t || +t[4] > 23 || +t[5] > 59 || +t[6] > 59 || !Number.isFinite(Date.parse(value.replace(" ", "T")))) return null;
+  const calendar = new Date(Date.UTC(+t[1], +t[2] - 1, +t[3]));
+  if (calendar.getUTCFullYear() !== +t[1] || calendar.getUTCMonth() + 1 !== +t[2] || calendar.getUTCDate() !== +t[3]) return null;
+  return value;
+}
+function eventTimeValue(value) {
+  const valid = explicitEventStamp(value);
+  return valid ? `<time dir="ltr" datetime="${esc(valid.replace(" ", "T"))}">${esc(valid.replace("T", " "))}</time>` : '<span>לא נרשם</span>';
+}
+function eventTiming(event) {
+  return `<div class="event-times"><span>זמן ציטוט <span lang="en" dir="ltr">(Quote Time)</span>: ${eventTimeValue(event?.quote_at)}</span><span>זמן זיהוי <span lang="en" dir="ltr">(Detection Time)</span>: ${eventTimeValue(event?.observed_at)}</span></div>`;
+}
+function shownQuoteTime(value) {
+  return `<div class="event-times"><span>זמן ציטוט למחיר המוצג <span lang="en" dir="ltr">(Quote Time)</span>: ${eventTimeValue(value)}</span></div>`;
+}
 function quote(sym) {
   const d = daily(sym), i = intraday(sym);
   if (!d && !i) return null;
   const prevClose = d && d.length > 1 ? d[d.length - 2][4] : null;
   let last = d ? d[d.length - 1][4] : null, asOf = D.market_daily?.updated, todayIsIntra = false;
+  let quoteAt = null, liveSnapshot = false;
   const closedDaily = d && D.market_intraday?.day === d[d.length - 1][0] && !market().open;
   if (i && i.length && D.market_intraday?.day && !closedDaily && (!d || D.market_intraday.day >= d[d.length - 1][0])) {
     last = i[i.length - 1][4]; asOf = D.market_intraday.updated; todayIsIntra = true;
   }
   const ref = todayIsIntra && d && d[d.length - 1][0] === D.market_intraday.day ? prevClose : (d ? (todayIsIntra ? d[d.length - 1][4] : prevClose) : null);
-  const lv = D.market_live?.prices?.[sym];                       // 1-minute prices during the session
-  if (lv && market().open && D.market_live.updated && (!asOf || D.market_live.updated > asOf)) { last = lv; asOf = D.market_live.updated; }
+  const lv = D.market_live?.prices?.[sym];                       // numeric legacy snapshots or a timestamped price object
+  const livePrice = typeof lv === "number" ? lv : lv?.price;
+  if (Number.isFinite(livePrice) && livePrice > 0 && market().open && D.market_live.updated && (!asOf || D.market_live.updated > asOf)) {
+    last = livePrice;
+    asOf = D.market_live.updated;
+    liveSnapshot = true;
+    quoteAt = explicitEventStamp(lv?.quote_at);
+  }
   const lastDay = todayIsIntra ? D.market_intraday.day : (d ? d[d.length - 1][0] : null);
   const lastTime = todayIsIntra ? i[i.length - 1][0] : null;
-  return {last, chg: ref ? (last / ref - 1) * 100 : null, asOf, lastDay, lastTime};
+  return {last, chg: ref ? (last / ref - 1) * 100 : null, asOf, lastDay, lastTime, quoteAt, liveSnapshot};
 }
 function priceAge(q) {
   if (!q) return "";
   const dd = q.lastDay ? q.lastDay.slice(8, 10) + "." + q.lastDay.slice(5, 7) : "";
   const isToday = q.lastDay === new Date().toLocaleDateString("en-CA", {timeZone: "America/New_York"});
-  if (market().open && q.lastTime && isToday) return `עודכן ${ago(q.asOf)}`;
+  if (q.liveSnapshot || (market().open && q.lastTime && isToday))
+    return q.asOf ? `עדכון תצוגה ${ago(q.asOf)}` : "מועד עדכון תצוגה לא נרשם";
   return `מחיר סגירה ${dd}`;
 }
 function freshDayScan(sc) {
@@ -368,7 +396,7 @@ function bindCrosshair(id, bars) {
 function sigRow(o) {
   const q = quote(o.symbol), watch = o.grade === "negative";
   return `<button class="row" onclick="openStock('${o.symbol}','${o.mode}')">${logo(o.symbol)}
-    <div class="nm"><b>${esc(name(o.symbol))}</b><small>${o.mode === "day" ? "יומי · " + ago(o.signal_time) : "סווינג · מהסגירה האחרונה"}</small><div>${watch ? '<span class="chip">למעקב בלבד</span>' : '<span class="chip buy">קנה</span>'}${gradeChip(o.grade)}${o.small_cap ? '<span class="chip r">⚠️ מניה קטנה</span>' : ""}${(o.live_tags || []).slice(0, 2).map(t => `<span class="chip ${/שליליות|דוחות בעוד|דוחות היום/.test(t) ? "y" : "buy"}">📡 ${esc(t)}</span>`).join("")}${o.agree_n >= 2 ? `<span class="chip buy">🤝 ${o.agree_n} שיטות</span>` : ""}${o.ai_prob != null ? `<span class="chip" title="סיכוי הצלחה לפי מודל ה-AI">🤖 ${Math.round(100 * o.ai_prob)}%</span>` : ""}${(o.tags || []).slice(0, 2).map(t => `<span class="chip">${esc(t)}</span>`).join("")}</div></div>
+    <div class="nm"><b>${esc(name(o.symbol))}</b><small>${o.mode === "day" ? "יומי · " + ago(o.signal_time) : "סווינג · מהסגירה האחרונה"}</small><div>${watch ? '<span class="chip">למעקב בלבד</span>' : '<span class="chip">איתות לסימולציה בלבד</span>'}${gradeChip(o.grade)}${o.small_cap ? '<span class="chip r">⚠️ מניה קטנה</span>' : ""}${(o.live_tags || []).slice(0, 2).map(t => `<span class="chip ${/שליליות|דוחות בעוד|דוחות היום/.test(t) ? "y" : "buy"}">📡 ${esc(t)}</span>`).join("")}${o.agree_n >= 2 ? `<span class="chip buy">🤝 ${o.agree_n} שיטות</span>` : ""}${o.ai_prob != null ? `<span class="chip" title="סיכוי הצלחה לפי מודל ה-AI">🤖 ${Math.round(100 * o.ai_prob)}%</span>` : ""}${(o.tags || []).slice(0, 2).map(t => `<span class="chip">${esc(t)}</span>`).join("")}</div>${eventTiming(o)}</div>
     <div class="px"><b>${usd(q?.last ?? o.ref_price)}</b><small class="neg">סטופ ${usd(o.stop)}</small></div></button>`;
 }
 function healthBanner() {
@@ -713,12 +741,12 @@ function openingCard() {   // the guide's opening-momentum scanner and its virtu
   const mline = Object.entries(mk).map(([x, v]) => `${ixHe[x] || x} <span class="num ${cls(v.chg_pct)}">${pctTxt(v.chg_pct)}</span>${v.above_vwap === undefined ? "" : v.above_vwap ? " מעל VWAP ✅" : " מתחת ל-VWAP ⛔"}`).join(" · ");
   const rows = (d.watch || []).map(w => {
     const tr = (d.trades || {})[w.symbol];
-    const st = tr ? (tr.exit ? `נסגרה ${tr.pnl_ils >= 0 ? "ברווח" : "בהפסד"} ${ils(tr.pnl_ils)}` : `בפוזיציה מ-${ilTime(tr.at)} · ${tr.setup_he}`) : (w.why_not ? `ממתין · ${esc(w.why_not)}` : "ממתין לפריצה");
+    const st = tr ? (tr.exit ? `עסקה מדומה נסגרה ${tr.pnl_ils >= 0 ? "ברווח" : "בהפסד"} ${ils(tr.pnl_ils)}` : `פוזיציה מדומה מ-${ilTime(tr.at)} · ${tr.setup_he}`) : (w.why_not ? `למעקב בלבד · ${esc(w.why_not)}` : "למעקב בלבד · ממתין לפריצה");
     return `<div style="display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-top:1px solid var(--line)" onclick="openStock('${w.symbol}','day')">
       <div><b>${w.symbol}</b> <span class="mut" style="font-size:12px">פער ${pctTxt(w.gap_pct)}${w.pm_volume ? ` · ${Math.round(w.pm_volume / 1000).toLocaleString()} אלף מניות לפני הפתיחה` : ""}${w.rvol ? ` · מחזור בנר הראשון פי ${w.rvol}` : ""}</span>
-      <div class="mut" style="font-size:12px">${st}</div></div><div class="num">${usd(w.last ?? w.price)}</div></div>`;
+      <div class="mut" style="font-size:12px">${st}</div>${eventTiming(tr || w)}</div><div class="num">${usd(w.last ?? w.price)}</div></div>`;
   }).join("");
-  return `<div class="card"><div style="display:flex;justify-content:space-between"><b>🚀 מומנטום בפתיחה · ניו יורק</b><span class="mut" style="font-size:12px">כסף וירטואלי · ${k}</span></div>
+  return `<div class="card"><div style="display:flex;justify-content:space-between"><b>🚀 מומנטום בפתיחה · ניו יורק</b><span class="mut" style="font-size:12px">סימולציה בלבד (Simulated) · ${k}</span></div>
     <div class="mut" style="font-size:12.5px;margin:4px 0">סורק לפני הפתיחה: מחיר $5-100, פער 3%+, מניה נזילה, ובפתיחה מחזור פי 2 לפחות. 4 שיטות, סיכון 0.5% לעסקה, יעד פי 2 מהסיכון. נכנסים רק כשהמדדים מעל ה-VWAP שלהם והמניה חזקה מהנאסד״ק.</div>
     ${mline ? `<div style="font-size:13px;margin:6px 0">📊 ${mline}</div>` : ""}
     ${rows || `<div class="mut" style="font-size:13px">${d.scanned_at ? "אין היום מניה שעוברת את כל התנאים. יום בלי עסקה זה בסדר." : "הסורק מתחיל ב-15:00 (שעון ישראל)."}</div>`}
@@ -742,7 +770,7 @@ function missedCard() {   // daily "missed moves": the day's biggest movers and 
       <div class="mut" style="font-size:12px">${c ? `${esc(c.setup_he)} ב-${c.at}, כניסה ${c.entry}, סטופ ${c.stop}` : "השיטות שלנו לא נתנו איתות"}${m.robot ? ` · הרובוט: ${esc(m.robot)}` : ""}</div></div>
       <div class="num ${c ? cls(c.ret_pct) : "mut"}" style="font-weight:700">${c ? pctTxt(c.ret_pct) : "—"}</div></div>`;
   }).join("");
-  const all = s.all_signals ? `<div class="mut" style="font-size:12.5px;margin-top:8px">כל האיתותים של השיטות היום, גם על מניות שלא זזו: ${s.all_signals}, ${s.all_wins} ברווח, סה"כ ${pctTxt(s.all_ret_sum)} אחרי עלויות. זה המבחן ההוגן, כי בדיעבד קל לבחור רק את המנצחות.</div>` : "";
+  const all = s.all_signals ? `<div class="mut" style="font-size:12.5px;margin-top:8px">כל האיתותים של השיטות היום, גם על מניות שלא זזו: ${s.all_signals}, ${s.all_wins} ברווח, סה"כ ${pctTxt(s.all_ret_sum)} אחרי עלויות. זה סכום תשואות האיתותים, לא תשואה של תיק. בדיעבד קל לבחור רק את המנצחות.</div>` : "";
   return `<div class="card"><div style="display:flex;justify-content:space-between"><b>📈 תזוזות היום · ${mk}</b><span class="mut" style="font-size:12px">${r.day}</span></div>
     <div class="mut" style="font-size:12.5px;margin:4px 0">${s.movers_up} מניות עלו 3%+ מהפתיחה, השיטות היו תופסות ${s.caught} (יעד פי 2 מהסיכון, עלות ${r.cost_pct}% לעסקה)</div>
     ${rows}${all}${(r.notes || []).map(n => `<div class="mut" style="font-size:12.5px;margin-top:6px">${esc(n)}</div>`).join("")}</div>`;
@@ -779,7 +807,7 @@ function openPositions() {
         note: x.exit_reason === "stop" ? `🛡️ נעצר בסטופ המגן (${x.stop_pct}%) · המחיר עכשיו ₪${x.last}` : x.exit_reason === "day_stop" ? `🛡️ הרובוט סגר: העסקאות של היום הגיעו ביחד להפסד של 2% מהחשבון · המחיר עכשיו ₪${x.last}` : x.exit_reason === "vwap" ? `↩️ יצא מוקדם: המחיר עבר לצד הלא נכון של ה-VWAP · המחיר עכשיו ₪${x.last}` : x.exited_at ? "נמכר במחיר של ניו יורק" : `יוצאים לבד במחיר של ניו יורק או בסגירה 17:25${x.stop_pct ? ` · סטופ מגן ${x.stop_pct}%` : ""}`});
   if (!rows.length) return "";
   const tot = rows.reduce((a, x) => a + (x.pnl || 0), 0), nOpen = rows.filter(x => !x.closed).length;
-  return `<div class="sec"><h2>📌 ${nOpen === rows.length ? `פוזיציות פתוחות (${rows.length})` : `העסקאות של היום · ${nOpen} פתוחות, ${rows.length - nOpen} נסגרו`}</h2><span class="num ${cls(tot)}" style="font-weight:800">${tot >= 0 ? "+" : ""}${ils(tot)}</span></div>` +
+  return `<div class="sec"><h2>📌 ${nOpen === rows.length ? `פוזיציות מדומות פתוחות (${rows.length})` : `עסקאות מדומות היום · ${nOpen} פתוחות, ${rows.length - nOpen} נסגרו`}</h2><span class="num ${cls(tot)}" style="font-weight:800">${tot >= 0 ? "+" : ""}${ils(tot)}</span></div>` +
     rows.map(x => {
       let bar = "";
       if (x.stop && x.tgt && x.tgt > x.stop) {
@@ -925,8 +953,8 @@ function statusOf(rec, e) {
     if (rec.outcome === "stop") return {k: "stp", he: "🛑 נסגרה בסטופ"};
     return {k: "tm", he: "⏰ נסגרה בסוף היום"};
   }
-  if (e && e.grade !== "A") return {k: "b", he: "👁️ מעקב בלבד"};
-  return {k: "live", he: "🟢 פעיל"};
+  if (!e || e.grade !== "A" || e.robot?.ok !== true) return {k: "b", he: "👁️ מעקב בלבד"};
+  return {k: "live", he: "🧪 פעיל בסימולציה"};
 }
 function ladder(stop, entry, target, now, z) {
   const span = target - stop, lo = stop - span * 0.08, hi = target + span * 0.08;
@@ -966,7 +994,8 @@ function sigCard(e, opts = {}) {
   else if (live) note = `<div class="warnl">⌛ עברו ${ageMin} דק' מהסיגנל — אם לא נכנסת, מוותרים.</div>`;
   return `<div class="sigc ${live ? "live" : ""}">
     <div class="top">${logo(e.symbol)}<div class="nm"><b>${esc(name(e.symbol))} <span class="mut" style="font-size:13px;font-weight:500">${esc(e.symbol)}</span></b>
-      <small>${isA ? "פריצה A" : "פריצה B"} · ${ilTime(e.time)} · ${ago(e.time)}</small></div><span class="pill ${st.k}">${st.he}</span></div>
+      <small>${isA ? "פריצה A" : "פריצה B"}</small></div><span class="pill ${st.k}">${st.he}</span></div>
+    ${eventTiming(e)}
     ${isA && (booked || held || closed) ? `<div class="act">${closed ? "תוצאת מעקב מדומה" : held ? "✅ בתיק הווירטואלי" : "🧪 נפתחה עסקה מדומה"} ${shares(held ? held.qty : z.shares)} ב-<span class="num">${usd(held ? held.avg : entry)}</span><small>≈${ils(z.cost)} מהתיק${closed ? "" : " · לא הגיעה לסטופ/יעד? מוכרים בסוף היום"}</small></div>`
           : `<div class="act" style="font-size:15px">למעקב בלבד<small>לא מוצגת עסקה מאושרת</small></div>`}
     ${e.robot ? `<div class="${e.robot.ok ? "okl" : "warnl"}">🤖 ${e.robot.ok ? `הרובוט נכנס בסימולציה: ${e.robot.shares} מניות ב-${usd(e.robot.price)}` : `הרובוט לא נכנס: ${esc(e.robot.reason)}`}</div>` : ""}
@@ -1112,7 +1141,7 @@ function renderSignals() {
   if (m.open && freshDayScan(D.scan_day) && D.scan_day.scan_status === "partial")
     h += `<div class="note">הסריקה חלקית: ${Number(D.scan_day.coverage?.daily || 0)} מתוך ${Number(D.scan_day.coverage?.requested || 0)} מניות נסרקו עם נתונים עדכניים והיסטוריה יומית.</div>`;
   const proven = good.some(o => o.grade === "positive");
-  h += `<div class="sec"><h2>${proven ? "🟢 לקנות" : "🟡 הזדמנויות"}</h2><span>${freshest ? "סריקה " + ago(freshest) : ""}${good.length > 12 ? ` · 12 מתוך ${good.length}` : ""}</span></div>`;
+  h += `<div class="sec"><h2>${proven ? "🧪 איתותים לסימולציה" : "🟡 הזדמנויות למעקב"}</h2><span>${freshest ? "סריקה " + ago(freshest) : ""}${good.length > 12 ? ` · 12 מתוך ${good.length}` : ""}</span></div>`;
   if (good.length && !proven) h += `<div class="note" style="text-align:right;margin:0 2px 4px">אף שיטה עדיין לא הוכיחה רווח בבדיקה — אלה ההזדמנויות הכי טובות לפי הציון, לא המלצת קנייה.</div>`;
   h += good.length ? good.slice(0, 12).map(sigRow).join("") : `<div class="empty">אין כרגע איתות משיטה שעברה בדיקה.</div>`;
   h += `<div class="sec"><h2>⚡ מסחר יומי</h2><span>${m.open ? "נסרק בכל סגירת נר (5 דק') · מחיר כל דקה" : "בזמן המסחר בלבד"}</span></div>`;
@@ -1122,7 +1151,7 @@ function renderSignals() {
   else if (!day.length) h += `<div class="empty">אין כרגע איתות יומי. הסריקה הבאה בעוד כמה דקות.</div>`;
   else {
     const dg = day.filter(o => o.grade !== "negative").length, dw = day.length - dg;
-    h += `<div class="note" style="text-align:right;margin:0 2px 4px">${dg ? (dg === 1 ? 'איתות יומי אחד מופיע למעלה תחת "לקנות"' : `${dg} איתותים יומיים מופיעים למעלה תחת "לקנות"`) : "אין איתות יומי משיטה שעברה בדיקה"}${dw ? (dw === 1 ? ' · אחד נוסף תחת "למעקב בלבד"' : ` · ${dw} נוספים תחת "למעקב בלבד"`) : ""}.</div>`;
+    h += `<div class="note" style="text-align:right;margin:0 2px 4px">${dg ? (dg === 1 ? 'איתות יומי אחד מופיע למעלה תחת "איתותים לסימולציה"' : `${dg} איתותים יומיים מופיעים למעלה תחת "איתותים לסימולציה"`) : "אין איתות יומי משיטה שעברה בדיקה"}${dw ? (dw === 1 ? ' · אחד נוסף תחת "למעקב בלבד"' : ` · ${dw} נוספים תחת "למעקב בלבד"`) : ""}.</div>`;
   }
   if (watch.length) h += `<details class="watch"><summary class="sec" style="list-style:none;cursor:pointer"><h2>👁️ למעקב בלבד (${watch.length})</h2><span>שיטות שנכשלו בבדיקה ▾</span></summary>
       <div class="note" style="text-align:right;margin:0 2px 6px">השיטות האלה הפסידו בבדיקה על נתוני עבר. מוצגות כדי שתוכל לעקוב — לא מומלץ לקנות לפיהן.${watch.length > 30 ? ` מוצגות 30 הראשונות לפי ציון.` : ""}</div>${watch.sort((a, b) => b.score - a.score).slice(0, 30).map(sigRow).join("")}</details>`;
@@ -1420,6 +1449,7 @@ function openStock(sym, mode, push = true) { $("#sheet").dataset.sym = sym;
   let suggested = held ? held.qty : (sizeOk ? sig.suggested_qty : 1);
   let h = `<div class="bar"><button class="x" onclick="closeStock()">✕</button>${logo(sym)}<div style="flex:1"><b style="font-size:17px">${esc(name(sym))}</b><div class="mut" style="font-size:12.5px">${esc(sym)} · NASDAQ/NYSE</div></div></div><div class="in">
     <div class="big num">${usd(price)}</div><div class="num ${cls(q?.chg)}" style="font-weight:650">${pctTxt(q?.chg)} <span class="mut" style="font-weight:400;font-size:12.5px">${q ? "· " + priceAge(q) : ""}</span></div>
+    <div class="mut">סימולציה בלבד (Simulated)</div>${shownQuoteTime(q?.quoteAt)}
     <div class="seg">${intra && intra.length ? `<button class="${sheetRange === "i" ? "on" : ""}" onclick="sheetRange='i';openStock('${sym}','${mode || ""}',false)">${D.market_intraday.day === new Date().toLocaleDateString("en-CA", {timeZone: "America/New_York"}) ? "היום" : "יום אחרון"}</button>` : ""}<button class="${sheetRange === "d" ? "on" : ""}" onclick="sheetRange='d';openStock('${sym}','${mode || ""}',false)">3 חודשים</button><button class="${sheetRange === "y" ? "on" : ""}" onclick="sheetRange='y';openStock('${sym}','${mode || ""}',false)">8 חודשים</button></div>
     <div class="chart" id="pro" style="min-height:310px"></div><div class="mut" style="font-size:11.5px;text-align:center;margin:-4px 0 8px">${sheetRange === "i" ? "נרות של 5 דקות · שעון ישראל · קו כתום = מחיר ממוצע של היום (VWAP)" : "נרות יומיים · קו כתום = ממוצע 20 יום"} · אפשר לגלול ולהגדיל באצבעות</div>`;
   if (L && (stop || tgt)) {
@@ -1428,16 +1458,16 @@ function openStock(sym, mode, push = true) { $("#sheet").dataset.sym = sym;
       <div><div class="k">סטופ</div><div class="v num neg">${usd(stop)}</div><div class="k num">${stop ? pctTxt((stop / ref - 1) * 100) : ""}</div></div>
       <div><div class="k">יעד</div><div class="v num pos">${tgt ? usd(tgt) : "נגרר"}</div><div class="k num">${tgt ? pctTxt((tgt / ref - 1) * 100) : "עולה עם המחיר"}</div></div></div>`;
   }
-  if (sig) h += `<div class="why"><b>${sig.mode === "day" ? "איתות יומי" : "איתות סווינג"}${sig.grade === "negative" ? " (למעקב בלבד)" : ""}:</b> ${esc(WHY[sig.strategy] || sig.strategy_he)}${sig.suggested_qty === 0 ? '<div class="mut" style="margin-top:4px">⚠️ המרחק לסטופ גדול ביחס לתיק של ₪20,000 — גם מניה אחת מסכנת יותר מ-₪100.</div>' : ""}<div style="margin-top:6px">${gradeChip(sig.grade)}${sig.ai_prob != null ? `<span class="chip">🤖 סיכוי ${Math.round(100 * sig.ai_prob)}%${sig.ai_active ? "" : " (ניסיוני)"}</span>` : ""}${(sig.live_tags || []).length ? `<div style="margin-top:6px;font-size:13px">📡 עכשיו: ${sig.live_tags.map(esc).join(" · ")}${sig.live_adj ? ` (הציון ${sig.live_adj > 0 ? "עלה" : "ירד"} ב-${Math.abs(sig.live_adj)})` : ""}${sig.news_24h?.top ? `<div class="mut">"${esc(sig.news_24h.top)}"</div>` : ""}</div>` : ""}${sig.small_cap ? `<div class="neg" style="margin-top:6px;font-size:13px">⚠️ ${esc(sig.small_cap)}. המערכת האוטומטית לא סוחרת במניות כאלה — רק מציגה.</div>` : ""}${sig.agree_n >= 2 ? `<div style="margin-top:6px;font-size:13px">🤝 ${sig.agree_n} שיטות שונות נדלקו על המניה ביחד: ${sig.agree.map(k => esc(D["evidence_" + sig.mode]?.strategies?.[k]?.title_he || k)).join(", ")}${sig.confluence_bonus ? ` — הציון עלה ב-${sig.confluence_bonus} (הסכמה כזו שיפרה תוצאות בבדיקה)` : ""}</div>` : ""}${sig.ai_analogs ? `<div class="mut" style="margin-top:6px;font-size:13px">🤖 ב-${sig.ai_analogs.n} המקרים הכי דומים בעבר: ${sig.ai_analogs.win_pct}% הצליחו, ממוצע <span class="${cls(sig.ai_analogs.mean_r)}">${sig.ai_analogs.mean_r}R</span></div>` : ""}${(sig.tags || []).map(t => `<span class="chip">${esc(t)}</span>`).join("")}${sig.news_level === "high" ? '<span class="chip r">חדשות שליליות</span>' : ""}${sig.earnings_date ? `<span class="chip y">דוחות ${esc(sig.earnings_date)}</span>` : ""}</div></div>`;
+  if (sig) h += `<div class="why">${eventTiming(sig)}<b>${sig.mode === "day" ? "איתות יומי" : "איתות סווינג"}${sig.grade === "negative" ? " (למעקב בלבד)" : ""}:</b> ${esc(WHY[sig.strategy] || sig.strategy_he)}${sig.suggested_qty === 0 ? '<div class="mut" style="margin-top:4px">⚠️ המרחק לסטופ גדול ביחס לתיק של ₪20,000 — גם מניה אחת מסכנת יותר מ-₪100.</div>' : ""}<div style="margin-top:6px">${gradeChip(sig.grade)}${sig.ai_prob != null ? `<span class="chip">🤖 סיכוי ${Math.round(100 * sig.ai_prob)}%${sig.ai_active ? "" : " (ניסיוני)"}</span>` : ""}${(sig.live_tags || []).length ? `<div style="margin-top:6px;font-size:13px">📡 עכשיו: ${sig.live_tags.map(esc).join(" · ")}${sig.live_adj ? ` (הציון ${sig.live_adj > 0 ? "עלה" : "ירד"} ב-${Math.abs(sig.live_adj)})` : ""}${sig.news_24h?.top ? `<div class="mut">"${esc(sig.news_24h.top)}"</div>` : ""}</div>` : ""}${sig.small_cap ? `<div class="neg" style="margin-top:6px;font-size:13px">⚠️ ${esc(sig.small_cap)}. המערכת האוטומטית לא סוחרת במניות כאלה — רק מציגה.</div>` : ""}${sig.agree_n >= 2 ? `<div style="margin-top:6px;font-size:13px">🤝 ${sig.agree_n} שיטות שונות נדלקו על המניה ביחד: ${sig.agree.map(k => esc(D["evidence_" + sig.mode]?.strategies?.[k]?.title_he || k)).join(", ")}${sig.confluence_bonus ? ` — הציון עלה ב-${sig.confluence_bonus} (הסכמה כזו שיפרה תוצאות בבדיקה)` : ""}</div>` : ""}${sig.ai_analogs ? `<div class="mut" style="margin-top:6px;font-size:13px">🤖 ב-${sig.ai_analogs.n} המקרים הכי דומים בעבר: ${sig.ai_analogs.win_pct}% הצליחו, ממוצע <span class="${cls(sig.ai_analogs.mean_r)}">${sig.ai_analogs.mean_r}R</span></div>` : ""}${(sig.tags || []).map(t => `<span class="chip">${esc(t)}</span>`).join("")}${sig.news_level === "high" ? '<span class="chip r">חדשות שליליות</span>' : ""}${sig.earnings_date ? `<span class="chip y">דוחות ${esc(sig.earnings_date)}</span>` : ""}</div></div>`;
   h += fcBlock(sym, sig?.forecast);
-  if (auto) h += `<div class="why">🤖 הרובוט מחזיק ${shares(auto.qty)} (כניסה ${usd(auto.entry)}).</div>`;
+  if (auto) h += `<div class="why">🤖 פוזיציית הרובוט בסימולציה: ${shares(auto.qty)} (כניסה מדומה ${usd(auto.entry)}).</div>`;
   if (price) {
     h += `<div class="stepper"><button onclick="step(-1)">−</button><div class="q"><b id="qty">${suggested}</b><small id="qcost">${ils(suggested * price * D.fx)}</small></div><button onclick="step(1)">+</button></div>
       <div class="mut" style="font-size:12.5px;text-align:center;margin:-4px 0 8px">מזומן בתיק שלך: ${ils(p.cash * D.fx)} · אפשר לקנות עד ${shares(Math.max(0, Math.floor((p.cash - COMMISSION) / price)))}</div>
       ${held ? "" : `<div class="grid2" style="margin-bottom:8px"><label class="fld">🛑 סטופ ($)<input id="ostop" type="number" inputmode="decimal" step="0.01" value="${(sig?.stop ?? price * 0.97).toFixed(2)}"></label>
         <label class="fld">🎯 יעד ($)<input id="otgt" type="number" inputmode="decimal" step="0.01" value="${(sig?.target ?? price * 1.06).toFixed(2)}"></label></div>`}
-      <div class="grid2"><button class="btn buy" onclick="buy('${sym}', +document.getElementById('qty').textContent, ${price}, ${sig ? `{stop:${sig.stop},target:${sig.target ?? "null"},strategy:'${sig.strategy}'}` : "null"})">כניסה (קנייה)</button>
-      <button class="btn sell" ${held ? "" : "disabled style='opacity:.35'"} onclick="sell('${sym}', +document.getElementById('qty').textContent, ${price})">יציאה (מכירה)</button></div>
+      <div class="grid2"><button class="btn buy" onclick="buy('${sym}', +document.getElementById('qty').textContent, ${price}, ${sig ? `{stop:${sig.stop},target:${sig.target ?? "null"},strategy:'${sig.strategy}'}` : "null"})">קנייה בסימולציה</button>
+      <button class="btn sell" ${held ? "" : "disabled style='opacity:.35'"} onclick="sell('${sym}', +document.getElementById('qty').textContent, ${price})">מכירה בסימולציה</button></div>
       <div class="note">${held ? `בתיק שלך: ${shares(held.qty)} · ` : ""}קנייה ומכירה בתיק הווירטואלי שלך במחיר האחרון${sizeOk && !held ? ` · הכמות המוצעת מגבילה הפסד לכ-₪100` : ""}</div>`;
   }
   h += `</div>`;

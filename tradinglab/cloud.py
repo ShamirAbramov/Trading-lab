@@ -700,6 +700,32 @@ class Cloud:
         write_json(os.path.join(self.ws.home, "market", "armed.json"), dict(updated=self.now.isoformat(), levels=armed))
         return armed
 
+    def _mark_robot_fx(self, bot, quote=None):
+        """Use an actual observed USD/ILS quote or the newest genuine paper book rate.
+        Keep the timestamp/source and carry a known mark forward if a source is unavailable.
+        The configured fallback is not falsely labelled a market observation.
+        """
+        from .core.io import read_json
+        if quote:
+            at = quote.get("time")
+            if isinstance(at, datetime) and at.tzinfo is not None and timedelta(0) <= self.now - at <= timedelta(days=3):
+                if bot.valid_fx(quote.get("price")):
+                    bot.set_fx_mark(quote["price"], at, "yahoo USD/ILS quote")
+                    return bot.valuation_fx(self.ws.config["fx"].get("fallback", 3.3))
+        for mode in ("day", "swing"):
+            st = read_json(os.path.join(self.ws.home, "paper", mode, "status.json")) or {}
+            portfolio = st.get("portfolio") or {}
+            if portfolio.get("fx_source") != "bank-of-israel":
+                continue
+            try:
+                at = datetime.fromisoformat(st["last_step"])
+                if at.tzinfo is not None and timedelta(0) <= self.now - at <= timedelta(days=3):
+                    # last_step is the valuation observation, not the underlying FX quote timestamp.
+                    bot.set_fx_mark(portfolio.get("fx_rate"), at, "bank-of-israel paper valuation")
+            except (KeyError, TypeError, ValueError):
+                continue
+        return bot.valuation_fx(self.ws.config["fx"].get("fallback", 3.3))
+
     def watch(self) -> dict:
         """1-minute check between full scans: stop/target hits on the auto portfolios and live breakouts
         above armed levels. Alerts immediately; the full strategy check still happens at the bar close."""
@@ -725,9 +751,13 @@ class Cloud:
         if not syms:
             return dict(watched=0)
         yp = next((p for p in getattr(self.provider, "providers", [self.provider]) if isinstance(p, YahooProvider)), None)
-        prices = yp.spark(syms) if yp else {}
+        prices = yp.spark(syms + ["ILS=X"]) if yp else {}
+        fx_rate = self._mark_robot_fx(bot, prices.pop("ILS=X", None))
         hub, sent = self.alerts(), 0
-        for t in bot.manage({k: v["price"] for k, v in prices.items() if v}, self.now):   # robot exits first
+        closed = bot.manage({k: v["price"] for k, v in prices.items() if v}, self.now, quotes=prices)
+        if closed:
+            bot.save(self.now)  # commit paper state before emitting exit alerts: reruns cannot sell twice
+        for t in closed:   # robot exits first
             a, b = robot_exit_alert(t)
             sent += hub.notify("exit", a, b, key=f"robot-exit-{t['symbol']}-{t['opened']}", priority=4,
                                extras=radar.alert_extras(t["symbol"]), phone=True)
@@ -749,12 +779,10 @@ class Cloud:
         breakouts = []
         from . import radar, tracking
         events = []
-        fx_rate = 3.7
-        for _m in ("day", "swing"):
-            _st = read_json(os.path.join(self.ws.home, "paper", _m, "status.json")) or {}
-            if (_st.get("portfolio") or {}).get("fx_rate"):
-                fx_rate = _st["portfolio"]["fx_rate"]
-                break
+        # Risk checks use the same current mark as sizing/reporting and run even outside TASE booking.
+        for why in bot.check_guards(day, self.now):
+            sent += bool(hub.notify("halt", "🛑 Trading Lab — הגנה על הכסף", why,
+                                    key=f"guard-{day}-{why}", priority=5, phone=True))
         today_on = radar.day_on([r for r in tracking.load(self.ws.home, "radar") if r.get("strategy") != "radar_nv"],
                                 day, self.now.isoformat())
         spy_lv, spy_q = armed.get("SPY"), prices.get("SPY")
@@ -794,8 +822,13 @@ class Cloud:
                     except Exception as e:
                         _log(f"forecast failed for {sym}: {type(e).__name__}: {e}")
                     # The internal paper book decides; the alert must describe that decision.
-                    res = bot.enter(ev, fx_rate, self.now)
+                    from .robot import DAILY_ENTRY_CAP_SINCE
+                    if day >= DAILY_ENTRY_CAP_SINCE and not bot.fresh_fx_mark(self.now):
+                        res = dict(ok=False, reason="שער דולר עדכני לא אומת — מעקב בלבד")
+                    else:
+                        res = bot.enter(ev, fx_rate, self.now, quote=q)
                     if res["ok"]:
+                        bot.save(self.now)  # persist each accepted paper entry before its notification
                         o = res["order"]
                         ev.update(robot=dict(ok=True, shares=o["shares"], price=o["price"]))
                     else:
@@ -951,6 +984,7 @@ class Cloud:
         bot = Robot(self.ws.home, self.ws.kill_switch)
         blocked = None
         if rows:
+            self._mark_robot_fx(bot, fxq)
             bot.reserve_tase(day, now=self.now)            # one account: today's Tel Aviv money comes out of the same ₪20,000
             blocked = (bot.s.get("tase_reserved") or {}).get("blocked")
             bot.save(self.now)
@@ -998,9 +1032,43 @@ class Cloud:
                         desk_active=authority.active(self.ws.home, "desk"))
         except Exception:
             auth = {}
-        live = tase.live_rows(yp, day, dd["plan"], budget, bot.equity({}, 3.6) / 3, manager.multiplier(self.ws.home, "tase"),
-                              equity=bot.equity({}, 3.6), target_ils=bot.day_target(day), **auth)
+        fx = self._mark_robot_fx(bot, yp.spark(["ILS=X"]).get("ILS=X"))
+        eq = bot.equity({}, fx)
         old = dd.get("live") or {}
+        from .robot import DAILY_ENTRY_CAP_SINCE
+        fixed = bot.tase_admissions(day) if day >= DAILY_ENTRY_CAP_SINCE else None
+        if day >= DAILY_ENTRY_CAP_SINCE and fixed is None:
+            # Admit only during the opening window. Do not manufacture late paper fills from the daily close.
+            minute = il.hour * 60 + il.minute
+            if minute >= 10 * 60 + 15 or bot.guard(self.now, day):
+                fixed = bot.admit_tase(day, {}, self.now)
+            elif minute < 10 * 60 + 5 or not bot.fresh_fx_mark(self.now):
+                return dict(skipped="waiting for opening observation and verified FX")
+        live = tase.live_rows(yp, day, dd["plan"], budget, eq / 3, manager.multiplier(self.ws.home, "tase"),
+                              equity=eq, target_ils=bot.day_target(day),
+                              max_entries=bot.remaining_entries(day, "tase") if fixed is None and day >= DAILY_ENTRY_CAP_SINCE else None,
+                              fixed_sizes=fixed, **auth)
+        if day >= DAILY_ENTRY_CAP_SINCE:
+            if fixed is None and any(row.get("size_ils", 0) > 0 for row in live.values()):
+                fixed = bot.admit_tase(day, live, self.now)
+            if fixed is not None:
+                live = {sym: row for sym, row in live.items() if sym in fixed}
+                refs = bot.s["days"][day].get("tase_admission_refs") or {}
+                for sym, row in list(live.items()):
+                    ref = refs.get(sym) or {}
+                    if any(ref.get(k) is not None and ref[k] != row.get(k) for k in ("open", "opened", "side")):
+                        live.pop(sym)
+                        continue
+                    row["data_status"] = "observed"
+                    row["detection_time"] = bot.s["days"][day].get("tase_admission_at")
+                    row["execution_basis"] = "simulated_open_model"
+                # Temporarily missing price data cannot erase an admitted position or reopen its slot.
+                for sym in fixed:
+                    if sym not in live and sym in old:
+                        live[sym] = dict(old[sym], data_status="stale_or_missing")
+            else:
+                live = {}
+            bot.save(self.now)
         tase.save_live(self.ws.home, day, live, self.now)
         try:                                               # record-only agent: concentration of today's trades
             from . import desk
@@ -1028,16 +1096,31 @@ class Cloud:
         if not dd.get("plan") or dd.get("evaluated_at"):
             return dict(skipped="nothing to score")
         yp = next((p for p in getattr(self.provider, "providers", [self.provider]) if isinstance(p, YahooProvider)), None)
+        if not yp:
+            return dict(skipped="no yahoo provider; retry settlement")
         from . import manager
         from .robot import Robot
         bot = Robot(self.ws.home, self.ws.kill_switch)
         res = bot.s.get("tase_reserved") or {}
         budget = res["ils"] if res.get("day") == day else (0.0 if bot.guard(self.now, day) else bot.free_cash() * 0.5)
-        cap = bot.equity({}, 3.6) / 3                       # like New York: one trade at most a third of the account
+        fx = self._mark_robot_fx(bot, yp.spark(["ILS=X"]).get("ILS=X"))
+        eq = bot.equity({}, fx)
+        from .robot import DAILY_ENTRY_CAP_SINCE
+        fixed = (bot.tase_admissions(day) or {}) if day >= DAILY_ENTRY_CAP_SINCE else None
         trades = tase.evaluate(yp, day, dd["plan"], manager.multiplier(self.ws.home, "tase"),
-                               budget=budget, cap=cap, equity=bot.equity({}, 3.6), live=dd.get("live"))
-        if not trades and not any(True for _ in dd["plan"]):
+                               budget=budget, cap=eq / 3, equity=eq, live=dd.get("live"), fixed_sizes=fixed)
+        if fixed is not None:
+            refs = (bot.s["days"].get(day) or {}).get("tase_admission_refs") or {}
+            trades = [t for t in trades if all((refs.get(t["symbol"]) or {}).get(k) is None or refs[t["symbol"]][k] == t.get(k)
+                                               for k in ("open", "side"))]
+        if fixed is not None and set(fixed) != {t["symbol"] for t in trades}:
+            return dict(skipped="admitted TASE trade data incomplete; retry settlement", missing=sorted(set(fixed) - {t["symbol"] for t in trades}))
+        if not trades and not dd["plan"]:
             return dict(skipped="no data")
+        # Save the idempotent shared-account settlement before marking the TASE report evaluated.
+        bot.book_tase(day, trades, self.now)
+        guard_notices = bot.check_guards(day, self.now)
+        bot.save(self.now)
         tase.save_trades(self.ws.home, day, trades, self.now)
         try:                                               # keep today's 1-minute bars (the entry agent's test grows)
             from . import entry
@@ -1060,11 +1143,9 @@ class Cloud:
                                      key=f"authority-{day}-{ch['agent']}", priority=4, phone=True)
         except Exception:
             pass
-        bot.book_tase(day, trades, self.now)
-        for why in bot.check_guards(day, self.now):       # money guards: one phone alert per new trip
+        for why in guard_notices:       # money guards: one phone alert per new trip
             self.alerts().notify("halt", "🛑 Trading Lab — הגנה על הכסף", why + "\nהרובוט לא ייכנס לעסקאות חדשות עד שזה ישתחרר.",
                                  key=f"guard-{day}-{why}", priority=5, phone=True)
-        bot.save(self.now)
         mline = ""
         try:                                               # Tel Aviv indices at today's close (record + one line)
             from . import ta_index
