@@ -32,12 +32,35 @@ def ticker(coin):
 
 
 LIMIT_PATH = os.path.join(os.path.dirname(PATH), "limit.json")
+MIX_PATH = os.path.join(os.path.dirname(os.path.dirname(PATH)), "mix_paper", "book.json")
+
+
+def update_mix(lbook):
+    """Combined crypto + New York paper book (tradinglab/mix_paper.py): new closed limit trades, finished SOXL nights."""
+    from datetime import date
+    from tradinglab import mix_paper as MX
+    from tradinglab.data.providers import YahooProvider
+    mx = MX.load(MIX_PATH)
+    MX.add_crypto(mx, lbook)
+    try:
+        bars = YahooProvider(http).daily(MX.ETF, date.fromisoformat(MX.START) - timedelta(days=5),
+                                         CP.now_utc().date())
+        MX.add_nights(mx, bars)
+    except Exception as e:
+        print("MIX yahoo failed", repr(e)[:120], flush=True)
+    MX.deposit_due(mx, CP.now_utc().astimezone(MX.IL).date())
+    MX.save(MIX_PATH, mx)
+    print("MIX", json.dumps(MX.summary(mx)), flush=True)
 
 
 def main():
     book = CP.load(PATH)
     lbook = CP.load(LIMIT_PATH) if os.path.exists(LIMIT_PATH) else CP.empty_book("crypto_limit")
     t_end = time.time() + RUN_MIN * 60
+    try:
+        update_mix(lbook)
+    except Exception as e:
+        print("MIX failed", repr(e)[:200], flush=True)
     prev, bad, last_bar = {}, set(), None
     while time.time() < t_end:
         now = CP.now_utc()
@@ -87,6 +110,10 @@ def main():
         CP.save(LIMIT_PATH, lbook)
     CP.save(PATH, book)
     CP.save(LIMIT_PATH, lbook)
+    try:
+        update_mix(lbook)
+    except Exception as e:
+        print("MIX failed", repr(e)[:200], flush=True)
     print("BOOK", json.dumps(CP.summary(book)), "LIMIT", json.dumps(CP.summary(lbook)), flush=True)
 
 

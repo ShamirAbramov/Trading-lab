@@ -1,0 +1,128 @@
+"""Combined paper book: crypto + New York (owner 22.12 "ניו יורק וקריפטו לבד?", then "4 אחוז ממוצע חודשי" and
+"אתה תעשה הכל כדי שזה יקרה"). PAPER ONLY: no keys, no broker, no orders, no link to the live robot's money.
+
+The mix that came out best in experiments/portfolio_mix.py (2023-01..2026-11, by month: +4.4% average, worst month
+-20.8%, drawdown -33%; weights set by volatility measured on 2017-2022 only):
+  62.9% crypto   the resting-limit rule (Rule 2 of tradinglab/crypto_paper.py, book lab/crypto_paper/limit.json):
+                 each closed trade is a third of its book, so it moves this sleeve by a third of its return.
+  37.1% New York SOXL held overnight: bought at the close, sold at the next open, 0.05% a side. The rule holds every
+                 night with no choice, fixed here before START, so reading a finished night's official close and the
+                 next official open from daily bars is not an entry back in time.
+Money: ₪20,000 on START, ₪2,000 deposited on the first day of each month from 2027-01, the sleeves set back to the
+weights at each deposit, profits stay in. Return is measured per unit (deposits excluded), like a fund's price.
+Not proven forward: crypto's edge was about 0 in 2025-2026, and the overnight hold was not significant (p 0.2).
+"""
+import json
+import os
+from datetime import date, datetime
+from typing import Dict, List
+from zoneinfo import ZoneInfo
+
+IL = ZoneInfo("Asia/Jerusalem")
+NY = ZoneInfo("America/New_York")
+START = "2026-12-23"
+ACCOUNT_ILS, DEPOSIT_ILS = 20000.0, 2000.0
+W_CRYPTO, W_NY = 0.629, 0.371
+ETF, NY_COST = "SOXL", 0.0005
+
+
+def empty_book() -> dict:
+    return dict(kind="mix_crypto_ny", start=START, weights=dict(crypto=W_CRYPTO, ny=W_NY), etf=ETF,
+                crypto_ils=ACCOUNT_ILS * W_CRYPTO, ny_ils=ACCOUNT_ILS * W_NY, units=ACCOUNT_ILS, deposited=ACCOUNT_ILS,
+                deposits=[dict(day=START, ils=ACCOUNT_ILS)], crypto_done=[], nights=[], months={})
+
+
+def equity(book: dict) -> float:
+    return book["crypto_ils"] + book["ny_ils"]
+
+
+def nav(book: dict) -> float:
+    return equity(book) / book["units"] if book["units"] else 1.0
+
+
+def _month_mark(book: dict, day: str) -> None:
+    m = day[:7]
+    if m not in book["months"]:
+        book["months"][m] = dict(nav_start=round(nav(book), 6))
+    book["months"][m]["nav_end"] = round(nav(book), 6)
+
+
+def deposit_due(book: dict, today: date) -> None:
+    """₪2,000 on the first day of each month from 2027-01, then the sleeves go back to the weights."""
+    y, m = int(START[:4]), int(START[5:7]) + 1
+    if m > 12:
+        y, m = y + 1, 1
+    while (y, m) <= (today.year, today.month):
+        d = f"{y}-{m:02d}-01"
+        if not any(x["day"] == d for x in book["deposits"]):
+            _month_mark(book, d)
+            book["units"] += DEPOSIT_ILS / nav(book)
+            tot = equity(book) + DEPOSIT_ILS
+            book["crypto_ils"], book["ny_ils"] = tot * W_CRYPTO, tot * W_NY
+            book["deposited"] += DEPOSIT_ILS
+            book["deposits"].append(dict(day=d, ils=DEPOSIT_ILS))
+            book["months"][d[:7]] = dict(nav_start=round(nav(book), 6), nav_end=round(nav(book), 6))
+        y, m = (y + 1, 1) if m == 12 else (y, m + 1)
+
+
+def add_crypto(book: dict, limit_book: dict) -> List[dict]:
+    """Closed trades of the limit book that were entered on or after START, each once, in closing order."""
+    new = []
+    done = set(book["crypto_done"])
+    for t in sorted(limit_book.get("closed", []), key=lambda t: t.get("closed_at") or ""):
+        key = f"{t['coin']}@{t['signal_bar']}"
+        ent = datetime.fromisoformat(t["entered_at"]).astimezone(IL).date().isoformat()
+        if key in done or ent < START or t.get("ret_pct") is None:
+            continue
+        r = t["ret_pct"] / 100 / 3
+        book["crypto_ils"] *= 1 + r
+        book["crypto_done"].append(key)
+        done.add(key)
+        day = datetime.fromisoformat(t["closed_at"]).astimezone(IL).date().isoformat()
+        _month_mark(book, day)
+        new.append(dict(coin=t["coin"], ret_pct=t["ret_pct"], sleeve_pct=round(100 * r, 3), day=day))
+    return new
+
+
+def add_nights(book: dict, bars: List) -> List[dict]:
+    """bars: daily bars of the ETF (bar.time = the day, .open, .close), oldest first. A night counts once both its
+    close (day d >= START) and the next open (day d+1) exist; d's close is final once d+1 has a bar."""
+    seen = {n["day"] for n in book["nights"]}
+    out = []
+    bs = sorted(bars, key=lambda b: b.time)
+    for a, b in zip(bs, bs[1:]):
+        d = a.time.astimezone(NY).date().isoformat()
+        if d < START or d in seen or not a.close > 0 or not b.open > 0:
+            continue
+        r = b.open / a.close - 1 - 2 * NY_COST
+        book["ny_ils"] *= 1 + r
+        n = dict(day=d, next=b.time.astimezone(NY).date().isoformat(), close=round(a.close, 4), open=round(b.open, 4),
+                 ret_pct=round(100 * r, 3))
+        book["nights"].append(n)
+        seen.add(d)
+        _month_mark(book, n["next"])
+        out.append(n)
+    return out
+
+
+def summary(book: dict) -> Dict:
+    months = {m: round(100 * (v["nav_end"] / v["nav_start"] - 1), 2) for m, v in sorted(book["months"].items())
+              if v.get("nav_start")}
+    return dict(equity_ils=round(equity(book), 2), deposited_ils=round(book["deposited"], 2),
+                return_pct=round(100 * (nav(book) - 1), 2), crypto_ils=round(book["crypto_ils"], 2),
+                ny_ils=round(book["ny_ils"], 2), crypto_trades=len(book["crypto_done"]), nights=len(book["nights"]),
+                months_pct=months)
+
+
+def load(path: str) -> dict:
+    if os.path.exists(path):
+        with open(path) as f:
+            return json.load(f)
+    return empty_book()
+
+
+def save(path: str, book: dict) -> None:
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path + ".tmp", "w") as f:
+        json.dump(book, f, ensure_ascii=False, indent=1)
+    os.replace(path + ".tmp", path)
