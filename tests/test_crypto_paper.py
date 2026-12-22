@@ -91,6 +91,27 @@ class CryptoPaperTest(unittest.TestCase):
         done = CP.manage(book, "CCC", [bar(2, 97, 98, 96.5, 97, 1)], end + timedelta(minutes=40))
         self.assertEqual(done, [])                                                 # 6-hour hold, not 30 min
 
+    def test_limit_three_a_utc_day(self):
+        book = CP.empty_book("crypto_limit")
+        d0 = datetime(2026, 12, 23, 1, 0, tzinfo=timezone.utc)
+
+        def fill(i, day=d0):
+            return dict(bar_time=(day + timedelta(minutes=5 * i)).isoformat(), limit=97.0, price=97.0, bar_low=96.0)
+        for i, c in enumerate(("A", "B", "C")):
+            t = CP.open_limit(book, c, fill(i), d0)
+            book["open"].remove(t)                                          # closed at once, slots free again
+            book["closed"].append(t)
+        self.assertIsNone(CP.open_limit(book, "D", fill(10), d0))           # 4th fill of the UTC day: no
+        nxt = d0 + timedelta(days=1)
+        self.assertIsNotNone(CP.open_limit(book, "D", fill(0, nxt), nxt))   # next UTC day: yes
+        old = CP.empty_book("crypto_limit")                                 # before the start day: no cap
+        d1 = datetime(2026, 12, 22, 1, 0, tzinfo=timezone.utc)
+        for i, c in enumerate(("A", "B", "C", "D")):
+            t = CP.open_limit(old, c, fill(i, d1), d1)
+            self.assertIsNotNone(t)
+            old["open"].remove(t)
+            old["closed"].append(t)
+
     def test_paper_only(self):
         src = open(CP.__file__).read() + open(".github/scripts/crypto_paper_run.py").read()
         for word in ("api_key", "secret", "/orders", "ALPACA", "binance.com/api"):

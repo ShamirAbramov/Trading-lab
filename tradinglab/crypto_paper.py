@@ -38,6 +38,12 @@ COINS = ["BTC", "ETH", "SOL", "XRP", "DOGE", "ADA", "SHIB", "DOT", "LINK", "LTC"
 # in time; its time is recorded as the end of the bar that filled it.
 LIMIT_DIST, LIMIT_PEN = 0.03, 0.003
 LIMIT_TARGET, LIMIT_STOP, LIMIT_HOLD_MIN = 0.04, 0.08, 360
+# Audit 22.12 (experiments/audit_missed.py on audit/missed-checks): the research's +3.7%/month added up 3 trades a
+# UTC day picked AT RANDOM from all of that day's fills. Taking the first fills with no daily limit (this book until
+# now) was -2.3%/month 2023-26 (crash days fill many coins one after another). The first 3 fills of each UTC day and
+# then nothing until the next day: +2.6%/month (worst month -12%, drawdown -35%; 2025 +1.9%, 2026 -2.5%).
+LIMIT_DAY_CAP_SINCE = "2026-12-23"
+LIMIT_DAY_CAP = 3
 
 
 def empty_book(kind: str = "crypto_flush") -> dict:
@@ -55,10 +61,23 @@ def limit_fill(bars: List[dict]) -> Optional[dict]:
     return None
 
 
+def _utc_day(iso: str) -> str:
+    return datetime.fromisoformat(iso).astimezone(timezone.utc).date().isoformat()
+
+
+def limit_day_full(book: dict, bar_time: str) -> bool:
+    """True when the book already took LIMIT_DAY_CAP limit trades on this fill bar's UTC day (from LIMIT_DAY_CAP_SINCE)."""
+    day = _utc_day(bar_time)
+    if day < LIMIT_DAY_CAP_SINCE:
+        return False
+    n = sum(1 for t in book["open"] + book["closed"] if t.get("signal_bar") and _utc_day(t["signal_bar"]) == day)
+    return n >= LIMIT_DAY_CAP
+
+
 def open_limit(book: dict, coin: str, fill: dict, now_bar_end: datetime) -> Optional[dict]:
     key = f"{coin}@{fill['bar_time']}"
     busy = any(t["coin"] == coin for t in book["open"])
-    if key in book["seen"] or busy or len(book["open"]) >= MAX_OPEN:
+    if key in book["seen"] or busy or len(book["open"]) >= MAX_OPEN or limit_day_full(book, fill["bar_time"]):
         book["seen"].setdefault(key, "skipped")
         return None
     t = dict(coin=coin, signal_bar=fill["bar_time"], entry=round(fill["price"], 10), limit=round(fill["limit"], 10),
