@@ -322,9 +322,9 @@ def live_rows(provider, il_day, plan_rows, budget, cap, mult=1.0, equity=None, m
         except Exception:
             continue
         today = [b for b in bars if b.time.astimezone(il).date().isoformat() == il_day
-                 and b.time.astimezone(il).hour >= 10]   # 22.12: Yahoo now adds a 09:55 pre-open bar with no volume,
-        if not today:                                   # which made the guard below drop every stock (21-22.12)
-            continue
+                 and (il_day < PREOPEN_FIX_SINCE or b.time.astimezone(il).hour >= 10)]
+        if not today:          # 22.12: Yahoo now adds a 09:55 pre-open bar with no volume, which made the guard
+            continue           # below drop every stock (21-22.12). From 23.12 bars before 10:00 are ignored.
         unit = r.get("unit") or 1.0
         o, last = today[0].open, today[-1].close
         if not o or not (today[0].volume or 0):
@@ -440,6 +440,8 @@ def _day_stop(trig: Dict[str, dict], equity: float, target: Optional[float] = No
 
 
 VWAP_EXIT_SINCE = "2026-12-15"   # early exit when the price loses VWAP (see live_rows)
+PREOPEN_FIX_SINCE = "2026-12-23"   # merged 22.12 mid-session (owner "תמזג עכשיו"): from the next day, so no late
+                                  # alerts for trades that opened at 10:00 today
 IMPROVED_SINCE = "2026-12-14"   # owner's yes 13.12: the robot trades the improved rule from this Tel Aviv day
 IMPROVED_MAX_GAP = 6.0      # 5-year test (experiments/tase_improve.py, 13.12): gaps over 6% are news, they rarely close
 BAD_MIN_SIGNALS = 20        # a stock is "bad" when its own past open->close record (>= 20 signals) is negative

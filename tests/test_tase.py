@@ -276,12 +276,12 @@ def test_preopen_bar_without_volume_ignored():
     from types import SimpleNamespace as S
     from tradinglab import tase
     from tradinglab.core.bars import Bar
-    t0 = datetime(2026, 12, 22, 8, 0, tzinfo=timezone.utc)      # 10:00 Israel
+    t0 = datetime(2026, 12, 23, 8, 0, tzinfo=timezone.utc)      # 10:00 Israel
 
     class P:
         def intraday(self, sym, i, d):
             return S(bars=[Bar(t0.replace(hour=7, minute=55), 9700, 9700, 9700, 9700, 0),
                            Bar(t0, 9700, 9750, 9690, 9720, 5), Bar(t0.replace(minute=5), 9720, 9800, 9710, 9797, 5)])
     plan = [dict(symbol="AAA", ta="AAA.TA", name="אאא", implied=100.0, implied_raw=10000.0, unit=100.0)]
-    live = tase.live_rows(P(), "2026-12-22", plan, budget=10000, cap=6667)
+    live = tase.live_rows(P(), "2026-12-23", plan, budget=10000, cap=6667)
     assert list(live) == ["AAA"] and live["AAA"]["open"] == 97.0
