@@ -9,7 +9,8 @@ from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal as D, ROUND_CEILING
 from math import isfinite
-from statistics import mean, median
+from statistics import mean, median, stdev
+from math import sqrt
 
 import pandas as pd
 
@@ -94,6 +95,10 @@ def metrics(curve, trades, initial: float, *, start: str, end: str,
         monthly.append({"month":key,"return_pct":pct,"complete_coverage":complete})
         prev = val if complete else None
     returns = [m["return_pct"] for m in monthly if m["return_pct"] is not None]
+    monthly_std=stdev(returns) if len(returns)>=2 else 0.
+    downside=sqrt(mean([min(x,0.)**2 for x in returns])) if returns else 0.
+    sharpe=sqrt(12)*mean(returns)/monthly_std if monthly_std>0 else None
+    sortino=sqrt(12)*mean(returns)/downside if len(returns)>=2 and downside>0 else None
     gp = sum(max(p,0) for p,r in trades)
     gl = sum(max(-p,0) for p,r in trades)
     peak=initial; drawdown=0.
@@ -106,6 +111,7 @@ def metrics(curve, trades, initial: float, *, start: str, end: str,
             "return_months":len(returns),
             "mean_month_pct":mean(returns) if returns else None,
             "median_month_pct":median(returns) if returns else None,
+            "annualized_monthly_sharpe_zero_rf":sharpe,"annualized_monthly_sortino_zero_target":sortino,
             "worst_month_pct":min(returns) if returns else None,
             "net_expectancy_R":er,"profit_factor":pf,
             "max_session_end_drawdown_pct":drawdown*100,
@@ -155,7 +161,13 @@ def main():
     ap.add_argument("--out",required=True,type=Path)
     ap.add_argument("--symbols",nargs="+")
     ap.add_argument("--configured-risk",action="store_true",help="Apply strict ADX and configured portfolio risk limits")
+    ap.add_argument("--alpha-enhancements",action="store_true")
+    ap.add_argument("--extended-patterns",action="store_true")
+    ap.add_argument("--quant-models",action="store_true")
     args=ap.parse_args()
+    if (args.alpha_enhancements or args.extended_patterns or args.quant_models) and not args.configured_risk:
+        ap.error("new research variants require configured portfolio limits")
+    if args.quant_models and not args.alpha_enhancements:ap.error("quant models require alpha comparison")
     risk_config=None
     if args.configured_risk:
         from ..risk_config import load_risk_config
@@ -163,7 +175,7 @@ def main():
     ar=MinuteArchive(args.archive)
     candidates=defaultdict(list)
     quality=defaultdict(Counter)
-    by_symbol={}
+    by_symbol={};alpha_frames={};extended_candidates=[]
     # Include prior close/ATR and minute warmup, never trade before START.
     for sym,sessions in groupby(ar.sessions("2024-09-01",END,symbols=args.symbols),key=lambda s:s.symbol):
         ss=list(sessions)
@@ -172,10 +184,24 @@ def main():
                 quality[str(row.session_date)][row.status]+=1
         by_symbol[sym]={}
         for tf in (15,60):
-            cs,count=prepare_symbol(ss,tf)
+            cs,count=prepare_symbol(ss,tf,alpha_frames=alpha_frames if args.alpha_enhancements else None, include_quant=args.quant_models)
             candidates[tf].extend(cs)
             by_symbol[sym][str(tf)]=dict(count)
+        if args.extended_patterns:
+            ec,ex=prepare_symbol(ss,15,include_extended_patterns=True)
+            extended_candidates.extend(ec);by_symbol[sym]["extended_15"]=dict(ex)
         print("SYMBOL",sym,by_symbol[sym],flush=True)
+    alpha_candidates={};alpha_diagnostics={}
+    if args.alpha_enhancements:
+        from .alpha_pipeline import prepare_universe,grade_candidates
+        if alpha_frames:
+            a=min(f.index[0] for f in alpha_frames.values())
+            b=max(f.index[-1] for f in alpha_frames.values())
+            tapes=prepare_universe(alpha_frames,by_symbol,a,b)
+            for tf in (15,60):
+                alpha_candidates[tf],counts,coverage=grade_candidates(candidates[tf],tapes)
+                alpha_diagnostics[str(tf)]={"reasons":counts,"rank_coverage":coverage}
+        else:alpha_candidates={15:[],60:[]}
 
     observed_months=[]
     full_universe_months=[]
@@ -190,21 +216,37 @@ def main():
                                "any_symbol_complete":valid,"all_requested_symbols_complete":full,
                                "symbol_session_quality":dict(sum((quality[d] for d in days),Counter()))})
 
-    def run(start,end,tf,rvol,cost,proxy=False):
+    def run(start,end,tf,rvol,cost,proxy=False,research_arm="base"):
         days=[str(d) for d in calendar.trading_days(date.fromisoformat(start),date.fromisoformat(end))]
         # Stats on the available retrospective universe, not complete market data.
-        return run_portfolio([c for c in candidates[tf] if start<=c.day<=end],days,
+        selected=(extended_candidates if research_arm=="extended" else alpha_candidates[tf]
+                  if research_arm in {"alpha_fixed","alpha_confidence","alpha_quant_filter","alpha_quant_kelly"} else candidates[tf])
+        return run_portfolio([c for c in selected if start<=c.day<=end],days,
                              "active",proxy,cost.slip_bps,
                              initial=float(risk_config.initial_capital) if risk_config else 6000.,
                              risk_fraction=float(risk_config.risk_per_trade) if risk_config else RISK_FRACTION,
                              min_rvol=rvol,costs=cost,performance_range=(start,end),
                              covered_months=observed_months,risk_limits=risk_config,
-                             max_adx=40 if risk_config else None)
+                             max_adx=40 if risk_config else None,
+                             alpha_mode=research_arm in {"alpha_confidence","alpha_quant_filter","alpha_quant_kelly"},
+                             quant_mode=research_arm in {"alpha_quant_filter","alpha_quant_kelly"},
+                             kelly_mode=research_arm=="alpha_quant_kelly")
 
     def key(tf,rvol):return f"{tf}m_rvol{rvol:.1f}"
     arms={}
     for cost in EQUITY_COSTS:
         arms[cost.name]={key(tf,rv)+("_screen_proxy" if proxy else "_all_archive"):run(START,END,tf,rv,cost,proxy) for tf,rv in VARIANTS for proxy in (False,True)}
+    research_arms={}
+    if args.alpha_enhancements:
+        for cost in EQUITY_COSTS:
+            research_arms[cost.name]={f"{arm}_{tf}m":run(START,END,tf,1.5,cost,True,arm)
+                for tf in (15,60) for arm in ("alpha_fixed","alpha_confidence")}
+            if args.quant_models:
+                research_arms[cost.name].update({f"{arm}_{tf}m":run(START,END,tf,1.5,cost,True,arm)
+                    for tf in (15,60) for arm in ("alpha_quant_filter","alpha_quant_kelly")})
+    if args.extended_patterns:
+        for cost in EQUITY_COSTS:
+            research_arms.setdefault(cost.name,{})["extended_15m"]=run(START,END,15,1.5,cost,True,"extended")
     folds=[]
     for parts in walk_forward_folds():
         train={key(tf,rv):run(*parts["train"],tf,rv,EQUITY_COSTS[-1]) for tf,rv in VARIANTS}
@@ -217,9 +259,17 @@ def main():
         folds.append({"partitions":parts,"train":train,"validation":validation,
                       "selection_rule":"validation only; 15bps; >=20 trades and 6 observed months; threshold pass, rank expectancy then PF",
                       "selected":selected,"test":test,"status":"RESEARCH" if selected else "ABSTAIN"})
+    extension_folds=[]
+    if research_arms:
+        names=["base"] + (["alpha_fixed","alpha_confidence"] if args.alpha_enhancements else []) + (["alpha_quant_filter","alpha_quant_kelly"] if args.quant_models else []) + (["extended"] if args.extended_patterns else [])
+        for f in walk_forward_folds():
+            extension_folds.append({"partitions":f,"selection":"PREDECLARED_HYPOTHESIS_COMPARISON_NO_SELECTION",
+                "primary_15m":{period:{arm:run(*f[period],15,1.5,EQUITY_COSTS[-1],True,arm) for arm in names}
+                                for period in ("train","validation","test")}})
     report={"mode":"OFFLINE_RESEARCH","trading_enabled":False,"promotion_eligible":False,
             "risk_fraction":float(risk_config.risk_per_trade) if risk_config else RISK_FRACTION,"period":[START,END],
             "configured_risk":bool(risk_config),"primary_equity_timeframe":"15m",
+            "research_extensions":research_arms,"alpha_diagnostics":alpha_diagnostics,"extension_folds":extension_folds,
             "strict_adx_lt":40 if risk_config else None,
             "coverage_scope":"Retrospective equity symbols; reported observed months require at least one complete symbol per expected session, not complete universe",
             "full_universe_months":full_universe_months,"month_coverage":month_coverage,
@@ -239,13 +289,15 @@ def main():
         p=r["performance"]
         return {k:r[k] for k in ("trades","win_rate_pct","return_pct","end_usd")} | {
             k:p[k] for k in ("return_months","mean_month_pct","median_month_pct",
-                             "worst_month_pct","net_expectancy_R","profit_factor",
-                             "max_session_end_drawdown_pct","thresholds_met")} | {"risk_guard":r.get("risk_guard"),"unqualified_adx":r["rejected"].get("adx_strict",0)}
+                             "worst_month_pct","net_expectancy_R","profit_factor","annualized_monthly_sharpe_zero_rf","annualized_monthly_sortino_zero_target",
+                             "max_session_end_drawdown_pct","thresholds_met")} | {"risk_guard":r.get("risk_guard"),"unqualified_adx":r["rejected"].get("adx_strict",0),"alpha_tiers":r.get("research_alpha_tiers"),"kelly":r.get("kelly_decisions"),"quant_rejected":r["rejected"].get("quant_filter",0)}
     summary={"comparisons":{cost:{k:compact(r) for k,r in variants.items()} for cost,variants in arms.items()},
              "folds":[{"partitions":f["partitions"],"selected":f["selected"],
                        "validation":{k:compact(r) for k,r in f["validation"].items()},
                        "test":{k:compact(r) for k,r in f["test"].items()}} for f in folds],
              "coverage":month_coverage,"full_universe_months":full_universe_months,
+             "research_extensions":{cost:{k:compact(r) for k,r in variants.items()} for cost,variants in research_arms.items()},"alpha_diagnostics":alpha_diagnostics,
+             "extension_folds":[{"partitions":f["partitions"],"primary_15m":{period:{k:compact(v) for k,v in arms.items()} for period,arms in f["primary_15m"].items()}} for f in extension_folds],
              "promotion_eligible":False,"trading_enabled":False,"configured_risk":bool(risk_config)}
     print("PERFORMANCE_JSON",json.dumps(summary,allow_nan=False,separators=(",",":")),flush=True)
 

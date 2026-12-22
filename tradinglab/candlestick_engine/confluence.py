@@ -42,7 +42,7 @@ def signal_identity(asset_class: AssetClass, symbol: str, timeframe: str,
 
 
 def evaluate_confluence(features: pd.DataFrame, asset_class: AssetClass,
-                        symbol: str, timeframe: str) -> pd.DataFrame:
+                        symbol: str, timeframe: str, *, include_extended_patterns: bool = False, include_quant_models:bool=False) -> pd.DataFrame:
     """Return masks, diagnostics and one versioned decision per bar.
 
     `CONFIRMED_RESEARCH` means conjunction of all filters on an already
@@ -72,6 +72,17 @@ def evaluate_confluence(features: pd.DataFrame, asset_class: AssetClass,
     patterns = PatternDetector(asset_class).detect(f)
     bull = patterns["bullish_hammer"] | patterns["bullish_engulfing"]
     bear = patterns["bearish_shooting_star"] | patterns["bearish_engulfing"]
+    pattern_order = PATTERN_NAMES
+    if type(include_extended_patterns) is not bool:
+        raise ValueError("explicit boolean extended-pattern opt-in required")
+    if include_extended_patterns:
+        from .extended_patterns import (ExtendedPatternDetector, EXTENDED_PATTERN_NAMES,
+                                        BULLISH_EXTENDED, BEARISH_EXTENDED)
+        extra = ExtendedPatternDetector(asset_class).detect(f)
+        patterns = pd.concat([patterns, extra], axis=1)
+        bull |= extra[list(BULLISH_EXTENDED)].any(axis=1)
+        bear |= extra[list(BEARISH_EXTENDED)].any(axis=1)
+        pattern_order += EXTENDED_PATTERN_NAMES
     doji = patterns["high_volatility_doji"]
     raw = bull | bear | doji
     direction = pd.Series(np.select([bull & ~bear & ~doji, bear & ~bull & ~doji],
@@ -107,7 +118,7 @@ def evaluate_confluence(features: pd.DataFrame, asset_class: AssetClass,
          "RVOL_BELOW_MINIMUM", "ADX_MISSING", "ADX_REGIME_NOT_MET"],
         default="CONFLUENCE_CONFIRMED_RESEARCH"), index=index)
     names = patterns.to_numpy()
-    pattern_names = [tuple(name for name, found in zip(PATTERN_NAMES, row) if found) for row in names]
+    pattern_names = [tuple(name for name, found in zip(pattern_order, row) if found) for row in names]
     # Same symbol, timeframe and closed bar can produce only one signal
     # identity even if several compatible raw patterns qualify.
     ids = [signal_identity(asset_class, sym, tf, ts, dr) if candidate else None
@@ -123,5 +134,14 @@ def evaluate_confluence(features: pd.DataFrame, asset_class: AssetClass,
     out["location_pass"], out["volume_pass"], out["regime_pass"] = location, volume_pass, regime
     out["status"], out["reason"], out["signal_id"] = status, reason, ids
     out["trading_enabled"], out["is_simulated_fill"] = False, False
+    if include_quant_models:
+        from .quant_models import evaluate_quant_filters
+        q=evaluate_quant_filters(features,direction)
+        for column in ("quant_pass","quant_reason","er_pass","vrr_pass","pressure_pass","zscore_pass","vwap_zscore","efficiency_ratio_10","volatility_regime_ratio","signed_pressure"):
+            out[column]=q[column]
+        # Preserve baseline status for paired offline research, expose a separate
+        # stricter status so a blocked setup is never misrepresented as quant-qualified.
+        out["quant_status"]=np.where(confirmed&q.quant_pass,CONFIRMED_RESEARCH,
+                         np.where(raw,WATCH_ONLY,NO_SIGNAL))
     out.attrs = {**features.attrs, "research_only": True}
     return out

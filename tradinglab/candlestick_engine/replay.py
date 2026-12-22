@@ -48,6 +48,11 @@ class Candidate:
     active:tuple
     rvol:float=1.5
     adx:float|None=None
+    signal_at:datetime|None=None
+    vwap_near:bool=False
+    alpha_risk_fraction:float|None=None
+    alpha_tier:str|None=None
+    quant_pass:bool|None=None
 
 
 def find_entry(bars, signal_end, session_close, signal_high, signal_low, atr, timeframe_minutes=5):
@@ -120,7 +125,7 @@ def exit_paths(bars, entry_idx, entry, stop, atr_by_start, session_close):
     return tuple(fixed),tuple(active)
 
 
-def prepare_symbol(sessions, timeframe_minutes=5):
+def prepare_symbol(sessions, timeframe_minutes=5, *, alpha_frames=None, include_extended_patterns=False, include_quant=False):
     if timeframe_minutes not in (5,15,60):raise ValueError("unsupported research timeframe")
     count=Counter();daybars={};aggregated=[];proxy={};adv=deque(maxlen=20)
     for s in sessions:
@@ -136,8 +141,10 @@ def prepare_symbol(sessions, timeframe_minutes=5):
     if not aggregated:return [],count
     f=pd.DataFrame([(b.open,b.high,b.low,b.close,b.volume) for b in aggregated],columns=['open','high','low','close','volume'],index=pd.DatetimeIndex([b.time for b in aggregated]))
     sym=sessions[0].symbol
+    if alpha_frames is not None and sym not in alpha_frames:
+        alpha_frames[sym]=f.copy()  # complete 5m OHLCV only; independent higher-timeframe/rank preparation
     # Policy still manages completed 5m bars, while entry signals may use 15m/1h.
-    policy_rows=analyze_closed_bars(f,asset_class='EQUITY',symbol=sym,timeframe='5m',as_of=f.index[-1]+pd.Timedelta('5m'))
+    policy_rows=analyze_closed_bars(f,asset_class='EQUITY',symbol=sym,timeframe='5m',as_of=f.index[-1]+pd.Timedelta('5m'),include_extended_patterns=include_extended_patterns,include_quant=include_quant)
     if timeframe_minutes==5: rows=policy_rows
     else:
         # Anchor 1h buckets to 09:30 ET, not UTC hour; reject partial session tails.
@@ -150,7 +157,7 @@ def prepare_symbol(sessions, timeframe_minutes=5):
         if not combined:return [],count
         f=pd.DataFrame([(b.open,b.high,b.low,b.close,b.volume) for b in combined],columns=['open','high','low','close','volume'],index=pd.DatetimeIndex([b.time for b in combined]))
         tf={15:'15m',60:'1h'}[timeframe_minutes]
-        rows=analyze_closed_bars(f,asset_class='EQUITY',symbol=sym,timeframe=tf,as_of=f.index[-1]+step)
+        rows=analyze_closed_bars(f,asset_class='EQUITY',symbol=sym,timeframe=tf,as_of=f.index[-1]+step,include_extended_patterns=include_extended_patterns,include_quant=include_quant)
     count['closed_bars']+=len(f);count['raw_watch']+=int((rows.status=='WATCH_ONLY').sum())
     count['bearish_no_borrow']+=int(((rows.status=='CONFIRMED_RESEARCH')&(rows.direction=='SHORT')).sum())
     confirmed=rows[(rows.status=='CONFIRMED_RESEARCH')&(rows.direction=='LONG')]
@@ -171,22 +178,28 @@ def prepare_symbol(sessions, timeframe_minutes=5):
         i,entry,stop=result
         try:fixed,active=exit_paths(s.bars,i,entry,stop,atr_map,s.close)
         except ValueError:count['missing_exit_evidence']+=1;continue
-        out.append(Candidate(sym,d,r.signal_id,'+'.join(r.pattern_names),s.bars[i].time,entry,stop,proxy[d],fixed,active,float(r.rvol),float(r.adx_14)))
+        out.append(Candidate(sym,d,r.signal_id,'+'.join(r.pattern_names),s.bars[i].time,entry,stop,proxy[d],fixed,active,float(r.rvol),float(r.adx_14),end,
+                             bool(pd.notna(r.session_vwap) and abs(r.low-r.session_vwap)<=.5*r.atr_14),
+                             quant_pass=bool(r.quant_pass) if include_quant else None))
     return out,count
 
 
 def run_portfolio(candidates,days,variant,proxy_only,slip_bps,initial=6000., *,
                   risk_fraction=.01, min_rvol=1.5, costs=None, performance_range=None,
-                  covered_months=(), risk_limits=None, max_adx=None):
+                  covered_months=(), risk_limits=None, max_adx=None, alpha_mode=False, quant_mode=False, kelly_mode=False):
     if not 0<risk_fraction<=.01:raise ValueError("invalid modeled risk")
     cash=initial;peak=initial;dd=0.;profits=[];r_trades=[];curve=[];rejected=Counter();patterns=defaultdict(list); byday=defaultdict(list)
     for c in candidates:
         if (proxy_only and not c.screen_proxy) or c.rvol<min_rvol:continue
         if max_adx is not None and (c.adx is None or not 0<=c.adx<max_adx):
             rejected['adx_strict']+=1;continue
+        if alpha_mode and (c.alpha_tier not in {'B','A+'} or c.alpha_risk_fraction not in {.005,.01}):
+            rejected['missing_alpha_tier']+=1;continue
+        if quant_mode and c.quant_pass is not True:
+            rejected['quant_filter']+=1;continue
         byday[c.day].append(c)
     slip=slip_bps/1e4;per_share=.0035;minimum=.35
-    week_key=None; week_start=initial; weekly_latched=False; risk_rejections=Counter()
+    week_key=None; week_start=initial; weekly_latched=False; risk_rejections=Counter();tier_counts=Counter();kelly_counts=Counter();closed_kelly=[];pending_kelly={};trade_seq=0
     for day in days:
         week=date.fromisoformat(day).isocalendar()[:2]
         if week != week_key:
@@ -196,8 +209,15 @@ def run_portfolio(candidates,days,variant,proxy_only,slip_bps,initial=6000., *,
         def advance(at=None):
             nonlocal cash,committed,reserved_risk,daily_latched,weekly_latched
             while heap and (at is None or heap[0][0]<at):
-                _,_,proceeds,principal,release_risk=heappop(heap)
+                closed_at,_,proceeds,principal,release_risk,trade_id=heappop(heap)
                 cash+=proceeds;committed-=principal;reserved_risk=max(0.,reserved_risk-release_risk)
+                if kelly_mode:
+                    from .kelly_sizer import ClosedTradeR
+                    record=pending_kelly[trade_id]
+                    record[0]+=proceeds;record[1]-=1
+                    if record[1]==0:
+                        closed_kelly.append(ClosedTradeR(str(trade_id),closed_at,len(closed_kelly),record[0]/record[2]))
+                        del pending_kelly[trade_id]
                 if risk_limits is not None:
                     equity=cash+committed
                     daily_latched |= equity<=day_start*(1+float(risk_limits.daily_kill_switch))
@@ -209,8 +229,15 @@ def run_portfolio(candidates,days,variant,proxy_only,slip_bps,initial=6000., *,
             equity=cash+committed
             if risk_limits is not None and (daily_latched or weekly_latched):
                 risk_rejections['daily_kill_switch' if daily_latched else 'weekly_kill_switch']+=1;continue
+            trade_risk=c.alpha_risk_fraction if alpha_mode else risk_fraction
+            if kelly_mode:
+                from .kelly_sizer import kelly_size
+                k=kelly_size(closed_kelly,decision_time=c.entry_at)
+                kelly_counts[k.status]+=1
+                trade_risk=float(k.risk_fraction)
+                if not 0<trade_risk<=.011:rejected['kelly_abstain']+=1;continue
             if costs is None:
-                qty=_size(min(cash,equity/3),equity,c.entry,c.stop,slip,risk_fraction,per_share,minimum)
+                qty=_size(min(cash,equity/3),equity,c.entry,c.stop,slip,trade_risk,per_share,minimum)
                 entry_px=c.entry
                 buy_fee=lambda q:_commission(q,per_share,minimum)
                 sell_fee=lambda q,p:_commission(q,per_share,minimum)
@@ -220,13 +247,13 @@ def run_portfolio(candidates,days,variant,proxy_only,slip_bps,initial=6000., *,
                 buy_fee=lambda q:costs.fees(q,entry_px,'BUY')
                 sell_fee=lambda q,p:costs.fees(q,p,'SELL')
                 risk_per=entry_px-c.stop*(1-slip)
-                hi=int(min(cash/entry_px,equity*risk_fraction/risk_per,equity/3/entry_px))/2
+                hi=int(min(cash/entry_px,equity*trade_risk/risk_per,equity/3/entry_px))/2
                 lo=0;hi=int(hi)
                 while lo<hi:
                     mid=(lo+hi+1)//2;q=2*mid
                     # Reserve two separately rounded exit legs.
                     stop_fee=2*sell_fee(mid,c.stop*(1-slip))
-                    if q*entry_px+buy_fee(q)<=min(cash,equity/3) and q*risk_per+buy_fee(q)+stop_fee<=equity*risk_fraction:lo=mid
+                    if q*entry_px+buy_fee(q)<=min(cash,equity/3) and q*risk_per+buy_fee(q)+stop_fee<=equity*trade_risk:lo=mid
                     else:hi=mid-1
                 qty=2*lo
             qty=(qty//2)*2  # same sizing for both arms, exact half scale
@@ -245,11 +272,13 @@ def run_portfolio(candidates,days,variant,proxy_only,slip_bps,initial=6000., *,
                 if projected_floor<week_start*(1+float(risk_limits.weekly_kill_switch)):
                     risk_rejections['weekly_risk_room']+=1;continue
             cash-=buy;committed+=qty*entry_px;reserved_risk+=planned_risk
-            value=0.
+            value=0.;trade_seq+=1
+            if kelly_mode:pending_kelly[trade_seq]=[-buy,len(getattr(c,variant)),qty*(c.entry-c.stop)]
             for fraction,price,at,_ in getattr(c,variant):
                 q=int(qty*fraction);proceeds=q*price*(1-slip)-sell_fee(q,price*(1-slip))
-                value+=proceeds;seq+=1;heappush(heap,(at,seq,proceeds,q*entry_px,planned_risk*fraction))
+                value+=proceeds;seq+=1;heappush(heap,(at,seq,proceeds,q*entry_px,planned_risk*fraction,trade_seq))
             p=value-buy;r_trades.append((p,qty*(c.entry-c.stop)));profits.append((p,p/buy,day,c.pattern));patterns[c.pattern].append(p);seen.add(c.symbol);n+=1
+            if alpha_mode:tier_counts[c.alpha_tier]+=1
         advance();peak=max(peak,cash);dd=max(dd,(peak-cash)/peak);curve.append((day,cash))
     gross=sum(max(0,x[0]) for x in profits);loss=-sum(min(0,x[0]) for x in profits)
     monthly=pd.Series({pd.Period(d,freq='M'):v for d,v in curve},dtype=float)
@@ -264,6 +293,10 @@ def run_portfolio(candidates,days,variant,proxy_only,slip_bps,initial=6000., *,
             daily_kill_switch=float(risk_limits.daily_kill_switch),weekly_kill_switch=float(risk_limits.weekly_kill_switch),
             max_portfolio_heat=float(risk_limits.max_portfolio_heat),max_entries_per_day=int(risk_limits.max_entries_per_day),
             protective_exits_never_blocked=True,stop_gap_can_exceed_modeled_risk=True)
+    if alpha_mode:
+        result['research_alpha_tiers']=dict(tier_counts)
+    if kelly_mode:
+        result['kelly_decisions']=dict(kelly_counts)
     if performance_range:
         from .backtest.performance import metrics
         result['performance']=metrics(curve,r_trades,initial,start=performance_range[0],end=performance_range[1],covered_months=covered_months)

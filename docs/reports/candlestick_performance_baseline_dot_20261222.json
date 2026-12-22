@@ -1,0 +1,755 @@
+{
+  "report_id": "candlestick_performance_baseline_dot_20261222",
+  "source_run": 51156922548,
+  "source_job": 157991784769,
+  "commit": "9db59eeb1c1d20ab67a9d0579cfca1d16e5c2729",
+  "limitations": [
+    "prior to strict ADX and portfolio kill controls",
+    "retrospective 39-symbol archive partial coverage, no full-universe months",
+    "3bps cost sensitivity not proven real fill cost",
+    "walk-forward abstained both folds"
+  ],
+  "comparisons": {
+    "alpaca_snapshot_3bps": {
+      "15m_rvol1.5_all_archive": {
+        "trades": 71,
+        "win_rate_pct": 42.25352112676056,
+        "return_pct": -0.7038285068717287,
+        "end_usd": 5957.770289587696,
+        "return_months": 23,
+        "mean_month_pct": -0.018605111595720144,
+        "median_month_pct": 0,
+        "worst_month_pct": -1.1640437611657228,
+        "net_expectancy_R": -0.10472329216079018,
+        "profit_factor": 0.8998733703677674,
+        "max_session_end_drawdown_pct": 2.0883394802001853,
+        "thresholds_met": false
+      },
+      "15m_rvol1.5_screen_proxy": {
+        "trades": 48,
+        "win_rate_pct": 47.916666666666664,
+        "return_pct": 0.9474576566943727,
+        "end_usd": 6056.8474594016625,
+        "return_months": 23,
+        "mean_month_pct": 0.04371436819914944,
+        "median_month_pct": 0.09055884317563656,
+        "worst_month_pct": -0.9023880789356231,
+        "net_expectancy_R": 0.047173078070536285,
+        "profit_factor": 1.1925210925452565,
+        "max_session_end_drawdown_pct": 1.6287851426743605,
+        "thresholds_met": false
+      },
+      "15m_rvol1.8_all_archive": {
+        "trades": 39,
+        "win_rate_pct": 46.15384615384615,
+        "return_pct": -1.0390784843238077,
+        "end_usd": 5937.655290940572,
+        "return_months": 23,
+        "mean_month_pct": -0.035666278375869116,
+        "median_month_pct": 0,
+        "worst_month_pct": -0.6714542114836686,
+        "net_expectancy_R": -0.05593619501721524,
+        "profit_factor": 0.744168856019389,
+        "max_session_end_drawdown_pct": 2.417794790407124,
+        "thresholds_met": false
+      },
+      "15m_rvol1.8_screen_proxy": {
+        "trades": 24,
+        "win_rate_pct": 50,
+        "return_pct": -0.23156790352956147,
+        "end_usd": 5986.105925788226,
+        "return_months": 23,
+        "mean_month_pct": -0.009716668810054391,
+        "median_month_pct": 0,
+        "worst_month_pct": -0.6226955527726896,
+        "net_expectancy_R": 0.03429665967631416,
+        "profit_factor": 0.9157091951668491,
+        "max_session_end_drawdown_pct": 1.6956827232582072,
+        "thresholds_met": false
+      },
+      "60m_rvol1.5_all_archive": {
+        "trades": 15,
+        "win_rate_pct": 40,
+        "return_pct": -0.5900500830484101,
+        "end_usd": 5964.596995017096,
+        "return_months": 23,
+        "mean_month_pct": -0.025704897142438423,
+        "median_month_pct": 0,
+        "worst_month_pct": -0.2168060278356143,
+        "net_expectancy_R": -0.1356135270032973,
+        "profit_factor": 0.5652324146167325,
+        "max_session_end_drawdown_pct": 0.6077221777262443,
+        "thresholds_met": false
+      },
+      "60m_rvol1.5_screen_proxy": {
+        "trades": 12,
+        "win_rate_pct": 41.666666666666664,
+        "return_pct": -0.21465133050534435,
+        "end_usd": 5987.120920169679,
+        "return_months": 23,
+        "mean_month_pct": -0.009315615687221574,
+        "median_month_pct": 0,
+        "worst_month_pct": -0.21633039058378545,
+        "net_expectancy_R": -0.04322343535711585,
+        "profit_factor": 0.7720705528878384,
+        "max_session_end_drawdown_pct": 0.45126411010235623,
+        "thresholds_met": false
+      },
+      "60m_rvol1.8_all_archive": {
+        "trades": 12,
+        "win_rate_pct": 33.333333333333336,
+        "return_pct": -0.7103964604491475,
+        "end_usd": 5957.376212373051,
+        "return_months": 23,
+        "mean_month_pct": -0.030949605997623503,
+        "median_month_pct": 0,
+        "worst_month_pct": -0.27602797853188976,
+        "net_expectancy_R": -0.17970773673654752,
+        "profit_factor": 0.48786337999177204,
+        "max_session_end_drawdown_pct": 0.7103964604491475,
+        "thresholds_met": false
+      },
+      "60m_rvol1.8_screen_proxy": {
+        "trades": 9,
+        "win_rate_pct": 33.333333333333336,
+        "return_pct": -0.33499770790607064,
+        "end_usd": 5979.900137525636,
+        "return_months": 23,
+        "mean_month_pct": -0.014564463423087828,
+        "median_month_pct": 0,
+        "worst_month_pct": -0.21652698288298078,
+        "net_expectancy_R": -0.07121901778605569,
+        "profit_factor": 0.6552476932757964,
+        "max_session_end_drawdown_pct": 0.4809683664391051,
+        "thresholds_met": false
+      }
+    },
+    "alpaca_snapshot_10bps": {
+      "15m_rvol1.5_all_archive": {
+        "trades": 71,
+        "win_rate_pct": 38.028169014084504,
+        "return_pct": -3.4460130216468765,
+        "end_usd": 5793.239218701187,
+        "return_months": 23,
+        "mean_month_pct": -0.13759140558947572,
+        "median_month_pct": -0.07176532929422663,
+        "worst_month_pct": -1.4649026520468955,
+        "net_expectancy_R": -0.28373614457715784,
+        "profit_factor": 0.588434408199317,
+        "max_session_end_drawdown_pct": 4.3907656186297555,
+        "thresholds_met": false
+      },
+      "15m_rvol1.5_screen_proxy": {
+        "trades": 48,
+        "win_rate_pct": 43.75,
+        "return_pct": -1.2301691480787635,
+        "end_usd": 5926.189851115274,
+        "return_months": 23,
+        "mean_month_pct": -0.049020497129795886,
+        "median_month_pct": 0.013741244934073471,
+        "worst_month_pct": -1.1293168141172871,
+        "net_expectancy_R": -0.09132832949551707,
+        "profit_factor": 0.7910503155266612,
+        "max_session_end_drawdown_pct": 2.218775846969223,
+        "thresholds_met": false
+      },
+      "15m_rvol1.8_all_archive": {
+        "trades": 39,
+        "win_rate_pct": 43.58974358974359,
+        "return_pct": -2.4972245635451196,
+        "end_usd": 5850.166526187293,
+        "return_months": 23,
+        "mean_month_pct": -0.09849672559821541,
+        "median_month_pct": 0,
+        "worst_month_pct": -0.7971805928414955,
+        "net_expectancy_R": -0.22200596439410977,
+        "profit_factor": 0.4776072395733489,
+        "max_session_end_drawdown_pct": 3.550230826828138,
+        "thresholds_met": false
+      },
+      "15m_rvol1.8_screen_proxy": {
+        "trades": 24,
+        "win_rate_pct": 50,
+        "return_pct": -1.2237958480503686,
+        "end_usd": 5926.572249116978,
+        "return_months": 23,
+        "mean_month_pct": -0.05314399772445662,
+        "median_month_pct": 0,
+        "worst_month_pct": -0.7528384744929562,
+        "net_expectancy_R": -0.09291081022797687,
+        "profit_factor": 0.6132400768389231,
+        "max_session_end_drawdown_pct": 2.31493496423264,
+        "thresholds_met": false
+      },
+      "60m_rvol1.5_all_archive": {
+        "trades": 15,
+        "win_rate_pct": 33.333333333333336,
+        "return_pct": -1.1022681991576633,
+        "end_usd": 5933.86390805054,
+        "return_months": 23,
+        "mean_month_pct": -0.04813892337300654,
+        "median_month_pct": 0,
+        "worst_month_pct": -0.28129885208098004,
+        "net_expectancy_R": -0.218973531202206,
+        "profit_factor": 0.33033277651298765,
+        "max_session_end_drawdown_pct": 1.1022681991576633,
+        "thresholds_met": false
+      },
+      "60m_rvol1.5_screen_proxy": {
+        "trades": 12,
+        "win_rate_pct": 33.333333333333336,
+        "return_pct": -0.6314379796345748,
+        "end_usd": 5962.1137212219255,
+        "return_months": 23,
+        "mean_month_pct": -0.02750852483115221,
+        "median_month_pct": 0,
+        "worst_month_pct": -0.2805254363918319,
+        "net_expectancy_R": -0.11465991882861792,
+        "profit_factor": 0.457109264760325,
+        "max_session_end_drawdown_pct": 0.7199298576287538,
+        "thresholds_met": false
+      },
+      "60m_rvol1.8_all_archive": {
+        "trades": 12,
+        "win_rate_pct": 33.333333333333336,
+        "return_pct": -1.117798715413365,
+        "end_usd": 5932.932077075198,
+        "return_months": 23,
+        "mean_month_pct": -0.048799448601788906,
+        "median_month_pct": 0,
+        "worst_month_pct": -0.394955512207007,
+        "net_expectancy_R": -0.26325998734767475,
+        "profit_factor": 0.3147890713877923,
+        "max_session_end_drawdown_pct": 1.117798715413365,
+        "thresholds_met": false
+      },
+      "60m_rvol1.8_screen_proxy": {
+        "trades": 9,
+        "win_rate_pct": 33.333333333333336,
+        "return_pct": -0.6469684958902655,
+        "end_usd": 5961.181890246584,
+        "return_months": 23,
+        "mean_month_pct": -0.02818647611170233,
+        "median_month_pct": 0,
+        "worst_month_pct": -0.2805881594460047,
+        "net_expectancy_R": -0.13893732289804692,
+        "profit_factor": 0.4366495635668397,
+        "max_session_end_drawdown_pct": 0.7354465433074386,
+        "thresholds_met": false
+      }
+    },
+    "alpaca_snapshot_15bps": {
+      "15m_rvol1.5_all_archive": {
+        "trades": 71,
+        "win_rate_pct": 30.985915492957748,
+        "return_pct": -5.29086804620742,
+        "end_usd": 5682.5479172275545,
+        "return_months": 23,
+        "mean_month_pct": -0.21884531554296602,
+        "median_month_pct": -0.14061259672388804,
+        "worst_month_pct": -1.6859323243566537,
+        "net_expectancy_R": -0.4114990829218695,
+        "profit_factor": 0.44447090648911736,
+        "max_session_end_drawdown_pct": 6.068892741150577,
+        "thresholds_met": false
+      },
+      "15m_rvol1.5_screen_proxy": {
+        "trades": 48,
+        "win_rate_pct": 37.5,
+        "return_pct": -2.4175484408365255,
+        "end_usd": 5854.947093549808,
+        "return_months": 23,
+        "mean_month_pct": -0.10171112788672632,
+        "median_month_pct": 0,
+        "worst_month_pct": -1.292449083232039,
+        "net_expectancy_R": -0.19018788189500319,
+        "profit_factor": 0.6290999665686268,
+        "max_session_end_drawdown_pct": 3.2467557952265858,
+        "thresholds_met": false
+      },
+      "15m_rvol1.8_all_archive": {
+        "trades": 39,
+        "win_rate_pct": 38.46153846153846,
+        "return_pct": -3.4530542877083015,
+        "end_usd": 5792.816742737502,
+        "return_months": 23,
+        "mean_month_pct": -0.1400547632602512,
+        "median_month_pct": 0,
+        "worst_month_pct": -0.8883056372249287,
+        "net_expectancy_R": -0.34060695951281417,
+        "profit_factor": 0.3508181777569005,
+        "max_session_end_drawdown_pct": 4.302038587137447,
+        "thresholds_met": false
+      },
+      "15m_rvol1.8_screen_proxy": {
+        "trades": 24,
+        "win_rate_pct": 41.666666666666664,
+        "return_pct": -1.8544059802856783,
+        "end_usd": 5888.73564118286,
+        "return_months": 23,
+        "mean_month_pct": -0.0809432844379775,
+        "median_month_pct": 0,
+        "worst_month_pct": -0.846074732230695,
+        "net_expectancy_R": -0.1837372026499772,
+        "profit_factor": 0.46849427653174286,
+        "max_session_end_drawdown_pct": 2.758698654965619,
+        "thresholds_met": false
+      },
+      "60m_rvol1.5_all_archive": {
+        "trades": 15,
+        "win_rate_pct": 20,
+        "return_pct": -1.5371139464823158,
+        "end_usd": 5907.773163211061,
+        "return_months": 23,
+        "mean_month_pct": -0.06725612663918618,
+        "median_month_pct": 0,
+        "worst_month_pct": -0.374362057230615,
+        "net_expectancy_R": -0.2784825120043216,
+        "profit_factor": 0.19803609860728716,
+        "max_session_end_drawdown_pct": 1.5371139464823158,
+        "thresholds_met": false
+      },
+      "60m_rvol1.5_screen_proxy": {
+        "trades": 12,
+        "win_rate_pct": 25,
+        "return_pct": -0.9772687064208752,
+        "end_usd": 5941.363877614747,
+        "return_months": 23,
+        "mean_month_pct": -0.04265113752032201,
+        "median_month_pct": 0,
+        "worst_month_pct": -0.3279337565685547,
+        "net_expectancy_R": -0.16565177525205196,
+        "profit_factor": 0.29064772440532494,
+        "max_session_end_drawdown_pct": 0.9772687064208752,
+        "thresholds_met": false
+      },
+      "60m_rvol1.8_all_archive": {
+        "trades": 12,
+        "win_rate_pct": 16.666666666666668,
+        "return_pct": -1.374694251200348,
+        "end_usd": 5917.518344927979,
+        "return_months": 23,
+        "mean_month_pct": -0.06009317094114356,
+        "median_month_pct": 0,
+        "worst_month_pct": -0.42374736194863427,
+        "net_expectancy_R": -0.3229829461799869,
+        "profit_factor": 0.2076896412377955,
+        "max_session_end_drawdown_pct": 1.374694251200348,
+        "thresholds_met": false
+      },
+      "60m_rvol1.8_screen_proxy": {
+        "trades": 9,
+        "win_rate_pct": 22.22222222222222,
+        "return_pct": -0.8148490111389073,
+        "end_usd": 5951.109059331666,
+        "return_months": 23,
+        "mean_month_pct": -0.0355302929474866,
+        "median_month_pct": 0,
+        "worst_month_pct": -0.3275077235078361,
+        "net_expectancy_R": -0.18737544190218242,
+        "profit_factor": 0.318716374192255,
+        "max_session_end_drawdown_pct": 0.8148490111389073,
+        "thresholds_met": false
+      }
+    }
+  },
+  "folds": [
+    {
+      "partitions": {
+        "train": [
+          "2025-01-01",
+          "2025-06-30"
+        ],
+        "validation": [
+          "2025-07-01",
+          "2025-12-31"
+        ],
+        "test": [
+          "2026-01-01",
+          "2026-06-30"
+        ]
+      },
+      "selected": null,
+      "validation": {
+        "15m_rvol1.5": {
+          "trades": 18,
+          "win_rate_pct": 22.22222222222222,
+          "return_pct": -1.61797767409263,
+          "end_usd": 5902.921339554442,
+          "return_months": 6,
+          "mean_month_pct": -0.2707737352799555,
+          "median_month_pct": -0.2848087094441343,
+          "worst_month_pct": -0.9100532177878318,
+          "net_expectancy_R": -0.5443711573068613,
+          "profit_factor": 0.2807680606569173,
+          "max_session_end_drawdown_pct": 1.61797767409263,
+          "thresholds_met": false
+        },
+        "15m_rvol1.8": {
+          "trades": 11,
+          "win_rate_pct": 18.181818181818183,
+          "return_pct": -1.561738393839518,
+          "end_usd": 5906.295696369629,
+          "return_months": 6,
+          "mean_month_pct": -0.2615796280442802,
+          "median_month_pct": -0.1945722530366012,
+          "worst_month_pct": -0.8524819162565866,
+          "net_expectancy_R": -0.7057040819736209,
+          "profit_factor": 0.0595160332496823,
+          "max_session_end_drawdown_pct": 1.561738393839518,
+          "thresholds_met": false
+        },
+        "60m_rvol1.5": {
+          "trades": 3,
+          "win_rate_pct": 33.333333333333336,
+          "return_pct": -0.1712587645263719,
+          "end_usd": 5989.724474128418,
+          "return_months": 6,
+          "mean_month_pct": -0.028543127421061982,
+          "median_month_pct": 0,
+          "worst_month_pct": -0.1712587645263719,
+          "net_expectancy_R": -0.17473183841367465,
+          "profit_factor": 0.5942905217089924,
+          "max_session_end_drawdown_pct": 0.4221216749674572,
+          "thresholds_met": false
+        },
+        "60m_rvol1.8": {
+          "trades": 2,
+          "win_rate_pct": 50,
+          "return_pct": 0.007898568806963269,
+          "end_usd": 6000.473914128418,
+          "return_months": 6,
+          "mean_month_pct": 0.0013164281344938782,
+          "median_month_pct": 0,
+          "worst_month_pct": 0,
+          "net_expectancy_R": -0.05726848932782816,
+          "profit_factor": 1.0325091688510355,
+          "max_session_end_drawdown_pct": 0.24296434163411096,
+          "thresholds_met": false
+        }
+      },
+      "test": {}
+    },
+    {
+      "partitions": {
+        "train": [
+          "2025-01-01",
+          "2025-12-31"
+        ],
+        "validation": [
+          "2026-01-01",
+          "2026-06-30"
+        ],
+        "test": [
+          "2026-07-01",
+          "2026-12-31"
+        ]
+      },
+      "selected": null,
+      "validation": {
+        "15m_rvol1.5": {
+          "trades": 23,
+          "win_rate_pct": 39.130434782608695,
+          "return_pct": -1.6123665673115406,
+          "end_usd": 5903.258005961307,
+          "return_months": 6,
+          "mean_month_pct": -0.26824965713487986,
+          "median_month_pct": -0.040804455548759666,
+          "worst_month_pct": -1.6530344232529526,
+          "net_expectancy_R": -0.404331522073525,
+          "profit_factor": 0.4243088809208089,
+          "max_session_end_drawdown_pct": 1.6530344232529526,
+          "thresholds_met": false
+        },
+        "15m_rvol1.8": {
+          "trades": 10,
+          "win_rate_pct": 40,
+          "return_pct": -1.254792919779446,
+          "end_usd": 5924.712424813233,
+          "return_months": 6,
+          "mean_month_pct": -0.20969046304179506,
+          "median_month_pct": -0.006520309387203493,
+          "worst_month_pct": -0.8813837502353539,
+          "net_expectancy_R": -0.45946700609449065,
+          "profit_factor": 0.13425797553642901,
+          "max_session_end_drawdown_pct": 1.4353779627030883,
+          "thresholds_met": false
+        },
+        "60m_rvol1.5": {
+          "trades": 3,
+          "win_rate_pct": 0,
+          "return_pct": -0.4700264054158354,
+          "end_usd": 5971.79841567505,
+          "return_months": 6,
+          "mean_month_pct": -0.07841589363207964,
+          "median_month_pct": 0,
+          "worst_month_pct": -0.327148897989904,
+          "net_expectancy_R": -0.2983619632803323,
+          "profit_factor": 0,
+          "max_session_end_drawdown_pct": 0.4700264054158354,
+          "thresholds_met": false
+        },
+        "60m_rvol1.8": {
+          "trades": 3,
+          "win_rate_pct": 0,
+          "return_pct": -0.4700264054158354,
+          "end_usd": 5971.79841567505,
+          "return_months": 6,
+          "mean_month_pct": -0.07841589363207964,
+          "median_month_pct": 0,
+          "worst_month_pct": -0.327148897989904,
+          "net_expectancy_R": -0.2983619632803323,
+          "profit_factor": 0,
+          "max_session_end_drawdown_pct": 0.4700264054158354,
+          "thresholds_met": false
+        }
+      },
+      "test": {}
+    }
+  ],
+  "coverage": [
+    {
+      "month": "2025-01",
+      "expected_market_sessions": 20,
+      "any_symbol_complete": 20,
+      "all_requested_symbols_complete": 0,
+      "symbol_session_quality": {
+        "complete": 677,
+        "missing_data": 103
+      }
+    },
+    {
+      "month": "2025-02",
+      "expected_market_sessions": 19,
+      "any_symbol_complete": 19,
+      "all_requested_symbols_complete": 0,
+      "symbol_session_quality": {
+        "complete": 623,
+        "missing_data": 118
+      }
+    },
+    {
+      "month": "2025-03",
+      "expected_market_sessions": 21,
+      "any_symbol_complete": 21,
+      "all_requested_symbols_complete": 0,
+      "symbol_session_quality": {
+        "complete": 749,
+        "missing_data": 70
+      }
+    },
+    {
+      "month": "2025-04",
+      "expected_market_sessions": 21,
+      "any_symbol_complete": 21,
+      "all_requested_symbols_complete": 2,
+      "symbol_session_quality": {
+        "complete": 770,
+        "missing_data": 49
+      }
+    },
+    {
+      "month": "2025-05",
+      "expected_market_sessions": 21,
+      "any_symbol_complete": 21,
+      "all_requested_symbols_complete": 0,
+      "symbol_session_quality": {
+        "complete": 715,
+        "missing_data": 104
+      }
+    },
+    {
+      "month": "2025-06",
+      "expected_market_sessions": 20,
+      "any_symbol_complete": 20,
+      "all_requested_symbols_complete": 0,
+      "symbol_session_quality": {
+        "complete": 655,
+        "missing_data": 125
+      }
+    },
+    {
+      "month": "2025-07",
+      "expected_market_sessions": 22,
+      "any_symbol_complete": 22,
+      "all_requested_symbols_complete": 0,
+      "symbol_session_quality": {
+        "complete": 738,
+        "missing_data": 120
+      }
+    },
+    {
+      "month": "2025-08",
+      "expected_market_sessions": 21,
+      "any_symbol_complete": 21,
+      "all_requested_symbols_complete": 0,
+      "symbol_session_quality": {
+        "complete": 705,
+        "missing_data": 114
+      }
+    },
+    {
+      "month": "2025-09",
+      "expected_market_sessions": 21,
+      "any_symbol_complete": 21,
+      "all_requested_symbols_complete": 0,
+      "symbol_session_quality": {
+        "complete": 693,
+        "missing_data": 126
+      }
+    },
+    {
+      "month": "2025-10",
+      "expected_market_sessions": 23,
+      "any_symbol_complete": 23,
+      "all_requested_symbols_complete": 0,
+      "symbol_session_quality": {
+        "complete": 786,
+        "missing_data": 111
+      }
+    },
+    {
+      "month": "2025-11",
+      "expected_market_sessions": 19,
+      "any_symbol_complete": 19,
+      "all_requested_symbols_complete": 0,
+      "symbol_session_quality": {
+        "complete": 697,
+        "missing_data": 44
+      }
+    },
+    {
+      "month": "2025-12",
+      "expected_market_sessions": 22,
+      "any_symbol_complete": 22,
+      "all_requested_symbols_complete": 0,
+      "symbol_session_quality": {
+        "complete": 760,
+        "missing_data": 98
+      }
+    },
+    {
+      "month": "2026-01",
+      "expected_market_sessions": 20,
+      "any_symbol_complete": 20,
+      "all_requested_symbols_complete": 0,
+      "symbol_session_quality": {
+        "complete": 701,
+        "missing_data": 79
+      }
+    },
+    {
+      "month": "2026-02",
+      "expected_market_sessions": 19,
+      "any_symbol_complete": 19,
+      "all_requested_symbols_complete": 0,
+      "symbol_session_quality": {
+        "complete": 674,
+        "missing_data": 67
+      }
+    },
+    {
+      "month": "2026-03",
+      "expected_market_sessions": 22,
+      "any_symbol_complete": 22,
+      "all_requested_symbols_complete": 0,
+      "symbol_session_quality": {
+        "complete": 800,
+        "missing_data": 58
+      }
+    },
+    {
+      "month": "2026-04",
+      "expected_market_sessions": 21,
+      "any_symbol_complete": 21,
+      "all_requested_symbols_complete": 0,
+      "symbol_session_quality": {
+        "complete": 724,
+        "missing_data": 95
+      }
+    },
+    {
+      "month": "2026-05",
+      "expected_market_sessions": 20,
+      "any_symbol_complete": 20,
+      "all_requested_symbols_complete": 0,
+      "symbol_session_quality": {
+        "complete": 667,
+        "missing_data": 113
+      }
+    },
+    {
+      "month": "2026-06",
+      "expected_market_sessions": 21,
+      "any_symbol_complete": 21,
+      "all_requested_symbols_complete": 0,
+      "symbol_session_quality": {
+        "complete": 703,
+        "missing_data": 116
+      }
+    },
+    {
+      "month": "2026-07",
+      "expected_market_sessions": 22,
+      "any_symbol_complete": 22,
+      "all_requested_symbols_complete": 0,
+      "symbol_session_quality": {
+        "complete": 715,
+        "missing_data": 143
+      }
+    },
+    {
+      "month": "2026-08",
+      "expected_market_sessions": 21,
+      "any_symbol_complete": 21,
+      "all_requested_symbols_complete": 0,
+      "symbol_session_quality": {
+        "complete": 681,
+        "missing_data": 138
+      }
+    },
+    {
+      "month": "2026-09",
+      "expected_market_sessions": 21,
+      "any_symbol_complete": 21,
+      "all_requested_symbols_complete": 0,
+      "symbol_session_quality": {
+        "complete": 674,
+        "missing_data": 145
+      }
+    },
+    {
+      "month": "2026-10",
+      "expected_market_sessions": 22,
+      "any_symbol_complete": 22,
+      "all_requested_symbols_complete": 0,
+      "symbol_session_quality": {
+        "complete": 728,
+        "missing_data": 130
+      }
+    },
+    {
+      "month": "2026-11",
+      "expected_market_sessions": 20,
+      "any_symbol_complete": 20,
+      "all_requested_symbols_complete": 0,
+      "symbol_session_quality": {
+        "complete": 703,
+        "missing_data": 77
+      }
+    },
+    {
+      "month": "2026-12",
+      "expected_market_sessions": 22,
+      "any_symbol_complete": 14,
+      "all_requested_symbols_complete": 0,
+      "symbol_session_quality": {
+        "complete": 461,
+        "missing_data": 397
+      }
+    }
+  ],
+  "full_universe_months": [],
+  "promotion_eligible": false,
+  "trading_enabled": false
+}

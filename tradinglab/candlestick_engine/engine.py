@@ -18,10 +18,11 @@ from ..core import calendar
 
 
 def analyze_closed_bars(frame: pd.DataFrame, *, asset_class: str, symbol: str,
-                        timeframe: str, as_of: datetime) -> pd.DataFrame:
+                        timeframe: str, as_of: datetime, include_extended_patterns:bool=False, include_quant:bool=False) -> pd.DataFrame:
     """One decision per valid closed bar; no inferred live receipt or actual fills."""
     features = compute_features(frame, asset_class, timeframe, as_of)
-    result = evaluate_confluence(features, asset_class, symbol, timeframe)
+    result = evaluate_confluence(features, asset_class, symbol, timeframe,
+                                 include_extended_patterns=include_extended_patterns,include_quant_models=include_quant)
     # Explicitly preserve the data source on exported records, not only attrs.
     result['setup_status'] = np.where(result['status']==CONFIRMED_RESEARCH,'VALID_SETUP',result['status'])
     result['feed'] = frame.attrs.get('feed', 'LOCAL_UNVERIFIED')
