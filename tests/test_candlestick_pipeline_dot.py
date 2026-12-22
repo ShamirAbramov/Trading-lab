@@ -85,3 +85,26 @@ def test_paper_probe_never_submits_or_reads_live_account():
     assert 'DO_NOT_EXPORT' not in json.dumps(d)
     c=Client();c._base_url='https://api.alpaca.markets'
     with pytest.raises(PlanningError):probe(c,now,lambda feed:Reader())
+
+
+def test_screened_active_integration_and_single_state_store(tmp_path):
+    from tradinglab.candlestick_engine.engine import analyze_screened_bars
+    from tradinglab.candlestick_engine.screener import ScreenResult,Candidate
+    from tradinglab.candlestick_engine.position_manager import ACTIVE_POLICY
+    from tradinglab.candlestick_engine.state_store import StateStore
+    from tradinglab.candlestick_engine.state_manager import StateError
+    f=hammer();now=f.index[-1]+pd.Timedelta('5m');start=now-pd.Timedelta(minutes=10)
+    f.attrs.update(feed='us',asset_class='CRYPTO',symbol='BTC/USD')
+    screen=ScreenResult(start,start,'CRYPTO','us',start,'test',(Candidate('BTC/USD'),),())
+    rows=analyze_screened_bars(f,screen,symbol='BTC/USD',timeframe='5m',as_of=now)
+    assert rows.iloc[-1].setup_status=='VALID_SETUP'
+    assert (rows.bar_end>start).all()
+    with pytest.raises(ValueError,match='not selected'):
+        analyze_screened_bars(f,screen,symbol='ETH/USD',timeframe='5m',as_of=now)
+    r=AssetRules('BTC/USD','CRYPTO',True,True,min_order_size=D('.001'),min_trade_increment=D('.001'),price_increment=D('.01'))
+    p=plan_research_signal(rows.iloc[-1],r,account_equity=6000,buying_power=6000,as_of=now,exit_policy=ACTIVE_POLICY)
+    with StateStore(tmp_path/'one.sqlite') as sm:
+        assert register_research_plan(sm,p,as_of=now,exit_policy=ACTIVE_POLICY,price_increment=D('.01'))==p.trade_id
+        assert register_research_plan(sm,p,as_of=now,exit_policy=ACTIVE_POLICY,price_increment=D('.01'))==p.trade_id
+        assert sm.snapshot(p.trade_id)['active_position'] is not None
+        assert not sm.pending_intents()

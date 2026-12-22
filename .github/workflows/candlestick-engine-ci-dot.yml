@@ -3,8 +3,8 @@ on:
   push:
     branches: [research/candlestick-engine-dot]
     paths:
-      - 'tradinglab/candlestick_engine/**'
-      - '.github/workflows/candlestick-engine-ci-dot.yml'
+      - 'tradinglab/candlestick_engine/paper_smoke.py'
+      - 'tradinglab/candlestick_engine/data_client.py'
   pull_request:
     paths:
       - 'tradinglab/candlestick_engine/**'

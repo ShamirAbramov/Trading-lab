@@ -22,6 +22,8 @@ from typing import Any, Mapping, Optional
 from .alpaca_executor import (MODE, ZERO, ExecutionPlan, PlanningError, QuoteSnapshot,
                               dec, entry_payload, enum_value, exit_payload, plain, utc)
 
+from .position_manager import ACTIVE_POLICY, Position, PositionBar, PositionManager
+
 TERMINAL = {"FILLED", "CANCELED", "EXPIRED", "REJECTED"}
 ACTIVE = {"INTENT", "OPEN", "PARTIAL", "CANCEL_PENDING", "TERMINAL_UNRECONCILED"}
 FINISHED_TRADES = {"CLOSED", "CANCELED"}
@@ -92,6 +94,16 @@ class StateManager:
             mode TEXT NOT NULL CHECK(mode='PAPER_DRY_RUN'),
             state TEXT NOT NULL CHECK(state IN ('PENDING','ACKED','VOID')),
             created_at TEXT NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS ce_active_positions(
+            trade_id TEXT PRIMARY KEY REFERENCES ce_trades(id),
+            policy TEXT NOT NULL CHECK(policy='ACTIVE_R_SCALE_TRAIL'),
+            price_increment TEXT NOT NULL,
+            fill_avg TEXT,
+            fill_avg_qty TEXT,
+            state TEXT,
+            exit_reason TEXT,
+            revision INTEGER NOT NULL DEFAULT 0
         );
         CREATE TABLE IF NOT EXISTS ce_events(
             id TEXT PRIMARY KEY,
@@ -177,6 +189,174 @@ class StateManager:
         with self._transaction():
             return self._register(plan, at)
 
+    def register_active_plan(self, plan: ExecutionPlan, now: datetime, *, price_increment: Any) -> str:
+        """Opt-in active policy. Native bracket has reserved exits; refuse it.
+
+        Use an explicitly prepared virtual plan before registration. Fixed-2R
+        records are never migrated, and there is no automatic route change.
+        """
+        tick=dec(price_increment,"price_increment")
+        if plan.is_native_bracket:
+            raise StateError("active lifecycle cannot coexist with native bracket; explicit virtual route required")
+        at=_stamp(now)
+        if utc(now,"now") < plan.signal_bar_end:
+            raise StateError("open signal bar")
+        with self._transaction():
+            old=self.db.execute("SELECT * FROM ce_trades WHERE id=?",(plan.trade_id,)).fetchone()
+            mode=self._active(plan.trade_id)
+            if old and mode is None:
+                raise StateError("cannot change prior fixed-2R policy")
+            tid=self._register(plan,at)
+            if mode and D(mode["price_increment"])!=tick:
+                raise StateError("active policy price increment changed")
+            self.db.execute("INSERT OR IGNORE INTO ce_active_positions(trade_id,policy,price_increment) VALUES(?,?,?)",
+                            (tid,ACTIVE_POLICY,plain(tick)))
+            return tid
+
+    def _active(self,tid):
+        return self.db.execute("SELECT * FROM ce_active_positions WHERE trade_id=?",(tid,)).fetchone()
+
+    def _position(self,active):
+        return Position.from_dict(json.loads(active["state"])) if active and active["state"] else None
+
+    def _save_position(self,tid,p):
+        self.db.execute("UPDATE ce_active_positions SET state=?,revision=? WHERE trade_id=?",
+                        (_json(p.to_dict()),p.revision,tid))
+
+    def _active_exit_reason(self,tid,reason):
+        self.db.execute("UPDATE ce_active_positions SET exit_reason=COALESCE(exit_reason,?) WHERE trade_id=?",
+                        (reason,tid))
+
+    def _advance_active(self,tid,at,plan,row,orders,active):
+        entry=orders.get("ENTRY")
+        if not entry:
+            if active["exit_reason"]:
+                self._set(tid,"CANCELED",at,"active session cutoff before entry")
+            return
+        remaining=self._remaining(orders)
+        if remaining<0:
+            self._fault(tid,"active cumulative exits exceed entry",at)
+            return
+        done=self._terminal(entry)
+        if not done:
+            if row["stop_requested"] or active["exit_reason"]:
+                if row["stop_requested"]:
+                    self._active_exit_reason(tid,"STOP")
+                self._request_cancel(entry,at)
+            self._set(tid,"ACTIVE_ENTRY_PARTIAL_UNANCHORED" if D(entry["filled"])>0 else
+                      "ACTIVE_ENTRY_PENDING",at)
+            return
+        if D(entry["filled"])==0:
+            self._set(tid,"CANCELED",at)
+            return
+        p=self._position(active)
+        if p is None:
+            if active["fill_avg"] is None or D(active["fill_avg_qty"])!=D(entry["filled"]):
+                if row["stop_requested"] or active["exit_reason"]:
+                    # Defensive flatten does not require a favorable R anchor.
+                    if remaining>0 and "STOP" not in orders:
+                        try:
+                            payload=exit_payload(plan,"STOP",remaining,f"dot-ce-{tid[:36]}-stop")
+                            self._add_order(plan,"STOP",remaining,payload,at)
+                        except PlanningError as e:
+                            self._fault(tid,f"unanchored emergency exit invalid: {e}",at)
+                            return
+                    if remaining==0:
+                        self._set(tid,"CLOSED",at)
+                    elif "STOP" in orders and self._terminal(orders["STOP"]):
+                        self._fault(tid,"unanchored emergency exit left residual quantity",at)
+                    else:
+                        self._set(tid,"ACTIVE_FINAL_EXIT_PENDING",at)
+                else:
+                    self._set(tid,"ACTIVE_WAIT_FILL_AVG",at,"confirmed weighted average missing")
+                return
+            try:
+                # at is observation time; bars spanning prior fills are excluded.
+                p=PositionManager.start(plan.direction,active["fill_avg"],plan.stop,entry["filled"],
+                    plan.qty_increment,plan.min_qty,active["price_increment"],datetime.fromisoformat(at))
+            except ValueError as e:
+                self._fault(tid,f"invalid weighted-fill risk anchor: {e}",at)
+                return
+            self._save_position(tid,p)
+        scale=orders.get("SCALE")
+        if scale and self._terminal(scale) and not p.scale_reconciled:
+            try:
+                p=PositionManager.confirm_scale(p,scale["filled"])
+                self._save_position(tid,p)
+            except ValueError as e:
+                self._fault(tid,f"invalid scale reconciliation: {e}",at)
+                return
+        if row["stop_requested"]:
+            self._active_exit_reason(tid,"STOP")
+        reason=self._active(tid)["exit_reason"]
+        if reason:
+            if scale and not self._terminal(scale):
+                self._request_cancel(scale,at)
+                self._set(tid,"ACTIVE_EXIT_WAIT_SCALE_CANCEL",at)
+                return
+            final=orders.get("STOP")
+            if remaining==0:
+                self._set(tid,"CLOSED",at)
+                return
+            if final:
+                if self._terminal(final):
+                    self._fault(tid,"active final exit ended with residual quantity",at)
+                else:
+                    self._set(tid,"ACTIVE_FINAL_EXIT_PENDING",at)
+                return
+            try:
+                payload=exit_payload(plan,"STOP",remaining,f"dot-ce-{tid[:36]}-stop")
+                self._add_order(plan,"STOP",remaining,payload,at)
+                self._set(tid,"ACTIVE_FINAL_EXIT_PENDING",at)
+            except PlanningError as e:
+                self._fault(tid,f"active exit cannot be represented: {e}",at)
+            return
+        self._set(tid,"ACTIVE_SCALE_PENDING" if scale and not self._terminal(scale) else "ACTIVE_POSITION_OPEN",at)
+
+    def observe_position_bar(self,tid: str,bar: PositionBar) -> dict:
+        """Opt-in closed-bar active decisions; no broker dispatch or fill assumption."""
+        if bar.closed is not True:
+            raise StateError("forming bar cannot update active position")
+        at=_stamp(bar.end)
+        with self._transaction():
+            row=self._trade(tid)
+            plan=self._plan(row)
+            active=self._active(tid)
+            if active is None:
+                raise StateError("not an active-policy trade")
+            if plan.asset_class=="EQUITY" and bar.session_close is None:
+                raise StateError("verified equity session close required")
+            if row["status"] in FINISHED_TRADES | {"RECONCILE_REQUIRED"} or active["exit_reason"]:
+                return self._snapshot(tid)
+            p=self._position(active)
+            if p is None:
+                if bar.closed is True and bar.session_close is not None and bar.end>=bar.session_close-timedelta(minutes=5):
+                    self._active_exit_reason(tid,"EOD")
+                    self._advance(tid,at)
+                return self._snapshot(tid)
+            # A bar spanning the fill observation cannot establish favorable
+            # movement after entry. Skip until a complete subsequent bar.
+            # A verified session cutoff still triggers a flatten intent.
+            if bar.end-timedelta(seconds=plan.timeframe_seconds)<p.fill_time:
+                if bar.session_close is not None and bar.end>=bar.session_close-timedelta(minutes=5):
+                    self._active_exit_reason(tid,"EOD")
+                    self._advance(tid,at)
+                return self._snapshot(tid)
+            decision=PositionManager.evaluate(p,bar)
+            if decision.position==p:
+                return self._snapshot(tid)
+            self._save_position(tid,decision.position)
+            if decision.action=="SCALE_OUT":
+                # Market intent issued only after the bar closed. Never fill at
+                # the intrabar milestone. No native TP was submitted.
+                if "SCALE" not in self._orders(tid):
+                    payload=exit_payload(plan,"STOP",decision.quantity,f"dot-ce-{tid[:36]}-scale")
+                    self._add_order(plan,"SCALE",decision.quantity,payload,at)
+            elif decision.action in {"STOP","HARD_TARGET","EOD"}:
+                self._active_exit_reason(tid,decision.action)
+            self._advance(tid,at)
+            return self._snapshot(tid)
+
     def _add_order(self, plan: ExecutionPlan, role: str, qty: D, payload: dict, at: str):
         oid = payload["client_order_id"]
         self.db.execute("INSERT INTO ce_orders(id,trade_id,role,qty,status,updated_at) VALUES(?,?,?,?,'INTENT',?)",
@@ -197,6 +377,9 @@ class StateManager:
             if "ENTRY" in orders:
                 # Never recreate a previously requested/canceled/filled parent.
                 return orders["ENTRY"]["id"]
+            active=self._active(plan.trade_id)
+            if active and active["exit_reason"]:
+                raise StateError("active policy entry blocked by session cutoff")
             if row["status"] != "ARMED" or row["bars_seen"] >= 2:
                 raise StateError("entry no longer eligible")
             if utc(now, "now") >= plan.signal_bar_end + timedelta(seconds=2 * plan.timeframe_seconds):
@@ -271,6 +454,10 @@ class StateManager:
         plan = self._plan(row)
         orders = self._orders(tid)
         entry = orders.get("ENTRY")
+        active = self._active(tid)
+        if active is not None:
+            self._advance_active(tid,at,plan,row,orders,active)
+            return
         if entry is None:
             return
         remaining = self._remaining(orders)
@@ -399,7 +586,8 @@ class StateManager:
             self._advance(trade_id, at)
 
     def on_order_update(self, client_order_id: str, cumulative_filled: Any, status: Any, now: datetime,
-                        *, event_id: Optional[str] = None, reconciled: bool = False) -> dict:
+                        *, event_id: Optional[str] = None, reconciled: bool = False,
+                        filled_avg_price: Any = None) -> dict:
         """Apply a cumulative fill snapshot atomically; duplicate/stale events never add quantity.
 
         For canceled/rejected/expired, reconciled=True means an authoritative
@@ -414,10 +602,14 @@ class StateManager:
                    "PARTIALLY_FILLED": "PARTIAL", "PARTIAL_FILL": "PARTIAL", "FILL": "FILLED",
                    "CANCELLED": "CANCELED", "PENDING_CANCEL": "CANCEL_PENDING"}
         name = aliases.get(name,name)
-        payload = _json({"filled": plain(qty), "status": name, "reconciled": reconciled is True})
+        avg=dec(filled_avg_price,"filled weighted average") if filled_avg_price is not None else None
+        event_payload={"filled":plain(qty),"status":name,"reconciled":reconciled is True}
         with self._transaction():
             order = self._order(client_order_id)
             tid = order["trade_id"]
+            if avg is not None and self._active(tid) is not None:
+                event_payload["filled_avg_price"]=plain(avg)
+            payload=_json(event_payload)
             if event_id is not None:
                 if not isinstance(event_id, str) or not event_id:
                     raise StateError("invalid event identity")
@@ -436,10 +628,24 @@ class StateManager:
             if name not in {"OPEN","PARTIAL","CANCEL_PENDING"} | TERMINAL:
                 self._fault(tid, f"unhandled order status {name}", at)
                 return self._snapshot(tid)
+            active=self._active(tid)
             if self._terminal(order):
                 if qty > old_qty or (name in TERMINAL and name != order["status"]):
                     self._fault(tid, "terminal reconciliation contradicted; no new exit until reconciled", at)
+                elif active and order["role"]=="ENTRY" and avg is not None and qty>0:
+                    if active["fill_avg"] is not None and D(active["fill_avg"]) != avg:
+                        self._fault(tid,"terminal weighted average contradicted",at)
+                    else:
+                        self.db.execute("UPDATE ce_active_positions SET fill_avg=?,fill_avg_qty=? WHERE trade_id=?",
+                                        (plain(avg),plain(qty),tid))
+                        self._advance(tid,at)
                 return self._snapshot(tid)
+            if active and order["role"]=="ENTRY":
+                if avg is not None and qty>0:
+                    self.db.execute("UPDATE ce_active_positions SET fill_avg=?,fill_avg_qty=? WHERE trade_id=?",
+                                    (plain(avg),plain(qty),tid))
+                elif qty!=old_qty:
+                    self.db.execute("UPDATE ce_active_positions SET fill_avg=NULL,fill_avg_qty=NULL WHERE trade_id=?",(tid,))
             terminal_status = order["terminal_status"]
             if order["status"] == "TERMINAL_UNRECONCILED" and name not in TERMINAL:
                 # A late partial update may increase cumulative quantity before
@@ -478,7 +684,7 @@ class StateManager:
             raise StateError("trade update lacks client_order_id, cumulative filled_qty or status")
         event_id = _get(update, "execution_id")
         return self.on_order_update(oid, qty, status, now, event_id=str(event_id) if event_id else None,
-                                    reconciled=reconciled)
+                                    reconciled=reconciled,filled_avg_price=_get(order,"filled_avg_price"))
 
     def observe_stop(self, trade_id: str, *, bid: Any, ask: Any, quote_at: datetime, now: datetime) -> dict:
         """Watch every filled virtual position, including partial parent fills.
@@ -502,7 +708,11 @@ class StateManager:
                 return self._snapshot(trade_id)
             if self._remaining(orders) <= ZERO:
                 return self._snapshot(trade_id)
-            crossing = b <= plan.stop if plan.direction == "LONG" else a >= plan.stop
+            ap=self._position(self._active(trade_id))
+            if ap is not None and ap.last_bar_end is not None and qt<=ap.last_bar_end:
+                return self._snapshot(trade_id)  # new stop cannot act on price before its revision
+            level=ap.stop if ap is not None else plan.stop
+            crossing = b <= level if plan.direction == "LONG" else a >= level
             self.db.execute("UPDATE ce_trades SET last_stop_quote_at=?, stop_requested=?, updated_at=? WHERE id=?",
                             (_stamp(qt), int(bool(row["stop_requested"]) or crossing), at, trade_id))
             self._advance(trade_id, at)
@@ -513,6 +723,13 @@ class StateManager:
         orders = self._orders(trade_id)
         row["plan"] = json.loads(row["plan"])
         row["remaining_qty"] = plain(self._remaining(orders))
+        active=self._active(trade_id)
+        if active:
+            row["active_position"]=dict(active)
+            if active["state"]:
+                row["active_position"]["state"]=json.loads(active["state"])
+        else:
+            row["active_position"]=None
         row["orders"] = {key: dict(r) for key, r in orders.items()}
         return row
 

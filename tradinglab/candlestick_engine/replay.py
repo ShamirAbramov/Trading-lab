@@ -1,0 +1,218 @@
+"""Research-only fixed-2R vs active-exit replay of the same closed signals [DOT].
+
+Reuses verified minute archive, common sizing and calendar. No quotes, no borrow
+records: long-only, conservative confirmation at a subsequent minute open.
+This is a proxy test, not proof of live execution or full premarket screening.
+"""
+from __future__ import annotations
+
+import argparse
+from collections import Counter, defaultdict, deque
+from dataclasses import dataclass
+from datetime import date, datetime, timedelta
+from decimal import Decimal as D, ROUND_CEILING, ROUND_FLOOR
+from heapq import heappush, heappop
+from itertools import groupby
+import json
+from pathlib import Path
+
+import pandas as pd
+
+from ..core.bars import Bar, resample
+from ..vwap_pullback_data import MinuteArchive
+from ..vwap_pullback import _commission, _size
+from .engine import analyze_closed_bars
+from .position_manager import PositionManager, PositionBar
+
+MINUTE=timedelta(minutes=1)
+PERIODS={'2016-2022':('2016-01-04','2022-12-31'),'2023-2024':('2023-01-01','2024-12-31'),'2025-2026':('2025-01-01','2026-12-18')}
+
+
+def tick(p):return D('.01') if p>=1 else D('.0001')
+def rounded(p,up):
+    p=D(str(p));step=tick(p)
+    return (p/step).to_integral_value(rounding=ROUND_CEILING if up else ROUND_FLOOR)*step
+
+
+@dataclass(frozen=True)
+class Candidate:
+    symbol:str
+    day:str
+    signal_id:str
+    pattern:str
+    entry_at:datetime
+    entry:float
+    stop:float
+    screen_proxy:bool
+    fixed:tuple
+    active:tuple
+
+
+def find_entry(bars, signal_end, session_close, signal_high, signal_low, atr):
+    """Observe the first one-minute cross, submit only at the subsequent open.
+    Must be within the two subsequent 5m bars and within the 5bp entry limit.
+    Do not backdate to the pattern close or assume intrabar queue access.
+    """
+    high=D(str(signal_high));trigger=rounded(high,True)+2*tick(high)
+    cap=rounded(trigger*D('1.0005'),False)
+    stop=rounded(D(str(signal_low))-D('.25')*D(str(atr)),False)
+    if not 0<stop<trigger<=cap:return None,'invalid_levels'
+    deadline=signal_end+timedelta(minutes=10)
+    flat=session_close-timedelta(minutes=5)
+    for i,b in enumerate(bars[:-1]):
+        if b.time<signal_end:continue
+        if b.time+MINUTE>=min(deadline,flat):break
+        if D(str(b.high))>=trigger:
+            following=bars[i+1]
+            if following.time!=b.time+MINUTE:return None,'missing_next_minute'
+            if not trigger<=D(str(following.open))<=cap:return None,'missed_or_retraced_trigger'
+            # Worst permitted capped price, not an optimistic quote.
+            return (i+1,float(cap),float(stop)),'triggered_next_open'
+    return None,'ttl_no_confirmation'
+
+
+def post_entry_bars(bars, entry_idx, atr_by_start, session_close):
+    """Five-minute policy updates, first partial bucket excludes pre-fill prices."""
+    flat=session_close-timedelta(minutes=5)
+    groups=groupby(bars[entry_idx:],key=lambda b:b.time.replace(minute=b.time.minute-b.time.minute%5,second=0,microsecond=0))
+    for start, group in groups:
+        if start>=flat:break
+        g=list(group);end=min(start+timedelta(minutes=5),flat)
+        g=[b for b in g if b.time<end]
+        if not g:continue
+        a=atr_by_start.get(start)
+        if a is None or not (a>0):raise ValueError('missing causal ATR for held position')
+        yield PositionBar(end,D(str(g[0].open)),D(str(max(b.high for b in g))),D(str(min(b.low for b in g))),D(str(g[-1].close)),D(str(a)),session_close)
+
+
+def exit_paths(bars, entry_idx, entry, stop, atr_by_start, session_close):
+    """Same OHLC path, no same-bar tightening; both variants use stop-first.
+    Scale is exactly one of two modeled units; real sizing is forced even below.
+    """
+    path=list(post_entry_bars(bars,entry_idx,atr_by_start,session_close))
+    if not path:raise ValueError('no held bars')
+    fixed=[];active=[];target=entry+2*(entry-stop)
+    minute_open={b.time:b.open for b in bars}
+    p=PositionManager.start('LONG',entry,stop,2,1,1,tick(D(str(entry))),bars[entry_idx].time)
+    for b in path:
+        if not fixed:
+            if float(b.low)<=stop:fixed=[(1.,min(float(b.open),stop),b.end,'stop')]
+            elif b.end>=session_close-timedelta(minutes=5):fixed=[(1.,minute_open[b.end],b.end,'eod_next_open')]
+            elif float(b.high)>=target:fixed=[(1.,target,b.end,'target_2R')]
+        if sum(x[0] for x in active)<1.:
+            dec=PositionManager.evaluate(p,b);p=dec.position
+            if dec.action=='SCALE_OUT':
+                # Closed-bar market decision cannot retroactively fill at its intrabar milestone.
+                px=minute_open[b.end]
+                if px<=float(p.stop):
+                    active.append((float(p.remaining)/2,px,b.end,'stop_before_scale_next_open'))
+                else:
+                    q=float(dec.quantity)/2;active.append((q,px,b.end,'scale_next_open'))
+                    p=PositionManager.confirm_scale(p,dec.quantity)
+            elif dec.action=='STOP':
+                active.append((float(dec.quantity)/2,float(dec.price_level),b.end,'stop'))
+            elif dec.action in {'HARD_TARGET','EOD'}:
+                active.append((float(dec.quantity)/2,minute_open[b.end],b.end,dec.action.lower()+'_next_open'))
+        if fixed and sum(x[0] for x in active)>=1.:break
+    if not fixed or abs(sum(x[0] for x in active)-1.)>1e-9:raise ValueError('unsettled modeled position')
+    return tuple(fixed),tuple(active)
+
+
+def prepare_symbol(sessions):
+    count=Counter();daybars={};aggregated=[];proxy={};adv=deque(maxlen=20)
+    for s in sessions:
+        d=str(s.session_date);count[s.status]+=1
+        if s.status!='complete':adv.clear();continue
+        # Previous-day context only; adjusted archive means the absolute price/volume gates are proxies.
+        pc=s.prior_close;atr=s.atr14
+        proxy[d]=bool(len(adv)==20 and pc and atr and 10<=pc<=500 and sum(adv)/20>=20e6 and atr/pc>=.015)
+        if proxy[d]:count['prior_daily_screen_proxy_pass']+=1
+        adv.append(sum(b.close*b.volume for b in s.bars))
+        daybars[d]=s
+        aggregated.extend(resample(s.bars,5))
+    if not aggregated:return [],count
+    f=pd.DataFrame([(b.open,b.high,b.low,b.close,b.volume) for b in aggregated],columns=['open','high','low','close','volume'],index=pd.DatetimeIndex([b.time for b in aggregated]))
+    sym=sessions[0].symbol
+    rows=analyze_closed_bars(f,asset_class='EQUITY',symbol=sym,timeframe='5m',as_of=f.index[-1]+pd.Timedelta('5m'))
+    count['closed_bars']+=len(f);count['raw_watch']+=int((rows.status=='WATCH_ONLY').sum())
+    count['bearish_no_borrow']+=int(((rows.status=='CONFIRMED_RESEARCH')&(rows.direction=='SHORT')).sum())
+    confirmed=rows[(rows.status=='CONFIRMED_RESEARCH')&(rows.direction=='LONG')]
+    count['qualified_longs']+=len(confirmed)
+    count['warmup_blocked_bars']+=int((~rows.warmup_pass).sum())
+    signal_dates={str(r.bar_end.date()) for r in confirmed.itertuples()}
+    count['complete_sessions_with_qualified_long']+=len(signal_dates)
+    count['complete_sessions_without_qualified_long']+=len(daybars)-len(signal_dates)
+    atr_map=rows['atr_14'].to_dict();out=[]
+    for _,r in confirmed.iterrows():
+        end=r.bar_end.to_pydatetime();d=str(end.astimezone(sessions[0].start.tzinfo).date())
+        # All US regular sessions start/end on the same UTC date.
+        s=daybars.get(d)
+        if not s:count['missing_session_for_signal']+=1;continue
+        result,reason=find_entry(s.bars,end,s.close,r.high,r.low,r.atr_14)
+        count[reason]+=1
+        if result is None:continue
+        i,entry,stop=result
+        try:fixed,active=exit_paths(s.bars,i,entry,stop,atr_map,s.close)
+        except ValueError:count['missing_exit_evidence']+=1;continue
+        out.append(Candidate(sym,d,r.signal_id,'+'.join(r.pattern_names),s.bars[i].time,entry,stop,proxy[d],fixed,active))
+    return out,count
+
+
+def run_portfolio(candidates,days,variant,proxy_only,slip_bps,initial=6000.):
+    cash=initial;peak=initial;dd=0.;profits=[];curve=[];rejected=Counter();patterns=defaultdict(list); byday=defaultdict(list)
+    for c in candidates:
+        if proxy_only and not c.screen_proxy:continue
+        byday[c.day].append(c)
+    slip=slip_bps/1e4;per_share=.0035;minimum=.35
+    for day in days:
+        heap=[];committed=0.;seen=set();n=0;seq=0
+        def advance(at=None):
+            nonlocal cash,committed
+            while heap and (at is None or heap[0][0]<at):
+                _,_,proceeds,principal=heappop(heap);cash+=proceeds;committed-=principal
+        for c in sorted(byday.get(day,()),key=lambda x:(x.entry_at,x.symbol,x.signal_id)):
+            advance(c.entry_at)
+            if c.symbol in seen:rejected['duplicate_symbol_day']+=1;continue
+            if n>=2:rejected['daily_cap']+=1;continue
+            equity=cash+committed
+            qty=_size(min(cash,equity/3),equity,c.entry,c.stop,slip,.01,per_share,minimum)
+            qty=(qty//2)*2  # same sizing for both arms, exact half scale
+            if not qty:rejected['risk_or_cash_or_half_share']+=1;continue
+            buy=qty*c.entry+_commission(qty,per_share,minimum);cash-=buy;committed+=qty*c.entry
+            value=0.
+            for fraction,price,at,_ in getattr(c,variant):
+                q=int(qty*fraction);proceeds=q*price*(1-slip)-_commission(q,per_share,minimum)
+                value+=proceeds;seq+=1;heappush(heap,(at,seq,proceeds,q*c.entry))
+            p=value-buy;profits.append((p,p/buy,day,c.pattern));patterns[c.pattern].append(p);seen.add(c.symbol);n+=1
+        advance();peak=max(peak,cash);dd=max(dd,(peak-cash)/peak);curve.append((day,cash))
+    gross=sum(max(0,x[0]) for x in profits);loss=-sum(min(0,x[0]) for x in profits)
+    monthly=pd.Series({pd.Period(d,freq='M'):v for d,v in curve},dtype=float)
+    # First/last incomplete calendar months aren't compared as monthly performance.
+    monthly_ret=monthly.pct_change().iloc[:-1] if len(monthly)>1 else pd.Series(dtype=float)
+    return dict(trades=len(profits),wins=sum(x[0]>0 for x in profits),win_rate_pct=100*sum(x[0]>0 for x in profits)/len(profits) if profits else None,
+        profit_factor=gross/loss if loss else None,mean_trade_pct=100*sum(x[1] for x in profits)/len(profits) if profits else None,
+        start_usd=initial,end_usd=cash,return_pct=100*(cash/initial-1),mean_full_month_pct=100*float(monthly_ret.mean()) if len(monthly_ret.dropna()) else None,
+        max_session_end_drawdown_pct=100*dd,rejected=dict(rejected),by_pattern={p:{'n':len(v),'net_usd':sum(v)} for p,v in patterns.items()})
+
+
+def main():
+    ap=argparse.ArgumentParser(description=__doc__);ap.add_argument('--archive',required=True);ap.add_argument('--out',required=True,type=Path);ap.add_argument('--symbols',nargs='*');args=ap.parse_args()
+    ar=MinuteArchive(args.archive);candidates=[];coverage={}; all_days=set();day_quality=defaultdict(Counter)
+    for sym,sessions in groupby(ar.sessions('2016-01-04','2026-12-18',symbols=args.symbols),key=lambda x:x.symbol):
+        ss=list(sessions);all_days.update(str(s.session_date) for s in ss)
+        for s in ss:day_quality[str(s.session_date)][s.status]+=1
+        cs,count=prepare_symbol(ss);coverage[sym]=dict(count);candidates.extend(cs);print('SYMBOL',sym,dict(count),flush=True)
+    results={};coverage_periods={}
+    for period,(start,end) in PERIODS.items():
+        days=sorted(d for d in all_days if start<=d<=end);cs=[c for c in candidates if start<=c.day<=end]
+        totals=Counter(); market=Counter()
+        for d in days:
+            c=day_quality[d];totals.update(c);valid=c.get('complete',0)
+            market['none_complete' if not valid else 'all_complete' if valid==sum(c.values()) else 'partial']+=1
+        coverage_periods[period]=dict(symbol_sessions=dict(totals),market_sessions=dict(market))
+        results[period]={f'{variant}_{"screen_proxy" if proxy else "all"}_{slip}bps':run_portfolio(cs,days,variant,proxy,slip) for variant in ('fixed','active') for proxy in (False,True) for slip in (10,15)}
+    report=dict(mode='OFFLINE_RESEARCH',trading_enabled=False,source=ar.metadata,coverage=coverage,coverage_periods=coverage_periods,results=results,
+        limitations=['Archive is split adjusted, feed not recorded per row, 39 retrospective symbols; daily screen only proxy, no premarket/gap ranking or point-in-time universe.','No historical bid/ask, short borrow, full tick execution, or validated live order acceptance. Long-only, strict subsequent open within 5bp cap, stop-first, next-bar stop updates; active scale/hard/time market intents fill at subsequent minute open, not the historical threshold. Protective stop execution is modeled, not a guarantee of stop-limit liquidity.','Max two entries per day, even whole share sizing, 1% risk and 1/3 position cap, commission $0.0035/share min $0.35 per leg, 10/15bps exits. Equity drawdown session-end, not intraminute.','No fresh independent holdout, no capital deployment or promotion.'])
+    args.out.parent.mkdir(parents=True,exist_ok=True);args.out.write_text(json.dumps(report,indent=2,allow_nan=False));print('CANDLE_REPLAY_JSON',json.dumps(dict(results=results,coverage_periods=coverage_periods),allow_nan=False),flush=True)
+
+if __name__=='__main__':main()
