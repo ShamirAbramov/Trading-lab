@@ -1,10 +1,6 @@
 name: Candlestick performance walk-forward [DOT]
 on:
-  push:
-    branches: [research/candlestick-engine-dot]
-    paths:
-      - 'tradinglab/candlestick_engine/backtest/**'
-      - '.github/workflows/candlestick-performance-dot.yml'
+  # Completed Alpha/Quant research: explicit reruns only; new ablation uses its own workflow.
   workflow_dispatch:
 permissions:
   contents: read

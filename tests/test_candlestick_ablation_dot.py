@@ -61,3 +61,20 @@ def test_empty_study_reports_low_sample_without_false_pf():
         for result in row["costs"].values():
             assert result["count"]==0 and result["pf"] is None and result["return_pct"] is None
             assert result["sample_status"]=="LOW_SAMPLE_LT_200"
+
+def test_real_15m_candidate_then_hourly_period_bound_survives():
+    """Regression: former loop replaced period end string with signal timestamp."""
+    from dataclasses import replace
+    from tradinglab.candlestick_engine.backtest.ablation_study import prepare_candidates
+    ss=[session(d) for d in calendar.trading_days(date(2025,1,2),date(2025,1,10))]
+    s=ss[-1]
+    bs=list(s.bars)
+    # Genuine 15m hammer with long lower wick, small body and finite prior ATR.
+    for j in range(60,75):
+        px=100.0 if j<74 else 100.1
+        bs[j]=Bar(bs[j].time,100.,100.15,94. if j==65 else 99.95,px,1000)
+    ss[-1]=replace(s,bars=tuple(bs))
+    candidates,counts=prepare_candidates(ss,start="2025-01-02",end="2025-01-10")
+    assert counts["15:raw_signals"]>=1
+    assert candidates[(15,"next_open","raw")]
+    assert "60:raw_signals" in counts

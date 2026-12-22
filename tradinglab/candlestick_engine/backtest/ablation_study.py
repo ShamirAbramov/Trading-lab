@@ -126,7 +126,7 @@ def prepare_candidates(sessions,eligibility=None,start=None,end=None):
         counts[f"{tf}:raw_signals"]+=int(raw.sum())
         for arm in ARMS:counts[f"{tf}:{arm}:raw_qualified"]+=int((raw&filters[arm]).sum())
         for ts,r in f[raw].iterrows():
-            end=r.bar_end.to_pydatetime();day=str(end.astimezone(ET).date())
+            signal_end=r.bar_end.to_pydatetime();day=str(signal_end.astimezone(ET).date())
             if day not in byday:continue
             if eligibility is not None:
                 if day not in eligibility:counts["missing_rank_day"]+=1;continue
@@ -134,11 +134,11 @@ def prepare_candidates(sessions,eligibility=None,start=None,end=None):
             s=byday[day]
             p="+".join([n for n,mask in (("hammer",hammer),("engulfing",engulf)) if mask.loc[ts]])
             for entry in ENTRIES:
-                if entry=="next_open":found,why=next_open(s,end,r.low,r.atr_14)
+                if entry=="next_open":found,why=next_open(s,signal_end,r.low,r.atr_14)
                 else:
                     # Existing causal cross+subsequent open proxy; one following
                     # signal bar TTL (engine takes twice its duration argument).
-                    found,why=find_entry(s.bars,end,s.close,r.high,r.low,r.atr_14,tf/2)
+                    found,why=find_entry(s.bars,signal_end,s.close,r.high,r.low,r.atr_14,tf/2)
                 counts[f"{tf}:{entry}:{why}"]+=1
                 if found is None:continue
                 j,price,stop=found
@@ -146,7 +146,7 @@ def prepare_candidates(sessions,eligibility=None,start=None,end=None):
                 except ValueError:counts["missing_exit_evidence"]+=1;continue
                 c=Candidate(symbol,day,signal_identity("EQUITY",symbol,"15m" if tf==15 else "1h",ts,"LONG"),
                             p,s.bars[j].time,price,stop,True,fixed,active,
-                            float(r.rvol) if np.isfinite(r.rvol) else 0.,signal_at=end)
+                            float(r.rvol) if np.isfinite(r.rvol) else 0.,signal_at=signal_end)
                 for arm in ARMS:
                     if not filters[arm].loc[ts]:continue
                     if arm=="session" and not in_session_window(c.entry_at):continue
