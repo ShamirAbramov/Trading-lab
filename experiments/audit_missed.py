@@ -149,6 +149,11 @@ def crypto(cr):
     res3 = {}
     P["rn"] = [net(r, k, FEES["binance"]) for r, k in zip(P["r"], P["kind"])]
     first = P.sort_values("t").groupby("d").head(3).groupby("d")["rn"].sum() / 3
+    for fname in ("kraken", "coinbase"):
+        rn2 = pd.Series([net(r, k, FEES[fname]) for r, k in zip(P["r"], P["kind"])], index=P.index)
+        f2 = P.assign(rn=rn2).sort_values("t").groupby("d").head(3).groupby("d")["rn"].sum() / 3
+        res3[f"first3_by_time_{fname}"] = dict(hold=mstats(months_of(f2.clip(lower=-1))),
+                                               by_year=by_year(months_of(f2.clip(lower=-1), "2017-01", "2026-11")))
     last = P.sort_values("t").groupby("d").tail(3).groupby("d")["rn"].sum() / 3
     for nm, ser in (("first3_by_time", first), ("last3_by_time", last)):
         res3[nm] = dict(hold=mstats(months_of(ser.clip(lower=-1))),
@@ -248,7 +253,8 @@ def ny(fx):
         out["buy_and_hold"] = dict(hold=mstats(months_of(hold.dropna())), by_year=by_year(months_of(hold.dropna(), "2016-01", "2026-11")))
         out["day_open_to_close"] = dict(hold=mstats(months_of((g["close"] / g["open"] - 1).dropna())))
         if sym == "SOXL":
-            out["around_2026_11_20"] = g.loc["2026-11-16":"2026-11-27", ["open", "close"]].round(4).astype(str).to_dict()
+            w = g.loc["2026-11-16":"2026-11-27", ["open", "close"]]
+            out["around_2026_11_20"] = {str(i.date()): [round(float(a), 4), round(float(b), 4)] for i, (a, b) in w.iterrows()}
             nn = (gross - 0.001).dropna()
             nn = nn[nn.abs() < 0.3]
             out["overnight_cost_0.0005_without_nights_over_30pct"] = dict(hold=mstats(months_of(nn)))
