@@ -199,6 +199,9 @@ async function load() {
   const res = await Promise.all(files.map(f => get(`data/${f}.json`)));
   let failed = 0;
   files.forEach((f, i) => { if (res[i] != null) D[f] = res[i]; else { failed++; if (f === "live_radar") D[f] = null; } });   // do not retain stale event radar on fetch failure
+  const [ci, cp] = await Promise.all([get("data/charts/index.json"), get("data/crypto_paper.json")]);
+  if (ci) D.chartIdx = ci;
+  if (cp) D.crypto_paper = cp;
   D.loadFailed = failed === files.length;
   const fxNow = D.paper_swing?.portfolio?.fx_rate || D.paper_day?.portfolio?.fx_rate;
   if (fxNow) store.set("tl_fx", fxNow);
@@ -714,6 +717,133 @@ function drawPro(bars, lv, intra) {
     try { new ResizeObserver(() => ch.applyOptions({width: el.clientWidth})).observe(el); } catch (e) {}
   }).catch(fallback);
 }
+// ------------------------------------------------------------------ candle charts with the robot's marks (owner 22.12)
+// data/charts/<KEY>.json (charts.py): m1 (5 sessions), m5 (1 month), h1 (1 year), d1 (1 year) + marks/levels.
+// 5/15 minutes are built from m5, 1 hour from h1 (Yahoo's own hourly bars), weeks from d1. Times in Israel time.
+const TFS = [["m1", "דקה"], ["m5", "5 דק׳"], ["m15", "15 דק׳"], ["h1", "שעה"], ["d1", "יום"], ["w1", "שבוע"]];
+const CH = {};
+let chartTf = store.get("tl_tf", "m5");
+function ilOff(t) {          // seconds to add to a UTC time to read it as Israel time (DST-aware)
+  const d = new Date(t * 1000), s = d.toLocaleString("en-US", {timeZone: "Asia/Jerusalem", hour12: false});
+  return Math.round((new Date(s + " UTC") - d) / 1000);
+}
+function aggRows(rows, sec) {   // bars of `sec` seconds from shorter bars of the same session (aligned to the clock)
+  const out = [];
+  for (const r of rows || []) {
+    const b = Math.floor(r[0] / sec) * sec, l = out[out.length - 1];
+    if (l && l[0] === b) { l[2] = Math.max(l[2], r[2]); l[3] = Math.min(l[3], r[3]); l[4] = r[4]; l[5] += r[5] || 0; }
+    else out.push([b, r[1], r[2], r[3], r[4], r[5] || 0]);
+  }
+  return out;
+}
+function weekRows(rows) {      // Monday-start weeks from daily rows (00:00 UTC dates)
+  const out = [];
+  for (const r of rows || []) {
+    const d = new Date(r[0] * 1000), b = r[0] - ((d.getUTCDay() + 6) % 7) * 86400, l = out[out.length - 1];
+    if (l && l[0] === b) { l[2] = Math.max(l[2], r[2]); l[3] = Math.min(l[3], r[3]); l[4] = r[4]; l[5] += r[5] || 0; }
+    else out.push([b, r[1], r[2], r[3], r[4], r[5] || 0]);
+  }
+  return out;
+}
+function tfRows(doc, tf) {
+  if (tf === "m15") return aggRows(doc.m5, 900);
+  if (tf === "w1") return weekRows(doc.d1);
+  return doc[tf] || [];
+}
+function chartFile(key) { const c = D.chartIdx?.charts?.[key]; return c ? c.file : null; }
+async function chartDoc(key) {
+  const f = chartFile(key);
+  if (!f) return null;
+  if (!CH[key] || Date.now() - CH[key].at > 60000) { const d = await get(`data/charts/${f}`); if (d) CH[key] = {at: Date.now(), d}; }
+  return CH[key]?.d || null;
+}
+function fmtPx(v) { return v == null ? "" : (+v).toFixed(v < 1 ? 5 : v < 10 ? 3 : 2); }
+function mountChart(el, key, extraLv) {   // timeframe switcher + chart into `el`; false if this symbol has no chart file
+  if (!el || !chartFile(key)) return false;
+  el.innerHTML = `<div class="seg" id="tfseg" style="margin:4px 0 6px">${TFS.map(([k, n]) => `<button data-tf="${k}" class="${chartTf === k ? "on" : ""}">${n}</button>`).join("")}</div>
+    <div id="chleg" class="mut num" style="font-size:11px;white-space:nowrap;overflow:hidden;min-height:16px;direction:ltr;text-align:left;padding:0 6px"></div>
+    <div id="chbox" style="height:330px"></div><div class="mut" id="chnote" style="font-size:11.5px;text-align:center;margin:4px 0 2px"></div>`;
+  el.querySelectorAll("#tfseg button").forEach(b => b.onclick = () => { chartTf = b.dataset.tf; store.set("tl_tf", chartTf); mountChart(el, key, extraLv); });
+  Promise.all([lwcLoad(), chartDoc(key)]).then(([, doc]) => {
+    const box = el.querySelector("#chbox");
+    if (!box || !doc) { if (box) box.innerHTML = '<div class="empty">אין עדיין נתוני גרף</div>'; return; }
+    let tf = chartTf, rows = tfRows(doc, tf);
+    if (!rows.length) { tf = "d1"; rows = tfRows(doc, tf); }
+    if (!rows.length) { box.innerHTML = '<div class="empty">אין עדיין נתוני גרף</div>'; return; }
+    const intra = !["d1", "w1"].includes(tf);
+    const T = r => intra ? r + ilOff(r) : new Date(r * 1000).toISOString().slice(0, 10);
+    const ch = LightweightCharts.createChart(box, {width: box.clientWidth, height: 330,
+      layout: {background: {color: "transparent"}, textColor: "#667085", fontSize: 11},
+      grid: {vertLines: {color: "rgba(15,23,42,.05)"}, horzLines: {color: "rgba(15,23,42,.05)"}},
+      rightPriceScale: {borderVisible: false}, timeScale: {borderVisible: false, timeVisible: intra, secondsVisible: false, rightOffset: 4},
+      crosshair: {mode: 0}, localization: {priceFormatter: fmtPx}});
+    const cs = ch.addCandlestickSeries({upColor: "#22c55e", downColor: "#ef4444", borderVisible: false, wickUpColor: "#22c55e", wickDownColor: "#ef4444"});
+    const data = rows.map(r => ({time: T(r[0]), open: r[1], high: r[2], low: r[3], close: r[4]}));
+    cs.setData(data);
+    const vs = ch.addHistogramSeries({priceFormat: {type: "volume"}, priceScaleId: "v", lastValueVisible: false, priceLineVisible: false});
+    ch.priceScale("v").applyOptions({scaleMargins: {top: 0.82, bottom: 0}});
+    vs.setData(rows.map(r => ({time: T(r[0]), value: r[5] || 0, color: r[4] >= r[1] ? "rgba(34,197,94,.35)" : "rgba(239,68,68,.35)"})));
+    const C = {entry: "#2563eb", target: "#16a34a", stop: "#dc2626"}, NM = {entry: "כניסה", target: "יעד", stop: "סטופ"};
+    const seen = {};
+    [...(doc.levels || []), ...(extraLv || [])].forEach(l => { const k = l.k + (+l.v).toFixed(4); if (l.v && !seen[k]) { seen[k] = 1;
+      cs.createPriceLine({price: +l.v, color: C[l.k] || "#64748b", lineWidth: 2, lineStyle: 2, axisLabelVisible: true, title: l.txt || NM[l.k] || ""}); } });
+    const starts = rows.map(r => r[0]), span = intra ? (starts[1] - starts[0] || 60) : 86400 * (tf === "w1" ? 7 : 1);
+    const mk = [];
+    for (const m of doc.marks || []) {   // the candle that holds the entry / exit time
+      let i = -1;
+      for (let j = 0; j < starts.length; j++) { if (starts[j] <= m.t) i = j; else break; }
+      if (i < 0 || m.t >= starts[i] + Math.max(span, intra ? span : 86400 * 7)) continue;
+      const e = m.k === "entry";
+      mk.push({time: data[i].time, position: e ? "belowBar" : "aboveBar", color: e ? "#2563eb" : "#7c3aed", shape: e ? "arrowUp" : "arrowDown",
+               text: intra ? `${m.txt} ${fmtPx(m.p)}` : ""});   // day/week candles: arrows only (several trades a day)
+    }
+    mk.sort((a, b) => (a.time > b.time ? 1 : a.time < b.time ? -1 : 0));
+    if (!intra) for (let j = mk.length - 1; j > 0; j--) if (mk[j].time === mk[j - 1].time && mk[j].shape === mk[j - 1].shape) mk.splice(j, 1);
+    cs.setMarkers(mk);
+    const leg = el.querySelector("#chleg");
+    const show = r => { if (!r) return; const tt = intra ? new Date((r[0] + ilOff(r[0])) * 1000).toISOString().slice(0, 16).replace("T", " ") : new Date(r[0] * 1000).toISOString().slice(0, 10);
+      leg.textContent = `${tt}  O ${fmtPx(r[1])}  H ${fmtPx(r[2])}  L ${fmtPx(r[3])}  C ${fmtPx(r[4])}  V ${(r[5] || 0).toLocaleString()}`; };
+    show(rows[rows.length - 1]);
+    ch.subscribeCrosshairMove(p => { if (!p || p.time === undefined) return show(rows[rows.length - 1]);
+      const i = data.findIndex(d => d.time === p.time); if (i >= 0) show(rows[i]); });
+    const n = {m1: 400, m5: 160, m15: 140, h1: 160, d1: 130, w1: 80}[tf] || 150;
+    ch.timeScale().setVisibleLogicalRange({from: Math.max(0, data.length - n), to: data.length + 3});
+    const mkt = {us: "ניו יורק", ta: "תל אביב", crypto: "קריפטו"}[doc.market] || "";
+    const src = doc.market === "crypto" ? "Coinbase" : "Yahoo";
+    const depth = (doc.market === "crypto" ? {m1: "יום אחרון", m5: "5 ימים אחרונים", m15: "5 ימים אחרונים", h1: "60 יום אחרונים"} :
+      {m1: "5 ימי מסחר אחרונים", m5: "חודש אחרון", m15: "חודש אחרון", h1: "שנה אחרונה"})[tf] || "שנה אחרונה";
+    el.querySelector("#chnote").textContent = `${mkt} · ${depth} · ${intra ? "שעון ישראל · " : ""}מקור: ${src} · חץ כחול = כניסה, סגול = יציאה · אפשר לגלול ולהגדיל`;
+    try { new ResizeObserver(() => ch.applyOptions({width: box.clientWidth})).observe(box); } catch (e) {}
+  }).catch(() => { const b = el.querySelector("#chbox"); if (b) b.innerHTML = '<div class="empty">הגרף לא נטען</div>'; });
+  return true;
+}
+function openChart(key, title) {          // a chart sheet for any market (Tel Aviv "ESLT.TA", crypto "BTC-USD")
+  const sh = $("#sheet");
+  sh.dataset.sym = key;
+  sh.innerHTML = `<div class="bar"><button class="x" onclick="closeStock()">✕</button><div style="flex:1"><b style="font-size:17px">${esc(title || key)}</b><div class="mut" style="font-size:12.5px">${esc(key)}</div></div></div><div class="in"><div class="chart" id="pro2"></div></div>`;
+  sh.classList.add("on"); document.body.classList.add("lock");
+  if (!mountChart($("#pro2"), key)) $("#pro2").innerHTML = '<div class="empty">אין עדיין גרף למניה הזאת. הוא יופיע אחרי הריצה הבאה של הרובוט.</div>';
+  history.pushState({s: key}, "", "#" + key);
+}
+function cryptoCard() {                    // the crypto paper books (virtual money only)
+  const c = D.crypto_paper;
+  if (!c) return "";
+  const rows = [];
+  for (const [nm, b] of [["קנייה אחרי צניחה", c.flush], ["פקודה 3% מתחת למחיר", c.limit]]) {
+    for (const t of [...(b?.open || []), ...((b?.closed || []).slice(-5).reverse())]) rows.push({nm, t});
+  }
+  const m = c.mix;
+  const mixHtml = m ? `<div class="sec"><h2>🧩 ספר משולב: קריפטו וניו יורק (נייר)</h2></div><div class="card" style="border:1px solid var(--line);margin-bottom:8px">
+    <div style="display:flex;justify-content:space-between"><div><b>${ils(m.equity_ils)}</b><div class="mut" style="font-size:12.5px">הופקד ${ils(m.deposited_ils)} · מ-${esc(m.start)}</div></div>
+    <div style="text-align:left"><div class="num ${cls(m.return_pct)}" style="font-weight:800">${m.return_pct >= 0 ? "+" : ""}${m.return_pct}%</div><div class="mut" style="font-size:12px">תשואה בלי ההפקדות</div></div></div>
+    <div class="mut" style="font-size:12.5px;margin-top:6px">קריפטו ${Math.round(100 * m.weights.crypto)}%: ${ils(m.crypto_ils)} · ${m.crypto_trades} עסקאות · ניו יורק ${Math.round(100 * m.weights.ny)}% (${esc(m.etf)} בלילה): ${ils(m.ny_ils)} · ${m.nights} לילות</div>
+    <div class="mut" style="font-size:12px;margin-top:4px">כסף וירטואלי בלבד. בבדיקות 2023-2026 ‏+4.4% בחודש, עוד לא הוכח קדימה.</div></div>` : "";
+  if (!rows.length) return mixHtml;
+  return mixHtml + `<div class="sec"><h2>🪙 קריפטו בנייר</h2></div>` + rows.map(({nm, t}) => `<div class="card" style="border:1px solid var(--line);margin-bottom:8px" onclick="openChart('${t.coin}-USD','${t.coin}')">
+    <div style="display:flex;justify-content:space-between"><div><b>${esc(t.coin)}</b><div class="mut" style="font-size:12.5px">${nm} · כניסה ${fmtPx(t.entry)} · ${ilTime(t.entered_at)}</div></div>
+    <div style="text-align:left">${t.closed_at ? `<div class="num ${cls(t.pnl_ils)}" style="font-weight:800">${t.pnl_ils >= 0 ? "+" : ""}${ils(t.pnl_ils)}</div><div class="mut" style="font-size:12px">נסגרה ${ilTime(t.closed_at)}</div>` : '<div class="mut">פתוחה</div>'}</div></div>
+    <div class="mut" style="font-size:12px;margin-top:6px">לחץ לגרף ←</div></div>`).join("");
+}
 // ------------------------------------------------------------------ open positions (New York + Tel Aviv), first on the home screen
 function taChart(x, mc) {   // one Tel Aviv trade: today's prices with entry, target (New York price) and stop
   const p = x.spark || [];
@@ -802,7 +932,7 @@ function openPositions() {
   const t = D.tase, days = t?.days ? Object.keys(t.days).sort() : [], dd = days.length ? t.days[days[days.length - 1]] : null;
   if (dd && dd.live && !dd.evaluated_at)
     for (const [sym, x] of Object.entries(dd.live))
-      rows.push({closed: !!x.exited_at, mk: "🇮🇱", chart: taChart(x, D.desk?.days?.[days[days.length - 1]]?.mc?.[sym]), nm: x.name, sub: `${x.side === "קנייה" ? "קנייה" : "מכירה בחסר"} ₪${(x.size_ils || 0).toLocaleString()} · נפתחה ₪${x.open}`,
+      rows.push({closed: !!x.exited_at, mk: "🇮🇱", click: chartFile((x.ta || sym + ".TA")) ? `openChart('${x.ta || sym + ".TA"}','${esc(x.name)}')` : "", chart: taChart(x, D.desk?.days?.[days[days.length - 1]]?.mc?.[sym]), nm: x.name, sub: `${x.side === "קנייה" ? "קנייה" : "מכירה בחסר"} ₪${(x.size_ils || 0).toLocaleString()} · נפתחה ₪${x.open}`,
         pnl: x.pnl_ils, pct: x.ret_pct, now: x.exited_at ? "נסגרה ב-" + ilTime(x.exited_at) : "₪" + x.last,
         note: x.exit_reason === "stop" ? `🛡️ נעצר בסטופ המגן (${x.stop_pct}%) · המחיר עכשיו ₪${x.last}` : x.exit_reason === "day_stop" ? `🛡️ הרובוט סגר: העסקאות של היום הגיעו ביחד להפסד של 2% מהחשבון · המחיר עכשיו ₪${x.last}` : x.exit_reason === "vwap" ? `↩️ יצא מוקדם: המחיר עבר לצד הלא נכון של ה-VWAP · המחיר עכשיו ₪${x.last}` : x.exited_at ? "נמכר במחיר של ניו יורק" : `יוצאים לבד במחיר של ניו יורק או בסגירה 17:25${x.stop_pct ? ` · סטופ מגן ${x.stop_pct}%` : ""}`});
   if (!rows.length) return "";
@@ -895,6 +1025,7 @@ function renderToday() {
   let h = `<div class="mut" style="font-size:14px;margin:4px 2px">${m.open ? "🟢" : "⚪"} ${esc(m.label)}${m.hours ? " · " + m.hours + " (שעון ישראל)" : ""}</div>`;
   h += liveRadarSection();
   h += openPositions();
+  h += cryptoCard();
   h += openingCard();
   h += missedCard();
   // 1. what to do now
@@ -1472,7 +1603,11 @@ function openStock(sym, mode, push = true) { $("#sheet").dataset.sym = sym;
   }
   h += `</div>`;
   sh.innerHTML = h; sh.classList.add("on"); document.body.classList.add("lock"); sh.dataset.sym = sym; sh.dataset.price = price; sh.dataset.mode = sig ? sig.mode : (mode || "");
-  drawPro(bars, lv, sheetRange === "i");
+  const pro = $("#pro");
+  if (chartFile(sym) && pro) { const seg = pro.previousElementSibling, cap = pro.nextElementSibling;
+    if (seg && seg.classList.contains("seg")) seg.remove(); if (cap && cap.classList.contains("mut")) cap.remove();
+    pro.style.minHeight = "0"; mountChart(pro, sym, lv.map(l => ({v: l.v, k: l.c === "#ef4444" ? "stop" : l.c === "#22c55e" ? "target" : "entry", txt: l.t})));
+  } else drawPro(bars, lv, sheetRange === "i");
   if (push) history.pushState({s: sym}, "", "#" + sym);
 }
 function step(d) {

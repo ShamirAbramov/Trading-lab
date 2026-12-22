@@ -458,6 +458,11 @@ def cmd_cloud(a):
         print(json.dumps(c.opening(), ensure_ascii=False))
     elif a.action == "tase-live":
         print(json.dumps(c.tase_live(), ensure_ascii=False))
+    elif a.action == "charts":                       # owner 22.12: candle charts with the robot's entries and targets
+        from . import charts
+        from .data.providers import YahooProvider
+        yp = next((p for p in getattr(c.provider, "providers", [c.provider]) if isinstance(p, YahooProvider)), None)
+        print(json.dumps(charts.run(c.ws.home, yp or YahooProvider()), ensure_ascii=False))
     elif a.action == "ml-train":                     # research only: New York ML archive (Yahoo weekly + Alpaca back-fill)
         import time as _t
         from . import ml_us
@@ -568,7 +573,7 @@ def main(argv=None):
     add_daily_mean_arguments(p)
     p = sub.add_parser("alert-test", help="send a test notification"); common(p, False, False); p.set_defaults(fn=cmd_alert_test)
     p = sub.add_parser("cloud", help="GitHub Actions jobs: run | research | site | kill | test-alert"); common(p, True, False)
-    p.add_argument("action", choices=["run", "research", "site", "kill", "test-alert", "demo-signal", "session", "watch", "premarket", "afterhours", "tase-morning", "tase-evening", "tase-live", "missed", "strategy-track", "opening", "universe", "agents", "ml-train"])
+    p.add_argument("action", choices=["run", "research", "site", "kill", "test-alert", "demo-signal", "session", "watch", "premarket", "afterhours", "tase-morning", "tase-evening", "tase-live", "missed", "strategy-track", "opening", "universe", "agents", "ml-train", "charts"])
     p.add_argument("--out", default="site"); p.add_argument("--on", action="store_true")
     p.set_defaults(fn=cmd_cloud)
     from .brain.cli import add_parser as _brain

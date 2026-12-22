@@ -69,6 +69,15 @@ kick_agents() {
   ( o=$(python -m tradinglab cloud agents 2>&1 | tail -1); case "$o" in *'"reviewed": 0'*) ;; *) log "agents: $(echo "$o" | cut -c1-120)" ;; esac ) &
   ag_pid=$!
 }
+# Chart data for the app (owner 22.12): candles + the robot's entries/targets, in the background every ~5 min.
+ch_pid=0; last_ch=0
+kick_charts() {
+  [ "$ch_pid" -gt 0 ] && kill -0 "$ch_pid" 2>/dev/null && return 0
+  [ $(( $(date +%s) - last_ch )) -ge 300 ] || return 0
+  last_ch=$(date +%s)
+  ( o=$(timeout 240 python -m tradinglab cloud charts 2>&1 | tail -1); case "$o" in *'"errors": []'*) ;; *) log "charts: $(echo "$o" | cut -c1-120)" ;; esac ) &
+  ch_pid=$!
+}
 busy() { [ "$day_pid" -gt 0 ] && kill -0 "$day_pid" 2>/dev/null; }
 publish() { bash .github/scripts/publish_site.sh >/dev/null 2>&1 && log "published" || log "publish failed"; last_pub=$(date +%s); }
 commit() { bash .github/scripts/commit_state.sh "$1" >/dev/null 2>&1 && log "state saved" || log "state save failed"; last_commit=$(date +%s); }
@@ -139,6 +148,7 @@ while :; do
   state=$(python -m tradinglab cloud session 2>/dev/null || echo error)
   kick_agents
   kick_ml
+  kick_charts
   if [ $(( $(date +%s) - last_tase )) -ge 120 ]; then          # Tel Aviv: plan / live trades + alerts / scoring (self-gated)
     last_tase=$(date +%s)
     acts="tase-morning tase-live tase-evening missed strategy-track"   # strategy-track: once after the NY close (strategylab)
