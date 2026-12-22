@@ -140,7 +140,8 @@ def targets(home: str, now: datetime) -> Dict[str, dict]:
         if ta and t.get("day"):          # Tel Aviv trades are booked in the evening: the entry is the 10:00 open, and an
             d0 = datetime.fromisoformat(t["day"]).replace(tzinfo=IL)          # exit at the close is the last candle
             o = d0.replace(hour=10)
-            if not c or c.astimezone(IL).date() != d0.date() or (t.get("exit_reason") or "close") == "close":
+            if (not c or c.astimezone(IL).date() != d0.date() or (t.get("exit_reason") or "close") == "close"
+                    or c > d0.replace(hour=17, minute=24)):   # booked after the close: the exit time is not known
                 c = d0.replace(hour=17, minute=24)
         mk = [dict(t=int(o.timestamp()), p=t.get("entry"), k="entry", txt="כניסה")]
         if c and t.get("exit") is not None:

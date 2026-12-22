@@ -767,9 +767,10 @@ function mountChart(el, key, extraLv) {   // timeframe switcher + chart into `el
       if (i < 0 || m.t >= starts[i] + Math.max(span, intra ? span : 86400 * 7)) continue;
       const e = m.k === "entry";
       mk.push({time: data[i].time, position: e ? "belowBar" : "aboveBar", color: e ? "#2563eb" : "#7c3aed", shape: e ? "arrowUp" : "arrowDown",
-               text: `${m.txt} ${fmtPx(m.p)}`});
+               text: intra ? `${m.txt} ${fmtPx(m.p)}` : ""});   // day/week candles: arrows only (several trades a day)
     }
     mk.sort((a, b) => (a.time > b.time ? 1 : a.time < b.time ? -1 : 0));
+    if (!intra) for (let j = mk.length - 1; j > 0; j--) if (mk[j].time === mk[j - 1].time && mk[j].shape === mk[j - 1].shape) mk.splice(j, 1);
     cs.setMarkers(mk);
     const leg = el.querySelector("#chleg");
     const show = r => { if (!r) return; const tt = intra ? new Date((r[0] + ilOff(r[0])) * 1000).toISOString().slice(0, 16).replace("T", " ") : new Date(r[0] * 1000).toISOString().slice(0, 10);
