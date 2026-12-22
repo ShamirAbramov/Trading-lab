@@ -234,9 +234,39 @@ def crypto(cr):
 
 
 # ---------------- B. New York overnight ----------------
+def full_days(fx):
+    m1 = pd.concat([pd.read_parquet(os.path.join(fx, f), columns=["symbol", "date", "m", "open", "close"])
+                    for f in os.listdir(fx) if f.startswith("min1_fixed_")])
+    m1 = m1[m1["symbol"].isin(["SOXL", "TQQQ", "QQQ", "SPY"])].sort_values(["symbol", "date", "m"])
+    g = m1.groupby(["symbol", "date"])
+    d = pd.DataFrame(dict(open=g["open"].first(), close=g["close"].last(), m0=g["m"].first(), m1=g["m"].last(),
+                          n=g["m"].size())).reset_index()
+    d["date"] = pd.to_datetime(d["date"])
+    return d
+
+
 def ny(fx):
     d = MP.etf_daily(fx)
     d["date"] = pd.to_datetime(d["date"])
+    fd = full_days(fx)
+    chk = {}
+    for sym, g in fd.groupby("symbol"):
+        g = g.set_index("date").sort_index()
+        short = g[(g["m0"] > 2) | (g["m1"] < 380)]
+        chk[sym] = dict(days=int(len(g)), first_bar_late_or_last_bar_before_1550=int(len(short)),
+                        median_bars=int(g["n"].median()), last_minute_counts={str(k): int(v) for k, v in g["m1"].value_counts().head(5).items()},
+                        examples=[str(x.date()) for x in short.index[-12:]])
+        ok = g[(g["m0"] <= 2) & (g["m1"] >= 385)]
+        nxt_ok = ok.index.to_series().shift(-1)
+        # a night counts only when both its close day and the next open day are full days and consecutive in the data
+        allidx = g.index.to_series()
+        nxt_all = allidx.shift(-1)
+        night = (g["open"].shift(-1) / g["close"] - 1 - 0.001)
+        good = night[g.index.isin(ok.index) & nxt_all.isin(ok.index).values]
+        chk[sym]["overnight_full_days_only_cost_0.0005"] = dict(hold=mstats(months_of(good.dropna())),
+                                                               by_year=by_year(months_of(good.dropna(), "2016-01", "2026-11")),
+                                                               biggest={str(k.date()): round(float(good[k]), 4) for k in good.dropna().abs().nlargest(5).index})
+    emit("B0_minute_data_full_day_check", chk)
     res, keep = {}, {}
     for sym in ("SOXL", "TQQQ", "QQQ", "SPY"):
         g = d[d["symbol"] == sym].set_index("date").sort_index()
@@ -304,7 +334,7 @@ def tase():
         tr = pd.DataFrame(trades, columns=["y", "r"])
         res[label] = dict(hold=mstats(months_of(sday)), trades_2023_26=int((tr["y"] >= 2023).sum()),
                           per_trade_2023_26=round(float(tr.loc[tr["y"] >= 2023, "r"].mean()), 3),
-                          by_year_per_trade={int(y): round(float(g.mean()), 3) for y, g in tr.groupby("y")})
+                          by_year_per_trade={int(y): round(float(g["r"].mean()), 3) for y, g in tr.groupby("y")})
         emit("D_tel_aviv", res)
 
 
