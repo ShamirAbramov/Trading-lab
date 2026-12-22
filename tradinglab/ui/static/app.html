@@ -733,7 +733,7 @@ function fmtPx(v) { return v == null ? "" : (+v).toFixed(v < 1 ? 5 : v < 10 ? 3 
 function mountChart(el, key, extraLv) {   // timeframe switcher + chart into `el`; false if this symbol has no chart file
   if (!el || !chartFile(key)) return false;
   el.innerHTML = `<div class="seg" id="tfseg" style="margin:4px 0 6px">${TFS.map(([k, n]) => `<button data-tf="${k}" class="${chartTf === k ? "on" : ""}">${n}</button>`).join("")}</div>
-    <div id="chleg" class="mut num" style="font-size:12px;min-height:16px;direction:ltr;text-align:left;padding:0 6px"></div>
+    <div id="chleg" class="mut num" style="font-size:11px;white-space:nowrap;overflow:hidden;min-height:16px;direction:ltr;text-align:left;padding:0 6px"></div>
     <div id="chbox" style="height:330px"></div><div class="mut" id="chnote" style="font-size:11.5px;text-align:center;margin:4px 0 2px"></div>`;
   el.querySelectorAll("#tfseg button").forEach(b => b.onclick = () => { chartTf = b.dataset.tf; store.set("tl_tf", chartTf); mountChart(el, key, extraLv); });
   Promise.all([lwcLoad(), chartDoc(key)]).then(([, doc]) => {
@@ -781,7 +781,8 @@ function mountChart(el, key, extraLv) {   // timeframe switcher + chart into `el
     ch.timeScale().setVisibleLogicalRange({from: Math.max(0, data.length - n), to: data.length + 3});
     const mkt = {us: "ניו יורק", ta: "תל אביב", crypto: "קריפטו"}[doc.market] || "";
     const src = doc.market === "crypto" ? "Coinbase" : "Yahoo";
-    const depth = {m1: "5 ימי מסחר אחרונים", m5: "חודש אחרון", m15: "חודש אחרון", h1: "שנה אחרונה", d1: "שנה אחרונה", w1: "שנה אחרונה"}[tf];
+    const depth = (doc.market === "crypto" ? {m1: "יום אחרון", m5: "5 ימים אחרונים", m15: "5 ימים אחרונים", h1: "60 יום אחרונים"} :
+      {m1: "5 ימי מסחר אחרונים", m5: "חודש אחרון", m15: "חודש אחרון", h1: "שנה אחרונה"})[tf] || "שנה אחרונה";
     el.querySelector("#chnote").textContent = `${mkt} · ${depth} · ${intra ? "שעון ישראל · " : ""}מקור: ${src} · חץ כחול = כניסה, סגול = יציאה · אפשר לגלול ולהגדיל`;
     try { new ResizeObserver(() => ch.applyOptions({width: box.clientWidth})).observe(box); } catch (e) {}
   }).catch(() => { const b = el.querySelector("#chbox"); if (b) b.innerHTML = '<div class="empty">הגרף לא נטען</div>'; });

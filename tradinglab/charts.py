@@ -58,6 +58,10 @@ def yahoo(yp, sym: str, interval: str, rng: str, market: str) -> List[list]:
     js = yp._get(f"{yp.BASE}{sym.upper()}?range={rng}&interval={interval}&includePrePost=false", ttl=30)
     s = yp.parse(sym, js, "1d" if interval == "1d" else interval)
     bars = s.bars if interval == "1d" else regular_only(s.bars, market)
+    meta = (((js or {}).get("chart") or {}).get("result") or [{}])[0].get("meta") or {}
+    if meta.get("currency") == "ILA":                    # Tel Aviv quotes in agorot: the app shows shekels, like the robot
+        from dataclasses import replace
+        bars = [replace(b, open=b.open / 100, high=b.high / 100, low=b.low / 100, close=b.close / 100) for b in bars]
     if interval == "1d":                                  # daily stamps are dates: keep them as 00:00 UTC of that date
         return [[int(datetime(b.time.year, b.time.month, b.time.day, tzinfo=UTC).timestamp()),
                  *_row(b.time, b.open, b.high, b.low, b.close, b.volume)[1:]] for b in bars]
@@ -178,6 +182,8 @@ def targets(home: str, now: datetime) -> Dict[str, dict]:
         for t in (b.get("open") or []) + [x for x in (b.get("closed") or []) if (_iso(x.get("closed_at")) or now) > since]:
             key = f"{t['coin']}-USD"
             o, c = _iso(t.get("entered_at")), _iso(t.get("closed_at"))
+            if t.get("limit") and _iso(t.get("signal_bar")):    # a resting limit fills inside its bar: mark that candle
+                o = _iso(t["signal_bar"])
             mk = [dict(t=int(o.timestamp()), p=t.get("entry"), k="entry", txt="כניסה")] if o else []
             if c:
                 mk.append(dict(t=int(c.timestamp()), p=t.get("exit"), k="exit", txt="יציאה"))

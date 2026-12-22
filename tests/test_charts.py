@@ -82,3 +82,14 @@ class ChartsTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class AgorotTest(unittest.TestCase):
+    def test_tel_aviv_agorot_become_shekels(self):
+        class Ila(FakeYahoo):
+            def _get(self, url, ttl=300):
+                js = super()._get(url, ttl)
+                js["chart"]["result"][0]["meta"]["currency"] = "ILA"
+                return js
+        doc = charts.build("ESLT.TA", "ta", None, NOW, yp=Ila())
+        self.assertEqual(doc["m5"][0][1:5], [1.0, 1.01, 0.99, 1.005])
