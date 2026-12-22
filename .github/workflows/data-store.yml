@@ -1,5 +1,5 @@
 # Permanent research data store (owner 22.12 "אבל יש לנו מאגר" / "הנתונים לא מלאים שם"): copies the research datasets
-# that otherwise expire as 14-day Actions artifacts into a GitHub Release of this private repo, so every test reads
+# that otherwise expire as 14-day Actions artifacts into a GitHub Release only in a verified private repository, so every test reads
 # the same frozen files. Data only: no code runs from the datasets, nothing touches the robot or the paper books.
 name: data-store
 on:
@@ -19,6 +19,8 @@ concurrency:
   cancel-in-progress: false
 jobs:
   store:
+    # [DOT] Fail closed: the research source repository is currently public.
+    if: ${{ github.event.repository.private == true }}
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
@@ -30,6 +32,8 @@ jobs:
           REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
+          # Check current visibility, not just the dispatch-time event snapshot.
+          [ "$(gh api "repos/$REPO" --jq '.private')" = true ] || { echo 'Refusing to publish data: repository is not private.'; exit 1; }
           case "$TAG" in data-*) ;; *) echo "tag must start with data-"; exit 1;; esac
           mkdir -p pack
           gh release view "$TAG" -R "$REPO" >/dev/null 2>&1 || \
@@ -54,4 +58,5 @@ jobs:
             rm -rf "$dir"
           done
           cat pack/manifest.json
+          [ "$(gh api "repos/$REPO" --jq '.private')" = true ] || { echo 'Refusing to upload data: repository is not private.'; exit 1; }
           gh release upload "$TAG" -R "$REPO" --clobber pack/*
