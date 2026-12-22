@@ -321,8 +321,9 @@ def live_rows(provider, il_day, plan_rows, budget, cap, mult=1.0, equity=None, m
             bars = provider.intraday(r["ta"], "5m", 2).bars
         except Exception:
             continue
-        today = [b for b in bars if b.time.astimezone(il).date().isoformat() == il_day]
-        if not today:
+        today = [b for b in bars if b.time.astimezone(il).date().isoformat() == il_day
+                 and b.time.astimezone(il).hour >= 10]   # 22.12: Yahoo now adds a 09:55 pre-open bar with no volume,
+        if not today:                                   # which made the guard below drop every stock (21-22.12)
             continue
         unit = r.get("unit") or 1.0
         o, last = today[0].open, today[-1].close

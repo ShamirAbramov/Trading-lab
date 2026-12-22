@@ -267,3 +267,21 @@ class RiskThreePercentTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_preopen_bar_without_volume_ignored():
+    # 22.12: Yahoo adds a 09:55 Israel bar (opening auction quote, volume 0) before the first real bar; it made the
+    # live step drop every stock on 21-22.12. The 10:00 bar is the real open.
+    from datetime import datetime, timezone
+    from types import SimpleNamespace as S
+    from tradinglab import tase
+    from tradinglab.core.bars import Bar
+    t0 = datetime(2026, 12, 22, 8, 0, tzinfo=timezone.utc)      # 10:00 Israel
+
+    class P:
+        def intraday(self, sym, i, d):
+            return S(bars=[Bar(t0.replace(hour=7, minute=55), 9700, 9700, 9700, 9700, 0),
+                           Bar(t0, 9700, 9750, 9690, 9720, 5), Bar(t0.replace(minute=5), 9720, 9800, 9710, 9797, 5)])
+    plan = [dict(symbol="AAA", ta="AAA.TA", name="אאא", implied=100.0, implied_raw=10000.0, unit=100.0)]
+    live = tase.live_rows(P(), "2026-12-22", plan, budget=10000, cap=6667)
+    assert list(live) == ["AAA"] and live["AAA"]["open"] == 97.0
