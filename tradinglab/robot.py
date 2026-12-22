@@ -536,11 +536,33 @@ class Robot:
         days = (read_json(os.path.join(self.home, "tase.json")) or {}).get("days", {}) if legacy else {}
         view = reconciled(tr, days, _tase_exit, TASE_OUTCOME)
         wins = [t for t in tr if t["pnl_ils"] > 0]
-        return dict(equity_ils=round(eq, 2), ret_pct=round(100 * (eq / self.s["start_ils"] - 1), 2),
+        tv = tax_view(tr, self.s["positions"], prices, fx, now)
+        return dict(equity_ils=round(eq, 2), ret_pct=round(100 * (eq / self.s["start_ils"] - 1), 2), **tv,
                     pnl_ils=round(eq - self.s["start_ils"], 2), trades=len(tr), by_day=by_day(tr),
                     payoff_window=payoff(tr), reconciled_trades=[r for r in view if r.get("audit")],
                     win_rate_pct=round(100 * len(wins) / len(tr), 1) if tr else None,
                     today_pnl_ils=self.today(now)["pnl_ils"], status=self.status(now))
+
+
+CAPITAL_GAINS_TAX = 0.25   # Israeli tax on real capital gains (owner 22.12 "תוסיף את כולם": show what stays after tax)
+
+
+def tax_view(trades: List[dict], positions: Dict[str, dict], prices: Dict[str, float], fx: float, now) -> dict:
+    """Trading result split from the shekel (owner 22.12), and what is left after the 25% tax.
+    Closed trades are booked at their entry rate, so their P&L is trading only; an open New York position adds its
+    price move at the entry rate (trading) and the change of the dollar since entry (currency). Tax: 25% of this
+    calendar year's net realized gain (losses offset gains inside the year), as if nothing else offsets it."""
+    year = str(now.year)
+    realized = sum(t.get("pnl_ils") or 0.0 for t in trades)
+    realized_year = sum(t.get("pnl_ils") or 0.0 for t in trades if str(t.get("day", "")).startswith(year))
+    open_trading = open_fx = 0.0
+    for sym, p in positions.items():
+        px, efx = prices.get(sym, p["last"]), p.get("fx") or fx
+        open_trading += p["shares"] * (px - p["entry"]) * efx
+        open_fx += p["shares"] * px * (fx - efx)
+    tax = CAPITAL_GAINS_TAX * max(0.0, realized_year)
+    return dict(trading_pnl_ils=round(realized + open_trading, 2), fx_pnl_ils=round(open_fx, 2),
+                tax_year_ils=round(tax, 2), after_tax_pnl_ils=round(realized + open_trading + open_fx - tax, 2))
 
 
 TASE_OUTCOME = {"ny_price": "target", "stop": "stop", "day_stop": "stop", "day_target": "target"}   # other exits (close, vwap, desk) read as "time"

@@ -49,6 +49,14 @@ class MixPaperTest(unittest.TestCase):
         MX.deposit_due(b, date(2027, 2, 20))
         self.assertEqual(MX.summary(b)["deposited_ils"], 24000.0)
 
+    def test_tax_only_on_gain(self):
+        b = MX.empty_book()
+        self.assertEqual(MX.summary(b)["tax_if_sold_ils"], 0.0)
+        b["ny_ils"] += 1000
+        s = MX.summary(b)
+        self.assertAlmostEqual(s["tax_if_sold_ils"], 250.0, places=2)
+        self.assertAlmostEqual(s["after_tax_equity_ils"], 20750.0, places=2)
+
     def test_save_load(self):
         p = os.path.join(tempfile.mkdtemp(), "x", "book.json")
         b = MX.empty_book()

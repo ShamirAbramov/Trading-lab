@@ -565,6 +565,7 @@ function robotCard() {
     <div style="display:flex;gap:10px;margin-top:10px">
       <div style="flex:1"><div class="mut" style="font-size:12px">שווי החשבון</div><div class="num" style="font-size:22px;font-weight:800">${ils(sm.equity_ils ?? 20000)}</div><div class="${cls(sm.ret_pct)}" style="font-weight:700">${sm.ret_pct != null ? pctTxt(sm.ret_pct) : "מתחיל עכשיו"}</div></div>
       <div style="flex:1"><div class="mut" style="font-size:12px">היום</div><div class="num ${cls(sm.today_pnl_ils)}" style="font-size:22px;font-weight:800">${sm.today_pnl_ils ? (sm.today_pnl_ils > 0 ? "+" : "") + ils(sm.today_pnl_ils) : "₪0"}</div><div class="mut" style="font-size:12px">${sm.trades ? `${sm.trades} עסקאות · ${sm.win_rate_pct}% ברווח` : "עוד אין עסקאות"}</div></div></div>
+    ${sm.after_tax_pnl_ils != null ? `<div class="mut" style="margin-top:8px;font-size:12.5px">מסחר ${sm.trading_pnl_ils >= 0 ? "+" : ""}${ils(sm.trading_pnl_ils)} · שער הדולר ${sm.fx_pnl_ils >= 0 ? "+" : ""}${ils(sm.fx_pnl_ils)} · מס 25% השנה ${ils(sm.tax_year_ils)} · <b>נשאר אחרי מס ${sm.after_tax_pnl_ils >= 0 ? "+" : ""}${ils(sm.after_tax_pnl_ils)}</b></div>` : ""}
     ${pos ? `<div class="mut" style="margin-top:10px;font-size:13px">${Object.keys(r.positions).length} פוזיציות פתוחות — מופיעות למעלה</div>` : ""}
     ${dayTable(sm.by_day)}
     ${ord ? `<div style="margin-top:10px;font-size:13px" class="mut">פעולות אחרונות</div>${ord}` : ""}
@@ -837,6 +838,7 @@ function cryptoCard() {                    // the crypto paper books (virtual mo
     <div style="display:flex;justify-content:space-between"><div><b>${ils(m.equity_ils)}</b><div class="mut" style="font-size:12.5px">הופקד ${ils(m.deposited_ils)} · מ-${esc(m.start)}</div></div>
     <div style="text-align:left"><div class="num ${cls(m.return_pct)}" style="font-weight:800">${m.return_pct >= 0 ? "+" : ""}${m.return_pct}%</div><div class="mut" style="font-size:12px">תשואה בלי ההפקדות</div></div></div>
     <div class="mut" style="font-size:12.5px;margin-top:6px">קריפטו ${Math.round(100 * m.weights.crypto)}%: ${ils(m.crypto_ils)} · ${m.crypto_trades} עסקאות · ניו יורק ${Math.round(100 * m.weights.ny)}% (${esc(m.etf)} בלילה): ${ils(m.ny_ils)} · ${m.nights} לילות</div>
+    ${m.after_tax_equity_ils != null ? `<div class="mut" style="font-size:12.5px;margin-top:4px">אחרי מס 25% אם מוכרים היום: ${ils(m.after_tax_equity_ils)}</div>` : ""}
     <div class="mut" style="font-size:12px;margin-top:4px">כסף וירטואלי בלבד. בבדיקות 2023-2026 ‏+4.4% בחודש, עוד לא הוכח קדימה.</div></div>` : "";
   if (!rows.length) return mixHtml;
   return mixHtml + `<div class="sec"><h2>🪙 קריפטו בנייר</h2></div>` + rows.map(({nm, t}) => `<div class="card" style="border:1px solid var(--line);margin-bottom:8px" onclick="openChart('${t.coin}-USD','${t.coin}')">

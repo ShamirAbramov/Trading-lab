@@ -23,6 +23,10 @@ ACCOUNT_ILS = 20000.0
 PER_TRADE = ACCOUNT_ILS / 3
 MAX_OPEN = 3
 FEE = 0.001                 # per side (exchange taker fee)
+# Owner 22.12 ("תוסיף את כולם", the exchange is ours to pick): OKX, the cheapest exchange a robot can use from Israel
+# (experiments/crypto_fee_sens.py): small-account maker 0.08% for resting limits (the limit rule's entry and its
+# target), taker 0.10% for market orders (stops, time exits, the flush rule's entries).
+FEE_MAKER, FEE_TAKER = 0.0008, 0.0010
 DROP, VOL_MULT = 0.05, 10.0
 TARGET, STOP, HOLD_MIN = 0.05, 0.04, 30
 COINS = ["BTC", "ETH", "SOL", "XRP", "DOGE", "ADA", "SHIB", "DOT", "LINK", "LTC", "AVAX", "FIL", "NEAR", "ETC", "BCH",
@@ -85,7 +89,7 @@ def open_limit(book: dict, coin: str, fill: dict, now_bar_end: datetime) -> Opti
              hold_min=LIMIT_HOLD_MIN, day=now_bar_end.astimezone(IL).date().isoformat())
     book["seen"][key] = "opened"
     if fill["bar_low"] <= t["entry"] * (1 - LIMIT_STOP):             # the fill bar went on down to the stop
-        ret = -LIMIT_STOP - 0.001 - 2 * FEE
+        ret = -LIMIT_STOP - 0.001 - FEE_MAKER - FEE_TAKER
         t.update(exit=round(t["entry"] * (1 - LIMIT_STOP), 10), exit_reason="stop", closed_at=now_bar_end.isoformat(),
                  ret_pct=round(100 * ret, 3), pnl_ils=round(t["size_ils"] * ret, 2))
         book["closed"].append(t)
@@ -144,7 +148,10 @@ def manage(book: dict, coin: str, bars_after: List[dict], now: datetime) -> List
         if why is None and now >= end + timedelta(minutes=5) and px is not None:
             why = "time"
         if why:
-            ret = px / t["entry"] - 1 - 2 * FEE
+            limit_entry = t.get("limit") is not None
+            fee_in = FEE_MAKER if limit_entry else FEE_TAKER
+            fee_out = FEE_MAKER if (why == "target" and limit_entry) else FEE_TAKER
+            ret = px / t["entry"] - 1 - fee_in - fee_out
             t.update(exit=round(px, 8), exit_reason=why, closed_at=now.isoformat(), ret_pct=round(100 * ret, 3),
                      pnl_ils=round(t["size_ils"] * ret, 2))
             book["open"].remove(t)

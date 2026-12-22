@@ -24,6 +24,7 @@ START = "2026-12-23"
 ACCOUNT_ILS, DEPOSIT_ILS = 20000.0, 2000.0
 W_CRYPTO, W_NY = 0.629, 0.371
 ETF, NY_COST = "SOXL", 0.0005
+TAX = 0.25
 
 
 def empty_book() -> dict:
@@ -108,7 +109,10 @@ def add_nights(book: dict, bars: List) -> List[dict]:
 def summary(book: dict) -> Dict:
     months = {m: round(100 * (v["nav_end"] / v["nav_start"] - 1), 2) for m, v in sorted(book["months"].items())
               if v.get("nav_start")}
+    gain = equity(book) - book["deposited"]
+    tax = TAX * max(0.0, gain)                       # owner 22.12: 25% capital-gains tax, as if all sold today
     return dict(equity_ils=round(equity(book), 2), deposited_ils=round(book["deposited"], 2),
+                tax_if_sold_ils=round(tax, 2), after_tax_equity_ils=round(equity(book) - tax, 2),
                 return_pct=round(100 * (nav(book) - 1), 2), crypto_ils=round(book["crypto_ils"], 2),
                 ny_ils=round(book["ny_ils"], 2), crypto_trades=len(book["crypto_done"]), nights=len(book["nights"]),
                 months_pct=months)
