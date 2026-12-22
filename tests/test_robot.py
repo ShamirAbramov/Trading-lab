@@ -197,3 +197,6 @@ def test_tel_aviv_log_shows_the_real_exit(tmp_path):
     assert (log["CLS"]["outcome"], log["CLS"]["exit"]) == ("time", 10.3)
     assert log["ICL"]["opened"] == now.isoformat()            # no live times: falls back to the booking time, as before
     assert round(bot.s["cash_ils"] - 20000.0, 2) == round(80.92 - 29.92 - 250.23 + 48.0 + 28.0, 2)   # P&L unchanged
+    notes = {o["symbol"]: o["note"] for o in bot.s["orders"]}   # Codex 19.12: the order note follows the real exit too
+    assert "יציאה ₪285.49" in notes["ORA"] and "286.0" not in notes["ORA"]
+    assert "סגירה ₪10.5" in notes["OLD"] and "סגירה ₪10.3" in notes["CLS"]
