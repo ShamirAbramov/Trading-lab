@@ -61,7 +61,8 @@ US_TRADING = True          # New York breakouts trade in the PAPER account again
                            # וירטואלי". (Tracking only from 13.12: A 2 of 11 in profit, avg -0.76R; B 51 of 133, -0.32R.)
                            # Every limit still applies: no entry in the first hour, the daily ₪200 target and its rising
                            # rule (one shared day with Tel Aviv), the daily and weekly loss caps, the 10% drawdown stop.
-TASE_RESERVE_UNTIL_MIN = 17 * 60 + 30   # Israel time: the Tel Aviv reserve stops holding money after its close
+TASE_RESERVE_UNTIL_MIN = 16 * 60   # Israel time: Tel Aviv holds the whole account only until 16:00 (owner 22.12 "תל אביב
+                                   # מחזיקה את כל הכסף עד 16:00"). New York's first entry is 17:30, after Tel Aviv's 17:25 close.
 MAX_FEE_SHARE_OF_RISK = 0.25   # skip a trade whose round-trip fees would eat over a quarter of its risk (9.12: 1 share
                                # of NU, ₪0.4 of risk and ₪6 of fees -> -16.8R)
 TASE_FRACTION = 1.0        # Tel Aviv may use the whole free cash (New York is tracking-only); each trade a fixed
@@ -100,9 +101,10 @@ class Robot:
         return self.s["cash_ils"] + sum(p["shares"] * prices.get(sym, p["last"]) * fx for sym, p in self.s["positions"].items())
 
     def free_cash(self, now=None) -> float:
-        """Cash not already used: minus what today's Tel Aviv trades are holding. Tel Aviv never holds past its
-        17:25 close, so from 17:30 Israel time (or on a later day) its reserve no longer holds money, even before
-        the evening run books the day (that run starts at 17:40; New York's first entries come at 17:30)."""
+        """Cash not already used: minus what today's Tel Aviv trades are holding, until 16:00 Israel time (owner
+        22.12) or on a later day. The evening run that books Tel Aviv starts only at 17:40, and New York may enter
+        from 17:30, so without this New York found no cash. In winter New York's first entry (17:30) comes after
+        Tel Aviv's 17:25 close, so the money is never used twice; when the US clocks move first (March) it is 16:30."""
         r = self.s.get("tase_reserved") or {}
         held = r.get("ils", 0.0)
         if held and now is not None:
