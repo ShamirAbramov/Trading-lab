@@ -25,6 +25,7 @@ from datetime import datetime, timedelta
 from typing import Dict, List, Optional
 
 from . import radar
+from .paper_audit import payoff, reconciled
 from .core import calendar as cal
 from .core.io import read_json, write_json
 
@@ -346,9 +347,13 @@ class Robot:
     def summary(self, prices: Dict[str, float], fx: float, now) -> dict:
         eq = self.equity(prices, fx)
         tr = self.s["trades"]
+        legacy = any(r.get("market") == "תל אביב" and not r.get("exit_reason") for r in tr)
+        days = (read_json(os.path.join(self.home, "tase.json")) or {}).get("days", {}) if legacy else {}
+        view = reconciled(tr, days, _tase_exit, TASE_OUTCOME)
         wins = [t for t in tr if t["pnl_ils"] > 0]
         return dict(equity_ils=round(eq, 2), ret_pct=round(100 * (eq / self.s["start_ils"] - 1), 2),
                     pnl_ils=round(eq - self.s["start_ils"], 2), trades=len(tr), by_day=by_day(tr),
+                    payoff_window=payoff(tr), reconciled_trades=[r for r in view if r.get("audit")],
                     win_rate_pct=round(100 * len(wins) / len(tr), 1) if tr else None,
                     today_pnl_ils=self.today(now)["pnl_ils"], status=self.status(now))
 

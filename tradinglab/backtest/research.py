@@ -123,7 +123,7 @@ def research(series: List[Series], cfg: EngineConfig, strategies: Optional[List[
 
 def save_evidence(ev: dict, path: str) -> None:
     from ..core.io import write_json
-    write_json(path, ev, indent=1)
+    write_json(path, dict(ev, published_at=datetime.now().astimezone().isoformat()), indent=1)
 
 
 def load_evidence(path: str) -> Optional[dict]:

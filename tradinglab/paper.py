@@ -13,7 +13,7 @@ from datetime import date, datetime, timedelta, timezone
 from typing import Callable, List, Optional
 
 from .alerts import AlertHub
-from .backtest.metrics import summarize
+from .backtest.metrics import MIN_TRADES_FOR_EVIDENCE, summarize
 from .backtest.research import load_evidence
 from .config import Workspace
 from .core.io import read_json, write_json
@@ -23,6 +23,7 @@ from .data.providers import Provider, ProviderError
 from .engine.engine import Engine
 from .news.analyzer import load_cached
 from .ranking import strategy_priority
+from .paper_audit import proof_set, attribution, concentration
 
 UTC = timezone.utc
 PAPER_TAG = "סימולציה — כסף וירטואלי"
@@ -77,9 +78,10 @@ DROP_AFTER_RUNS = 48     # ~2 days of hourly swing steps / a few hours of day st
 
 
 class PaperBook:
-    def __init__(self, ws: Workspace, mode: str):
+    def __init__(self, ws: Workspace, mode: str, *, proof=False):
+        self.proof = proof
         self.ws, self.mode = ws, mode
-        self.dir = os.path.join(ws.home, "paper", mode)
+        self.dir = os.path.join(ws.home, "paper_proof" if proof else "paper", mode)
         self.engine: Optional[Engine] = None
         self.meta: dict = {}
 
@@ -93,7 +95,8 @@ class PaperBook:
         ev = load_evidence(os.path.join(self.ws.home, f"evidence_{self.mode}.json"))
         e = self.engine
         e.blackout_fn, e.news_risk_fn = b, r
-        e.priority_fn = strategy_priority(ev) if ev else None
+        e.proof_rules = proof_set(ev, self.mode, MIN_TRADES_FOR_EVIDENCE) if self.proof else None
+        e.priority_fn = strategy_priority(ev) if ev and (not self.proof or e.proof_rules) else None
         if e.risk:
             e.risk.blackout_fn, e.risk.news_risk_fn = b, r
             e.risk.kill_path = self.ws.kill_switch
@@ -314,7 +317,7 @@ class PaperBook:
         self.meta["last_step"] = now.isoformat()
         self.meta["last_bars"] = n
         sent = 0
-        if alerts and new:
+        if alerts and new and not self.proof:
             prefix = "[דמו סינתטי] " if self.meta.get("synthetic") else "[נייר] "
             sent = alerts.from_events(new, prefix)
         self.save()
@@ -345,7 +348,11 @@ class PaperBook:
                 for s, st in e.state.items() if st.pend_entry]
         exits = [dict(symbol=s, reason=st.pend_exit) for s, st in e.state.items()
                  if st.pend_exit and pf and s in pf.positions]
-        return dict(exists=True, mode=self.mode, pending_exits=exits, label=PAPER_TAG, synthetic=self.meta.get("synthetic", False),
+        return dict(exists=True, mode=self.mode, proof=self.proof,
+                    eligible_strategies=sorted(e.proof_rules) if self.proof else None,
+                    attribution=attribution(pf, e.cfg.start_ils, day) if pf else None,
+                    by_entry_et=concentration(e.trades, cal.ET),
+                    selection=getattr(e, "selection", []), pending_exits=exits, label=PAPER_TAG, synthetic=self.meta.get("synthetic", False),
                     sources=self.meta.get("sources"), created=self.meta.get("created"),
                     last_step=self.meta.get("last_step"), last_bar=e.last_time.isoformat() if e.last_time else None,
                     fetch_errors=self.meta.get("last_fetch_errors", {}),
