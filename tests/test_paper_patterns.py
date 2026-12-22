@@ -237,6 +237,23 @@ class Opening15Test(unittest.TestCase):
                 stop[5] = (25, 102, 104, low, 103, 500)
                 self.assertEqual(PP.opening15_trade(stop, 100, end)["reason"], "stop")
 
+    def test_opening15_a_missing_volume_or_baseline_drops_the_day(self):
+        """Codex 22.12 on #1 (its test, from its local branch codex/qa-null-volume): a baseline or an opening-bar volume
+        of None crashed instead of dropping the day. A real 0 volume still counts."""
+        for end in (205, 385):
+            rows = [(m, 100, 101, 99, 100, 500) if m < 15 else
+                    (m, 102, 104, 101, 103, 500) for m in range(0, end + 1, 5)]
+            with self.subTest(end=end, baseline=None):
+                self.assertIsNone(PP.opening15_trade(rows, None, end))
+            for i in range(3):
+                sample = rows.copy()
+                sample[i] = (*rows[i][:5], None)
+                with self.subTest(end=end, minute=i * 5):
+                    self.assertIsNone(PP.opening15_trade(sample, 100, end))
+                sample[i] = (*rows[i][:5], 0)
+                self.assertEqual(PP.opening15_trade(sample, 100, end)["reason"], "close")
+                self.assertIsNone(PP.opening15_trade(sample, 112, end))
+
     def test_gap_candidates(self):
         rows = [("2026-12-%02d" % (i + 1), 10.0, 10.0, 3e6) for i in range(25)]
         rows.append(("2026-12-26", 10.6, 10.8, 3e6))

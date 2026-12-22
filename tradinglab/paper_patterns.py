@@ -149,13 +149,13 @@ def opening15_trade(bars5: Sequence[Tuple[int, float, float, float, float, float
     last_min: minutes after 9:30 of the session's last 5-minute bar (385 on a full day, 205 on a 13:00 early close;
     see session_last_min). Returns the trade dict or None (no setup / no break / a bar missing before the exit)."""
     bars5 = _rows_per_day(bars5) if bars5 else bars5   # Codex 21.12: one bar per minute; an identical repeat counts
-    if not bars5 or not math.isfinite(normal5) or normal5 <= 0:   # once, two different bars at one minute drop
+    if not bars5 or normal5 is None or not math.isfinite(normal5) or normal5 <= 0:   # once, two different bars at one minute drop
         return None                                               # the day; a NaN/inf baseline drops it (Codex 21.12)
     first = [b for b in bars5 if b[0] < 15]
     if [b[0] for b in first] != [0, 5, 10]:             # all three opening bars, each once, before the volume test
         return None
-    if any(b[5] < 0 for b in first):                    # Codex 21.12: 500, -100, 500 summed to 900 and passed
-        return None
+    if any(b[5] is None or b[5] < 0 for b in first):    # Codex 21.12: 500, -100, 500 summed to 900 and passed;
+        return None                                     # a None volume crashed (Codex 22.12)
     opening_volume = sum(b[5] for b in first)           # Codex 21.12: a NaN or inf volume made the comparison pass
     if not math.isfinite(opening_volume) or opening_volume < 9 * normal5:
         return None
