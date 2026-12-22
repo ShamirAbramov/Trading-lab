@@ -1717,6 +1717,12 @@ def build_site(home: str, out: str, repo: Optional[str] = None) -> str:
     if compact:
         upd = (_read(os.path.join(md, "daily.json")) or _read(os.path.join(md, "prev_daily.json")) or {}).get("updated")
         dump("market_daily.json", dict(updated=upd, bars=compact, full="bars/"))
+    cpd = os.path.join(ws.home, "crypto_paper")             # crypto paper books (virtual money)
+    if os.path.isdir(cpd):
+        dump("crypto_paper.json", dict(flush=_read(os.path.join(cpd, "book.json")), limit=_read(os.path.join(cpd, "limit.json"))))
+    chd = os.path.join(md, "charts")                       # candle charts (charts.py), one file per symbol
+    if os.path.isdir(chd):
+        shutil.copytree(chd, os.path.join(data, "charts"), dirs_exist_ok=True)
     cur_i, prev_i = _read(os.path.join(md, "intraday.json")), _read(os.path.join(md, "prev_intraday.json"))
     if cur_i or prev_i:
         dump("market_intraday.json", cur_i or prev_i)

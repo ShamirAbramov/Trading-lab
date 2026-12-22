@@ -11,6 +11,8 @@ if git ls-remote --exit-code --heads origin gh-pages >/dev/null 2>&1; then
   git show FETCH_HEAD:data/market_intraday.json > lab/market/prev_intraday.json 2>/dev/null || rm -f lab/market/prev_intraday.json
   rm -rf lab/market/prev_bars && mkdir -p lab/market/prev_bars
   git archive FETCH_HEAD data/bars 2>/dev/null | tar -x -C lab/market/prev_bars --strip-components=2 2>/dev/null || true
+  mkdir -p lab/market/charts                                      # charts: keep the published files when a new run starts
+  [ -n "$(ls -A lab/market/charts 2>/dev/null)" ] || git archive FETCH_HEAD data/charts 2>/dev/null | tar -x -C lab/market/charts --strip-components=2 2>/dev/null || true
 else
   rc=$?
   # --exit-code is 2 for a genuinely missing branch. Connectivity/auth failures are not a first publish.
