@@ -82,3 +82,6 @@ checked by the authenticated runner; failures are explicitly recorded.
 Official Alpaca references: [Stock SDK requests](https://alpaca.markets/sdks/python/api_reference/data/stock/requests.html),
 [StockHistoricalDataClient](https://alpaca.markets/sdks/python/api_reference/data/stock/historical.html),
 [Historical SIP limitation](https://docs.alpaca.markets/us/v1.4.2/docs/market-data-faq).
+
+## Repository visibility guard [DOT]
+If the code repository is public, the acquisition and replay can run only in ephemeral runner storage; raw minute bars, membership lists, and resumable chunks are not uploaded or committed. Only sanitized counts and aggregate replay metrics are retained. If the repository is private, a bounded raw artifact can be retained for an independently verified replay. Credentials stay in configured GitHub secrets and the API uses read-only market-data calls. A public repository cannot serve as the private permanent historical archive.

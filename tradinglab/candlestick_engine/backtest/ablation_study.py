@@ -161,7 +161,7 @@ def prepare_candidates(sessions,eligibility=None,start=None,end=None,raw_price_f
     return out,counts
 
 
-def study(sessions, *, start=START, end="2026-12-18",eligibility=None,source=None,raw_price_floor=None):
+def study(sessions, *, start=START, end="2026-12-18",eligibility=None,source=None,raw_price_floor=None,aggregate_logs=False):
     groups=defaultdict(list);coverage=defaultdict(Counter);counts={};symbols=[]
     for sym,ss in groupby(sessions,key=lambda s:s.symbol):
         if sym in symbols:raise ValueError("session input must be grouped by symbol")
@@ -175,7 +175,7 @@ def study(sessions, *, start=START, end="2026-12-18",eligibility=None,source=Non
                     if s.status=="complete":coverage[d]["rank_eligible_complete"]+=1
         cs,stats=prepare_candidates(ss,eligibility,start,end,raw_price_floor=raw_price_floor);counts[sym]=dict(stats)
         for arm,items in cs.items():groups[arm].extend(c for c in items if start<=c.day<=end)
-        print("ABLATION_SYMBOL",sym,dict(stats),flush=True)
+        if not aggregate_logs:print("ABLATION_SYMBOL",sym,dict(stats),flush=True)
     days=[str(d) for d in calendar.trading_days(date.fromisoformat(start),date.fromisoformat(end))]
     if eligibility is not None:
         for d in days:
@@ -253,6 +253,7 @@ def main():
     ap.add_argument("--symbols",nargs="+");ap.add_argument("--eligibility-json",type=Path)
     ap.add_argument("--start",default=None);ap.add_argument("--end",default=None)
     ap.add_argument("--raw-price-floor",type=float,default=None)
+    ap.add_argument("--aggregate-logs",action="store_true")
     args=ap.parse_args();rank=None
     if args.eligibility_json:
         raw=json.loads(args.eligibility_json.read_text())
@@ -273,10 +274,10 @@ def main():
         if args.raw_price_floor is not None:raise ValueError("raw price floor requires raw SIP archive provenance")
         warm=str(date.fromisoformat(start)-timedelta(days=120))
     report=study(ar.sessions(warm,end,symbols=args.symbols),start=start,end=end,eligibility=rank,
-                 source=ar.metadata,raw_price_floor=args.raw_price_floor)
+                 source=ar.metadata,raw_price_floor=args.raw_price_floor,aggregate_logs=args.aggregate_logs)
     args.out.parent.mkdir(parents=True,exist_ok=True)
     args.out.write_text(json.dumps(report,indent=2,allow_nan=False))
     write_markdown(report,args.out.with_suffix(".md"))
-    print("ABLATION_JSON",json.dumps({k:v for k,v in report.items() if k not in ("coverage","signal_diagnostics")},allow_nan=False,separators=(",",":")),flush=True)
+    print("ABLATION_JSON",json.dumps({k:v for k,v in report.items() if k not in (("coverage","signal_diagnostics","symbols") if args.aggregate_logs else ("coverage","signal_diagnostics"))},allow_nan=False,separators=(",",":")),flush=True)
 
 if __name__=="__main__":main()

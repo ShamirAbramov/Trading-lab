@@ -1,10 +1,6 @@
 name: Candlestick isolated ablation [DOT]
 on:
-  push:
-    branches: [research/candlestick-engine-dot]
-    paths:
-      - 'tradinglab/candlestick_engine/backtest/ablation_study.py'
-      - '.github/workflows/candlestick-ablation-dot.yml'
+  # The initial archived study is already running; explicit reruns only.
   workflow_dispatch:
 permissions:
   contents: read
