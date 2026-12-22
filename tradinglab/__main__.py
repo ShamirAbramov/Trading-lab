@@ -557,6 +557,15 @@ def main(argv=None):
     p.set_defaults(fn=cmd_paper)
     p = sub.add_parser("ui", help="Hebrew management UI (phone-friendly)"); common(p, False)
     p.add_argument("--port", type=int); p.add_argument("--host", default="0.0.0.0"); p.set_defaults(fn=cmd_ui)
+    p = sub.add_parser("research-vwap-pullback", help="offline A/B replay on a verified local minute archive")
+    from .research_vwap_pullback import add_arguments as add_vwap_research_arguments
+    add_vwap_research_arguments(p)
+    p = sub.add_parser("research-daily-swing", help="offline daily momentum A/B replay")
+    from .research_daily_swing import add_arguments as add_daily_swing_arguments
+    add_daily_swing_arguments(p)
+    p = sub.add_parser("research-daily-mean-reversion", help="offline RSI-2 versus pullback A/B replay")
+    from .research_daily_mean_reversion import add_arguments as add_daily_mean_arguments
+    add_daily_mean_arguments(p)
     p = sub.add_parser("alert-test", help="send a test notification"); common(p, False, False); p.set_defaults(fn=cmd_alert_test)
     p = sub.add_parser("cloud", help="GitHub Actions jobs: run | research | site | kill | test-alert"); common(p, True, False)
     p.add_argument("action", choices=["run", "research", "site", "kill", "test-alert", "demo-signal", "session", "watch", "premarket", "afterhours", "tase-morning", "tase-evening", "tase-live", "missed", "strategy-track", "opening", "universe", "agents", "ml-train"])
