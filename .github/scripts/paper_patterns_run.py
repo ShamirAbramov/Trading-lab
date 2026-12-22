@@ -39,7 +39,9 @@ def ohlc(al, syms, start, end):
                 p["page_token"] = token
             js = al._call(p)
             for s, bs in (js.get("bars") or {}).items():
-                out.setdefault(s, []).extend((b["t"][:10], float(b["o"]), float(b["c"]), float(b["v"])) for b in bs)
+                out.setdefault(s, []).extend((PP._ny_day(b["t"]).isoformat(), float(b["o"]), float(b["c"]), float(b["v"]))
+                                             for b in bs if PP._ny_day(b["t"]))   # a stamp that can't be placed in
+                                                                                  # New York is skipped (Codex 20.12)
             token = js.get("next_page_token")
             if not token:
                 return
@@ -90,45 +92,16 @@ def harmonic_scan(al, book, window):
 
 
 def harmonic_update(al, book, spy_days, today):
-    """Fill entries and exits of every harmonic trade not closed yet."""
+    """Fill entries and exits of every harmonic trade not closed yet (logic in paper_patterns.harmonic_update)."""
     todo = [(c, t) for c in book["cohorts"] for t in c["trades"] if t["status"] != "closed"]
     if not todo:
         return
     first = min(c["signal_day"] for c, _ in todo)
     b = R.bars(al, sorted({t["symbol"] for _, t in todo}), first, today.isoformat(), "split")
-    spy_px = dict(spy_days)
-    days_all = [d for d, _ in spy_days]
-    for c, t in todo:
-        ser = [(d, p) for d, p, _ in b.get(t["symbol"], []) if d >= c["signal_day"]]
-        after = [d for d in days_all if d > c["signal_day"]]
-        if not ser or ser[0][0] != c["signal_day"] or not after:
-            if len(after) > AP.STALE_DAYS:
-                t.update(status="closed", reason="no_bars")
-            continue
-        sig_px = ser[0][1]
-        stop, tgt = sig_px * t["stop_ratio"], sig_px * t["target_ratio"]
-        nxt = [x for x in ser[1:]]
-        if t["status"] == "pending":
-            if not nxt or nxt[0][0] != after[0]:
-                if nxt or len(after) > AP.STALE_DAYS:
-                    t.update(status="closed", reason="no_entry_bar")
-                continue
-            e = nxt[0][1]
-            if e <= stop or e >= tgt:
-                t.update(status="closed", reason="past_level_at_entry", entry_day=nxt[0][0])
-                continue
-            t.update(status="open", entry_day=nxt[0][0], entry_px=e, spy_entry=spy_px.get(nxt[0][0]))
-        e = t["entry_px"]
-        later = [x for x in ser if x[0] > t["entry_day"]]
-        ex_day, ex_px, why = PP.run_harmonic_trade(e, stop, tgt, later)
-        if ex_day is None:
-            if later:
-                t.update(last_day=later[-1][0], last_px=later[-1][1], ret_open=round(later[-1][1] / e - 1 - 2 * PP.COST, 5))
-            continue
-        spy_exit = spy_px.get(ex_day)
-        t.update(status="closed", exit_day=ex_day, exit_px=ex_px, reason=why, ret=round(ex_px / e - 1 - 2 * PP.COST, 5),
-                 spy_ret=round(spy_exit / t["spy_entry"] - 1, 5) if spy_exit and t.get("spy_entry") else None)
-        t.pop("ret_open", None)
+    # SPY from the earliest open signal, in the same fetch basis as the stocks: the 60 days main() reads can
+    # miss an old trade's entry day, and the book now waits rather than use a stored SPY entry.
+    spy = [(d, c) for d, c, _ in R.bars(al, ["SPY"], first, today.isoformat(), "split")["SPY"]]
+    PP.harmonic_update(book, {s: [(d, p) for d, p, _ in v] for s, v in b.items()}, spy)
 
 
 def opening15(al, book, window):
@@ -143,16 +116,16 @@ def opening15(al, book, window):
             s0, e0 = datetime(y, m, d, 13, 0, tzinfo=timezone.utc), datetime(y, m, d, 21, 5, tzinfo=timezone.utc)
             got = al.bars([c[0] for c in cands], "5Min", s0, e0)
             dopen = {s: next((r[1] for r in daily[s] if r[0] == day), None) for s, _, _ in cands}
+            last_min = PP.session_last_min(day)          # 385, or 205 on an early close (Codex 21.12)
             for s, g, normal5 in cands:
                 bl = []
                 for b in got.get(s, []):
-                    et = b.time.astimezone(NY)
-                    mins = et.hour * 60 + et.minute - 570
-                    if 0 <= mins <= 385:
+                    mins = PP.bar_minute(b.time.astimezone(NY))   # None off the 5-minute grid (Codex 21.12)
+                    if last_min is not None and mins is not None and 0 <= mins <= last_min:
                         bl.append((mins, b.open, b.high, b.low, b.close, b.volume))
                 if not bl or not dopen.get(s) or abs(bl[0][1] / dopen[s] - 1) > 0.03:
                     continue
-                tr = PP.opening15_trade(bl, normal5)
+                tr = PP.opening15_trade(bl, normal5, last_min)
                 if tr:
                     trades.append(dict(symbol=s, gap=round(g, 4), status="closed", entry_day=day, exit_day=day, **tr))
         book["cohorts"].append({"signal_day": day, "candidates": len(cands), "trades": trades})
