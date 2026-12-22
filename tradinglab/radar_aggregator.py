@@ -7,6 +7,8 @@ from math import isfinite
 from urllib.parse import urlsplit, urlunsplit
 from zoneinfo import ZoneInfo
 
+from .event_radar.tase_opening import MIN_TURNOVER_ILS, MAX_TASE_QUOTE_AGE
+
 IL = ZoneInfo("Asia/Jerusalem")
 UTC = timezone.utc
 SCHEMA_VERSION = "1.0.0"
@@ -79,6 +81,9 @@ def _record(raw, gen, expected_market=None):
             or not aid or not symbol or observed is None or not gen-timedelta(hours=24) <= observed <= gen):
         return None
     event, quote = timestamp(raw.get("event_time")), timestamp(raw.get("quote_time"))
+    evaluated = timestamp(raw.get("eligibility_time"))
+    if evaluated is None or not observed <= evaluated <= gen:
+        evaluated = observed
     if event and event > observed:
         event = None
     if quote and quote > gen:
@@ -93,6 +98,8 @@ def _record(raw, gen, expected_market=None):
         reasons = "INVALID_SAFETY_STATE"
     elif reasons:
         reasons = reasons.upper()
+    elif market == "TASE" and symbol == "UNMAPPED.TA":
+        reasons = "UNKNOWN_SYMBOL_MAPPING"
     elif event is None or quote is None:
         reasons = "MISSING_DATA"
     elif expected == BLOCKED:
@@ -109,11 +116,23 @@ def _record(raw, gen, expected_market=None):
             reasons = "WIDE_SPREAD"
         elif m["dollar_or_ils_volume"] <= 500_000:
             reasons = "LOW_DOLLAR_VOLUME"
+    # Independent TASE validation so an improperly constructed batch cannot
+    # promote unmapped or thin shares. Retained old watches become stale rather
+    # than being advertised as current executable opportunities.
+    if market == "TASE" and not reasons:
+        if symbol == "UNMAPPED.TA":
+            reasons = "UNKNOWN_SYMBOL_MAPPING"
+        elif m["dollar_or_ils_volume"] is None or not m["last_price"]:
+            reasons = "MISSING_DATA"
+        elif quote and (quote < gen - MAX_TASE_QUOTE_AGE or quote.astimezone(IL).date() != gen.astimezone(IL).date()):
+            reasons = "STALE_DATA"
+        elif m["dollar_or_ils_volume"] < MIN_TURNOVER_ILS:
+            reasons = "LOW_TURNOVER_ILS"
     status = BLOCKED if reasons else ACTIVE
     return dict(alert_id=aid, status=status, status_label_he=LABELS[status], market=market, symbol=symbol,
-                event_time_basis=_string(raw.get("event_time_basis"), 50), company_name=_string(raw.get("company_name")), trigger_type=_string(raw.get("trigger_type"), 80),
+                event_time_basis=_string(raw.get("event_time_basis"), 50), security_id=_string(raw.get("security_id"), 20), company_name=_string(raw.get("company_name")), trigger_type=_string(raw.get("trigger_type"), 80),
                 headline=_string(raw.get("headline"), 500), event_time=_iso(event), quote_time=_iso(quote),
-                detection_time=_iso(observed), metrics=m, is_simulated_fill=False,
+                detection_time=_iso(observed), eligibility_time=_iso(evaluated), metrics=m, is_simulated_fill=False,
                 eligibility=dict(liquidity_passed=not reasons, reject_reason=reasons, is_simulated_fill=False),
                 source_url=_url(raw.get("source_url")))
 
@@ -158,9 +177,11 @@ def aggregate(*, now: datetime, tase=None, us=None, previous=None) -> dict:
             if prior and item["market"] != prior["market"]:
                 conflicts.add(aid)
                 continue
-            if (prior is None or timestamp(item["detection_time"]) > timestamp(prior["detection_time"])
-                    or (timestamp(item["detection_time"]) == timestamp(prior["detection_time"])
-                        and item["status"] == BLOCKED)):
+            if (prior is None or timestamp(item["eligibility_time"]) > timestamp(prior["eligibility_time"])
+                    or (timestamp(item["eligibility_time"]) == timestamp(prior["eligibility_time"])
+                        and (timestamp(item["detection_time"]) > timestamp(prior["detection_time"])
+                             or (timestamp(item["detection_time"]) == timestamp(prior["detection_time"])
+                                 and item["status"] == BLOCKED)))):
                 merged[aid] = item
         if market:
             b = _mapping(batch)

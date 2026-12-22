@@ -109,11 +109,17 @@ class Scanner:
         self.evidence, self.news_fn, self.log = evidence_db, news_fn, log
         self.equity_usd, self.risk_pct = equity_usd, risk_pct
 
-    def fetch_daily(self, end: Optional[date] = None, days: int = 420) -> Dict[str, Series]:
+    def fetch_daily(self, end: Optional[date] = None, days: int = 420, deadline: Optional[float] = None,
+                    symbols: Optional[List[str]] = None) -> Dict[str, Series]:
         end = end or datetime.now(cal.ET).date()
         from .core.parallel import pmap
         out, errors = {}, {}
-        for sym, (ok, r) in pmap(lambda s: self.p.daily(s, end - timedelta(days=days), end), self.universe).items():
+        import time
+        def fetch(symbol):
+            if deadline is not None and time.monotonic() >= deadline:
+                raise ProviderError("scan time cap")
+            return self.p.daily(symbol, end - timedelta(days=days), end)
+        for sym, (ok, r) in pmap(fetch, self.universe if symbols is None else symbols).items():
             if ok:
                 out[sym] = r
             elif isinstance(r, ProviderError):

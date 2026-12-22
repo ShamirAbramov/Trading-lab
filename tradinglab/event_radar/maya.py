@@ -31,6 +31,8 @@ class MayaEvent:
     event_time: datetime
     detection_time: datetime
     source_url: str
+    company_name: str | None = None
+    security_id: str | None = None
     source: str = field(default="MAYA", init=False)
     market: str = field(default="TASE", init=False)
     disposition: str = field(default="WATCH_ONLY", init=False)
@@ -107,7 +109,15 @@ def normalize_maya(
     link = _official_link(row.get("source_url"))
     if link is None:
         return None
-    return MayaEvent(f"MAYA:{report_id}", symbol, category, title.strip(), published, detected, link)
+    name = row.get("company_name")
+    if not isinstance(name, str) or not name.strip():
+        name = None
+    sid = row.get("security_id")
+    sid = str(sid) if (type(sid) is int or isinstance(sid, str)) else None
+    if sid is not None and not re.fullmatch(r"[0-9]{1,20}", sid):
+        sid = None
+    return MayaEvent(f"MAYA:{report_id}", symbol, category, title.strip(), published, detected,
+                     link, name.strip() if name else None, sid.lstrip("0") or "0" if sid else None)
 
 
 def fetch_maya_events(
@@ -123,9 +133,12 @@ def fetch_maya_events(
     """
     if not isinstance(detection_time, datetime) or _utc(detection_time) is None:
         raise ValueError("detection_time must be a timezone-aware datetime")
-    found: dict[tuple[str, str], MayaEvent] = {}
+    found: dict[tuple[str, str, str], MayaEvent] = {}
     for row in fetch_rows():
         event = normalize_maya(row, detection_time=detection_time, category_map=category_map)
         if event is not None:
-            found.setdefault((event.event_id, event.symbol), event)
+            # Multiple unmapped companies may share a report ID; never collapse
+            # all of them into the same synthetic symbol.
+            identity = event.security_id or event.company_name or "" if event.symbol == "UNMAPPED.TA" else ""
+            found.setdefault((event.event_id, event.symbol, identity), event)
     return tuple(sorted(found.values(), key=lambda ev: (ev.event_time, ev.event_id, ev.symbol)))

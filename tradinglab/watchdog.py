@@ -60,7 +60,7 @@ def minutes_since_open(now: datetime) -> Optional[float]:
 
 def assess(now: datetime, live_runs: Optional[List[dict]], site: Dict[str, Optional[dict]]) -> List[dict]:
     """live_runs: GitHub API workflow_runs of live.yml (None = API unavailable).
-    site: parsed gh-pages data files by name (overview, settings, market_live); missing -> None."""
+    site: parsed gh-pages data files by name (overview, settings, market_live, scans); missing -> None."""
     out: List[dict] = []
 
     def add(sev, code, msg):
@@ -110,6 +110,30 @@ def assess(now: datetime, live_runs: Optional[List[dict]], site: Dict[str, Optio
     sw = _age_min(now, (health.get("swing") or {}).get("last_ok"))
     if sw is None or sw > SWING_SCAN_MAX_AGE:
         add("warning", "swing_scan_stale", f"Last successful swing scan: {('%.0f min' % sw) if sw is not None else 'never'} ago.")
+    # A fresh job heartbeat alone is not proof a usable swing scan was published.
+    # An omitted key denotes an older direct caller; an explicitly missing file
+    # from the independent publication check must degrade instead of looking green.
+    if "scan_swing" in site:
+        scan = site.get("scan_swing")
+        if not isinstance(scan, dict) or not scan:
+            add("warning", "swing_publication_missing", "The published swing scan is unavailable.")
+        else:
+            age = _age_min(now, scan.get("created"))
+            if age is None or not 0 <= age <= SWING_SCAN_MAX_AGE:
+                add("warning", "swing_publication_stale", "The published swing scan is not fresh.")
+            else:
+                requested, fetched = scan.get("universe"), scan.get("fetched")
+                counts_valid = (type(requested) is int and type(fetched) is int
+                                and 0 <= fetched <= requested and requested > 0)
+                if counts_valid:
+                    missing = requested - fetched
+                    # Keep single missing tickers visible in scan metadata without
+                    # creating a perpetual watchdog incident on a broad universe.
+                    if missing >= 25 or missing / requested >= 0.05:
+                        add("warning", "swing_publication_partial",
+                            f"Partial swing scan: {fetched} fresh of {requested} requested.")
+                elif scan.get("coverage_status") == "partial":
+                    add("warning", "swing_publication_partial", "Partial swing scan: coverage counts unavailable.")
     mins = minutes_since_open(now)
     if state == "open" and mins is not None and mins > 15:
         dy = _age_min(now, (health.get("day") or {}).get("last_ok"))
@@ -207,7 +231,7 @@ def main(argv=None) -> int:
                 runs = json.load(f).get("workflow_runs")
         except (OSError, ValueError, AttributeError):
             runs = None
-    site = {k: _load(a.site, k) for k in ("overview", "settings", "market_live", "scan_day")}
+    site = {k: _load(a.site, k) for k in ("overview", "settings", "market_live", "scan_day", "scan_swing")}
     fs = assess(now, runs, site)
     issue = None
     if a.issue:

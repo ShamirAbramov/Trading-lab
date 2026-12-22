@@ -26,6 +26,8 @@ from .news.sources import EdgarClient, FinnhubClient, RssClient
 from .paper import PaperBook
 from .scanner import ScanFilters, Scanner, save_scan
 
+SWING_FETCH_SEC = 900  # leave time for screening and enrichment before the 1500s outer cap
+SWING_SCAN_SEC = 1200  # network deadline; the shell timeout remains the hard backstop
 DAY_ENRICH_SEC = 20
 SCAN_FETCH_SEC = 180     # day scan: seconds for fetching 5-minute bars (14.12 median scan 228 s, 2 of 64 over 300 s)
 
@@ -225,6 +227,9 @@ class Cloud:
         return out
 
     def scan(self, mode: str, hub=None) -> int:
+        if mode == "swing":
+            with self.http.with_deadline(time.monotonic() + SWING_SCAN_SEC):
+                return self._scan(mode, hub)
         if mode != "day":
             return self._scan(mode, hub)
         self.last_scan_market_as_of = None
@@ -264,9 +269,39 @@ class Cloud:
         daily, intra = {}, {}
         sc.errors = {}
         if mode == "swing":
-            daily = {k: completed(v, self.now) for k, v in sc.fetch_daily(session_date).items()}
+            from . import swing_fetch
+            resume_path = os.path.join(self.ws.home, "cache", "swing-daily-resume.json")
+            expected = swing_fetch.completed_session(self.now)
+            resume_context = swing_fetch.cache_context(syms, self.ws.config["providers"], self.provider)
+            daily = swing_fetch.load_resume(resume_path, syms, expected, resume_context)
+            pending = [sym for sym in syms if sym not in daily]
+            phase(f"daily fetch starting ({len(pending)} remaining; {len(daily)} cached)")
+            fetch_deadline = time.monotonic() + SWING_FETCH_SEC
+            with self.http.with_deadline(fetch_deadline):
+                fetched = sc.fetch_daily(session_date, deadline=fetch_deadline, symbols=pending)
+            for sym, series in fetched.items():
+                series = completed(series, self.now)
+                if swing_fetch.valid_series(sym, series, expected):
+                    daily[sym] = series
+                else:
+                    sc.errors[sym] = "latest completed daily bar unavailable"
+            capped = sum("deadline" in str(e).lower() or "scan time cap" in str(e).lower()
+                         for e in sc.errors.values())
+            coverage = f"{len(daily)}/{len(syms)} fetched, {capped} capped"
+            phase(f"daily fetch done ({coverage})")
+            # Never advance heartbeat or replace the prior complete scan with a
+            # cap-truncated universe (or a largely unavailable feed). In particular,
+            # do not rerank day_universe or update portfolio tracking from such a batch.
+            if capped or not daily or len(daily) < 0.7 * len(syms):
+                swing_fetch.save_resume(resume_path, daily, expected, resume_context)
+                raise RuntimeError(f"swing daily fetch incomplete: {coverage}")
+            swing_fetch.clear_resume(resume_path)
+            phase("swing screening starting")
             res = sc.scan_swing(daily, always=set(self.watchlist()))
+            res["coverage_status"] = "complete" if len(daily) == len(syms) else "partial"
+            res["market_as_of"] = expected.isoformat()
             self._pick_day_universe(daily)
+            phase("swing screening done")
         else:
             from .core.parallel import pmap
             try:                                       # what is moving today across the WHOLE market

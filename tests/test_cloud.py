@@ -89,6 +89,8 @@ class TestCloud(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             sat = datetime(2025, 10, 4, 15, 0, tzinfo=UTC)
             c = Cloud(os.path.join(d, "lab"), now=sat, provider=StandIn(), http=offline_http())
+            c.ws.config["universe"] = ["AAPL", "MSFT"]
+            c.ws.config["fx"]["source"] = "fixed"
             called = []
             c.daily_summary = lambda hub: called.append(1)
             c.run("swing")
@@ -100,6 +102,67 @@ class TestCloud(unittest.TestCase):
             txt = open(os.path.join(root, ".github", "workflows", w), encoding="utf-8").read()
             self.assertIn("workflow_dispatch", txt)
             self.assertNotIn("ntfy.sh/", txt)      # topic only via secrets
+
+
+class TestSwingCoverage(unittest.TestCase):
+    def test_expired_fetch_does_not_publish_or_advance_last_ok(self):
+        from unittest.mock import patch
+        from tradinglab.core.io import write_json
+        with tempfile.TemporaryDirectory() as d:
+            c = Cloud(os.path.join(d, "lab"), now=close_of(date(2025, 10, 1)),
+                      provider=StandIn(), http=offline_http())
+            c.ws.config["universe"] = ["AAPL", "MSFT"]
+            c.ws.config["fx"]["source"] = "fixed"
+            path = os.path.join(c.ws.home, "scans", "latest_swing.json")
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            write_json(path, {"created": "2025-09-30T20:40:00+00:00"})
+            with open(path, "rb") as f:
+                old_scan = f.read()
+            old_ok = "2025-09-30T20:40:00+00:00"
+            hp = os.path.join(c.ws.home, "health.json")
+            write_json(hp, {"swing": {"last_ok": old_ok, "fails": 0}})
+            with patch.object(c, "_run", side_effect=lambda mode: c.scan(mode)), \
+                    patch("tradinglab.cloud.SWING_FETCH_SEC", 0):
+                with self.assertRaisesRegex(RuntimeError, "swing daily fetch incomplete"):
+                    c.run("swing")
+            with open(path, "rb") as f:
+                self.assertEqual(f.read(), old_scan)
+            with open(hp, encoding="utf-8") as f:
+                health = json.load(f)["swing"]
+            self.assertEqual(health["last_ok"], old_ok)
+            self.assertEqual(health["fails"], 1)
+            self.assertIn("capped", health["error"])
+
+
+
+    def test_capped_prefix_resumes_only_missing_symbols(self):
+        from unittest.mock import Mock, patch
+        from tradinglab.core.bars import Bar
+        from tradinglab.scanner import Scanner
+        with tempfile.TemporaryDirectory() as d:
+            now = close_of(date(2025, 10, 1))
+            c = Cloud(os.path.join(d, "lab"), now=now, provider=StandIn(), http=offline_http())
+            c.universe = lambda mode: ["AAPL", "MSFT"]
+            c._pick_day_universe = Mock()
+            seen = []
+            def fetch(scanner, session_date, **kwargs):
+                pending = kwargs["symbols"]
+                seen.append(pending)
+                sym = pending[0]
+                scanner.errors = {"MSFT": "scan time cap"} if len(seen) == 1 else {}
+                series = Series(sym, "1d", [Bar(cal.session(date(2025, 10, 1))[0], 1, 2, 1, 2, 50)],
+                                source="test-standin")
+                return {sym: series}
+            with patch.object(Scanner, "fetch_daily", new=fetch), \
+                    patch.object(Scanner, "scan_swing", side_effect=RuntimeError("screening reached")) as screening:
+                with self.assertRaisesRegex(RuntimeError, "swing daily fetch incomplete"):
+                    c.scan("swing")
+                screening.assert_not_called()
+                c._pick_day_universe.assert_not_called()
+                with self.assertRaisesRegex(RuntimeError, "screening reached"):
+                    c.scan("swing")
+                self.assertEqual(set(screening.call_args.args[0]), {"AAPL", "MSFT"})
+            self.assertEqual(seen, [["AAPL", "MSFT"], ["MSFT"]])
 
 
 if __name__ == "__main__":

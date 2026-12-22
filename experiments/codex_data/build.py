@@ -5,7 +5,10 @@ import sys
 import duckdb
 import exchange_calendars as xc
 import pandas as pd
-from fetch import ETF, STOCK, REV
+if __package__:
+    from .fetch import ETF, STOCK, REV
+else:
+    from fetch import ETF, STOCK, REV
 
 
 def calendar():

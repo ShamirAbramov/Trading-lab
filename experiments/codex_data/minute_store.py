@@ -6,8 +6,12 @@ import hashlib
 import re
 from pathlib import Path
 import duckdb
-import fetch
-from coverage_audit import audit
+if __package__:
+    from . import fetch
+    from .coverage_audit import audit
+else:
+    import fetch
+    from coverage_audit import audit
 
 
 def batch(readme):
