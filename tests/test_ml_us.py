@@ -50,6 +50,41 @@ class MlUsTest(unittest.TestCase):
         self.assertEqual(a[0]["x"], c[0]["x"])                        # same features
         self.assertLess(c[0]["R"], a[0]["R"])                         # only the outcome changed
 
+    def test_no_label_when_a_bar_is_missing_before_the_exit(self):
+        """Codex 19.12: with the bar that touched the stop missing, the replay read a loss as a win.
+        A gap between the entry and the exit (or the close) now drops the row; the full day keeps it."""
+        full = session()
+        a = ml_us.replay_day(full, DF, {})
+        k = next(i for i, x in enumerate(full) if x.time.isoformat() == a[0]["t"])
+        holed = full[:k + 2] + full[k + 3:]                          # one bar gone right after the entry
+        b = ml_us.replay_day(holed, DF, {})
+        self.assertNotIn(a[0]["t"], [r["t"] for r in b])
+        short = full[:-3]                                             # the day stops 15 minutes before the close
+        c = ml_us.replay_day(short, DF, {})
+        self.assertTrue(all(r["R"] in [x["R"] for x in a] for r in c))  # nothing with a made-up time exit
+
+    def test_no_label_when_two_bars_share_a_time(self):
+        """Codex 20.12: two bars at one time after the entry, one through the stop and one through the target,
+        gave a loss in one order and a win in the other. Either order now gives no label for that day."""
+        full = session()
+        a = ml_us.replay_day(full, DF, {})
+        self.assertTrue(a)
+        k = next(i for i, x in enumerate(full) if x.time.isoformat() == a[0]["t"])
+        nx = full[k + 1]
+        down = Bar(nx.time, nx.open, nx.open * 1.001, nx.open * 0.90, nx.open, nx.volume)
+        up = Bar(nx.time, nx.open, nx.open * 1.10, nx.open * 0.999, nx.open, nx.volume)
+        for pair in ((down, up), (up, down)):
+            day = full[:k + 1] + list(pair) + full[k + 2:]
+            self.assertEqual(ml_us.replay_day(day, DF, {}), [])
+        back = full[:k + 2] + [full[k]] + full[k + 2:]                 # an older bar again, out of order
+        self.assertEqual(ml_us.replay_day(back, DF, {}), [])
+        for off in (timedelta(seconds=1), timedelta(microseconds=1)):  # Codex 20.12: one second apart, in UTC
+            late = Bar(nx.time + off, up.open, up.high, up.low, up.close, up.volume)
+            for pair in ((down, late), (Bar(nx.time, *[getattr(up, f) for f in ("open", "high", "low", "close", "volume")]),
+                                        Bar(nx.time + off, down.open, down.high, down.low, down.close, down.volume))):
+                day = full[:k + 1] + list(pair) + full[k + 2:]
+                self.assertEqual(ml_us.replay_day(day, DF, {}), [])
+
     def test_merge_no_duplicates(self):
         r1 = dict(symbol="A", t="2026-12-08T15:00:00+00:00", day="2026-12-08")
         r2 = dict(symbol="A", t="2026-12-09T15:00:00+00:00", day="2026-12-09")
