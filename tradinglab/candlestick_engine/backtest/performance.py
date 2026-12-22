@@ -154,7 +154,12 @@ def main():
     ap.add_argument("--archive",required=True)
     ap.add_argument("--out",required=True,type=Path)
     ap.add_argument("--symbols",nargs="+")
+    ap.add_argument("--configured-risk",action="store_true",help="Apply strict ADX and configured portfolio risk limits")
     args=ap.parse_args()
+    risk_config=None
+    if args.configured_risk:
+        from ..risk_config import load_risk_config
+        risk_config=load_risk_config()
     ar=MinuteArchive(args.archive)
     candidates=defaultdict(list)
     quality=defaultdict(Counter)
@@ -189,9 +194,12 @@ def main():
         days=[str(d) for d in calendar.trading_days(date.fromisoformat(start),date.fromisoformat(end))]
         # Stats on the available retrospective universe, not complete market data.
         return run_portfolio([c for c in candidates[tf] if start<=c.day<=end],days,
-                             "active",proxy,cost.slip_bps,risk_fraction=RISK_FRACTION,
+                             "active",proxy,cost.slip_bps,
+                             initial=float(risk_config.initial_capital) if risk_config else 6000.,
+                             risk_fraction=float(risk_config.risk_per_trade) if risk_config else RISK_FRACTION,
                              min_rvol=rvol,costs=cost,performance_range=(start,end),
-                             covered_months=observed_months)
+                             covered_months=observed_months,risk_limits=risk_config,
+                             max_adx=40 if risk_config else None)
 
     def key(tf,rvol):return f"{tf}m_rvol{rvol:.1f}"
     arms={}
@@ -210,7 +218,9 @@ def main():
                       "selection_rule":"validation only; 15bps; >=20 trades and 6 observed months; threshold pass, rank expectancy then PF",
                       "selected":selected,"test":test,"status":"RESEARCH" if selected else "ABSTAIN"})
     report={"mode":"OFFLINE_RESEARCH","trading_enabled":False,"promotion_eligible":False,
-            "risk_fraction":RISK_FRACTION,"period":[START,END],
+            "risk_fraction":float(risk_config.risk_per_trade) if risk_config else RISK_FRACTION,"period":[START,END],
+            "configured_risk":bool(risk_config),"primary_equity_timeframe":"15m",
+            "strict_adx_lt":40 if risk_config else None,
             "coverage_scope":"Retrospective equity symbols; reported observed months require at least one complete symbol per expected session, not complete universe",
             "full_universe_months":full_universe_months,"month_coverage":month_coverage,
             "source":ar.metadata,"symbol_coverage":by_symbol,"comparisons":arms,"walk_forward":folds,
@@ -230,13 +240,13 @@ def main():
         return {k:r[k] for k in ("trades","win_rate_pct","return_pct","end_usd")} | {
             k:p[k] for k in ("return_months","mean_month_pct","median_month_pct",
                              "worst_month_pct","net_expectancy_R","profit_factor",
-                             "max_session_end_drawdown_pct","thresholds_met")}
+                             "max_session_end_drawdown_pct","thresholds_met")} | {"risk_guard":r.get("risk_guard"),"unqualified_adx":r["rejected"].get("adx_strict",0)}
     summary={"comparisons":{cost:{k:compact(r) for k,r in variants.items()} for cost,variants in arms.items()},
              "folds":[{"partitions":f["partitions"],"selected":f["selected"],
                        "validation":{k:compact(r) for k,r in f["validation"].items()},
                        "test":{k:compact(r) for k,r in f["test"].items()}} for f in folds],
              "coverage":month_coverage,"full_universe_months":full_universe_months,
-             "promotion_eligible":False,"trading_enabled":False}
+             "promotion_eligible":False,"trading_enabled":False,"configured_risk":bool(risk_config)}
     print("PERFORMANCE_JSON",json.dumps(summary,allow_nan=False,separators=(",",":")),flush=True)
 
 

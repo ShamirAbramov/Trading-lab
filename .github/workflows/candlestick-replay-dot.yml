@@ -1,11 +1,6 @@
 name: Candlestick historical replay [DOT]
 on:
-  push:
-    branches: [research/candlestick-engine-dot]
-    paths:
-      - 'tradinglab/candlestick_engine/replay.py'
-      - 'tradinglab/candlestick_engine/position_manager.py'
-      - '.github/workflows/candlestick-replay-dot.yml'
+  # Baseline already verified; rerun explicitly, not on every configured experiment.
   workflow_dispatch:
 permissions:
   contents: read

@@ -47,6 +47,7 @@ class Candidate:
     fixed:tuple
     active:tuple
     rvol:float=1.5
+    adx:float|None=None
 
 
 def find_entry(bars, signal_end, session_close, signal_high, signal_low, atr, timeframe_minutes=5):
@@ -170,30 +171,44 @@ def prepare_symbol(sessions, timeframe_minutes=5):
         i,entry,stop=result
         try:fixed,active=exit_paths(s.bars,i,entry,stop,atr_map,s.close)
         except ValueError:count['missing_exit_evidence']+=1;continue
-        out.append(Candidate(sym,d,r.signal_id,'+'.join(r.pattern_names),s.bars[i].time,entry,stop,proxy[d],fixed,active,float(r.rvol)))
+        out.append(Candidate(sym,d,r.signal_id,'+'.join(r.pattern_names),s.bars[i].time,entry,stop,proxy[d],fixed,active,float(r.rvol),float(r.adx_14)))
     return out,count
 
 
 def run_portfolio(candidates,days,variant,proxy_only,slip_bps,initial=6000., *,
                   risk_fraction=.01, min_rvol=1.5, costs=None, performance_range=None,
-                  covered_months=()):
+                  covered_months=(), risk_limits=None, max_adx=None):
     if not 0<risk_fraction<=.01:raise ValueError("invalid modeled risk")
     cash=initial;peak=initial;dd=0.;profits=[];r_trades=[];curve=[];rejected=Counter();patterns=defaultdict(list); byday=defaultdict(list)
     for c in candidates:
         if (proxy_only and not c.screen_proxy) or c.rvol<min_rvol:continue
+        if max_adx is not None and (c.adx is None or not 0<=c.adx<max_adx):
+            rejected['adx_strict']+=1;continue
         byday[c.day].append(c)
     slip=slip_bps/1e4;per_share=.0035;minimum=.35
+    week_key=None; week_start=initial; weekly_latched=False; risk_rejections=Counter()
     for day in days:
-        heap=[];committed=0.;seen=set();n=0;seq=0
+        week=date.fromisoformat(day).isocalendar()[:2]
+        if week != week_key:
+            week_key=week; week_start=cash; weekly_latched=False
+        day_start=cash; daily_latched=False
+        heap=[];committed=0.;reserved_risk=0.;seen=set();n=0;seq=0
         def advance(at=None):
-            nonlocal cash,committed
+            nonlocal cash,committed,reserved_risk,daily_latched,weekly_latched
             while heap and (at is None or heap[0][0]<at):
-                _,_,proceeds,principal=heappop(heap);cash+=proceeds;committed-=principal
+                _,_,proceeds,principal,release_risk=heappop(heap)
+                cash+=proceeds;committed-=principal;reserved_risk=max(0.,reserved_risk-release_risk)
+                if risk_limits is not None:
+                    equity=cash+committed
+                    daily_latched |= equity<=day_start*(1+float(risk_limits.daily_kill_switch))
+                    weekly_latched |= equity<=week_start*(1+float(risk_limits.weekly_kill_switch))
         for c in sorted(byday.get(day,()),key=lambda x:(x.entry_at,x.symbol,x.signal_id)):
             advance(c.entry_at)
             if c.symbol in seen:rejected['duplicate_symbol_day']+=1;continue
-            if n>=2:rejected['daily_cap']+=1;continue
+            if n>=int(risk_limits.max_entries_per_day if risk_limits is not None else 2):rejected['daily_cap']+=1;continue
             equity=cash+committed
+            if risk_limits is not None and (daily_latched or weekly_latched):
+                risk_rejections['daily_kill_switch' if daily_latched else 'weekly_kill_switch']+=1;continue
             if costs is None:
                 qty=_size(min(cash,equity/3),equity,c.entry,c.stop,slip,risk_fraction,per_share,minimum)
                 entry_px=c.entry
@@ -216,11 +231,24 @@ def run_portfolio(candidates,days,variant,proxy_only,slip_bps,initial=6000., *,
                 qty=2*lo
             qty=(qty//2)*2  # same sizing for both arms, exact half scale
             if not qty:rejected['risk_or_cash_or_half_share']+=1;continue
-            buy=qty*entry_px+buy_fee(qty);cash-=buy;committed+=qty*entry_px
+            buy=qty*entry_px+buy_fee(qty)
+            # Conservative admission using cost-basis equity less the worst planned initial stop,
+            # including separately rounded sell fees. It is NOT a mark-to-market or gap-loss bound.
+            half=qty//2
+            planned_risk=max(0.,buy-qty*c.stop*(1-slip)+2*sell_fee(half,c.stop*(1-slip)))
+            if risk_limits is not None:
+                projected_floor=equity-reserved_risk-planned_risk
+                if reserved_risk+planned_risk>equity*float(risk_limits.max_portfolio_heat)+1e-8:
+                    risk_rejections['portfolio_heat']+=1;continue
+                if projected_floor<day_start*(1+float(risk_limits.daily_kill_switch)):
+                    risk_rejections['daily_risk_room']+=1;continue
+                if projected_floor<week_start*(1+float(risk_limits.weekly_kill_switch)):
+                    risk_rejections['weekly_risk_room']+=1;continue
+            cash-=buy;committed+=qty*entry_px;reserved_risk+=planned_risk
             value=0.
             for fraction,price,at,_ in getattr(c,variant):
                 q=int(qty*fraction);proceeds=q*price*(1-slip)-sell_fee(q,price*(1-slip))
-                value+=proceeds;seq+=1;heappush(heap,(at,seq,proceeds,q*entry_px))
+                value+=proceeds;seq+=1;heappush(heap,(at,seq,proceeds,q*entry_px,planned_risk*fraction))
             p=value-buy;r_trades.append((p,qty*(c.entry-c.stop)));profits.append((p,p/buy,day,c.pattern));patterns[c.pattern].append(p);seen.add(c.symbol);n+=1
         advance();peak=max(peak,cash);dd=max(dd,(peak-cash)/peak);curve.append((day,cash))
     gross=sum(max(0,x[0]) for x in profits);loss=-sum(min(0,x[0]) for x in profits)
@@ -231,6 +259,11 @@ def run_portfolio(candidates,days,variant,proxy_only,slip_bps,initial=6000., *,
         profit_factor=gross/loss if loss else None,mean_trade_pct=100*sum(x[1] for x in profits)/len(profits) if profits else None,
         start_usd=initial,end_usd=cash,return_pct=100*(cash/initial-1),mean_full_month_pct=100*float(monthly_ret.mean()) if len(monthly_ret.dropna()) else None,
         max_session_end_drawdown_pct=100*dd,rejected=dict(rejected),by_pattern={p:{'n':len(v),'net_usd':sum(v)} for p,v in patterns.items()})
+    if risk_limits is not None:
+        result['risk_guard']=dict(rejected=dict(risk_rejections),basis='cash_plus_cost_basis_minus_reserved_planned_stop_risk_not_intraday_mark',
+            daily_kill_switch=float(risk_limits.daily_kill_switch),weekly_kill_switch=float(risk_limits.weekly_kill_switch),
+            max_portfolio_heat=float(risk_limits.max_portfolio_heat),max_entries_per_day=int(risk_limits.max_entries_per_day),
+            protective_exits_never_blocked=True,stop_gap_can_exceed_modeled_risk=True)
     if performance_range:
         from .backtest.performance import metrics
         result['performance']=metrics(curve,r_trades,initial,start=performance_range[0],end=performance_range[1],covered_months=covered_months)
