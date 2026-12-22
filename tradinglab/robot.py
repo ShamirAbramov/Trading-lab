@@ -61,6 +61,7 @@ US_TRADING = True          # New York breakouts trade in the PAPER account again
                            # וירטואלי". (Tracking only from 13.12: A 2 of 11 in profit, avg -0.76R; B 51 of 133, -0.32R.)
                            # Every limit still applies: no entry in the first hour, the daily ₪200 target and its rising
                            # rule (one shared day with Tel Aviv), the daily and weekly loss caps, the 10% drawdown stop.
+TASE_RESERVE_UNTIL_MIN = 17 * 60 + 30   # Israel time: the Tel Aviv reserve stops holding money after its close
 MAX_FEE_SHARE_OF_RISK = 0.25   # skip a trade whose round-trip fees would eat over a quarter of its risk (9.12: 1 share
                                # of NU, ₪0.4 of risk and ₪6 of fees -> -16.8R)
 TASE_FRACTION = 1.0        # Tel Aviv may use the whole free cash (New York is tracking-only); each trade a fixed
@@ -98,9 +99,18 @@ class Robot:
     def equity(self, prices: Dict[str, float], fx: float) -> float:
         return self.s["cash_ils"] + sum(p["shares"] * prices.get(sym, p["last"]) * fx for sym, p in self.s["positions"].items())
 
-    def free_cash(self) -> float:
-        """Cash not already used: minus what today's Tel Aviv trades are holding."""
-        return self.s["cash_ils"] - (self.s.get("tase_reserved") or {}).get("ils", 0.0)
+    def free_cash(self, now=None) -> float:
+        """Cash not already used: minus what today's Tel Aviv trades are holding. Tel Aviv never holds past its
+        17:25 close, so from 17:30 Israel time (or on a later day) its reserve no longer holds money, even before
+        the evening run books the day (that run starts at 17:40; New York's first entries come at 17:30)."""
+        r = self.s.get("tase_reserved") or {}
+        held = r.get("ils", 0.0)
+        if held and now is not None:
+            from zoneinfo import ZoneInfo
+            il = now.astimezone(ZoneInfo("Asia/Jerusalem"))
+            if (r.get("day") or "") < il.date().isoformat() or il.hour * 60 + il.minute >= TASE_RESERVE_UNTIL_MIN:
+                held = 0.0
+        return self.s["cash_ils"] - held
 
     # ------------------------------------------------------------------ Tel Aviv (same account)
     def reserve_tase(self, day: str, fraction: float = TASE_FRACTION, now=None) -> float:
@@ -278,7 +288,7 @@ class Robot:
         eq = self.equity({}, fx)                            # compounding: size follows the account, not a fixed sum
         risk = eq * RISK_FRACTION * mult
         want = int(radar.size(ev["price"], ev["stop"], fx, risk_ils=risk, max_pos_ils=eq * MAX_POSITION_FRACTION)["shares"])
-        fit = int((self.free_cash() / fx - FEE_MIN) // px)
+        fit = int((self.free_cash(now) / fx - FEE_MIN) // px)
         n = min(want, fit)
         if n < 1 or n < want * MIN_FILL_FRACTION:
             return dict(ok=False, reason="אין מספיק מזומן פנוי (3 עסקאות פתוחות כבר)" if n < want * MIN_FILL_FRACTION and n >= 1
