@@ -48,6 +48,21 @@ LIMIT_TARGET, LIMIT_STOP, LIMIT_HOLD_MIN = 0.04, 0.08, 360
 # then nothing until the next day: +2.6%/month (worst month -12%, drawdown -35%; 2025 +1.9%, 2026 -2.5%).
 LIMIT_DAY_CAP_SINCE = "2026-12-23"
 LIMIT_DAY_CAP = 3
+# Owner 23.12 ("כן, להוסיף"): limit entries only while Bitcoin's previous daily close is above the average of its last
+# 50 daily closes (experiments/crypto_regime.py: picked on 2018-2022 among 8 market filters; on 2023-2026 the same
+# +2.8% a month as without it, worst month -9.2% instead of -14.7%, 2025-26 +0.3% instead of 0%). Without the BTC
+# daily data the book does not open new limit trades (fail closed). Open trades are managed as before.
+LIMIT_TREND_SINCE = "2026-12-23T08:15:00+00:00"
+TREND_DAYS = 50
+
+
+def btc_trend_on(daily_closes: List[float]) -> Optional[bool]:
+    """Closes of completed UTC days, oldest first, ending with yesterday. True when yesterday's close is above the
+    mean of the last TREND_DAYS closes (yesterday included), None when there are not enough days."""
+    xs = [x for x in daily_closes if x and x > 0]
+    if len(xs) < TREND_DAYS:
+        return None
+    return xs[-1] > sum(xs[-TREND_DAYS:]) / TREND_DAYS
 
 
 def empty_book(kind: str = "crypto_flush") -> dict:
@@ -78,8 +93,11 @@ def limit_day_full(book: dict, bar_time: str) -> bool:
     return n >= LIMIT_DAY_CAP
 
 
-def open_limit(book: dict, coin: str, fill: dict, now_bar_end: datetime) -> Optional[dict]:
+def open_limit(book: dict, coin: str, fill: dict, now_bar_end: datetime, trend_on: Optional[bool] = True) -> Optional[dict]:
     key = f"{coin}@{fill['bar_time']}"
+    if fill["bar_time"] >= LIMIT_TREND_SINCE and trend_on is not True:
+        book["seen"].setdefault(key, "skipped_btc_trend" if trend_on is False else "skipped_no_btc_daily")
+        return None
     busy = any(t["coin"] == coin for t in book["open"])
     if key in book["seen"] or busy or len(book["open"]) >= MAX_OPEN or limit_day_full(book, fill["bar_time"]):
         book["seen"].setdefault(key, "skipped")

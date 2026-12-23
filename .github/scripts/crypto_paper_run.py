@@ -26,6 +26,15 @@ def candles(coin, start, end):
     return sorted(out, key=lambda b: b["time"])
 
 
+def btc_daily_closes(end_day):
+    """Completed UTC daily BTC-USD closes up to and including the day before `end_day` (Coinbase, 300 max)."""
+    url = (f"https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=86400"
+           f"&start={(end_day - timedelta(days=80)).strftime('%Y-%m-%dT%H:%M:%SZ')}"
+           f"&end={(end_day - timedelta(days=1)).strftime('%Y-%m-%dT%H:%M:%SZ')}")
+    rows = sorted(json.loads(http.get(url, headers=H).decode()), key=lambda r: r[0])
+    return [float(r[4]) for r in rows if datetime.fromtimestamp(r[0], timezone.utc) < end_day]
+
+
 def ticker(coin):
     return float(json.loads(http.get(f"https://api.exchange.coinbase.com/products/{coin}-USD/ticker",
                                      headers=H).decode())["price"])
@@ -62,6 +71,7 @@ def main():
     except Exception as e:
         print("MIX failed", repr(e)[:200], flush=True)
     prev, bad, last_bar = {}, set(), None
+    trend = {}                                       # UTC day -> True / False / None (owner 23.12 BTC filter)
     while time.time() < t_end:
         now = CP.now_utc()
         bar_end = now.replace(second=0, microsecond=0) - timedelta(minutes=now.minute % 5)
@@ -70,6 +80,14 @@ def main():
             continue
         last_bar = bar_end
         day0 = bar_end.replace(hour=0, minute=0)
+        if day0 not in trend or trend[day0] is None:
+            try:
+                trend[day0] = CP.btc_trend_on(btc_daily_closes(day0))
+            except Exception as e:
+                print("BTC daily failed", repr(e)[:160], flush=True)
+                trend[day0] = None
+            lbook["btc_trend"] = dict(day=day0.date().isoformat(), on=trend[day0])
+            print("BTC trend", day0.date(), trend[day0], flush=True)
         ok, moves = 0, []
         for coin in CP.COINS:
             if coin in bad:
@@ -79,6 +97,14 @@ def main():
                     pd_ = candles(coin, day0 - timedelta(days=1), day0 - timedelta(minutes=5))
                     prev[coin] = (day0, pd_)
                 recent = candles(coin, bar_end - timedelta(minutes=120), bar_end - timedelta(minutes=5))
+                # 23.12: an open trade is managed on every bar since its entry, not only the last 2 hours: after a
+                # gap between runs a stop or target inside the gap was never seen (WLD 22.12: 11:40-17:40 window,
+                # runs at 12:05 and 18:59). Coinbase gives at most 300 bars (25 hours) per request.
+                opened = [datetime.fromisoformat(t["entered_at"]) for b_ in (book, lbook) for t in b_["open"]
+                          if t["coin"] == coin]
+                if opened and min(opened) < bar_end - timedelta(minutes=120):
+                    since = max(min(opened) - timedelta(minutes=5), bar_end - timedelta(minutes=1490))
+                    recent = candles(coin, since, bar_end - timedelta(minutes=5))
             except Exception as e:
                 if "404" in str(e) or "NotFound" in str(e):
                     bad.add(coin)
@@ -91,7 +117,7 @@ def main():
             CP.manage(lbook, coin, closed, CP.now_utc())
             fill = CP.limit_fill(closed)
             if fill and datetime.fromisoformat(fill["bar_time"]) == bar_end - timedelta(minutes=5):
-                lt = CP.open_limit(lbook, coin, fill, bar_end)
+                lt = CP.open_limit(lbook, coin, fill, bar_end, trend_on=trend.get(day0))
                 if lt:
                     print("LIMIT", json.dumps(lt), flush=True)
             sig = CP.signal(closed, prev[coin][1])

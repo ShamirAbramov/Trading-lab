@@ -120,3 +120,23 @@ class CryptoPaperTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class BtcTrendFilter(unittest.TestCase):
+    def test_trend_on_off_and_short_history(self):
+        from tradinglab import crypto_paper as CP
+        up = [100.0] * 49 + [120.0]
+        self.assertTrue(CP.btc_trend_on(up))
+        self.assertFalse(CP.btc_trend_on([100.0] * 49 + [90.0]))
+        self.assertIsNone(CP.btc_trend_on([100.0] * 30))
+
+    def test_open_limit_respects_trend_after_since(self):
+        from tradinglab import crypto_paper as CP
+        from datetime import datetime, timezone
+        book = CP.empty_book("crypto_limit")
+        fill = dict(bar_time="2026-12-24T10:00:00+00:00", limit=100.0, price=100.0, bar_low=99.5)
+        now = datetime(2026, 12, 24, 10, 5, tzinfo=timezone.utc)
+        self.assertIsNone(CP.open_limit(book, "SOL", fill, now, trend_on=False))
+        self.assertEqual(book["seen"]["SOL@2026-12-24T10:00:00+00:00"], "skipped_btc_trend")
+        self.assertIsNone(CP.open_limit(book, "ETH", dict(fill), now, trend_on=None))
+        self.assertIsNotNone(CP.open_limit(book, "ADA", dict(fill), now, trend_on=True))
