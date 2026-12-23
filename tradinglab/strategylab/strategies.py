@@ -452,4 +452,8 @@ def run_all(f: S, m1: S, ids: Optional[List[str]] = None) -> Dict[str, S]:
 
 
 def minute_arrays(sd, f: S) -> S:
-    return dict(O=sd.O, H=sd.H, L=sd.L, C=sd.C, V=sd.V, vwap1=f["vwap1"])
+    sd = sd.raw or sd
+    arrays = dict(O=sd.O, H=sd.H, L=sd.L, C=sd.C, V=sd.V, vwap1=f["vwap1"])
+    if sd.observed is not None:
+        arrays["observed"] = sd.observed
+    return arrays
