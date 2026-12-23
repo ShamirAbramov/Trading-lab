@@ -51,9 +51,36 @@ def select(records: List[dict], adv_usd: Callable[[str, str], Optional[float]], 
     return out
 
 
+def _tier(minutes: float) -> float:
+    """Measured New York spread per side by minutes from the open (the same tiers as the robot's cost model)."""
+    return 0.0015 if minutes < 5 else 0.0010 if minutes < 15 else 0.0006 if minutes < 60 else 0.0004
+
+
+def _minutes(iso: Optional[str]) -> float:
+    from .core import calendar as cal
+    if not iso:
+        return 60.0
+    t = datetime.fromisoformat(iso)
+    s = cal.session(cal.to_et(t).date())
+    return (cal.to_et(t) - s[0]).total_seconds() / 60 if s else 60.0
+
+
+def limit_exit_ret(r: dict) -> Optional[float]:
+    """Second view (owner 23.12, experiments/third_method_exitcost.py): the same trade if the 2R target rests as a
+    limit order (commission only, no spread), a time exit goes to the closing auction (0.02% + commission) and only
+    a stop pays the spread. Entry still pays the spread of its minute. Shown beside the radar's own cost model; it
+    changes no decision."""
+    if r.get("ret_final") is None or r.get("cost_pct") is None:
+        return None
+    gross = r["ret_final"] + r["cost_pct"]
+    out = r.get("outcome")
+    exit_cost = 0.0001 if out == "target" else 0.0003 if out in ("time", "close") else _tier(_minutes(r.get("exit_time"))) + 0.0001
+    return round(gross - 100 * (_tier(_minutes(r.get("entry_time") or r.get("signal_time"))) + 0.0001 + exit_cost), 3)
+
+
 def book(picks: List[dict], fx: float, start_ils: float = START_ILS) -> dict:
     """Size each pick on the equity of its time (closed trades only) and add up the result."""
-    eq, trades, open_ = start_ils, [], []
+    eq, eq2, trades, open_ = start_ils, start_ils, [], []
     for r in picks:
         risk_ils = eq * RISK_FRACTION
         per_share = (r["entry"] - r["stop"]) * fx
@@ -66,6 +93,13 @@ def book(picks: List[dict], fx: float, start_ils: float = START_ILS) -> dict:
             pnl = shares * r["entry"] * fx * r["ret_final"] / 100
             row.update(exit=r.get("exit"), exit_time=r.get("exit_time"), outcome=r.get("outcome"),
                        ret_pct=r["ret_final"], pnl_ils=round(pnl, 2))
+            alt = limit_exit_ret(r)
+            if alt is not None:
+                pnl2 = shares * r["entry"] * fx * alt / 100
+                row.update(ret_pct_limit_exit=alt, pnl_ils_limit_exit=round(pnl2, 2))
+                eq2 += pnl2
+            else:
+                eq2 += pnl
             eq += pnl
             trades.append(row)
         else:
@@ -77,6 +111,7 @@ def book(picks: List[dict], fx: float, start_ils: float = START_ILS) -> dict:
         days[t["day"]] = round(days.get(t["day"], 0.0) + t["pnl_ils"], 2)
     return dict(kind="smallcap_breakouts", start=START, start_ils=start_ils, fx=fx, equity_ils=round(eq, 2),
                 pnl_ils=round(eq - start_ils, 2), ret_pct=round(100 * (eq / start_ils - 1), 2), trades=trades,
+                equity_ils_limit_exit=round(eq2, 2), ret_pct_limit_exit=round(100 * (eq2 / start_ils - 1), 2),
                 open=open_, n_trades=len(trades), wins=len(wins), by_day=days,
                 rule=dict(max_adv_usd=MAX_ADV_USD, min_price=MIN_PRICE, daily_cap=DAILY_CAP,
                           risk_fraction=RISK_FRACTION, max_position_fraction=MAX_POSITION_FRACTION))

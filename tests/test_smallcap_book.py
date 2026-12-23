@@ -45,5 +45,26 @@ class SmallcapBook(unittest.TestCase):
         self.assertEqual((d["n_trades"], len(d["open"]), d["equity_ils"]), (0, 1, 20000.0))
 
 
+class LimitExitView(unittest.TestCase):
+    def test_target_exit_pays_no_spread(self):
+        r = dict(ret_final=3.35, cost_pct=0.65, outcome="target", entry_time="2026-12-23T15:30:00+00:00",
+                 exit_time="2026-12-23T17:00:00+00:00")
+        # gross 4.00%; entry at 10:30 ET (60 min) -> 0.04% + 0.01%; target exit 0.01%
+        self.assertAlmostEqual(sb.limit_exit_ret(r), 4.0 - 0.06, places=3)
+
+    def test_stop_exit_pays_spread(self):
+        r = dict(ret_final=-2.65, cost_pct=0.65, outcome="stop", entry_time="2026-12-23T14:40:00+00:00",
+                 exit_time="2026-12-23T14:50:00+00:00")
+        # gross -2.00%; entry at minute 10 -> 0.10% + 0.01%; stop at minute 20 -> 0.06% + 0.01%
+        self.assertAlmostEqual(sb.limit_exit_ret(r), -2.0 - 0.18, places=3)
+
+    def test_book_reports_both(self):
+        rs = [rec("SMALL", "15:00")]
+        rs[0].update(cost_pct=0.5, entry_time="2026-12-23T15:05:00+00:00")
+        d = sb.book(sb.select(rs, lambda s, d: ADV.get(s)), fx=3.0)
+        self.assertIn("equity_ils_limit_exit", d)
+        self.assertGreater(d["equity_ils_limit_exit"], d["equity_ils"])
+
+
 if __name__ == "__main__":
     unittest.main()
