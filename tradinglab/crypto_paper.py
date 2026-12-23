@@ -29,9 +29,59 @@ FEE = 0.001                 # per side (exchange taker fee)
 FEE_MAKER, FEE_TAKER = 0.0008, 0.0010
 DROP, VOL_MULT = 0.05, 10.0
 TARGET, STOP, HOLD_MIN = 0.05, 0.04, 30
-COINS = ["BTC", "ETH", "SOL", "XRP", "DOGE", "ADA", "SHIB", "DOT", "LINK", "LTC", "AVAX", "FIL", "NEAR", "ETC", "BCH",
-         "ZEC", "SAND", "GALA", "UNI", "CHZ", "XLM", "ATOM", "MANA", "AAVE", "CRV", "APE", "OP", "APT", "ARB", "SUI",
-         "HBAR", "ICP", "FET", "WIF", "PEPE", "AXS", "RUNE", "TRUMP", "WLD", "ENA"]
+# Owner 23.12 ("כן, להעביר"; rule of the same day: no fixed symbol list in any test or robot): the coins are picked
+# again every UTC day, the 40 Coinbase USD markets with the largest 30-day dollar turnover (volume_30day x last price,
+# read at the day's first run, so only the past is used). Stablecoins and wrapped/fiat-like units are left out. A coin
+# that drops out keeps being managed while a trade of it is open. No list for the day (Coinbase down 3 days running)
+# means no new entries, never a hard-coded fallback.
+UNIVERSE_N, UNIVERSE_MAX_AGE_DAYS = 40, 3
+NOT_COINS = frozenset("USDT USDC DAI PYUSD EURC GUSD PAX USDP TUSD BUSD FDUSD USDS RLUSD UST USD1 EUR GBP WBTC CBBTC "
+                      "CBETH WETH".split())
+
+
+def pick_coins(products, stats, n=UNIVERSE_N):
+    """products: Coinbase /products rows; stats: product id -> /products/<id>/stats row. Top n bases by 30-day USD
+    turnover among online, tradable USD markets. Returns (coins, ranked [(base, usd_30d)])."""
+    rows = []
+    for p in products or []:
+        if p.get("quote_currency") != "USD" or p.get("status") != "online" or p.get("trading_disabled"):
+            continue
+        if p.get("cancel_only") or p.get("post_only") or p.get("limit_only"):
+            continue
+        base = str(p.get("base_currency") or "").upper()
+        if not base or base in NOT_COINS:
+            continue
+        st = stats.get(p.get("id")) or {}
+        try:
+            usd = float(st["volume_30day"]) * float(st["last"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        if usd > 0:
+            rows.append((base, usd))
+    rows.sort(key=lambda r: (-r[1], r[0]))
+    rows = rows[:n]
+    return [b for b, _ in rows], [(b, round(u)) for b, u in rows]
+
+
+def universe_for_day(cache, day, fetch):
+    """cache: the saved {"day", "coins", ...} or None; day: 'YYYY-MM-DD' (UTC); fetch(): -> (coins, ranked), may raise.
+    Returns the new cache. A failed fetch keeps the last list only while it is at most UNIVERSE_MAX_AGE_DAYS old."""
+    from datetime import date
+    if cache and cache.get("day") == day and cache.get("coins"):
+        return cache
+    try:
+        coins, ranked = fetch()
+        if len(coins) >= 10:
+            return dict(day=day, picked_for=day, coins=coins, ranked=ranked, source="coinbase 30-day USD turnover",
+                        rule=f"top {UNIVERSE_N} by 30-day dollar turnover, re-picked every UTC day")
+        err = f"only {len(coins)} coins"
+    except Exception as e:
+        err = repr(e)[:160]
+    if cache and cache.get("coins"):
+        age = (date.fromisoformat(day) - date.fromisoformat(cache.get("picked_for") or cache["day"])).days
+        if age <= UNIVERSE_MAX_AGE_DAYS:
+            return dict(cache, day=day, stale_days=age, error=err)
+    return dict(day=day, coins=[], ranked=[], error=err, rule="no fresh list: manage open trades only")
 
 
 # Rule 2 (owner 21.12 "להוסיף", experiments/monthly_paths.py T1, strict fills): a buy order rests 3% under the last

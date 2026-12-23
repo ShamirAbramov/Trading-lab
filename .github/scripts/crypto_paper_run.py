@@ -1,5 +1,5 @@
 """Crypto paper book loop (tradinglab/crypto_paper.py). Runs ~5h50m per job, checks every closed 5-minute bar of
-~40 coins on Coinbase's free public candles, records paper entries at the first price after the signal bar closed.
+the day's 40 most-traded coins on Coinbase's free public candles, records paper entries at the first price after the signal bar closed.
 PAPER ONLY: no keys, no exchange account, no orders."""
 import json
 import os
@@ -33,6 +33,39 @@ def btc_daily_closes(end_day):
            f"&end={(end_day - timedelta(days=1)).strftime('%Y-%m-%dT%H:%M:%SZ')}")
     rows = sorted(json.loads(http.get(url, headers=H).decode()), key=lambda r: r[0])
     return [float(r[4]) for r in rows if datetime.fromtimestamp(r[0], timezone.utc) < end_day]
+
+
+UNIVERSE_PATH = os.environ.get("CRYPTO_UNIVERSE", os.path.join("lab", "crypto_paper", "universe.json"))
+
+
+def fetch_universe():
+    prods = json.loads(http.get("https://api.exchange.coinbase.com/products", headers=H).decode())
+    stats = {}
+    for p in prods:
+        if p.get("quote_currency") != "USD" or p.get("status") != "online" or p.get("trading_disabled"):
+            continue
+        try:
+            stats[p["id"]] = json.loads(http.get(f"https://api.exchange.coinbase.com/products/{p['id']}/stats",
+                                                 headers=H).decode())
+        except Exception:
+            pass
+        time.sleep(0.12)
+    return CP.pick_coins(prods, stats)
+
+
+def coins_today(day0):
+    """Today's coins (picked once per UTC day and saved), plus any coin with an open trade in either book."""
+    try:
+        cache = json.load(open(UNIVERSE_PATH))
+    except Exception:
+        cache = None
+    new = CP.universe_for_day(cache, day0.date().isoformat(), fetch_universe)
+    if new is not cache:
+        os.makedirs(os.path.dirname(UNIVERSE_PATH), exist_ok=True)
+        with open(UNIVERSE_PATH, "w") as f:
+            json.dump(new, f, indent=1)
+        print("UNIVERSE", new["day"], len(new["coins"]), new["coins"][:10], new.get("error", ""), flush=True)
+    return list(new["coins"])
 
 
 def ticker(coin):
@@ -71,6 +104,7 @@ def main():
     except Exception as e:
         print("MIX failed", repr(e)[:200], flush=True)
     prev, bad, last_bar = {}, set(), None
+    universe = {}                                    # UTC day -> picked coins (owner 23.12 'כן, להעביר')
     trend = {}                                       # UTC day -> True / False / None (owner 23.12 BTC filter)
     while time.time() < t_end:
         now = CP.now_utc()
@@ -88,8 +122,12 @@ def main():
                 trend[day0] = None
             lbook["btc_trend"] = dict(day=day0.date().isoformat(), on=trend[day0])
             print("BTC trend", day0.date(), trend[day0], flush=True)
+        if day0 not in universe:
+            universe[day0] = coins_today(day0)
+        held = sorted({t["coin"] for b_ in (book, lbook) for t in b_["open"]} - set(universe[day0]))
+        today = universe[day0] + held                  # a coin that dropped out is still managed while a trade is open
         ok, moves = 0, []
-        for coin in CP.COINS:
+        for coin in today:
             if coin in bad:
                 continue
             try:
@@ -115,6 +153,8 @@ def main():
                 moves.append((round(100 * (closed[-1]["close"] / closed[-1]["open"] - 1), 2), coin))
             CP.manage(book, coin, closed, CP.now_utc())
             CP.manage(lbook, coin, closed, CP.now_utc())
+            if coin in held:                           # out of today's list: manage only, no new entry
+                continue
             fill = CP.limit_fill(closed)
             if fill and datetime.fromisoformat(fill["bar_time"]) == bar_end - timedelta(minutes=5):
                 lt = CP.open_limit(lbook, coin, fill, bar_end, trend_on=trend.get(day0))
@@ -130,7 +170,7 @@ def main():
                 if t:
                     print("ENTRY", json.dumps(t), flush=True)
             time.sleep(0.15)
-        print(f"bar {bar_end:%H:%M} coins {ok}/{len(CP.COINS)} no-market {sorted(bad)} "
+        print(f"bar {bar_end:%H:%M} coins {ok}/{len(today)} (held {len(held)}) no-market {sorted(bad)} "
               f"biggest drop {min(moves) if moves else None} open {len(book['open'])}+{len(lbook['open'])}", flush=True)
         CP.save(PATH, book)
         CP.save(LIMIT_PATH, lbook)

@@ -140,3 +140,34 @@ class BtcTrendFilter(unittest.TestCase):
         self.assertEqual(book["seen"]["SOL@2026-12-24T10:00:00+00:00"], "skipped_btc_trend")
         self.assertIsNone(CP.open_limit(book, "ETH", dict(fill), now, trend_on=None))
         self.assertIsNotNone(CP.open_limit(book, "ADA", dict(fill), now, trend_on=True))
+
+
+def _prod(base, quote="USD", **kw):
+    return dict(dict(id=f"{base}-{quote}", base_currency=base, quote_currency=quote, status="online",
+                     trading_disabled=False), **kw)
+
+
+def test_pick_coins_ranks_by_30day_dollar_turnover_and_skips_stables():
+    from tradinglab import crypto_paper as CP
+    prods = [_prod("BTC"), _prod("ETH"), _prod("USDT"), _prod("DOGE"), _prod("ETH", "EUR"),
+             _prod("OLD", status="delisted"), _prod("HALT", trading_disabled=True)]
+    stats = {"BTC-USD": dict(volume_30day="10", last="50000"), "ETH-USD": dict(volume_30day="1000", last="3000"),
+             "USDT-USD": dict(volume_30day="1e12", last="1"), "DOGE-USD": dict(volume_30day="1e6", last="0.2"),
+             "OLD-USD": dict(volume_30day="1e9", last="1"), "HALT-USD": dict(volume_30day="1e9", last="1")}
+    coins, ranked = CP.pick_coins(prods, stats, n=2)
+    assert coins == ["ETH", "BTC"] and ranked[0] == ("ETH", 3000000)
+
+
+def test_universe_for_day_repicks_daily_keeps_recent_on_failure_and_never_falls_back_to_a_fixed_list():
+    from tradinglab import crypto_paper as CP
+    good = lambda: ([f"C{i}" for i in range(12)], [])
+    def bad():
+        raise RuntimeError("down")
+    u1 = CP.universe_for_day(None, "2026-12-23", good)
+    assert u1["coins"][0] == "C0" and u1["picked_for"] == "2026-12-23"
+    assert CP.universe_for_day(u1, "2026-12-23", bad) is u1                 # same day: no refetch
+    u2 = CP.universe_for_day(u1, "2026-12-25", bad)
+    assert u2["coins"] == u1["coins"] and u2["stale_days"] == 2
+    u3 = CP.universe_for_day(u1, "2026-12-27", bad)
+    assert u3["coins"] == []                                                 # too old: no new entries
+    assert CP.universe_for_day(None, "2026-12-23", bad)["coins"] == []
