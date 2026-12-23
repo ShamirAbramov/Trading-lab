@@ -107,9 +107,3 @@ def test_dynamic_day_rank_requires_20_actual_latest_sessions(tmp_path):
     assert rank["universe_size"]==62
     assert fu.load(str(tmp_path),DAY)["symbols"]==top
 
-def test_no_fixed_day_universe_fallback(tmp_path):
-    from tradinglab.cloud import Cloud
-    c=Cloud.__new__(Cloud);c.ws=S(home=str(tmp_path),config={});c.now=OPEN
-    assert c.universe("day")==[]
-    write_json(str(tmp_path/"universe_all.json"),dict(symbols={"DOGZ":{"dv":50},"ABC":{"dv":100}}))
-    assert c.universe("day")==["ABC","DOGZ"]

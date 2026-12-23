@@ -69,14 +69,13 @@ class Cloud:
 
     def universe(self, mode):
         """swing: ETFs + S&P 500 + liquid extras (~550). day: the most traded names by recent dollar volume,
-        recomputed by complete swing scans (lab/day_universe.json), or measured weekly liquidity if unavailable.
-        With neither source, no invented fixed trading universe; movers/watchlist remain discovery-only inputs."""
+        recomputed by every swing scan (lab/day_universe.json); falls back to a fixed liquid list."""
         if mode == "day":
             if self.ws.config.get("universe_day"):
                 return load_universe(self.ws.config["universe_day"])
             from .core.io import read_json
             dyn = (read_json(os.path.join(self.ws.home, "day_universe.json")) or {}).get("symbols")
-            return dyn or self.whole_market()[:250]
+            return dyn or list(DAY_UNIVERSE)
         if self.ws.config.get("universe"):
             return load_universe(self.ws.config["universe"])
         from .data.universe import full_universe
