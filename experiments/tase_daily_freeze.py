@@ -20,3 +20,8 @@ with open("out/tase_daily.csv", "w", newline="") as f:
                         getattr(se, "adjusted", "")]); rows += 1
 h = hashlib.sha256(open("out/tase_daily.csv", "rb").read()).hexdigest()
 print("MP_JSON " + json.dumps(dict(symbols=len(D), rows=rows, sha256=h, at=datetime.now(timezone.utc).isoformat())))
+import base64, gzip
+blob = base64.b64encode(gzip.compress(open("out/tase_daily.csv", "rb").read(), mtime=0)).decode()
+for i in range(0, len(blob), 4000):
+    print("TASEB64 %06d %s" % (i // 4000, blob[i:i + 4000]))
+print("TASEB64_END", len(blob))
