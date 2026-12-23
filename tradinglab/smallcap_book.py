@@ -1,0 +1,126 @@
+"""Small-cap breakout paper book (owner 23.12 "ספר נפרד"). PAPER ONLY, separate from the robot: the robot is not
+changed and this book never places, sizes or blocks any robot trade.
+
+Why: the honest replay of the robot's own New York "breakout A" rule, 2016-2026 with measured costs
+(experiments/radar_honest.py, frozen release data-2026-12-22): 584 trades, +0.13R net per trade overall, but
+-0.07R in the large names the robot trades (top 250 by dollar volume) and +0.32R in small names on gap days
+(still +0.10R with costs x3 and stop fills 0.3R worse). The small-name sample is partial, so this book is the
+forward test, not a proven method.
+
+Rule: every grade-A breakout the live radar recorded (strategy "radar_a": first 2 hours, new high, up >=2%, above
+VWAP, relative volume, "breakout day" on) in a stock whose 20-day average dollar volume before that day is under
+$100M and whose price is at least $2. The radar's own record gives entry, stop, 2R target, exit and the net return
+after its cost model, so this book only selects and sizes: first two a day by signal time, one position per symbol,
+risk 2.5% of the book's equity, at most a third of the equity in one position, ILS 20,000 start on 2026-12-23.
+"""
+from __future__ import annotations
+
+import os
+from datetime import date, datetime, timedelta, timezone
+from typing import Callable, Dict, List, Optional
+
+START = "2026-12-23"
+START_ILS = 20000.0
+MAX_ADV_USD = 100e6
+MIN_PRICE = 2.0
+DAILY_CAP = 2
+RISK_FRACTION = 0.025
+MAX_POSITION_FRACTION = 1 / 3
+PATH = ("smallcap_book.json",)
+
+
+def select(records: List[dict], adv_usd: Callable[[str, str], Optional[float]], start: str = START) -> List[dict]:
+    """Grade-A radar breakouts in small names, first DAILY_CAP a day by signal time, one per symbol at a time."""
+    rows = [r for r in records if r.get("strategy") == "radar_a" and (r.get("signal_time") or "")[:10] >= start
+            and r.get("entry") and r.get("stop") and r["entry"] > r["stop"]]
+    rows.sort(key=lambda r: r["signal_time"])
+    out, per_day, busy_until = [], {}, {}
+    for r in rows:
+        day = r["signal_time"][:10]
+        if per_day.get(day, 0) >= DAILY_CAP or r["entry"] < MIN_PRICE:
+            continue
+        sym = r["symbol"]
+        if busy_until.get(sym) and (busy_until[sym] is True or busy_until[sym] > r["signal_time"]):
+            continue
+        adv = adv_usd(sym, day)
+        if adv is None or adv >= MAX_ADV_USD:
+            continue
+        out.append(dict(r, adv_usd=round(adv)))
+        per_day[day] = per_day.get(day, 0) + 1
+        busy_until[sym] = r.get("exit_time") if r.get("status") == "closed" and r.get("exit_time") else True
+    return out
+
+
+def book(picks: List[dict], fx: float, start_ils: float = START_ILS) -> dict:
+    """Size each pick on the equity of its time (closed trades only) and add up the result."""
+    eq, trades, open_ = start_ils, [], []
+    for r in picks:
+        risk_ils = eq * RISK_FRACTION
+        per_share = (r["entry"] - r["stop"]) * fx
+        shares = int(min(risk_ils / per_share, eq * MAX_POSITION_FRACTION / (r["entry"] * fx)))
+        if shares < 1:
+            continue
+        row = dict(symbol=r["symbol"], day=r["signal_time"][:10], signal_time=r["signal_time"], entry=r["entry"],
+                   stop=r["stop"], target=r.get("target"), shares=shares, adv_usd=r["adv_usd"])
+        if r.get("status") == "closed" and r.get("ret_final") is not None:
+            pnl = shares * r["entry"] * fx * r["ret_final"] / 100
+            row.update(exit=r.get("exit"), exit_time=r.get("exit_time"), outcome=r.get("outcome"),
+                       ret_pct=r["ret_final"], pnl_ils=round(pnl, 2))
+            eq += pnl
+            trades.append(row)
+        else:
+            row.update(last=r.get("last"))
+            open_.append(row)
+    wins = [t for t in trades if t["pnl_ils"] > 0]
+    days: Dict[str, float] = {}
+    for t in trades:
+        days[t["day"]] = round(days.get(t["day"], 0.0) + t["pnl_ils"], 2)
+    return dict(kind="smallcap_breakouts", start=START, start_ils=start_ils, fx=fx, equity_ils=round(eq, 2),
+                pnl_ils=round(eq - start_ils, 2), ret_pct=round(100 * (eq / start_ils - 1), 2), trades=trades,
+                open=open_, n_trades=len(trades), wins=len(wins), by_day=days,
+                rule=dict(max_adv_usd=MAX_ADV_USD, min_price=MIN_PRICE, daily_cap=DAILY_CAP,
+                          risk_fraction=RISK_FRACTION, max_position_fraction=MAX_POSITION_FRACTION))
+
+
+def run(home: str, provider=None, now: Optional[datetime] = None) -> dict:
+    from . import tracking
+    from .core import calendar as cal
+    from .core.io import read_json, write_json
+    now = now or datetime.now(timezone.utc)
+    if provider is None:
+        from .data.http import HttpClient
+        from .data.providers import YahooProvider
+        provider = YahooProvider(HttpClient())
+    path = os.path.join(home, *PATH)
+    prev = read_json(path, {}) or {}
+    cache: Dict[str, Optional[float]] = dict(prev.get("adv_cache") or {})
+
+    def adv_usd(sym, day):
+        key = f"{sym}|{day}"
+        if key not in cache:
+            d = date.fromisoformat(day)
+            try:
+                bars = [b for b in provider.daily(sym, d - timedelta(days=45), d).bars if cal.to_et(b.time).date() < d]
+                dv = [b.close * b.volume for b in bars[-20:]]
+                cache[key] = sum(dv) / len(dv) if len(dv) >= 10 else None
+            except Exception:
+                return None                                  # not cached: tried again next run
+        return cache[key]
+
+    fx = prev.get("fx")
+    try:
+        fx = provider.daily("ILS=X", now.date() - timedelta(days=10), now.date()).bars[-1].close or fx
+    except Exception:
+        pass
+    fx = fx or 3.3
+    picks = select(tracking.load(home, "radar"), adv_usd)
+    doc = book(picks, fx)
+    doc.update(updated=now.isoformat(), adv_cache=cache)
+    write_json(path, doc, indent=1)
+    return doc
+
+
+if __name__ == "__main__":
+    import json
+    d = run(os.environ.get("TRADINGLAB_HOME", "lab"))
+    print(json.dumps({k: d[k] for k in ("equity_ils", "n_trades", "wins", "ret_pct")}, ensure_ascii=False))

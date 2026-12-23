@@ -1,0 +1,27 @@
+# Small-cap breakout paper book (owner 23.12 "ספר נפרד"). PAPER ONLY and separate from the robot: it reads the live
+# radar's recorded grade-A breakouts (lab/strategy_track), keeps those in small names and writes
+# lab/smallcap_book.json. It never changes the robot or its trades. Hourly during the New York session + after close.
+name: smallcap-paper
+on:
+  schedule:
+    - cron: "12 15-21 * * 1-5"
+    - cron: "40 21 * * 1-5"
+  workflow_dispatch: {}
+permissions:
+  contents: write
+concurrency:
+  group: smallcap-paper
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Small-cap breakout paper book
+        run: python -m tradinglab.smallcap_book
+      - if: always()
+        run: bash .github/scripts/commit_state.sh "smallcap paper book"
