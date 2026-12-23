@@ -10,6 +10,7 @@ on:
   workflow_dispatch: {}
 permissions:
   contents: write
+  actions: write        # 23.12 (owner 'להוסיף'): each run queues the next; GitHub's hourly cron stayed silent for 5 hours
 concurrency:
   group: crypto-paper
   cancel-in-progress: false
@@ -26,3 +27,9 @@ jobs:
         run: python .github/scripts/crypto_paper_run.py 55
       - if: always()
         run: bash .github/scripts/commit_state.sh "crypto paper book"
+      - name: Keep the chain alive (the hourly cron stays as a backup)
+        if: ${{ !cancelled() }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CHAIN_WORKFLOW: crypto-paper.yml
+        run: bash .github/scripts/ensure_chain.sh
