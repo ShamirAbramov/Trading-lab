@@ -452,6 +452,14 @@ class Robot:
             return dict(ok=False, reason="מתחת ל־$2: חסר ציטוט Bid/Ask טרי ומתוזמן")
         slip = _adverse_slippage(ref, "buy", bidask, _minutes_from_open(now))
         px = round(ref + slip, 4)
+        # [DOT] Revalidate the actual adverse paper fill against the original stop
+        # and target before sizing or touching cash/entry admissions.
+        stop = ev.get("stop")
+        if not isinstance(stop, (int, float)) or isinstance(stop, bool) or not isfinite(stop) or not 0 < stop < ref:
+            return dict(ok=False, reason="סטופ לא תקין ביחס למחיר הייחוס")
+        target = round(ref + TARGET_R * (ref - stop), 4)
+        if not isfinite(px) or not isfinite(target) or not stop < px < target:
+            return dict(ok=False, reason="מחיר המילוי לאחר החלקה הגיע ליעד או חרג מרמות העסקה")
         eq = self.equity({}, fx)                            # compounding: size follows the account, not a fixed sum
         risk = eq * RISK_FRACTION * mult
         want = int(radar.size(px, ev["stop"], fx, risk_ils=risk, max_pos_ils=eq * MAX_POSITION_FRACTION)["shares"])
@@ -464,7 +472,6 @@ class Robot:
             return dict(ok=False, reason="עסקה קטנה מדי: העמלות היו אוכלות את רוב הסיכון")
         cost = n * px + _fee(n)
         self.s["cash_ils"] -= cost * fx
-        target = round(ev["price"] + TARGET_R * (ev["price"] - ev["stop"]), 4)
         self.s["positions"][sym] = dict(shares=n, entry=round(px, 4), stop=ev["stop"], target=target, last=px,
                                         opened=now.isoformat(), day=self._day(now), fx=fx, cost_model=COST_MODEL_VERSION,
                                         risk_ils=round(n * (px - ev["stop"]) * fx, 2))
