@@ -87,7 +87,7 @@ def update_mix(lbook):
     try:
         bars = YahooProvider(http).daily(MX.ETF, date.fromisoformat(MX.START) - timedelta(days=5),
                                          CP.now_utc().date())
-        MX.add_nights(mx, bars)
+        MX.add_nights(mx, getattr(bars, "bars", bars))   # 23.12: daily() returns a Series; it failed on every run
     except Exception as e:
         print("MIX yahoo failed", repr(e)[:120], flush=True)
     MX.deposit_due(mx, CP.now_utc().astimezone(MX.IL).date())
