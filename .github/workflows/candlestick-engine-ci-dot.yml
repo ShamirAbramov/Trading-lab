@@ -1,0 +1,50 @@
+name: Candlestick engine research CI [DOT]
+on:
+  push:
+    branches: [research/candlestick-engine-dot]
+    paths:
+      - 'tradinglab/candlestick_engine/paper_smoke.py'
+      - 'tradinglab/candlestick_engine/data_client.py'
+  pull_request:
+    paths:
+      - 'tradinglab/candlestick_engine/**'
+      - 'tests/test_candlestick*_dot.py'
+      - '.github/workflows/candlestick-engine-ci-dot.yml'
+permissions:
+  contents: read
+jobs:
+  fixtures:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install pytest==8.4.2 pandas numpy pyarrow alpaca-py==0.45.0
+      - run: python -m pytest -q tests/test_candlestick*_dot.py
+  paper-read-only:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/research/candlestick-engine-dot'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install pandas numpy alpaca-py==0.45.0
+      - name: Read-only account and data probe (no submit or cancel)
+        env:
+          ALPACA_API_KEY_ID: ${{ secrets.ALPACA_API_KEY_ID }}
+          ALPACA_API_SECRET_KEY: ${{ secrets.ALPACA_API_SECRET_KEY }}
+        run: python -m tradinglab.candlestick_engine.paper_smoke
+      - uses: actions/upload-artifact@v4
+        with:
+          name: candlestick-paper-smoke-dot
+          path: out/candlestick_paper_smoke_dot.json
+          retention-days: 14
