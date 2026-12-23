@@ -15,7 +15,10 @@ OPEN=cal.session(DAY)[0]
 
 
 def roster(*symbols, at=None):
-    return dict(symbols=list(symbols), updated=(at or OPEN-timedelta(hours=12)).isoformat())
+    return dict(symbols=list(symbols), updated=(at or OPEN-timedelta(hours=12)).isoformat(),
+                market_as_of=cal.prev_trading_day(DAY).isoformat(), requested_count=len(symbols),
+                fetched_count=len(symbols), eligible_history=len(symbols),
+                missing_symbols=[], invalid_history_symbols=[], status="RANK_READY")
 
 
 def test_freeze_dynamic_before_open_and_not_overwrite(tmp_path):
@@ -107,3 +110,33 @@ def test_dynamic_day_rank_requires_20_actual_latest_sessions(tmp_path):
     assert rank["universe_size"]==62
     assert fu.load(str(tmp_path),DAY)["symbols"]==top
 
+
+
+def test_rank_coverage_gate_explicit_missing_names(tmp_path):
+    from tradinglab.cloud import Cloud
+    from tradinglab.core.bars import Series
+    c=Cloud.__new__(Cloud)
+    c.ws=S(home=str(tmp_path),config={})
+    c.now=OPEN-timedelta(minutes=30)
+    prev=cal.prev_trading_day(DAY)
+    dates=list(cal.trading_days(prev-timedelta(days=45),prev))[-20:]
+    def history(sym):
+        return Series(sym,"1d",[Bar(cal.session(d)[0],100,101,99,100,1000) for d in dates],"real-fixture")
+    requested=[f"X{i:03d}" for i in range(100)]
+    data={s:history(s) for s in requested[:98]}
+    assert c._pick_day_universe(data,n=2,requested_symbols=requested)==["X000","X001"]
+    rank=tmp_path/"day_universe.json"
+    before=rank.read_bytes()
+    coverage=json.loads((tmp_path/"day_universe_coverage.json").read_text())
+    assert coverage["fetch_coverage"]==.98 and coverage["missing_symbols"]==requested[98:]
+    assert fu.load(str(tmp_path),DAY)["roster_coverage"]["missing_symbols"]==requested[98:]
+    del data["X097"]
+    assert c._pick_day_universe(data,n=2,requested_symbols=requested) is None
+    assert rank.read_bytes()==before
+    assert json.loads((tmp_path/"day_universe_coverage.json").read_text())["status"]=="RANK_BLOCKED"
+
+
+def test_legacy_rank_without_coverage_cannot_freeze(tmp_path):
+    data=roster("AAPL")
+    del data["requested_count"]
+    assert fu.freeze(str(tmp_path),DAY,OPEN-timedelta(minutes=1),data) is None
