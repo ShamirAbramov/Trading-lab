@@ -4,12 +4,12 @@
  "proof": false,
  "eligible_strategies": null,
  "attribution": {
-  "trading_net_usd": -81.05,
-  "before_fees_ils": -246.71,
-  "fees_ils": -23.43,
-  "conversion_ils": -51.17,
-  "currency_ils": 466.69,
-  "total_ils": 145.38
+  "trading_net_usd": -71.16,
+  "before_fees_ils": -212.14,
+  "fees_ils": -23.25,
+  "conversion_ils": -50.78,
+  "currency_ils": 313.17,
+  "total_ils": 27.0
  },
  "by_entry_et": [
   {
@@ -41,22 +41,22 @@
   "yahoo"
  ],
  "created": "2026-12-01T21:48:54.446234+00:00",
- "last_step": "2026-12-23T13:34:30.167240+00:00",
- "last_bar": "2026-12-22T09:30:00-05:00",
+ "last_step": "2026-12-23T23:04:15.683912+00:00",
+ "last_bar": "2026-12-23T09:30:00-05:00",
  "fetch_errors": {
-  "TECH": "all providers failed for TECH: yahoo: no data for TECH | stooq: no data for TECH ('<!DOCTYPE html><html><head><meta charset=\"utf-8\"><meta name=')"
+  "TECH": "all providers failed for TECH: yahoo: no data for TECH | stooq: ERR https://stooq.com/q/d/l/?s=tech.us&d1=20261203&d2=20261223&i=d: <urlopen error timed out>"
  },
  "portfolio": {
   "cash_settled_usd": 4684.08,
   "cash_unsettled_usd": 0,
   "unsettled": [],
-  "positions_value_usd": 1360.14,
-  "equity_usd": 6044.22,
-  "fx_rate": 3.333,
+  "positions_value_usd": 1370.03,
+  "equity_usd": 6054.11,
+  "fx_rate": 3.308,
   "fx_source": "bank-of-israel",
-  "equity_ils": 20145.38,
-  "liquidation_ils": 20083.2,
-  "exposure_pct": 22.5,
+  "equity_ils": 20027.0,
+  "liquidation_ils": 19965.19,
+  "exposure_pct": 22.6,
   "fees_usd": 7.03,
   "fx_costs_usd": 15.35,
   "positions": [
@@ -64,39 +64,39 @@
     "symbol": "AMGN",
     "qty": 1.0,
     "entry": 482.3246,
-    "last": 466.96,
+    "last": 473.88,
     "stop": 456.5397,
     "target": null,
     "strategy": "donchian",
     "opened": "2026-12-03T09:30:00-05:00",
-    "bars_held": 14,
-    "unrealized_usd": -16.36,
+    "bars_held": 15,
+    "unrealized_usd": -9.44,
     "risk_usd": 28.16
    },
    {
     "symbol": "DGX",
     "qty": 2.0,
     "entry": 267.6037,
-    "last": 269.47,
+    "last": 270.49,
     "stop": 256.3194,
     "target": null,
     "strategy": "donchian",
     "opened": "2026-12-03T09:30:00-05:00",
-    "bars_held": 14,
-    "unrealized_usd": 2.73,
+    "bars_held": 15,
+    "unrealized_usd": 4.77,
     "risk_usd": 25.1
    },
    {
     "symbol": "XLY",
     "qty": 3.0,
     "entry": 119.996,
-    "last": 118.08,
+    "last": 118.39,
     "stop": 112.3314,
     "target": null,
     "strategy": "golden_cross",
     "opened": "2026-12-03T09:30:00-05:00",
-    "bars_held": 14,
-    "unrealized_usd": -6.75,
+    "bars_held": 15,
+    "unrealized_usd": -5.82,
     "risk_usd": 25.27
    }
   ]
@@ -349,30 +349,32 @@
   "2026-12-17": 20328.56,
   "2026-12-18": 20112.81,
   "2026-12-21": 20106.76,
-  "2026-12-22": 20145.38
+  "2026-12-22": 20145.38,
+  "2026-12-23": 20027.0
  },
  "stats": {
   "synthetic": false,
   "sources": [
-   "yahoo"
+   "yahoo",
+   "yahoo+alpaca"
   ],
   "mode": "swing",
   "start": "2026-12-02T09:30:00-05:00",
-  "end": "2026-12-22T09:30:00-05:00",
-  "trading_days": 15,
+  "end": "2026-12-23T09:30:00-05:00",
+  "trading_days": 16,
   "trades": 2,
   "start_ils": 20000,
-  "end_ils": 20145.38,
-  "net_pnl_ils": 145.38,
-  "return_pct": 0.73,
+  "end_ils": 20027.0,
+  "net_pnl_ils": 27.0,
+  "return_pct": 0.13,
   "cagr_pct": null,
   "realized_pnl_ils": -204.53,
   "win_rate_pct": 0.0,
   "profit_factor": 0.0,
   "avg_win_ils": null,
   "avg_loss_ils": -102.27,
-  "max_drawdown_ils": 281.2,
-  "max_drawdown_pct": 1.38,
+  "max_drawdown_ils": 360.96,
+  "max_drawdown_pct": 1.77,
   "sharpe": null,
   "sortino": null,
   "fees_usd": 7.03,
