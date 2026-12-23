@@ -51,35 +51,81 @@ def select(records: List[dict], adv_usd: Callable[[str, str], Optional[float]], 
     return out
 
 
-def book(picks: List[dict], fx: float, start_ils: float = START_ILS) -> dict:
-    """Size each pick on the equity of its time (closed trades only) and add up the result."""
-    eq, trades, open_ = start_ils, [], []
-    for r in picks:
-        risk_ils = eq * RISK_FRACTION
-        per_share = (r["entry"] - r["stop"]) * fx
-        shares = int(min(risk_ils / per_share, eq * MAX_POSITION_FRACTION / (r["entry"] * fx)))
+def _tier(minutes: float) -> float:
+    """Measured New York spread per side by minutes from the open (the same tiers as the robot's cost model)."""
+    return 0.0015 if minutes < 5 else 0.0010 if minutes < 15 else 0.0006 if minutes < 60 else 0.0004
+
+
+def _minutes(iso: Optional[str]) -> float:
+    from .core import calendar as cal
+    if not iso:
+        return 60.0
+    t = datetime.fromisoformat(iso)
+    s = cal.session(cal.to_et(t).date())
+    return (cal.to_et(t) - s[0]).total_seconds() / 60 if s else 60.0
+
+
+def limit_exit_ret(r: dict) -> Optional[float]:
+    """Second view (owner 23.12, experiments/third_method_exitcost.py): the same trade if the 2R target rests as a
+    limit order (commission only, no spread), a time exit goes to the closing auction (0.02% + commission) and only
+    a stop pays the spread. Entry still pays the spread of its minute. Shown beside the radar's own cost model; it
+    changes no decision."""
+    if r.get("ret_final") is None or r.get("cost_pct") is None:
+        return None
+    gross = r["ret_final"] + r["cost_pct"]
+    out = r.get("outcome")
+    exit_cost = 0.0001 if out == "target" else 0.0003 if out in ("time", "close") else _tier(_minutes(r.get("exit_time"))) + 0.0001
+    return round(gross - 100 * (_tier(_minutes(r.get("entry_time") or r.get("signal_time"))) + 0.0001 + exit_cost), 3)
+
+
+def book(picks: List[dict], fx: float, start_ils: float = START_ILS, prev: Optional[dict] = None) -> dict:
+    """Size each pick on the equity known AT ITS ENTRY: only trades whose exit came at or before the entry count
+    (Dot QA 23.12 P0: a trade that was still open when the next one entered had its later P&L used for the next
+    size). A size, once taken, is kept as it was (shares and fx from the previous run), so a later run never resizes
+    a past entry with a newer equity or exchange rate."""
+    kept = {(t["symbol"], t["signal_time"]): t for t in ((prev or {}).get("trades") or []) + ((prev or {}).get("open") or [])}
+    rows = []
+    for r in sorted(picks, key=lambda r: (r["signal_time"], r["symbol"])):
+        def known(eq_key):
+            return start_ils + sum(x[eq_key] for x in rows if x.get("exit_time") and x["exit_time"] <= r["signal_time"]
+                                   and x.get(eq_key) is not None)
+        old = kept.get((r["symbol"], r["signal_time"]))
+        fx_in = (old or {}).get("fx_entry") or fx
+        if old and old.get("shares"):
+            shares = int(old["shares"])
+        else:
+            eq = known("pnl_ils")
+            per_share = (r["entry"] - r["stop"]) * fx_in
+            shares = int(min(eq * RISK_FRACTION / per_share, eq * MAX_POSITION_FRACTION / (r["entry"] * fx_in))) if per_share > 0 else 0
         if shares < 1:
             continue
         row = dict(symbol=r["symbol"], day=r["signal_time"][:10], signal_time=r["signal_time"], entry=r["entry"],
-                   stop=r["stop"], target=r.get("target"), shares=shares, adv_usd=r["adv_usd"])
+                   stop=r["stop"], target=r.get("target"), shares=shares, fx_entry=fx_in, adv_usd=r["adv_usd"])
         if r.get("status") == "closed" and r.get("ret_final") is not None:
-            pnl = shares * r["entry"] * fx * r["ret_final"] / 100
+            pnl = shares * r["entry"] * fx_in * r["ret_final"] / 100
             row.update(exit=r.get("exit"), exit_time=r.get("exit_time"), outcome=r.get("outcome"),
                        ret_pct=r["ret_final"], pnl_ils=round(pnl, 2))
-            eq += pnl
-            trades.append(row)
+            alt = limit_exit_ret(r)
+            row.update(ret_pct_limit_exit=alt if alt is not None else r["ret_final"],
+                       pnl_ils_limit_exit=round(shares * r["entry"] * fx_in * (alt if alt is not None else r["ret_final"]) / 100, 2))
         else:
             row.update(last=r.get("last"))
-            open_.append(row)
+        rows.append(row)
+    trades = [x for x in rows if x.get("pnl_ils") is not None]
+    open_ = [x for x in rows if x.get("pnl_ils") is None]
+    eq = start_ils + sum(t["pnl_ils"] for t in trades)
+    eq2 = start_ils + sum(t["pnl_ils_limit_exit"] for t in trades)
     wins = [t for t in trades if t["pnl_ils"] > 0]
     days: Dict[str, float] = {}
     for t in trades:
         days[t["day"]] = round(days.get(t["day"], 0.0) + t["pnl_ils"], 2)
     return dict(kind="smallcap_breakouts", start=START, start_ils=start_ils, fx=fx, equity_ils=round(eq, 2),
                 pnl_ils=round(eq - start_ils, 2), ret_pct=round(100 * (eq / start_ils - 1), 2), trades=trades,
+                equity_ils_limit_exit=round(eq2, 2), ret_pct_limit_exit=round(100 * (eq2 / start_ils - 1), 2),
                 open=open_, n_trades=len(trades), wins=len(wins), by_day=days,
                 rule=dict(max_adv_usd=MAX_ADV_USD, min_price=MIN_PRICE, daily_cap=DAILY_CAP,
-                          risk_fraction=RISK_FRACTION, max_position_fraction=MAX_POSITION_FRACTION))
+                          risk_fraction=RISK_FRACTION, max_position_fraction=MAX_POSITION_FRACTION,
+                          sizing="equity known at entry; size and fx kept from entry"))
 
 
 def run(home: str, provider=None, now: Optional[datetime] = None) -> dict:
@@ -114,7 +160,7 @@ def run(home: str, provider=None, now: Optional[datetime] = None) -> dict:
         pass
     fx = fx or 3.3
     picks = select(tracking.load(home, "radar"), adv_usd)
-    doc = book(picks, fx)
+    doc = book(picks, fx, prev=prev)
     doc.update(updated=now.isoformat(), adv_cache=cache)
     write_json(path, doc, indent=1)
     return doc
