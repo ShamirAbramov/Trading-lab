@@ -44,8 +44,15 @@ jobs:
             run="${e%%:*}"; rest="${e#*:}"; art="${rest%%:*}"; label="${rest#*:}"
             case "$label" in *[!A-Za-z0-9_-]*|"") echo "bad label $label"; exit 1;; esac
             dir="dl/$label"; mkdir -p "$dir"
-            gh run download "$run" -R "$REPO" -n "$art" -D "$dir"
-            ( cd "$dir" && find . -type f -name '*.parquet' -o -type f -name '*.json' | sort > ../../pack/$label.files )
+            if [ "$run" = "branch" ]; then      # branch:BRANCH_WITH_SLASHES_AS_PLUS:LABEL, a data-only branch of this repo
+              br="${art//+//}"
+              case "$br" in data/*) ;; *) echo "only data/ branches"; exit 1;; esac
+              gh api "repos/$REPO/tarball/$br" > "dl/$label.tgz"
+              tar -xzf "dl/$label.tgz" -C "$dir" --strip-components=1; rm "dl/$label.tgz"
+            else
+              gh run download "$run" -R "$REPO" -n "$art" -D "$dir"
+            fi
+            ( cd "$dir" && find . -type f \( -name '*.parquet' -o -name '*.json' -o -name '*.csv' \) | sort > ../../pack/$label.files )
             tar -C "$dir" -cf "pack/$label.tar" .
             size=$(stat -c %s "pack/$label.tar")
             if [ "$size" -gt 1900000000 ]; then
