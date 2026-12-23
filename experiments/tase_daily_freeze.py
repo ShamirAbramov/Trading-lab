@@ -13,7 +13,10 @@ with open("out/tase_daily.csv", "w", newline="") as f:
     w = csv.writer(f); w.writerow(["symbol", "date", "open", "high", "low", "close", "volume", "source", "adjusted"])
     for s in sorted(D):
         se = D[s]
-        for b in se.bars:
-            w.writerow([s, b.time.date().isoformat(), b.open, b.high, b.low, b.close, b.volume, se.source, se.adjusted]); rows += 1
+        bars = se.bars if hasattr(se, "bars") else se          # ml_tase.fetch returns {symbol: [Bar, ...]}
+        src = getattr(se, "source", "yahoo")
+        for b in bars:
+            w.writerow([s, b.time.date().isoformat(), b.open, b.high, b.low, b.close, b.volume, src,
+                        getattr(se, "adjusted", "")]); rows += 1
 h = hashlib.sha256(open("out/tase_daily.csv", "rb").read()).hexdigest()
 print("MP_JSON " + json.dumps(dict(symbols=len(D), rows=rows, sha256=h, at=datetime.now(timezone.utc).isoformat())))
