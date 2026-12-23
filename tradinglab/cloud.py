@@ -202,15 +202,24 @@ class Cloud:
         book = PaperBook(self.ws, mode)
         book.http = self.http
         hub = self.alerts()
+        eligible = self.paper_universe(mode)
+        if not eligible:
+            out["universe_unavailable"] = True
+            _log(f"{mode}: dynamic entry universe unavailable; no new entries")
+            hub.notify("data_warning", "Trading Lab — dynamic universe unavailable",
+                       f"{mode}: no new entries; existing positions remain monitored.",
+                       key=f"universe-{mode}-{self.now:%Y%m%d%H}")
+            if not book.exists:
+                return out
         if not book.exists:
             _log(f"creating {mode} paper book (warm-up on real data)…")
-            book.create(self.provider, self.paper_universe(mode), now=self.now, log=_log)
+            book.create(self.provider, eligible, now=self.now, log=_log)
             hub.notify("start", "Trading Lab", f"תיק נייר {'סווינג' if mode == 'swing' else 'יומי'} נפתח: ₪{self.ws.config['start_ils']:,} וירטואליים",
                        key=f"created-{mode}")
         else:
             book.load()
             book.http = self.http
-            r = book.step(self.provider, now=self.now, alerts=hub, log=_log, universe=self.paper_universe(mode))
+            r = book.step(self.provider, now=self.now, alerts=hub, log=_log, universe=eligible)
             out["bars"] = r["bars"]
             out["fetch_errors"] = len(book.meta.get("last_fetch_errors", {}))
             out["stale"] = book.meta.get("stale_symbols", [])
