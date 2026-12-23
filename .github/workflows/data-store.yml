@@ -39,7 +39,7 @@ jobs:
           gh release view "$TAG" -R "$REPO" >/dev/null 2>&1 || \
             gh release create "$TAG" -R "$REPO" --title "$TAG research data" --prerelease \
               --notes "Frozen research datasets (paper research only). Manifest: manifest.json."
-          echo "[]" > pack/manifest.json
+          gh release download "$TAG" -R "$REPO" -p manifest.json -D pack 2>/dev/null || echo "[]" > pack/manifest.json
           for e in $RUNS; do
             run="${e%%:*}"; rest="${e#*:}"; art="${rest%%:*}"; label="${rest#*:}"
             case "$label" in *[!A-Za-z0-9_-]*|"") echo "bad label $label"; exit 1;; esac
@@ -60,7 +60,7 @@ jobs:
             fi
             sha=$(cat pack/$label.tar* | sha256sum | cut -d' ' -f1)
             jq --arg l "$label" --arg r "$run" --arg a "$art" --argjson s "$size" --arg h "$sha" \
-               '. + [{label:$l, run:$r, artifact:$a, bytes:$s, sha256:$h}]' pack/manifest.json > pack/m.json
+               '[.[] | select(.label != $l)] + [{label:$l, run:$r, artifact:$a, bytes:$s, sha256:$h}]' pack/manifest.json > pack/m.json
             mv pack/m.json pack/manifest.json
             rm -rf "$dir"
           done
