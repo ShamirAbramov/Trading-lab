@@ -913,8 +913,7 @@ class Cloud:
                                f"מחיר ${q['price']:.4g} (סגירה קודמת ${pc:.4g}) · {vol_txt}. למעקב.",
                                key=f"wl-{sym}-{day}-{th}", priority=5, tags=["eyes"], phone=True)
         prev = read_json(os.path.join(self.ws.home, "market", "radar.json")) or {}
-        seen = {(e["symbol"], round(e["level"], 2)) for e in prev.get("events", []) if e.get("time", "")[:10] == self.now.isoformat()[:10]}
-        new = [e for e in events if (e["symbol"], round(e["level"], 2)) not in seen]
+        new = radar.new_events(events, prev.get("events", []), self.now.isoformat()[:10])
         allev = (new + [e for e in prev.get("events", []) if e.get("time", "")[:10] == self.now.isoformat()[:10]])[:200]
         for e in allev:                                   # live move since detection
             q = prices.get(e["symbol"])
