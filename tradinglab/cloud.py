@@ -68,25 +68,28 @@ class Cloud:
                                FinnhubClient(http=self.http), cache_dir=os.path.join(self.ws.home, "news"))
 
     def universe(self, mode):
-        """swing: ETFs + S&P 500 + liquid extras (~550). day: the most traded names by recent dollar volume,
-        recomputed by every swing scan (lab/day_universe.json); falls back to a fixed liquid list."""
+        """Use dynamically screened symbols; never substitute a static trading list."""
         if mode == "day":
-            if self.ws.config.get("universe_day"):
-                return load_universe(self.ws.config["universe_day"])
             from .core.io import read_json
-            dyn = (read_json(os.path.join(self.ws.home, "day_universe.json")) or {}).get("symbols")
-            return dyn or list(DAY_UNIVERSE)
-        if self.ws.config.get("universe"):
-            return load_universe(self.ws.config["universe"])
-        from .data.universe import full_universe
-        return list(dict.fromkeys(full_universe() + self.whole_market() + self.watchlist()))
+            doc = read_json(os.path.join(self.ws.home, "day_universe.json")) or {}
+            if not self._fresh_universe(doc, 4):
+                return []
+            eligible = set(self.whole_market())
+            return list(dict.fromkeys(s for s in (doc.get("symbols") or [])
+                                      if s in eligible))
+        return self.whole_market()
 
     def paper_universe(self, mode):
-        """The automatic paper books trade the liquid core only (S&P 500 + ETFs + extras / top day names)."""
-        if mode == "swing" and not self.ws.config.get("universe"):
-            from .data.universe import full_universe
-            return full_universe()
+        """Paper entry candidates follow the same dynamic universe."""
         return self.universe(mode)
+
+    def _fresh_universe(self, doc, max_days):
+        try:
+            updated = datetime.fromisoformat(doc["updated"])
+            age = (self.now - updated).total_seconds()
+            return 0 <= age <= max_days * 86400
+        except (KeyError, TypeError, ValueError):
+            return False
 
     # ---------------------------------------------------------------- beyond the S&P 500
     WHOLE_MARKET_CAP = 1500
@@ -100,8 +103,10 @@ class Cloud:
         """Most liquid US common stocks outside the S&P 500 list (weekly screen, lab/universe_all.json)."""
         from .core.io import read_json
         doc = read_json(os.path.join(self.ws.home, "universe_all.json")) or {}
+        if not self._fresh_universe(doc, 8):
+            return []
         rows = sorted((doc.get("symbols") or {}).items(), key=lambda kv: -kv[1].get("dv", 0))
-        return [k for k, _ in rows[:self.WHOLE_MARKET_CAP]]
+        return [k for k, _ in rows]
 
     def build_universe(self) -> dict:
         """Weekly: every NASDAQ/NYSE common stock -> liquidity screen -> lab/universe_all.json (+ names)."""
