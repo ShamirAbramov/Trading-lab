@@ -107,15 +107,23 @@ class Cloud:
         """Weekly: every NASDAQ/NYSE common stock -> liquidity screen -> lab/universe_all.json (+ names)."""
         from .core.io import write_json
         from .data.market_universe import fetch_directory, liquidity_screen
-        names = fetch_directory(self.http)
-        end = self.now.astimezone(cal.ET).date()
-        keep = liquidity_screen(self.provider, sorted(names), end, log=_log)
+        from . import swing_fetch
+        names=fetch_directory(self.http,now=self.now)
+        end=self.now.astimezone(cal.ET).date()
+        expected=swing_fetch.completed_session(self.now)
+        keep,stats=liquidity_screen(self.provider,sorted(names),end,log=_log,
+                                    expected_session=expected,return_stats=True)
+        write_json(os.path.join(self.ws.home,"universe_attempt.json"),
+                   dict(updated=self.now.isoformat(),**stats),indent=None)
+        # Do not replace the prior measured ranking with an incomplete vendor response.
+        if not keep or stats["coverage_pct"]<95.0:
+            raise RuntimeError(f"whole-market screen incomplete: {stats['evaluated']}/{stats['requested']} evaluated")
         for k in keep:
-            keep[k]["name"] = names.get(k)
-        write_json(os.path.join(self.ws.home, "universe_all.json"),
-                   dict(updated=self.now.isoformat(), listed=len(names), rule="price >= $1 and median 20-day $volume >= $2M",
-                        symbols=keep), indent=None)
-        return dict(listed=len(names), tradable=len(keep))
+            keep[k]["name"]=names.get(k)
+        write_json(os.path.join(self.ws.home,"universe_all.json"),
+                   dict(updated=self.now.isoformat(),listed=len(names),rule="price >= $1 and median 20-day $volume >= $2M",
+                        symbols=keep,coverage=stats),indent=None)
+        return dict(listed=len(names),tradable=len(keep),coverage=stats)
 
     def _pick_day_universe(self, daily, n: int = 250):
         """Top-n by 20-day average dollar volume (+ index ETFs), from the swing scan's daily data."""
