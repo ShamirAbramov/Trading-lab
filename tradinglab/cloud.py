@@ -117,28 +117,45 @@ class Cloud:
                         symbols=keep), indent=None)
         return dict(listed=len(names), tradable=len(keep))
 
-    def _pick_day_universe(self, daily, n: int = 250):
-        """Top-n by 20-day average dollar volume (+ index ETFs), from the swing scan's daily data."""
+    def _pick_day_universe(self, daily, n: int = 250, requested_symbols=None):
+        """Top-n using actual completed-session turnover; tolerate at most 2% missing fetches."""
         from .core.io import write_json
         from . import swing_fetch
+        import math
         finished = swing_fetch.completed_session(self.now)
         expected = list(cal.trading_days(finished - timedelta(days=45), finished))[-20:]
+        daily = daily or {}
+        requested = set(requested_symbols if requested_symbols is not None else daily)
+        fetched = requested.intersection(daily)
+        missing = sorted(requested - fetched)
         adv = {}
-        for sym, s in (daily or {}).items():
+        for sym in sorted(fetched):
+            s = daily[sym]
             b = [x for x in s.bars if cal.to_et(x.time).date() <= finished][-20:]
-            if not s.synthetic and len(b) == 20 and [cal.to_et(x.time).date() for x in b] == expected:
-                adv[sym] = sum(x.close * x.volume for x in b) / 20
-        if len(adv) < 60:
+            if (not s.synthetic and len(b) == 20
+                    and [cal.to_et(x.time).date() for x in b] == expected
+                    and all(math.isfinite(x.close) and x.close > 0 and math.isfinite(x.volume) and x.volume >= 0 for x in b)):
+                turnover = sum(x.close * x.volume for x in b) / 20
+                if math.isfinite(turnover) and turnover > 0:
+                    adv[sym] = turnover
+        invalid = sorted(fetched - set(adv))
+        coverage = len(fetched) / len(requested) if requested else 0.0
+        status = "RANK_READY" if coverage >= .98 and len(adv) >= 60 else "RANK_BLOCKED"
+        evidence = dict(updated=self.now.isoformat(), market_as_of=finished.isoformat(),
+                        requested_count=len(requested), fetched_count=len(fetched),
+                        fetch_coverage=coverage, missing_symbols=missing,
+                        invalid_history_symbols=invalid, eligible_history=len(adv), status=status)
+        # Failed refresh is visible but never overwrites a prior valid ranking.
+        write_json(os.path.join(self.ws.home, "day_universe_coverage.json"), evidence)
+        if status != "RANK_READY":
             return None
         top = [k for k, _ in sorted(adv.items(), key=lambda kv: (-kv[1], kv[0]))][:n]
         for etf in ("SPY", "QQQ", "IWM", "SMH"):
             if etf in adv and etf not in top:
                 top.append(etf)
         from .strategylab import forward_universe
-        roster = dict(updated=self.now.isoformat(), market_as_of=finished.isoformat(),
-                      rule=f"top {n} by 20 completed sessions of dollar volume", symbols=top,
-                      universe_size=len(daily or {}), eligible_history=len(adv),
-                      adv={k: round(adv[k]) for k in top})
+        roster = dict(evidence, rule=f"top {n} by 20 completed sessions of dollar volume",
+                      symbols=top, universe_size=len(requested), adv={k: round(adv[k]) for k in top})
         write_json(os.path.join(self.ws.home, "day_universe.json"), roster)
         next_day = cal.next_trading_day(finished)
         forward_universe.freeze(self.ws.home, next_day, self.now, roster)
@@ -310,10 +327,8 @@ class Cloud:
             res = sc.scan_swing(daily, always=set(self.watchlist()))
             res["coverage_status"] = "complete" if len(daily) == len(syms) else "partial"
             res["market_as_of"] = expected.isoformat()
-            if len(daily) == len(syms):
-                self._pick_day_universe(daily)
-            else:
-                phase("partial universe: retain last dated dynamic ranking")
+            if self._pick_day_universe(daily, requested_symbols=syms) is None:
+                phase("dynamic rank blocked: see day_universe_coverage.json; retain last dated ranking")
             phase("swing screening done")
         else:
             from .core.parallel import pmap
