@@ -8,7 +8,8 @@ import sys
 from collections import Counter
 from datetime import datetime, timezone
 
-subprocess.run(["git", "fetch", "-q", "origin", "main"], check=True)
+BR = sys.argv[1] if len(sys.argv) > 1 else "main"
+subprocess.run(["git", "fetch", "-q", "origin", BR], check=True)
 subprocess.run(["git", "checkout", "-q", "FETCH_HEAD", "--", "tradinglab", "lab/config.json"], check=True)
 sys.path.insert(0, os.getcwd())
 from tradinglab.config import Workspace  # noqa: E402
@@ -22,7 +23,7 @@ c = Cloud("lab")
 now = datetime.now(timezone.utc)
 syms = c.universe("swing")
 print("universe", len(syms), "now", now.isoformat(), "expected", swing_fetch.completed_session(now))
-sample = syms[:40] + syms[-20:]
+sample = syms[:30] + syms[-10:]
 sc = Scanner(c.provider, sample, ScanFilters(), None, lambda s: None, log=print)
 got = sc.fetch_daily(now.astimezone(cal.ET).date(), symbols=sample)
 exp = swing_fetch.completed_session(now)
