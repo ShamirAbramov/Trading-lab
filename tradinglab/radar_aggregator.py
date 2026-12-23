@@ -8,6 +8,7 @@ from urllib.parse import urlsplit, urlunsplit
 from zoneinfo import ZoneInfo
 
 from .event_radar.tase_opening import MIN_TURNOVER_ILS, MAX_TASE_QUOTE_AGE
+from .us_event_radar import US_QUOTE_MAX_AGE
 
 IL = ZoneInfo("Asia/Jerusalem")
 UTC = timezone.utc
@@ -110,7 +111,9 @@ def _record(raw, gen, expected_market=None):
     m["currency"] = "ILS" if market == "TASE" else "USD"
     # This independent, public boundary cannot promote any US observation that fails its snapshot gate.
     if market == "US" and not reasons:
-        if m["spread_pct"] is None or m["dollar_or_ils_volume"] is None or not m["last_price"]:
+        if quote and (quote > evaluated or gen - quote > US_QUOTE_MAX_AGE):
+            reasons = "STALE_DATA"
+        elif m["spread_pct"] is None or m["dollar_or_ils_volume"] is None or not m["last_price"]:
             reasons = "MISSING_DATA"
         elif m["spread_pct"] >= .5:
             reasons = "WIDE_SPREAD"
