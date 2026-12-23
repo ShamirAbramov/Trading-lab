@@ -11,7 +11,7 @@ Train 2016-2022 (reported only, rule already fixed), test 2023-2026. Control: ra
 distance, stop and close exit (matched rules), 20 draws. Months: all calendar months of the test, empty months = 0.
 Data: Yahoo daily via the free chart API on the runner. Limits: today's roster only (shares delisted before 2026 are
 missing: survivorship), Yahoo prints, daily bars."""
-import json, sys, time, random, bisect, statistics as stt, urllib.request
+import json, os, sys, time, random, bisect, statistics as stt, urllib.request
 from collections import defaultdict
 from datetime import datetime, timezone, date
 try:
@@ -19,6 +19,7 @@ try:
 except ImportError:
     import subprocess; subprocess.run([sys.executable, "-m", "pip", "install", "-q", "numpy"], check=True)
     import numpy as np
+MODE = sys.argv[1] if len(sys.argv) > 1 else ""
 H = {"User-Agent": "Mozilla/5.0 trading-lab research"}
 def daily(sym):
     u = (f"https://query1.finance.yahoo.com/v8/finance/chart/{sym}?period1=1420070400&period2={int(time.time())}"
@@ -77,11 +78,16 @@ for ta, unit in pairs.items():
         if np.median([p[3] * p[4] / unit for p in past]) < 5e6: continue
         cl = [p[3] for p in past]; mv = np.mean([abs(cl[x] / cl[x - 1] - 1) for x in range(1, len(cl))]) * 100
         stop = min(max(3 * mv, 2.0), 8.0)
-        gap = 100 * (implied / o - 1)
+        # MODE=auction (owner idea 23.12): decide BEFORE the open from yesterday's TA close (known), enter with an order
+        # in the opening auction, so the fill is the official open; no look at the open price itself
+        ref = t[tdays[i - 1]][3] if MODE == "auction" else o
+        gap = 100 * (implied / ref - 1)
         if not (0.75 <= abs(gap) < 4.0): continue
         trades.append(dict(day=day.isoformat(), sym=ta, long=gap > 0, implied=implied, o=o, h=h, l=l, c=c, stop=stop, gap=gap))
 def run(tr, slip, cost, side=None):
     o, h, l, c = tr["o"], tr["h"], tr["l"], tr["c"]; lg = tr["long"] if side is None else side
+    if MODE == "auction" and side is None and ((lg and o >= tr["implied"]) or (not lg and o <= tr["implied"])):
+        return -cost          # the auction opened past the target: the resting target fills at once, about flat
     e = o * (1 + slip) if lg else o * (1 - slip)
     if side is None:
         tgt = tr["implied"]
@@ -122,5 +128,5 @@ for lab, lo, hi in (("train", "2016", "2022"), ("test", "2023", "2026")):
                 means.append(rr.get("per_trade", 0))
             s.update(months=mo, random=round(float(np.mean(means)), 3), beats=f"{sum(s.get('per_trade', -9) > m for m in means)}/20")
             res[f"{lab}_slip{slip}_cost{cost}"] = s
-            print("MP_JSON", json.dumps({f"{lab}_slip{slip}_cost{cost}": s}), flush=True)
+            print("MP_JSON", MODE, json.dumps({f"{lab}_slip{slip}_cost{cost}": s}), flush=True)
 print("MP_JSON", json.dumps(dict(pairs=res["pairs"], n_pairs=res["n_pairs"], trades=res["trades"])))
