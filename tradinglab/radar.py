@@ -180,6 +180,32 @@ NOVOL_HE = "פריצה בלי סינון נפח יחסי (רק מעקב)"
 NV_MIN_DOLLARS = 20e6     # owner 14.12 "לא חייב נפח פי 2, רק שיהיה נפח גדול": at least $20M traded today so far
 
 
+def new_events(events: list[dict], previous: list[dict], day: str) -> list[dict]:
+    """Deduplicate one session's observed levels without suppressing a later A qualification.
+
+    A prior B/N/watch is observation, not a qualified A. Preserve the original
+    suppression of repeated watches and weaker events after A, while allowing
+    the first actual A at that level to enter the independent paper journal.
+    """
+    def key(e):
+        return e["symbol"], round(e["level"], 2)
+
+    prior = [e for e in previous if e.get("time", "")[:10] == day]
+    seen = {key(e) for e in prior}
+    seen_a = {key(e) for e in prior if e.get("grade") == "A"}
+    out = []
+    for e in events:
+        k = key(e)
+        is_a = e.get("grade") == "A"
+        if k in seen_a or (k in seen and not is_a):
+            continue
+        out.append(e)
+        seen.add(k)
+        if is_a:
+            seen_a.add(k)
+    return out
+
+
 def as_opportunity(e: dict, time_iso: str) -> dict:
     if e.get("grade") == "N":                 # owner 14.12: breakouts the volume rule rejected, measured on their own
         return dict(symbol=e["symbol"], strategy="radar_nv", strategy_he=NOVOL_HE, signal_time=time_iso,
