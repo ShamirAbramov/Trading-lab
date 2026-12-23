@@ -209,6 +209,16 @@ class Robot:
     def tase_admissions(self, day):
         return (self.s["days"].get(day) or {}).get("tase_admissions")
 
+    def _earnings_soon(self, sym, now) -> bool:
+        """Owner 22.12 ("תוסיף את כולם", item 3): no New York entry when the stock reports today (after a morning
+        report too) or on the next trading session. Calendar: nasdaq.com's free earnings calendar that the scan already
+        saves (context.json, the same rule the paper books use). No calendar, no block."""
+        try:
+            from .context import earnings_blackout_fn
+            return bool(earnings_blackout_fn(self.home)(sym, now.astimezone(cal.ET).date()))
+        except Exception:
+            return False
+
     def remaining_entries(self, day, market="us"):
         """Slots left today in one exchange ("us" or "tase"). US entries include closed trades; TASE slots count on
         admission, not at end-of-day booking. The two exchanges do not share slots (owner 22.12 "שתיים בכל בורסה")."""
@@ -436,6 +446,8 @@ class Robot:
             return dict(ok=False, reason="כבר בפוזיציה במניה הזו")
         if self.remaining_entries(self._day(now), "us") == 0:
             return dict(ok=False, reason="הגענו למכסה היומית בניו יורק: שתי עסקאות")
+        if self._earnings_soon(sym, now):
+            return dict(ok=False, reason="דוח רבעוני היום או ביום המסחר הבא: לא נכנסים")
         if self._day(now) >= DAILY_ENTRY_CAP_SINCE and sym in (self.tase_admissions(self._day(now)) or {}):
             return dict(ok=False, reason="אותה מניה כבר הוקצתה היום בתל אביב")
         if any(t["symbol"] == sym and t["day"] == self._day(now) for t in self.s["trades"]):
