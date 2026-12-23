@@ -95,6 +95,28 @@ def update_mix(lbook):
     print("MIX", json.dumps(MX.summary(mx)), flush=True)
 
 
+def kick_smallcap(now, state):
+    """23.12: GitHub ran none of the small-cap book's scheduled slots (its cron, like the others here, mostly does not
+    fire). This loop is chained and always on, so it starts that job itself: every 30 minutes from 15:00 to 21:59 UTC
+    on weekdays and once at 21:45, the same slots the cron asked for. The book stays its own job."""
+    tok, repo = os.environ.get("GITHUB_TOKEN"), os.environ.get("GITHUB_REPOSITORY")
+    if not tok or not repo or now.weekday() > 4 or not (15 <= now.hour <= 21):
+        return
+    slot = now.replace(minute=(0 if now.minute < 30 else 30), second=0, microsecond=0)
+    if state.get("smallcap") == slot:
+        return
+    state["smallcap"] = slot
+    import urllib.request
+    req = urllib.request.Request(f"https://api.github.com/repos/{repo}/actions/workflows/smallcap-paper.yml/dispatches",
+                                 data=b'{"ref":"main"}', method="POST",
+                                 headers={"Authorization": f"Bearer {tok}", "Accept": "application/vnd.github+json"})
+    try:
+        urllib.request.urlopen(req, timeout=20)
+        print("SMALLCAP dispatched", slot.isoformat(), flush=True)
+    except Exception as e:
+        print("SMALLCAP dispatch failed", repr(e)[:120], flush=True)
+
+
 def main():
     book = CP.load(PATH)
     lbook = CP.load(LIMIT_PATH) if os.path.exists(LIMIT_PATH) else CP.empty_book("crypto_limit")
@@ -106,8 +128,10 @@ def main():
     prev, bad, last_bar = {}, set(), None
     universe = {}                                    # UTC day -> picked coins (owner 23.12 'כן, להעביר')
     trend = {}                                       # UTC day -> True / False / None (owner 23.12 BTC filter)
+    kicks = {}
     while time.time() < t_end:
         now = CP.now_utc()
+        kick_smallcap(now, kicks)
         bar_end = now.replace(second=0, microsecond=0) - timedelta(minutes=now.minute % 5)
         if bar_end == last_bar or (now - bar_end).total_seconds() < 15:
             time.sleep(10)

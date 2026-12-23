@@ -24,6 +24,8 @@ jobs:
         with:
           python-version: "3.12"
       - name: Watch 5-minute bars and keep the paper book
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}   # only to start the small-cap book's job (actions: write)
         run: python .github/scripts/crypto_paper_run.py 55
       - if: always()
         run: bash .github/scripts/commit_state.sh "crypto paper book"
