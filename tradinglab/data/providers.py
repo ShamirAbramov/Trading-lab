@@ -27,6 +27,10 @@ class ProviderError(Exception):
     pass
 
 
+def _now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
 def _daily_stamp(d: date) -> datetime:
     return datetime.combine(d, time(9, 30), cal.ET)
 
@@ -258,6 +262,28 @@ class YahooProvider(Provider):
         return (o if o is not None else price), hi, lo, price, vol
 
     @staticmethod
+    def _foreign_close(meta, now=None):
+        """23.12.2026 (found from the Tel Aviv plans 10.12-23.12): on Tuesday-Friday mornings Yahoo's daily chart for
+        a .TA listing has yesterday's session without a close (or not at all), so the plan took the close from two
+        sessions back as "yesterday's close" and every expected gap was measured from the wrong price (it matched
+        only on Mondays). Yahoo's meta carries the last trade of the finished session (regularMarketPrice, stamped
+        regularMarketTime). Returns (day, price, high, low, volume) when that stamp is on a day that is over in the
+        exchange's own time zone (a later local day has begun), else None."""
+        price, stamp, tzname = meta.get("regularMarketPrice"), meta.get("regularMarketTime"), meta.get("exchangeTimezoneName")
+        if price is None or not stamp or not tzname:
+            return None
+        try:
+            from zoneinfo import ZoneInfo
+            tz = ZoneInfo(tzname)
+        except Exception:  # noqa: BLE001
+            return None
+        at = datetime.fromtimestamp(stamp, UTC).astimezone(tz)
+        if (now or _now()).astimezone(tz).date() <= at.date():
+            return None
+        return (at.date(), float(price), meta.get("regularMarketDayHigh"), meta.get("regularMarketDayLow"),
+                meta.get("regularMarketVolume"))
+
+    @staticmethod
     def parse(symbol: str, js: dict, timeframe: str) -> Series:
         ch = js.get("chart", {})
         if ch.get("error"):
@@ -284,6 +310,13 @@ class YahooProvider(Provider):
                     continue
                 if c is None and i == last:
                     o, h, l, c, v = YahooProvider._close_from_meta(meta, d, o, h, l, v, us_hours)
+                    fc = None if us_hours else YahooProvider._foreign_close(meta)
+                    if c is None and fc and fc[0] == d:
+                        c = fc[1]
+                        h = max(x for x in (h, fc[2], c) if x is not None)
+                        l = min(x for x in (l, fc[3], c) if x is not None)
+                        o = o if o is not None else c
+                        v = fc[4] or v
                 t = _daily_stamp(d)
                 if adj and adj[i] and c:
                     f = adj[i] / c
@@ -296,6 +329,14 @@ class YahooProvider(Provider):
             b = _safe_bar(t, o, h, l, c, v)
             if b:
                 bars.append(b)
+        if timeframe == "1d" and not us_hours:            # the finished session is missing from the bars altogether
+            fc = YahooProvider._foreign_close(meta)
+            if fc and (not bars or cal.to_et(bars[-1].time).date() < fc[0]):
+                hi = max(x for x in (fc[2], fc[1]) if x is not None)
+                lo = min(x for x in (fc[3], fc[1]) if x is not None)
+                b = _safe_bar(_daily_stamp(fc[0]), fc[1], hi, lo, fc[1], fc[4] or 0)
+                if b:
+                    bars.append(b)
         dedup = {b.time: b for b in bars}
         out = Series(symbol, timeframe, [dedup[k] for k in sorted(dedup)], source="yahoo",
                      adjusted=bool(adj) and timeframe == "1d")
