@@ -272,6 +272,8 @@ class Cloud:
             from . import swing_fetch
             resume_path = os.path.join(self.ws.home, "cache", "swing-daily-resume.json")
             expected = swing_fetch.completed_session(self.now)
+            if hasattr(self.provider, "hint"):
+                self.provider.hint(syms)
             resume_context = swing_fetch.cache_context(syms, self.ws.config["providers"], self.provider)
             daily = swing_fetch.load_resume(resume_path, syms, expected, resume_context)
             pending = [sym for sym in syms if sym not in daily]
@@ -379,6 +381,8 @@ class Cloud:
                     raise ProviderError("daily scan time cap")
                 return completed(self.provider.daily(sym, session_date - timedelta(days=420), session_date), self.now)
             daily_deadline = time.monotonic() + 35
+            if hasattr(self.provider, "hint"):
+                self.provider.hint(list(intra))
             with self.http.with_deadline(daily_deadline):
                 for sym, (ok, r) in pmap(fetch_daily, intra, workers=10).items():
                     if ok and valid_daily(r):

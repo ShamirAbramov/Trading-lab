@@ -1,9 +1,12 @@
 # Crypto paper book (owner 21.12 "תוסיף למערכת כל מה שצריך על קריפטו"). PAPER ONLY: Coinbase public prices, no keys,
-# no exchange account, no orders, no link to the live robot's money. One job every 6 hours, each runs ~5h50m.
+# no exchange account, no orders, no link to the live robot's money. A job every hour, each watching ~55 minutes and
+# committing the books at its end (23.12: with one 5h50m job every 6 hours GitHub's late schedules left a 4h45m gap
+# with no watching, 00:50-05:36Z, and the books reached the repo only every 6 hours). While one job runs, the next
+# hour's job waits in the queue and starts as soon as it ends.
 name: crypto-paper
 on:
   schedule:
-    - cron: "2 */6 * * *"
+    - cron: "2 * * * *"
   workflow_dispatch: {}
 permissions:
   contents: write
@@ -13,13 +16,13 @@ concurrency:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 358
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - name: Watch 5-minute bars and keep the paper book
-        run: python .github/scripts/crypto_paper_run.py
+        run: python .github/scripts/crypto_paper_run.py 55
       - if: always()
         run: bash .github/scripts/commit_state.sh "crypto paper book"
