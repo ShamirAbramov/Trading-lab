@@ -14,7 +14,11 @@ missing: survivorship), Yahoo prints, daily bars."""
 import json, sys, time, random, bisect, statistics as stt, urllib.request
 from collections import defaultdict
 from datetime import datetime, timezone, date
-import numpy as np
+try:
+    import numpy as np
+except ImportError:
+    import subprocess; subprocess.run([sys.executable, "-m", "pip", "install", "-q", "numpy"], check=True)
+    import numpy as np
 H = {"User-Agent": "Mozilla/5.0 trading-lab research"}
 def daily(sym):
     u = (f"https://query1.finance.yahoo.com/v8/finance/chart/{sym}?period1=1420070400&period2={int(time.time())}"
