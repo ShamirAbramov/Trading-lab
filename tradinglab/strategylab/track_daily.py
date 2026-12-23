@@ -42,7 +42,7 @@ def arrays(bars, day: date) -> Optional[dict]:
 
 
 def run(home: str, provider, day: date, symbols: List[str], now_iso: str, budget_sec: float = 240.0,
-        max_attempts: int = 6) -> dict:
+        max_attempts: int = 6, roster_digest: Optional[str] = None) -> dict:
     t0 = time.time()
     d_dir = os.path.join(home, "strategy_track_daily")
     os.makedirs(d_dir, exist_ok=True)
@@ -50,7 +50,10 @@ def run(home: str, provider, day: date, symbols: List[str], now_iso: str, budget
     if os.path.exists(out_p):
         return dict(skipped="done today")
     part_p = os.path.join(d_dir, f"{day.isoformat()}.partial.json")
-    part = read_json(part_p) or dict(done=[], signals=[], closed=[], missing=0, attempts=0, indices={})
+    old = read_json(part_p)
+    if old is not None and old.get("roster_digest") != roster_digest:
+        return dict(skipped="partial roster mismatch")
+    part = old or dict(done=[], signals=[], closed=[], missing=0, attempts=0, indices={}, roster_digest=roster_digest)
     part["attempts"] += 1
     open_p = os.path.join(d_dir, "open.json")
     opened = read_json(open_p) or dict(trades=[])
@@ -95,7 +98,7 @@ def run(home: str, provider, day: date, symbols: List[str], now_iso: str, budget
             part["missing"] += 1
             continue
         if month_end and str(b["d"][-1]) == day.isoformat():
-            if len(b["c"]) > 252 and b["c"][-1] >= 5 and np.mean((b["c"] * b["v"])[-20:]) >= 20e6:
+            if sym in symbols and len(b["c"]) > 252 and b["c"][-1] >= 5 and np.mean((b["c"] * b["v"])[-20:]) >= 20e6:
                 part["mom_scores"][sym] = float(b["c"][-22] / b["c"][-253] - 1)
             if mom_open and sym in mom_open["symbols"]:
                 f = int(np.searchsorted(b["d"], np.datetime64(mom_open["decided"]), side="right"))
@@ -111,7 +114,7 @@ def run(home: str, provider, day: date, symbols: List[str], now_iso: str, budget
                 continue
             part["closed"].append(dict(t, fill_day=str(b["d"][f]), fill=round(float(b["o"][f]), 4),
                                        exit_day=str(b["d"][r["exit"]]), why=r["why"], ret=round(float(r["ret"]), 5)))
-        if str(b["d"][-1]) != day.isoformat():
+        if sym not in symbols or str(b["d"][-1]) != day.isoformat():
             continue                                      # no bar for today: no new signal from stale data
         sig, atr, dv = swing.signals(b["o"], b["h"], b["l"], b["c"], b["v"])
         for e in swing.ENTRIES:
@@ -127,6 +130,7 @@ def run(home: str, provider, day: date, symbols: List[str], now_iso: str, budget
         for xn in swing.EXITS:
             still_open.append(dict(symbol=s["symbol"], entry=s["entry"], exit=xn, signal_day=s["signal_day"], atr=s["atr"]))
     doc = dict(day=day.isoformat(), created=now_iso, symbols=len(todo), done=len(part["done"]), missing=part["missing"],
+               roster_digest=roster_digest, universe_status="FROZEN_PREOPEN" if roster_digest else "UNVERIFIED_UNIVERSE",
                signals=part["signals"], closed=part["closed"], indices=part["indices"],
                note="רישום בלבד: סווינג של כמה ימים וכללי מדדים, אותם כללים כמו במחקר, אחרי הסגירה")
     write_json(out_p, doc)

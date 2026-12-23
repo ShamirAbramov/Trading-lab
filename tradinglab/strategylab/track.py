@@ -33,51 +33,67 @@ def from_bars(sym: str, bars5, bars1, day: date) -> Optional[StockDays]:
     """Previous days from 5-minute bars (each bar's OHLC on its first minute, the close carried over the other four
     with zero volume: aggregating back to 5 minutes gives the same bar), today from 1-minute bars."""
     rows: Dict[date, dict] = {}
-    for kind, bars in (("5", bars5 or []), ("1", bars1 or [])):
+    target_session = cal.session(day)
+    if not target_session or int((target_session[1]-target_session[0]).total_seconds()/60) != N_MIN:
+        return None  # fixed-length execution simulator does not support a shortened target session
+    for kind, bars in ((5, bars5 or []), (1, bars1 or [])):
         for b in bars:
+            if getattr(b.time, "utcoffset", lambda: None)() is None:
+                continue
             t = cal.to_et(b.time)
             d = t.date()
-            if (kind == "5" and d >= day) or (kind == "1" and d != day):
+            if (kind == 5 and d >= day) or (kind == 1 and d != day):
+                continue
+            session = cal.session(d)
+            if not session or not session[0] <= t < session[1]:
                 continue
             m = t.hour * 60 + t.minute - OPEN_MIN
-            if not 0 <= m < N_MIN:
+            if t.second or t.microsecond or not 0 <= m < N_MIN or m % kind:
                 continue
-            r = rows.setdefault(d, dict(O=np.full(N_MIN, np.nan), H=np.full(N_MIN, np.nan), L=np.full(N_MIN, np.nan),
-                                        C=np.full(N_MIN, np.nan), V=np.zeros(N_MIN), n=0, step=int(kind)))
-            r["O"][m], r["H"][m], r["L"][m], r["C"][m], r["V"][m] = b.open, b.high, b.low, b.close, b.volume or 0
-            r["n"] += 1
-    if day not in rows:
-        return None
+            vals = (b.open,b.high,b.low,b.close,b.volume)
+            if not all(np.isfinite(x) for x in vals) or not (0 < b.low <= min(b.open,b.close) <= max(b.open,b.close) <= b.high and b.volume >= 0):
+                continue
+            r = rows.setdefault(d, dict(bars={}, step=kind, conflicts=set()))
+            if m in r["bars"] and r["bars"][m] != vals:
+                r["conflicts"].add(m)
+            r["bars"][m] = vals
+    current = rows.get(day)
+    if not current or current["conflicts"] or set(current["bars"]) != set(range(N_MIN)):
+        return None  # no missing or invented executable minute
     days = sorted(rows)
     D = len(days)
-    A = {k: np.full((D, N_MIN), np.nan) for k in "OHLC"}
-    V = np.zeros((D, N_MIN))
-    q = np.zeros(D)
-    for i, d in enumerate(days):
-        r = rows[d]
-        last = np.nan
+    A = {k: np.full((D,N_MIN),np.nan) for k in "OHLC"}
+    V = np.zeros((D,N_MIN))
+    observed = np.zeros((D,N_MIN),dtype=bool)
+    for i,d in enumerate(days):
+        r=rows[d]
+        last=np.nan
         for m in range(N_MIN):
-            if np.isfinite(r["C"][m]):
-                for k in "OHLC":
-                    A[k][i, m] = r[k][m]
-                V[i, m] = r["V"][m]
-                last = r["C"][m]
+            vals=r["bars"].get(m)
+            if vals is not None and m not in r["conflicts"]:
+                for k,v in zip("OHLC",vals[:4]):
+                    A[k][i,m]=v
+                V[i,m]=vals[4]
+                last=vals[3]
+                # Complete *5-minute aggregate* history is known, not five observed historic minute trades.
+                # Only the target has exact one-minute observations and is eligible for replay.
+                observed[i,m:min(m+r["step"],N_MIN)]=True
             else:
-                first = r["O"][np.isfinite(r["O"])][0] if np.isfinite(r["O"]).any() else np.nan
-                fill = last if np.isfinite(last) else first
                 for k in "OHLC":
-                    A[k][i, m] = fill
-        q[i] = r["n"] / (N_MIN / r["step"])
-    dates = np.array([np.datetime64(d.isoformat()) for d in days], dtype="datetime64[D]")
-    nan = np.full(D, np.nan)
-    return StockDays(sym, dates, A["O"], A["H"], A["L"], A["C"], V, nan.copy(), np.zeros(D), nan.copy(),
-                     np.minimum(q, 1.0), source="yahoo")
+                    A[k][i,m]=last  # no borrowing the first future print
+    dates=np.array([np.datetime64(d.isoformat()) for d in days],dtype="datetime64[D]")
+    nan=np.full(D,np.nan)
+    return StockDays(sym,dates,A["O"],A["H"],A["L"],A["C"],V,nan.copy(),np.zeros(D),nan.copy(),
+                     observed.mean(axis=1),source="yahoo:5m-history/1m-target",
+                     opening_complete=observed[:,:5].all(axis=1),observed=observed)
 
 
 def day_signals(sd: StockDays, spy: StockDays, qqq: StockDays, fee_rt: float = ex.FEE_RT) -> List[dict]:
     """Every strategy's signal today (the last row) and its outcome under every entry/exit method."""
     f = feat.build(sd, spy, qqq)
     d = sd.n - 1
+    if sd.observed is None or not sd.observed[d].all():
+        return []
     if not (np.nan_to_num(f["pc"][d]) >= 5 and np.nan_to_num(f["adv20"][d]) >= 20e6 and np.isfinite(f["atr5"][d])
             and d >= 1 and sd.quality[d - 1] >= 0.9):
         return []
@@ -119,7 +135,7 @@ def day_signals(sd: StockDays, spy: StockDays, qqq: StockDays, fee_rt: float = e
 
 
 def run(home: str, yp, day: date, symbols: List[str], now_iso: str, budget_sec: float = 480.0,
-        max_attempts: int = 6) -> dict:
+        max_attempts: int = 6, roster_digest: Optional[str] = None) -> dict:
     """Process symbols until the time budget is used, keep the progress in DAY.partial.json and finish on a later
     pass (the live loop calls again every 2 minutes), so the loop is never blocked for long. After max_attempts
     passes the day is closed with what was done, so a broken data source does not retry all night."""
@@ -128,13 +144,28 @@ def run(home: str, yp, day: date, symbols: List[str], now_iso: str, budget_sec: 
     d_dir = os.path.join(home, "strategy_track")
     os.makedirs(d_dir, exist_ok=True)
     part_p = os.path.join(d_dir, f"{day.isoformat()}.partial.json")
-    part = read_json(part_p) or dict(done=[], rows=[], missing=0, attempts=0)
+    out_p = os.path.join(d_dir, f"{day.isoformat()}.json")
+    if os.path.exists(out_p):
+        return dict(skipped="done today")
+    old = read_json(part_p)
+    if old is not None and old.get("roster_digest") != roster_digest:
+        return dict(skipped="partial roster mismatch")
+    part = old or dict(done=[], rows=[], missing=0, attempts=0, roster_digest=roster_digest)
+    expected_count = len(symbols)
+    from . import forward_universe
+    engine = forward_universe.engine_digest()
+    versions = forward_universe.strategy_versions(home)
+    if old is not None and roster_digest and (old.get("engine_digest") != engine or old.get("strategy_versions") != versions):
+        return dict(skipped="partial engine/version mismatch")
+    part.update(engine_digest=engine,strategy_versions=versions)
     part["attempts"] += 1
 
     def get(sym):
         try:
             s5 = yp.intraday(sym, "5m", 59)
             s1 = yp.intraday(sym, "1m", 2)
+            if getattr(s5,"synthetic",False) or getattr(s1,"synthetic",False):
+                return None
             return from_bars(sym, s5.bars, s1.bars, day)
         except Exception:
             return None
@@ -143,6 +174,7 @@ def run(home: str, yp, day: date, symbols: List[str], now_iso: str, budget_sec: 
         write_json(part_p, part)
         if part["attempts"] < max_attempts:
             return dict(skipped="no SPY/QQQ bars", attempts=part["attempts"])
+        part["missing"] = expected_count
         symbols = []
     did = 0
     for sym in symbols:
@@ -164,9 +196,12 @@ def run(home: str, yp, day: date, symbols: List[str], now_iso: str, budget_sec: 
         except Exception:
             part["missing"] += 1
     rows, missing = part["rows"], part["missing"]
-    doc = dict(day=day.isoformat(), created=now_iso, symbols=len(symbols), done=len(part["done"]), missing=missing,
+    doc = dict(day=day.isoformat(), created=now_iso, symbols=expected_count, done=len(part["done"]), missing=missing,
+               roster_digest=roster_digest, universe_status="FROZEN_PREOPEN" if roster_digest else "UNVERIFIED_UNIVERSE",
+               engine_digest=engine,strategy_versions=versions,
+               coverage_complete=(len(part["done"])==expected_count and missing==0 and spy is not None and qqq is not None),
                signals=rows, note="רישום בלבד: אותם כללים כמו במחקר, מחושב אחרי הסגירה על נרות הדקה של היום")
-    write_json(os.path.join(d_dir, f"{day.isoformat()}.json"), doc)
+    write_json(out_p, doc)
     if os.path.exists(part_p):
         os.remove(part_p)
     summ = read_json(os.path.join(home, "strategy_track.json")) or dict(days=[], by_strategy={})
