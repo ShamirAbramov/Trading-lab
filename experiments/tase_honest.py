@@ -91,6 +91,7 @@ for dd, ts in byday.items():
     w = min(0.5, 1.0 / len(ts))
     mon[dd[:7]] += sum(w * t["ret"] for t in ts)
 mv = np.array(list(mon.values()))
+res["monthly_test"] = dict(mon)
 res["months_test"] = dict(n=len(mv), mean=round(float(mv.mean()), 2), median=round(float(np.median(mv)), 2),
                           worst=round(float(mv.min()), 2), pos=round(float((mv > 0).mean() * 100), 1))
 print("months (whole account per day, max half per stock)", res["months_test"])

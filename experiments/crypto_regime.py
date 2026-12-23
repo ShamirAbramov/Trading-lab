@@ -92,6 +92,8 @@ for name in ("none", best):
     print(name, "2026", {m: round(mon.get(m, 0.0), 1) for m in months if m.startswith("2026")})
     res[name]["y2026"] = {m: round(mon.get(m, 0.0), 2) for m in months if m.startswith("2026")}
 res["best"] = best
+for nm in ("none", "btc>sma50"):
+    res["monthly_" + nm] = dict(monthly(filt(taken, nm)))
 json.dump(res, open("out/crypto_regime.json", "w"), indent=1, default=float)
 
 # Owner 23.12: Bitcoin halving cycle (2016-07-09, 2020-05-11, 2024-04-20). Phase = year since the last halving.
