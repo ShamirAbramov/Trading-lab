@@ -27,6 +27,7 @@ _CIK = re.compile(r"/archives/edgar/data/([0-9]+)/", re.IGNORECASE)
 _WATCH_FIELDS = ("active_watch", "blocked_watch")
 _MIN_DOLLAR_VOLUME = Decimal("500000")
 _MAX_SPREAD_PCT = Decimal("0.5")
+US_QUOTE_MAX_AGE = timedelta(minutes=5)
 
 
 @dataclass(frozen=True)
@@ -155,7 +156,9 @@ def normalize_news(
             raise ValueError("expected provider news list")
         if source == "ALPACA":
             rows = ((r.get("id"), r.get("symbols"), r.get("headline"), _timestamp(r.get("created_at")),
-                     "created_at", _url(r.get("url"))) for r in payload if isinstance(r, Mapping))
+                     "created_at", _url(r.get("url"))) for r in payload if isinstance(r, Mapping)
+                    and (r.get("updated_at") is None or
+                         ((_timestamp(r.get("updated_at")) is not None) and _timestamp(r.get("updated_at")) <= seen)))
         else:
             rows = ((r.get("id"), r.get("related"), r.get("headline"),
                      _timestamp(r.get("datetime"), epoch_seconds=True),
@@ -218,7 +221,7 @@ def _eligibility(quote: Mapping[str, object], now: datetime, max_age: timedelta)
 
 def build_us_snapshot(
     news: Iterable[USNews], quotes_by_symbol: Mapping[str, Mapping[str, object]], *,
-    as_of: datetime, coverage: Mapping[str, object] | None = None, quote_max_age: timedelta = timedelta(minutes=5),
+    as_of: datetime, coverage: Mapping[str, object] | None = None, quote_max_age: timedelta = US_QUOTE_MAX_AGE,
 ) -> dict:
     """Evaluate snapshots with strict USD volume/spread gates; never execute a fill."""
     now = _timestamp(as_of) if isinstance(as_of, datetime) else None
@@ -249,6 +252,7 @@ def build_us_snapshot(
             "event_id": event.event_id, "symbol": event.symbol, "title": event.title, "source": event.source,
             "source_url": event.source_url, "market": "US",
             "event_time": published.isoformat(), "detection_time": detected.isoformat(),
+            "eligibility_time": now.isoformat(),
             "event_time_basis": event.event_time_basis,
             "quote_time": quote_time.isoformat() if quote_time else None,
             "disposition": "WATCH_ONLY" if reason is None else "WATCH_ONLY_BLOCKED",

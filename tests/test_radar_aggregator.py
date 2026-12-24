@@ -29,8 +29,31 @@ class RadarAggregatorTest(unittest.TestCase):
     def test_dedupe_each_id_across_runs_latest_and_sort(self):
         old=aggregate(now=NOW,us=batch(item("same",delay=5),item("other",delay=6),item("gone",delay=1440)))
         merged=aggregate(now=NOW+timedelta(seconds=1),us=batch(item("same"),item("same",delay=2)),previous=old)
-        self.assertEqual([x["alert_id"] for x in merged["active_watch"]],["same","other"])
+        self.assertEqual([x["alert_id"] for x in merged["active_watch"]],["same"])
+        self.assertEqual(merged["blocked_watch"][0]["alert_id"], "other")
+        self.assertEqual(merged["blocked_watch"][0]["eligibility"]["reject_reason"], "STALE_DATA")
         self.assertEqual(merged["generated_at_ist"],"2026-12-21T19:15:01+02:00")
+
+    def test_us_watch_expires_when_quote_stale_and_can_revalidate(self):
+        old=aggregate(now=NOW,us=batch(item()))
+        later=NOW+timedelta(minutes=6)
+        d=aggregate(now=later,previous=old)
+        row,=d["blocked_watch"]
+        self.assertEqual(row["eligibility"]["reject_reason"], "STALE_DATA")
+        self.assertEqual(d["active_watch"], [])
+        fresh=item()
+        fresh["quote_time"]=later.isoformat()
+        fresh["eligibility_time"]=later.isoformat()
+        d=aggregate(now=later,us=batch(fresh),previous=d)
+        self.assertEqual(d["active_watch"][0]["detection_time"], fresh["detection_time"].replace("+00:00","Z"))
+        self.assertIs(d["active_watch"][0]["is_simulated_fill"], False)
+
+    def test_quote_after_eligibility_does_not_promote(self):
+        fresh=item(delay=1)
+        fresh["quote_time"]=NOW.isoformat()
+        d=aggregate(now=NOW,us=batch(fresh))
+        self.assertEqual(d["active_watch"], [])
+        self.assertEqual(d["blocked_watch"][0]["eligibility"]["reject_reason"], "STALE_DATA")
 
     def test_blocked_newer_routes_to_visible_history(self):
         previous=aggregate(now=NOW,us=batch(item(delay=20)))

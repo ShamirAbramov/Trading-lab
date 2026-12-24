@@ -5,7 +5,7 @@ from tradinglab.us_event_radar import build_us_snapshot, fetch_news, normalize_n
 
 SEEN = datetime(2026, 12, 21, 15, 1, tzinfo=timezone.utc)
 ALPACA = {"news": [{"id": 21, "symbols": ["ACME", "ACME", "OTHER"], "headline": "Customer order announced",
-                    "created_at": "2026-12-21T09:58:00-05:00", "updated_at": "2026-12-21T15:05:00Z"}]}
+                    "created_at": "2026-12-21T09:58:00-05:00", "updated_at": "2026-12-21T15:00:00Z"}]}
 QUOTE = {"bid": "1.94", "ask": "1.945", "price": "1.94", "dollar_volume": "500000.01",
          "quote_time": "2026-12-21T15:00:30Z"}
 URL = "https://www.sec.gov/Archives/edgar/data/0001234567/report.htm"
@@ -17,6 +17,14 @@ class NewsTests(unittest.TestCase):
         self.assertEqual([r.symbol for r in rows], ["ACME", "OTHER"])
         self.assertEqual(rows[0].event_time.isoformat(), "2026-12-21T14:58:00+00:00")
         self.assertEqual(rows[0].detection_time, SEEN)
+
+    def test_revision_after_detection_cannot_backdate_current_headline(self):
+        for revised in ("2026-12-21T15:05:00Z", "2026-12-21T15:00:00", "invalid"):
+            payload = {"news": [dict(ALPACA["news"][0], updated_at=revised)]}
+            self.assertEqual(normalize_news("ALPACA", payload, detection_time=SEEN), ())
+        # A genuine later observation may use the later published revision.
+        payload = {"news": [dict(ALPACA["news"][0], updated_at="2026-12-21T15:05:00Z")]}
+        self.assertEqual(len(normalize_news("ALPACA", payload, detection_time=SEEN + timedelta(minutes=6))), 2)
 
     def test_finnhub_uses_integer_seconds_without_guessing_units(self):
         base = {"id": 1, "related": "ACME", "headline": "Guidance"}
