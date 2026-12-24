@@ -48,11 +48,10 @@ a{color:var(--gold)}
 .tick span b{color:var(--gold)}
 @keyframes roll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 /* flow */
-.flow{display:flex;align-items:stretch;gap:4px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
-.flow::-webkit-scrollbar{display:none}
-.fs{flex:1 0 74px;text-align:center;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:8px 4px}
-.fs .i{font-size:18px}.fs .n{font-size:17px;font-weight:800}.fs .t{font-size:11px;color:var(--mut)}
-.fa{align-self:center;color:var(--gold);font-size:14px;flex:none}
+.flow{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}
+.fs{min-width:0;text-align:center;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:8px 2px;position:relative}
+.fs+.fs::before{content:"‹";position:absolute;right:-6px;top:50%;transform:translateY(-50%);color:var(--gold);font-size:13px}
+.fs .i{font-size:16px}.fs .n{font-size:15px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fs .t{font-size:10.5px;color:var(--mut)}
 /* agents */
 .agents{display:grid;grid-template-columns:1fr;gap:10px}
 .ag{background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:12px;position:relative}
@@ -190,7 +189,7 @@ function ago(iso) {
   if (m < 1) return "עכשיו"; if (m < 60) return `לפני ${m} דק'`; if (m < 48 * 60) return `לפני ${Math.round(m / 60)} שע'`;
   return `לפני ${Math.round(m / 1440)} ימים`;
 }
-const OUT = {stop: "סטופ", target: "יעד", time: "זמן", eod: "סוף יום", trail: "סטופ נגרר", close: "סגירה", manual: "ידני", flat: "סגירה"};
+const OUT = {session_flat: "סגירת יום", target_hit: "יעד", stop_hit: "סטופ", stop: "סטופ", target: "יעד", time: "זמן", eod: "סוף יום", trail: "סטופ נגרר", close: "סגירה", manual: "ידני", flat: "סגירה"};
 const out = o => OUT[o] || o || "";
 const VERD = {reject: "נדחה", approve: "אושר", watch: "במעקב", hold: "המתנה"};
 
@@ -333,7 +332,7 @@ function flow() {
   const day = activityDay(), c = todaysCounts(day);
   $("#flowDay").textContent = day === ilDate() ? "היום" : `היום עוד אין פעילות · מוצג יום ${day.slice(8, 10)}.${day.slice(5, 7)}`;
   const st = [["🔍", c.scanned, "נסרקו"], ["🛡️", c.signals, "איתותים"], ["✋", c.rejected, "נדחו"], ["⚡", c.entered, "נכנסו"], ["📒", c.logged, "נסגרו"], ["📈", sils(c.pnl), "רווח/הפסד"]];
-  $("#flow").innerHTML = st.map((s, i) => `${i ? '<span class="fa">‹</span>' : ""}<div class="fs"><div class="i">${s[0]}</div><div class="n num ${i === 5 ? cls(c.pnl) : ""}">${s[1]}</div><div class="t">${s[2]}</div></div>`).join("");
+  $("#flow").innerHTML = st.map((s, i) => `<div class="fs"><div class="i">${s[0]}</div><div class="n num ${i === 5 ? cls(c.pnl) : ""}">${s[1]}</div><div class="t">${s[2]}</div></div>`).join("");
 }
 
 function agentCard(a) {
