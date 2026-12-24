@@ -125,23 +125,48 @@ class Cloud:
                         symbols=keep,coverage=stats),indent=None)
         return dict(listed=len(names),tradable=len(keep),coverage=stats)
 
-    def _pick_day_universe(self, daily, n: int = 250):
-        """Top-n by 20-day average dollar volume (+ index ETFs), from the swing scan's daily data."""
+    def _pick_day_universe(self, daily, n: int = 250, requested_symbols=None):
+        """Top-n using actual completed-session turnover; tolerate at most 2% missing fetches."""
         from .core.io import write_json
+        from . import swing_fetch
+        import math
+        finished = swing_fetch.completed_session(self.now)
+        expected = list(cal.trading_days(finished - timedelta(days=45), finished))[-20:]
+        daily = daily or {}
+        requested = set(requested_symbols if requested_symbols is not None else daily)
+        fetched = requested.intersection(daily)
+        missing = sorted(requested - fetched)
         adv = {}
-        for sym, s in (daily or {}).items():
-            b = s.bars[-20:]
-            if len(b) >= 10:
-                adv[sym] = sum(x.close * x.volume for x in b) / len(b)
-        if len(adv) < 60:
+        for sym in sorted(fetched):
+            s = daily[sym]
+            b = [x for x in s.bars if cal.to_et(x.time).date() <= finished][-20:]
+            if (not s.synthetic and len(b) == 20
+                    and [cal.to_et(x.time).date() for x in b] == expected
+                    and all(math.isfinite(x.close) and x.close > 0 and math.isfinite(x.volume) and x.volume >= 0 for x in b)):
+                turnover = sum(x.close * x.volume for x in b) / 20
+                if math.isfinite(turnover) and turnover > 0:
+                    adv[sym] = turnover
+        invalid = sorted(fetched - set(adv))
+        coverage = len(fetched) / len(requested) if requested else 0.0
+        status = "RANK_READY" if coverage >= .98 and len(adv) >= 60 else "RANK_BLOCKED"
+        evidence = dict(updated=self.now.isoformat(), market_as_of=finished.isoformat(),
+                        requested_count=len(requested), fetched_count=len(fetched),
+                        fetch_coverage=coverage, missing_symbols=missing,
+                        invalid_history_symbols=invalid, eligible_history=len(adv), status=status)
+        # Failed refresh is visible but never overwrites a prior valid ranking.
+        write_json(os.path.join(self.ws.home, "day_universe_coverage.json"), evidence)
+        if status != "RANK_READY":
             return None
-        top = [k for k, _ in sorted(adv.items(), key=lambda kv: -kv[1])][:n]
+        top = [k for k, _ in sorted(adv.items(), key=lambda kv: (-kv[1], kv[0]))][:n]
         for etf in ("SPY", "QQQ", "IWM", "SMH"):
             if etf in adv and etf not in top:
                 top.append(etf)
-        write_json(os.path.join(self.ws.home, "day_universe.json"),
-                   dict(updated=self.now.isoformat(), rule=f"top {n} by 20-day dollar volume", symbols=top,
-                        adv={k: round(adv[k]) for k in top}))
+        from .strategylab import forward_universe
+        roster = dict(evidence, rule=f"top {n} by 20 completed sessions of dollar volume",
+                      symbols=top, universe_size=len(requested), adv={k: round(adv[k]) for k in top})
+        write_json(os.path.join(self.ws.home, "day_universe.json"), roster)
+        next_day = cal.next_trading_day(finished)
+        forward_universe.freeze(self.ws.home, next_day, self.now, roster)
         return top
 
     def alerts(self):
@@ -310,7 +335,8 @@ class Cloud:
             res = sc.scan_swing(daily, always=set(self.watchlist()))
             res["coverage_status"] = "complete" if len(daily) == len(syms) else "partial"
             res["market_as_of"] = expected.isoformat()
-            self._pick_day_universe(daily)
+            if self._pick_day_universe(daily, requested_symbols=syms) is None:
+                phase("dynamic rank blocked: see day_universe_coverage.json; retain last dated ranking")
             phase("swing screening done")
         else:
             from .core.parallel import pmap
@@ -1274,15 +1300,17 @@ class Cloud:
         sess = cal.session(et.date())
         if not sess or et < sess[1] + timedelta(minutes=45):
             return dict(skipped="not after the close")
-        op = ((read_json(os.path.join(self.ws.home, "opening.json")) or {}).get("days") or {}).get(et.date().isoformat()) or {}
-        mi = read_json(os.path.join(self.ws.home, "missed", f"{et.date().isoformat()}-us.json")) or {}
-        syms = list(dict.fromkeys([w["symbol"] for w in op.get("watch", [])] +
-                                  [m["symbol"] for m in mi.get("movers", []) if m.get("symbol")] +
-                                  self.universe("day")))[:250]
+        # After-close movers are a hindsight analysis, not prospective universe selection.
+        from .strategylab import forward_universe
+        cohort = forward_universe.load(self.ws.home, et.date())
+        if cohort is None:
+            return dict(skipped="no pre-open dynamic research cohort", new_alerts=0)
+        syms = cohort["symbols"]
         res = {}
         if not os.path.exists(os.path.join(self.ws.home, "strategy_track", f"{et.date().isoformat()}.json")):
             try:
-                res = track.run(self.ws.home, yp, et.date(), syms, self.now.isoformat(), budget_sec=420)
+                res = track.run(self.ws.home, yp, et.date(), syms, self.now.isoformat(), budget_sec=420,
+                                roster_digest=cohort["digest"])
             except Exception as e:  # noqa: BLE001  (counted as an attempt in the partial file; closes the day after 6)
                 return dict(skipped="error", error=str(e)[:120], new_alerts=0)
             if "partial" in res or "skipped" in res:
@@ -1298,7 +1326,8 @@ class Cloud:
             return dict(skipped="done today", new_alerts=0)
         try:
             from .strategylab import track_daily
-            res = dict(daily=track_daily.run(self.ws.home, yp, et.date(), syms, self.now.isoformat(), budget_sec=240))
+            res = dict(daily=track_daily.run(self.ws.home, yp, et.date(), syms, self.now.isoformat(), budget_sec=240,
+                                              roster_digest=cohort["digest"]))
         except Exception as e:  # noqa: BLE001
             res = dict(daily_error=str(e)[:120])
         return dict(res, new_alerts=0)
@@ -1368,6 +1397,9 @@ class Cloud:
         to_open = (sess[0] - et).total_seconds() / 60
         if to_open > window_min:
             return dict(skipped=f"{to_open:.0f} min to open")
+        from .strategylab import forward_universe
+        forward_universe.freeze(self.ws.home, et.date(), self.now,
+                                read_json(os.path.join(self.ws.home, "day_universe.json")))
         yp = next((p for p in getattr(self.provider, "providers", [self.provider]) if isinstance(p, YahooProvider)), None)
         if not yp:
             return dict(skipped="no yahoo provider")
