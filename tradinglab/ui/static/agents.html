@@ -530,13 +530,13 @@ function books() {
 }
 
 // ---------------------------------------------------------------- trade log
-let logKey = "all";
+let logKey = "all", logN = 12;
 function log() {
   const all = trades();
   const K = [["all", "הכול"], ["ny", "ניו יורק"], ["ta", "תל אביב"], ["day", "יומי NY"], ["small", "מניות קטנות"], ["crypto", "קריפטו"]].filter(([k]) => k === "all" || all.some(t => t.book === k));
   $("#logChips").innerHTML = K.map(([k, he]) => `<span class="chip ${k === logKey ? "on" : ""}" data-k="${k}">${he}</span>`).join("");
-  $("#logChips").querySelectorAll(".chip").forEach(c => c.onclick = () => { logKey = c.dataset.k; log(); });
-  const rows = all.filter(t => logKey === "all" || t.book === logKey).slice(0, 30);
+  $("#logChips").querySelectorAll(".chip").forEach(c => c.onclick = () => { logKey = c.dataset.k; logN = 12; log(); });
+  const sel = all.filter(t => logKey === "all" || t.book === logKey), rows = sel.slice(0, logN);
   $("#logNote").textContent = `${all.length} עסקאות סגורות`;
   if (!rows.length) { $("#log").innerHTML = `<tr><td class="empty">אין עסקאות בספר הזה עדיין</td></tr>`; return; }
   const f = (v, c) => v == null ? "—" : c + (+v >= 100 ? (+v).toFixed(2) : (+v).toPrecision(4));
@@ -544,7 +544,10 @@ function log() {
       <td class="mut">${DT(t.closed)}<br>${T(t.closed)}</td>
       <td><b>${esc(t.sym)}</b> <span class="tag">${esc(t.bookHe)}</span><div class="mut" style="font-size:11.5px">${esc(t.why)}</div></td>
       <td class="num">${f(t.entry, t.cur)} → ${f(t.exit, t.cur)}</td>
-      <td class="num ${cls(t.pnl)}" style="text-align:left;font-weight:700">${sils(t.pnl)}</td></tr>`).join("");
+      <td class="num ${cls(t.pnl)}" style="text-align:left;font-weight:700">${sils(t.pnl)}</td></tr>`).join("")
+    + (sel.length > logN ? `<tr><td colspan="4" style="text-align:center"><span class="chip" id="logMore">עוד ${sel.length - logN} עסקאות</span></td></tr>` : "");
+  const more = document.getElementById ? document.getElementById("logMore") : null;
+  if (more) more.onclick = () => { logN += 30; log(); };
 }
 
 // ---------------------------------------------------------------- activity feed
@@ -569,7 +572,7 @@ function feed() {
   }
   for (const t of trades().slice(0, 15)) if (t.book !== "crypto") F.push({t: t.closed, a: "יומן", x: `${esc(t.bookHe)}: ${esc(t.sym)} נסגר ${sils(t.pnl)} · ${esc(t.why)}`});
   for (const al of (D.alerts?.alerts || []).slice(0, 8)) F.push({t: al.time, a: "דוח", x: esc(al.title)});
-  const rows = F.filter(f => f.t).sort((a, b) => String(b.t).localeCompare(String(a.t))).slice(0, 45);
+  const rows = F.filter(f => f.t).sort((a, b) => String(b.t).localeCompare(String(a.t))).slice(0, 30);
   $("#feed").innerHTML = rows.length ? rows.map(f => `<div class="fi"><div class="t">${T(f.t)}<br>${DT(f.t)}</div><div><span class="a">${f.a}</span>${f.x}</div></div>`).join("") : `<div class="empty">אין פעילות עדיין</div>`;
 }
 function stamp() {
