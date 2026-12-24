@@ -1867,6 +1867,10 @@ def build_site(home: str, out: str, repo: Optional[str] = None) -> str:
                        nights=mx["nights"][-5:])
         dump("crypto_paper.json", dict(flush=_read(os.path.join(cpd, "book.json")), limit=_read(os.path.join(cpd, "limit.json")),
                                        mix=mix))
+    scb = _read(os.path.join(ws.home, "smallcap_book.json"))   # small-cap breakout paper book (agents screen)
+    if scb:
+        scb.pop("adv_cache", None)
+        dump("smallcap_book.json", scb)
     chd = os.path.join(md, "charts")                       # candle charts (charts.py), one file per symbol
     if os.path.isdir(chd):
         shutil.copytree(chd, os.path.join(data, "charts"), dirs_exist_ok=True)
@@ -1895,6 +1899,7 @@ def build_site(home: str, out: str, repo: Optional[str] = None) -> str:
     with open(os.path.join(out, "full.html"), "w", encoding="utf-8") as f:   # advanced view
         f.write(page)
     shutil.copy(os.path.join(STATIC, "app.html"), os.path.join(out, "index.html"))      # default: the app
+    shutil.copy(os.path.join(STATIC, "agents.html"), os.path.join(out, "agents.html"))   # read-only agents screen
     for fn in ("manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png", "lwc.js"):
         shutil.copy(os.path.join(STATIC, fn), out)
     with open(os.path.join(out, ".nojekyll"), "w") as f:

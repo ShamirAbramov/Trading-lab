@@ -1,0 +1,590 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#08090c">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>מרכז הסוכנים · Trading Lab</title>
+<style>
+:root{--bg:#08090c;--card:#101218;--card2:#151821;--line:#232734;--text:#eef0f5;--mut:#8a90a2;--gold:#f2c14e;--gold2:#ffdd7a;--pos:#33d17a;--neg:#ff5a5f;--blue:#5aa9ff}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Rubik,Arial,sans-serif;-webkit-text-size-adjust:100%}
+body{padding:calc(env(safe-area-inset-top) + 10px) 12px calc(env(safe-area-inset-bottom) + 24px)}
+.wrap{max-width:1100px;margin:0 auto}
+a{color:var(--gold)}
+.num,.ltr{direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums}
+.pos{color:var(--pos)}.neg{color:var(--neg)}.mut{color:var(--mut)}.gold{color:var(--gold)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+.ttl{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.ttl b{font-size:15px;letter-spacing:.2px}
+.ttl small{color:var(--mut);font-size:12px}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;padding:3px 9px;border-radius:99px;border:1px solid var(--line);background:#0c0e13;color:var(--mut);white-space:nowrap}
+.pill.on{color:var(--pos);border-color:#1d5a37}.pill.off{color:var(--mut)}.pill.warn{color:var(--gold);border-color:#5a4718}.pill.bad{color:var(--neg);border-color:#5a2125}
+.dot{width:7px;height:7px;border-radius:50%;background:currentColor;display:inline-block}
+.pill.on .dot{animation:pulse 1.6s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
+/* header */
+.hdr{background:radial-gradient(120% 140% at 100% 0%,#2a2210 0%,#101218 55%);border:1px solid #3a3118}
+.brand{display:flex;align-items:center;gap:10px}
+.logo{width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,var(--gold2),#b8860b);display:grid;place-items:center;color:#1a1300;font-weight:900;font-size:20px;flex:none;box-shadow:0 0 22px rgba(242,193,78,.35)}
+.brand h1{margin:0;font-size:20px;line-height:1.15}
+.brand h1 span{color:var(--gold)}
+.sub{font-size:12px;color:var(--mut)}
+.kpis{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:10px;margin-top:12px}
+.kpi .l{font-size:11.5px;color:var(--mut)}
+.kpi .v{font-size:24px;font-weight:800;line-height:1.15}
+.kpi .s{font-size:12px}
+.big{font-size:30px!important;color:var(--gold)}
+.mkts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.virt{margin-top:10px;font-size:11.5px;color:var(--mut);border-top:1px dashed var(--line);padding-top:8px}
+/* ticker */
+.tick{overflow:hidden;border:1px solid var(--line);border-radius:12px;background:#0c0e13;margin-bottom:12px;white-space:nowrap;direction:ltr}
+.tick .in{display:inline-block;padding:8px 0;animation:roll 60s linear infinite}
+.tick span{margin:0 14px;font-size:12.5px}
+.tick span b{color:var(--gold)}
+@keyframes roll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+/* flow */
+.flow{display:flex;align-items:stretch;gap:4px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.flow::-webkit-scrollbar{display:none}
+.fs{flex:1 0 74px;text-align:center;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:8px 4px}
+.fs .i{font-size:18px}.fs .n{font-size:17px;font-weight:800}.fs .t{font-size:11px;color:var(--mut)}
+.fa{align-self:center;color:var(--gold);font-size:14px;flex:none}
+/* agents */
+.agents{display:grid;grid-template-columns:1fr;gap:10px}
+.ag{background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:12px;position:relative}
+.ag.hot{border-color:#6b5420;box-shadow:inset 0 0 0 1px rgba(242,193,78,.15)}
+.ag .h{display:flex;align-items:center;gap:10px}
+.ag .ic{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;font-size:18px;background:#1c1a12;border:1px solid #3a3118;flex:none}
+.ag .nm{font-weight:800;color:var(--gold);font-size:15px}
+.ag .rl{font-size:12px;color:var(--mut)}
+.ag .now{margin-top:9px;font-size:13.5px}
+.ag .why{margin-top:4px;font-size:12.5px;color:#c5c9d6}
+.ag .why b{color:var(--mut);font-weight:600}
+.ag .ex{margin-top:7px;font-size:12px;color:var(--mut);display:grid;gap:3px}
+.ag .when{position:absolute;top:12px;left:12px;font-size:11px;color:var(--mut)}
+/* books */
+.books{display:grid;gap:8px}
+.bk{display:grid;grid-template-columns:1fr auto;gap:2px 10px;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.bk .n{font-weight:700}
+.bk .e{font-weight:800;text-align:left}
+.bk .m{font-size:12px;color:var(--mut)}
+.bk .r{font-size:12px;text-align:left}
+/* chart */
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.chip{font-size:12px;padding:5px 10px;border-radius:99px;border:1px solid var(--line);background:#0c0e13;color:var(--mut);cursor:pointer;user-select:none}
+.chip.on{color:#1a1300;background:var(--gold);border-color:var(--gold);font-weight:700}
+svg text{font-family:inherit}
+/* result bar */
+.bar{height:8px;border-radius:99px;background:#1b1e28;overflow:hidden;margin:8px 0 4px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#b8860b,var(--gold2))}
+/* log & feed */
+.tbl{width:100%;border-collapse:collapse;font-size:12.5px}
+.tbl th{color:var(--mut);font-weight:600;text-align:right;padding:6px 4px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tbl td{padding:7px 4px;border-bottom:1px solid #1a1d27;vertical-align:top}
+.tbl tr:last-child td{border-bottom:0}
+.tag{font-size:10.5px;padding:2px 6px;border-radius:6px;border:1px solid var(--line);color:var(--mut);white-space:nowrap}
+.feed{display:grid;gap:0;max-height:520px;overflow:auto}
+.fi{display:grid;grid-template-columns:44px 1fr;gap:8px;padding:8px 0;border-bottom:1px solid #1a1d27;font-size:12.5px}
+.fi:last-child{border-bottom:0}
+.fi .t{color:var(--mut);font-size:11.5px}
+.fi .a{font-size:11px;color:var(--gold);font-weight:700;margin-left:4px}
+.empty{color:var(--mut);font-size:13px;padding:10px 0;text-align:center}
+.foot{text-align:center;color:var(--mut);font-size:11.5px;margin-top:6px}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:13px}
+.err{background:#2a1214;border:1px solid #5a2125;color:#ffb3b5;border-radius:12px;padding:10px;margin-bottom:12px;font-size:13px}
+@media (min-width:760px){
+  .agents{grid-template-columns:1fr 1fr 1fr}
+  .grid2{display:grid;grid-template-columns:1.2fr 1fr;gap:12px}
+  .grid2>.card{margin-bottom:0}
+  .grid2{margin-bottom:12px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><a href="index.html">→ לאפליקציה</a><span class="mut" id="upd">טוען…</span></div>
+  <div id="err"></div>
+
+  <div class="card hdr">
+    <div class="ttl" style="margin-bottom:0">
+      <div class="brand"><div class="logo">TL</div><div><h1>מרכז <span>הסוכנים</span></h1><div class="sub">Trading Lab · מה כל חלק עושה עכשיו ולמה</div></div></div>
+      <div style="text-align:left"><div class="num" id="clock" style="font-size:17px;font-weight:800">--:--:--</div><div class="sub" id="date"></div></div>
+    </div>
+    <div class="kpis" id="kpis"></div>
+    <div class="mkts" id="mkts"></div>
+    <div class="virt">כסף וירטואלי בלבד · כל המספרים כאן נקראים מהמסחר הווירטואלי האמיתי, בלי מספרים ממוצאים. כשאין עסקאות, כתוב שאין.</div>
+  </div>
+
+  <div class="tick" id="tick"></div>
+
+  <div class="card">
+    <div class="ttl"><b>הזרימה של היום</b><small id="flowDay"></small></div>
+    <div class="flow" id="flow"></div>
+  </div>
+
+  <div class="card">
+    <div class="ttl"><b>הסוכנים</b><small>6 תפקידים · מהנתונים של הרובוט</small></div>
+    <div class="agents" id="agents"></div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <div class="ttl"><b>עקומת הון</b><small id="curveNote"></small></div>
+      <div class="chips" id="curveChips"></div>
+      <div id="curve"></div>
+    </div>
+    <div class="card">
+      <div class="ttl"><b>תוצאת החשבון הראשי</b><small id="resNote"></small></div>
+      <div id="result"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="ttl"><b>הספרים</b><small>כל ספר מתחיל ב-₪20,000 וירטואלי</small></div>
+    <div class="books" id="books"></div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <div class="ttl"><b>יומן עסקאות</b><small id="logNote"></small></div>
+      <div class="chips" id="logChips"></div>
+      <div style="overflow-x:auto"><table class="tbl" id="log"></table></div>
+    </div>
+    <div class="card">
+      <div class="ttl"><b>פעילות אחרונה</b><small>איתותים, דחיות, פקודות</small></div>
+      <div class="feed" id="feed"></div>
+    </div>
+  </div>
+
+  <div class="foot">המסך רק קורא נתונים. הוא לא שולח פקודות ולא משנה את הרובוט. מתרענן כל דקה.</div>
+</div>
+
+<script>
+"use strict";
+// Read-only agents screen. Data = the same files the app reads (published with the site).
+// Preview fallback: when opened outside the site, read the published data branch.
+const REPO = "ShamirAbramov/Trading-lab";
+const BASES = ["data/", `https://raw.githack.com/${REPO}/gh-pages/data/`];
+const EXTRA = {smallcap_book: [`https://raw.githack.com/${REPO}/main/lab/smallcap_book.json`]};
+const FILES = ["robot", "tase", "paper_day", "crypto_paper", "smallcap_book", "agents", "manager", "scan_day", "calendar", "alerts"];
+const D = {};
+let base = null;
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const ils = v => v == null || isNaN(v) ? "—" : "₪" + Math.round(v).toLocaleString("en-US");
+const sils = v => v == null || isNaN(v) ? "—" : (v > 0 ? "+" : v < 0 ? "−" : "") + "₪" + Math.abs(Math.round(v)).toLocaleString("en-US");
+const pct = v => v == null || isNaN(v) ? "—" : (v > 0 ? "+" : "") + (+v).toFixed(2) + "%";
+const cls = v => v > 0 ? "pos" : v < 0 ? "neg" : "mut";
+const num = v => `<span class="num">${v}</span>`;
+const T = iso => { const d = new Date(iso); return isNaN(d) ? "" : d.toLocaleTimeString("he-IL", {timeZone: "Asia/Jerusalem", hour: "2-digit", minute: "2-digit"}); };
+const DT = iso => { const d = new Date(iso); return isNaN(d) ? "" : d.toLocaleDateString("he-IL", {timeZone: "Asia/Jerusalem", day: "2-digit", month: "2-digit"}); };
+const ilDate = (d = new Date()) => d.toLocaleDateString("en-CA", {timeZone: "Asia/Jerusalem"});
+function ago(iso) {
+  if (!iso) return "";
+  const m = Math.round((Date.now() - new Date(iso)) / 60000);
+  if (isNaN(m)) return "";
+  if (m < 1) return "עכשיו"; if (m < 60) return `לפני ${m} דק'`; if (m < 48 * 60) return `לפני ${Math.round(m / 60)} שע'`;
+  return `לפני ${Math.round(m / 1440)} ימים`;
+}
+const OUT = {stop: "סטופ", target: "יעד", time: "זמן", eod: "סוף יום", trail: "סטופ נגרר", close: "סגירה", manual: "ידני", flat: "סגירה"};
+const out = o => OUT[o] || o || "";
+const VERD = {reject: "נדחה", approve: "אושר", watch: "במעקב", hold: "המתנה"};
+
+async function getJson(name) {
+  const tries = [];
+  if (base) tries.push(base + name + ".json");
+  for (const b of BASES) if (b !== base) tries.push(b + name + ".json");
+  for (const u of (EXTRA[name] || [])) tries.push(u);
+  for (const u of tries) {
+    try {
+      const r = await fetch(u + (u.includes("?") ? "&" : "?") + "t=" + Date.now(), {cache: "no-store"});
+      if (r.ok) { const j = await r.json(); if (!base) { const b = BASES.find(x => u.startsWith(x)); if (b) base = b; } return j; }
+    } catch (e) { /* next */ }
+  }
+  return null;
+}
+async function load() {
+  const res = await Promise.all(FILES.map(getJson));
+  let ok = 0;
+  FILES.forEach((f, i) => { if (res[i] != null) { D[f] = res[i]; ok++; } });
+  $("#err").innerHTML = ok ? "" : `<div class="err">לא הצלחתי לקרוא את נתוני המסחר כרגע. אנסה שוב בעוד דקה.</div>`;
+  render();
+}
+
+// ---------------------------------------------------------------- markets
+function nyMarket() {
+  const now = Date.now(), ss = D.calendar?.sessions || [];
+  for (const x of ss) if (now >= Date.parse(x.open) && now < Date.parse(x.close)) return {open: true, txt: `פתוחה עד ${T(x.close)}`};
+  const nx = ss.find(x => Date.parse(x.open) > now);
+  return {open: false, txt: nx ? `סגורה · נפתחת ${ilDate(new Date(nx.open)) === ilDate() ? "היום" : DT(nx.open)} ב-${T(nx.open)}` : "סגורה"};
+}
+function taMarket() {   // same clock as the app's Tel Aviv line (robot live step Mon-Fri 10:02-17:35 Israel)
+  const il = new Date(new Date().toLocaleString("en-US", {timeZone: "Asia/Jerusalem"}));
+  const d = il.getDay(), m = il.getHours() * 60 + il.getMinutes();
+  const open = d >= 1 && d <= 5 && m >= 602 && m <= 1055;
+  return {open, txt: open ? "פתוחה עד 17:35" : (d >= 1 && d <= 5 && m < 602 ? "סגורה · נפתחת היום ב-10:00" : "סגורה")};
+}
+
+// ---------------------------------------------------------------- normalised data
+function trades() {   // every closed trade of every book, one shape
+  const rows = [];
+  for (const t of D.robot?.trades || []) {
+    const ta = t.market === "תל אביב";
+    rows.push({book: ta ? "ta" : "ny", bookHe: ta ? "תל אביב" : "ניו יורק", sym: t.symbol, name: t.name, opened: t.opened, closed: t.closed || t.opened,
+               entry: t.entry, exit: t.exit, pnl: t.pnl_ils, why: out(t.outcome || t.exit_reason), R: t.R, cur: ta ? "₪" : "$"});
+  }
+  for (const t of D.paper_day?.trades || [])
+    rows.push({book: "day", bookHe: "יומי NY", sym: t.symbol, opened: t.entry_time, closed: t.exit_time, entry: t.entry, exit: t.exit,
+               pnl: t.pnl_ils, why: `${out(t.reason)} · ${t.strategy || ""}`, R: t.r_multiple, cur: "$"});
+  for (const k of ["limit", "flush"]) for (const t of D.crypto_paper?.[k]?.closed || [])
+    rows.push({book: "crypto", bookHe: k === "limit" ? "קריפטו לימיט" : "קריפטו נפילה", sym: t.coin, opened: t.entered_at, closed: t.closed_at,
+               entry: t.entry, exit: t.exit, pnl: t.pnl_ils, why: out(t.exit_reason) + (t.corrected ? " · תוקן" : ""), cur: "$"});
+  for (const t of D.smallcap_book?.trades || [])
+    rows.push({book: "small", bookHe: "מניות קטנות", sym: t.symbol, opened: t.signal_time, closed: t.exit_time || t.signal_time,
+               entry: t.entry, exit: t.exit, pnl: t.pnl_ils, why: out(t.outcome), cur: "$"});
+  return rows.filter(r => r.closed).sort((a, b) => String(b.closed).localeCompare(String(a.closed)));
+}
+function openPositions() {
+  const o = [];
+  for (const [s, p] of Object.entries(D.robot?.positions || {})) o.push({book: "חשבון ראשי", sym: s, at: p.opened || p.time});
+  for (const p of D.paper_day?.portfolio?.positions || []) o.push({book: "יומי NY", sym: p.symbol, at: p.entry_time});
+  for (const k of ["limit", "flush"]) for (const p of D.crypto_paper?.[k]?.open || []) o.push({book: "קריפטו", sym: p.coin, at: p.entered_at});
+  for (const p of D.smallcap_book?.open || []) o.push({book: "מניות קטנות", sym: p.symbol, at: p.signal_time});
+  return o;
+}
+function robotToday() {
+  const days = D.robot?.days || {}, today = ilDate(), keys = Object.keys(days).sort();
+  const k = days[today] ? today : null;
+  return {key: k, d: k ? days[k] : null, last: keys[keys.length - 1]};
+}
+function reviews() {
+  const rv = D.agents?.reviews || {};
+  return Object.values(rv).filter(x => x && x.signal_time).sort((a, b) => b.signal_time.localeCompare(a.signal_time));
+}
+function lastOf(list, key) { return list.filter(x => x && x[key]).sort((a, b) => String(b[key]).localeCompare(String(a[key])))[0] || null; }
+
+// ---------------------------------------------------------------- render
+function render() {
+  const sections = [kpis, markets, ticker, flow, agents, curve, result, books, log, feed, stamp];
+  for (const f of sections) { try { f(); } catch (e) { console.error(f.name, e); } }
+}
+function kpis() {
+  const r = D.robot, sm = r?.summary || {}, all = trades();
+  const w = all.filter(t => t.pnl > 0).length, l = all.filter(t => t.pnl < 0).length;
+  const td = robotToday();
+  const tp = td.d ? td.d.pnl_ils : null, tgt = td.d?.target_ils;
+  $("#kpis").innerHTML = `
+    <div class="kpi"><div class="l">החשבון הראשי (ניו יורק + תל אביב)</div><div class="v big num">${ils(sm.equity_ils)}</div><div class="s ${cls(sm.ret_pct)}">${num(pct(sm.ret_pct))} מאז ${DT(r?.start || "")}</div></div>
+    <div class="kpi"><div class="l">היום</div><div class="v num ${cls(tp)}">${tp == null ? "—" : sils(tp)}</div><div class="s mut">${td.d ? `יעד ${ils(tgt)}` : "עוד לא התחיל"}</div></div>
+    <div class="kpi"><div class="l">עסקאות בכל הספרים</div><div class="v num">${all.length}</div><div class="s"><span class="pos">${w} ברווח</span> · <span class="neg">${l} בהפסד</span></div></div>`;
+}
+function markets() {
+  const ny = nyMarket(), ta = taMarket(), td = robotToday();
+  const halted = td.d?.halted;
+  const hit = td.d && td.d.target_ils && td.d.pnl_ils >= td.d.target_ils;
+  $("#mkts").innerHTML = [
+    `<span class="pill ${ny.open ? "on" : "off"}"><span class="dot"></span>🇺🇸 ניו יורק: ${esc(ny.txt)}</span>`,
+    `<span class="pill ${ta.open ? "on" : "off"}"><span class="dot"></span>🇮🇱 תל אביב: ${esc(ta.txt)}</span>`,
+    `<span class="pill on"><span class="dot"></span>₿ קריפטו: 24/7</span>`,
+    halted ? `<span class="pill bad">⛔ נעצר היום: ${esc(halted)}</span>` : hit ? `<span class="pill warn">🎯 הגענו ליעד היום, עוצרים</span>` : ""
+  ].join("");
+}
+function ticker() {
+  const items = [];
+  const tdays = D.tase?.days || {}, tk = Object.keys(tdays).sort().pop(), plan = tk ? tdays[tk].plan || [] : [];
+  for (const p of plan.slice(0, 14)) if (p.expected_gap_pct != null)
+    items.push(`<span>🇮🇱 <b>${esc(p.symbol)}</b> gap ${pct(p.expected_gap_pct)}${p.skip ? " · skip" : ""}</span>`);
+  const ev = (D.paper_day?.events || []).filter(e => e.kind === "signal" && e.price).slice(-10).reverse();
+  for (const e of ev) items.push(`<span>🇺🇸 <b>${esc(e.symbol)}</b> $${(+e.price).toFixed(2)} · ${esc(e.strategy || "")}</span>`);
+  for (const t of (D.crypto_paper?.limit?.closed || []).slice(-4)) items.push(`<span>₿ <b>${esc(t.coin)}</b> ${pct(t.ret_pct)}</span>`);
+  if (!items.length) { $("#tick").style.display = "none"; return; }
+  $("#tick").style.display = "";
+  const s = items.join("");
+  $("#tick").innerHTML = `<div class="in">${s}${s}</div>`;
+}
+function activityDay() {   // today if anything happened today, else the last day with activity
+  const ts = [...(D.paper_day?.events || []).map(e => e.time), ...(D.robot?.orders || []).map(o => o.time), ...trades().map(t => t.closed)].filter(Boolean).sort();
+  const last = ts.length ? ilDate(new Date(ts[ts.length - 1])) : ilDate();
+  return ts.some(t => ilDate(new Date(t)) === ilDate()) ? ilDate() : last;
+}
+function todaysCounts(today = ilDate()) {
+  const isToday = iso => iso && ilDate(new Date(iso)) === today;
+  const ev = (D.paper_day?.events || []).filter(e => isToday(e.time));
+  const tdays = D.tase?.days || {}, tplan = (tdays[today]?.plan) || [];
+  const rv = reviews().filter(r => isToday(r.signal_time));
+  const sc = D.scan_day;
+  const scanned = (isToday(sc?.created) ? (sc.universe || 0) : 0) + tplan.length;
+  const signals = ev.filter(e => e.kind === "signal").length + rv.length + tplan.filter(p => !p.skip).length;
+  const rejected = ev.filter(e => e.kind === "rejected").length + rv.filter(r => r.verdict === "reject").length + tplan.filter(p => p.skip).length;
+  const tr = trades();
+  const entered = (D.robot?.orders || []).filter(o => isToday(o.time) && o.side === "קנייה").length
+    + (D.paper_day?.trades || []).filter(t => isToday(t.entry_time)).length
+    + ["limit", "flush"].reduce((n, k) => n + [...(D.crypto_paper?.[k]?.open || []), ...(D.crypto_paper?.[k]?.closed || [])].filter(t => isToday(t.entered_at)).length, 0)
+    + [...(D.smallcap_book?.trades || []), ...(D.smallcap_book?.open || [])].filter(t => isToday(t.signal_time)).length;
+  const logged = tr.filter(t => isToday(t.closed)).length;
+  const pnl = tr.filter(t => isToday(t.closed)).reduce((s, t) => s + (t.pnl || 0), 0);
+  return {scanned, signals, rejected, entered, logged, pnl};
+}
+function flow() {
+  const day = activityDay(), c = todaysCounts(day);
+  $("#flowDay").textContent = day === ilDate() ? "היום" : `היום עוד אין פעילות · מוצג יום ${day.slice(8, 10)}.${day.slice(5, 7)}`;
+  const st = [["🔍", c.scanned, "נסרקו"], ["🛡️", c.signals, "איתותים"], ["✋", c.rejected, "נדחו"], ["⚡", c.entered, "נכנסו"], ["📒", c.logged, "נסגרו"], ["📈", sils(c.pnl), "רווח/הפסד"]];
+  $("#flow").innerHTML = st.map((s, i) => `${i ? '<span class="fa">‹</span>' : ""}<div class="fs"><div class="i">${s[0]}</div><div class="n num ${i === 5 ? cls(c.pnl) : ""}">${s[1]}</div><div class="t">${s[2]}</div></div>`).join("");
+}
+
+function agentCard(a) {
+  return `<div class="ag ${a.hot ? "hot" : ""}">
+    <span class="when">${esc(a.when || "")}</span>
+    <div class="h"><div class="ic">${a.ic}</div><div><div class="nm">${a.nm}</div><div class="rl">${a.rl}</div></div></div>
+    <div class="now">${a.now || '<span class="mut">אין פעולה עדיין</span>'}</div>
+    ${a.why ? `<div class="why"><b>למה: </b>${a.why}</div>` : ""}
+    ${a.ex && a.ex.length ? `<div class="ex">${a.ex.map(x => `<div>${x}</div>`).join("")}</div>` : ""}
+  </div>`;
+}
+function agents() {
+  const A = [];
+  const fresh = iso => iso && (Date.now() - new Date(iso)) < 30 * 60000;
+  // 1. scanner
+  {
+    const sc = D.scan_day, tdays = D.tase?.days || {}, tk = Object.keys(tdays).sort().pop(), td = tk ? tdays[tk] : null;
+    const seen = Object.keys(D.crypto_paper?.limit?.seen || {});
+    const ny = sc ? `ניו יורק: ${num(sc.universe || 0)} מניות לפי מחזור + תעודות סל, ${num(sc.passed || 0)} מתוך ${num(sc.fetched || 0)} עם נתונים תקינים (${DT(sc.created)} ${T(sc.created)})` : null;
+    const ta = td ? `תל אביב: תכנית ל-${num((td.plan || []).length)} מניות דואליות (${DT(td.planned_at)} ${T(td.planned_at)})` : null;
+    const last = [sc?.created, td?.planned_at].filter(Boolean).sort().pop();
+    A.push({ic: "🔍", nm: "סורק", rl: "בוחר מה לבדוק היום", when: ago(last), hot: fresh(last),
+      now: ny || ta, why: "היקום נבחר כל יום מחדש לפי מחזור המסחר: 250 המניות הנסחרות ביותר ב-20 הימים האחרונים. אין רשימה קבועה.",
+      ex: [ny && ta ? ta : null, `קריפטו: ${num(seen.length)} איתותים נבדקו מאז ההתחלה`].filter(Boolean)});
+  }
+  // 2. filter / grade
+  {
+    const rv = reviews(), r = rv[0];
+    const rej = [...(D.paper_day?.events || [])].reverse().find(e => e.kind === "rejected");
+    const tdays = D.tase?.days || {}, tk = Object.keys(tdays).sort().pop(), plan = tk ? tdays[tk].plan || [] : [];
+    const skips = plan.filter(p => p.skip);
+    const btc = D.crypto_paper?.limit?.btc_trend;
+    const last = [r?.signal_time, rej?.time].filter(Boolean).sort().pop();
+    const now = r ? `${esc(r.symbol)} דירוג ${esc(r.grade || "?")} ← <b class="${r.verdict === "reject" ? "neg" : "pos"}">${VERD[r.verdict] || esc(r.verdict)}</b> (${num((r.confidence ?? "") + "%")})` : null;
+    A.push({ic: "🛡️", nm: "מסנן", rl: "מדרג כל איתות ונכנס רק לדירוג A", when: ago(last), hot: fresh(last),
+      now, why: r ? esc(r.reason_he) : null,
+      ex: [rej ? `ספר יומי: ${esc(rej.message)} (${T(rej.time)})` : null,
+           skips.length ? `תל אביב: ${num(skips.length)} מתוך ${num(plan.length)} דולגו (${esc([...new Set(skips.map(s => s.skip))].join(", "))})` : null,
+           btc ? `קריפטו: ${btc.on ? "ביטקוין מעל ממוצע 50, הספר פעיל" : "ביטקוין מתחת לממוצע 50, כניסות מושהות"}` : null,
+           D.agents?.mode === "shadow" ? "שולחן האנליסטים במצב צל: ממליץ ונמדד, לא חוסם" : null].filter(Boolean)});
+  }
+  // 3. sizer
+  {
+    const en = D.manager?.engines || {};
+    const ex = Object.values(en).map(e => `${esc(e.label)}: ×${num((+e.multiplier).toFixed(2))} · ${esc(e.reason)}`);
+    const lim = D.paper_day?.risk?.limits, sr = D.smallcap_book?.rule;
+    if (lim) ex.push(`ספר יומי: סיכון ${num((lim.risk_per_trade_pct * 100).toFixed(1) + "%")} לעסקה, עד ${num(lim.max_positions)} פוזיציות`);
+    if (sr) ex.push(`מניות קטנות: סיכון ${num((sr.risk_fraction * 100).toFixed(1) + "%")} לעסקה, עד שליש מהחשבון`);
+    const lt = (D.crypto_paper?.limit?.closed || []).slice(-1)[0];
+    if (lt) ex.push(`קריפטו: ${ils(lt.size_ils)} לעסקה (שליש מהחשבון)`);
+    const first = Object.values(en)[0];
+    A.push({ic: "⚖️", nm: "קובע גודל", rl: "כמה כסף לשים בכל עסקה", when: ago(D.manager?.decided_at), hot: false,
+      now: first ? `${esc(first.label)}: גודל ×${num((+first.multiplier).toFixed(2))}` : null,
+      why: "הגודל נקבע מהסיכון עד הסטופ, וקטן כשהשיטה חלשה מהבדיקה", ex: ex.slice(1)});
+  }
+  // 4. executor
+  {
+    const cands = [];
+    for (const o of D.robot?.orders || []) cands.push({t: o.time, txt: `${o.market ? "🇮🇱" : "🇺🇸"} ${esc(o.side)} ${num(o.shares)} ${esc(o.symbol)} ב-${num((o.market ? "₪" : "$") + o.price)}`, why: esc(o.note || "")});
+    for (const t of D.paper_day?.trades || []) cands.push({t: t.entry_time, txt: `ספר יומי: קנייה ${num(t.qty)} ${esc(t.symbol)} ב-${num("$" + (+t.entry).toFixed(2))}`, why: `שיטה ${esc(t.strategy)} · סטופ ${num((+t.stop).toFixed(2))} · יעד ${num((+t.target).toFixed(2))}`});
+    for (const k of ["limit", "flush"]) for (const t of [...(D.crypto_paper?.[k]?.closed || []), ...(D.crypto_paper?.[k]?.open || [])])
+      cands.push({t: t.entered_at, txt: `קריפטו: קנייה ${esc(t.coin)} ב-${num(t.entry)}`, why: `פקודת לימיט · יעד +${num((t.target * 100).toFixed(0) + "%")} · סטופ −${num((t.stop * 100).toFixed(0) + "%")}`});
+    for (const t of [...(D.smallcap_book?.trades || []), ...(D.smallcap_book?.open || [])]) cands.push({t: t.signal_time, txt: `מניות קטנות: קנייה ${num(t.shares)} ${esc(t.symbol)} ב-${num("$" + t.entry)}`, why: `סטופ ${num(t.stop)}${t.target ? " · יעד " + num(t.target) : ""}`});
+    const l = lastOf(cands, "t"), op = openPositions(), td = robotToday();
+    A.push({ic: "⚡", nm: "מבצע", rl: "שולח פקודות ועוקב אחרי מילוי", when: ago(l?.t), hot: fresh(l?.t),
+      now: l ? l.txt : null, why: l ? l.why : null,
+      ex: [`פוזיציות פתוחות עכשיו: ${num(op.length)}${op.length ? " (" + op.map(p => esc(p.sym)).join(", ") + ")" : ""}`,
+           td.d ? `כניסות היום בחשבון הראשי: ${num(td.d.entries || 0)} · עד 2 לכל בורסה ביום` : "עד 2 כניסות לכל בורסה ביום"]});
+  }
+  // 5. logger
+  {
+    const tr = trades(), t = tr[0];
+    A.push({ic: "📒", nm: "יומן", rl: "רושם כל עסקה עם הסיבה", when: ago(t?.closed), hot: fresh(t?.closed),
+      now: t ? `${esc(t.bookHe)}: ${esc(t.sym)} נסגר <b class="${cls(t.pnl)} num">${sils(t.pnl)}</b>` : null,
+      why: t ? `יציאה ב${esc(t.why)}` : null,
+      ex: [`${num(tr.length)} עסקאות נרשמו בכל הספרים`, D.agents?.summary?.all ? `${num(D.agents.summary.all.n)} איתותים עברו את שולחן האנליסטים` : null].filter(Boolean)});
+  }
+  // 6. equity
+  {
+    const r = D.robot, sm = r?.summary || {}, td = robotToday();
+    const tgt = td.d?.target_ils, p = td.d?.pnl_ils;
+    const now = td.d ? `היום ${`<b class="${cls(p)} num">${sils(p)}</b>`} מתוך יעד ${num(ils(tgt))}` : `היום עוד אין עסקאות בחשבון הראשי`;
+    A.push({ic: "📈", nm: "הון", rl: "מחשב שווי, יעד יומי ועצירה", when: ago(r?.updated), hot: false, now,
+      why: "מגיעים ליעד היומי ומפסיקים לאותו יום. לא סוחרים בלי הכרה.",
+      ex: [`שווי ${num(ils(sm.equity_ils))} · מסחר ${num(sils(sm.trading_pnl_ils))} · מט"ח ${num(sils(sm.fx_pnl_ils))}`,
+           r?.guard?.peak_ils ? `שיא החשבון ${num(ils(r.guard.peak_ils))} · ירידה מהשיא ${num(pct(100 * ((sm.equity_ils || 0) / r.guard.peak_ils - 1)))}` : null,
+           r?.fx_mark?.rate ? `שער דולר ${num(r.fx_mark.rate)} (${T(r.fx_mark.observed_at)})` : null].filter(Boolean)});
+  }
+  $("#agents").innerHTML = A.map(agentCard).join("");
+}
+
+// ---------------------------------------------------------------- equity curve
+let curveKey = "main";
+function series() {
+  const S = {};
+  const r = D.robot;
+  if (r?.summary?.by_day) {
+    const by = [...r.summary.by_day].sort((a, b) => a.day.localeCompare(b.day));
+    let eq = r.start_ils || 20000; const pts = [[r.start, eq]];
+    for (const d of by) { eq += d.total_ils || 0; pts.push([d.day, eq]); }
+    S.main = {he: "חשבון ראשי", pts};
+  }
+  const pd = D.paper_day?.daily_equity;
+  if (pd) S.day = {he: "יומי NY", pts: [[D.paper_day.stats?.start?.slice(0, 10) || Object.keys(pd).sort()[0], D.paper_day.start_ils || 20000], ...Object.entries(pd).sort()]};
+  const lim = D.crypto_paper?.limit;
+  if (lim) {
+    let eq = lim.account_ils || 20000; const pts = [[lim.start, eq]];
+    for (const t of [...(lim.closed || [])].sort((a, b) => a.closed_at.localeCompare(b.closed_at))) { eq += t.pnl_ils || 0; pts.push([t.closed_at.slice(0, 10), eq]); }
+    S.crypto = {he: "קריפטו", pts};
+  }
+  const sc = D.smallcap_book;
+  if (sc) {
+    let eq = sc.start_ils || 20000; const pts = [[sc.start, eq]];
+    for (const [d, v] of Object.entries(sc.by_day || {}).sort()) { eq += v; pts.push([d, eq]); }
+    S.small = {he: "מניות קטנות", pts};
+  }
+  return S;
+}
+function curve() {
+  const S = series(), keys = Object.keys(S);
+  if (!keys.length) { $("#curve").innerHTML = `<div class="empty">אין עדיין נתוני הון</div>`; return; }
+  if (!S[curveKey]) curveKey = keys[0];
+  $("#curveChips").innerHTML = keys.map(k => `<span class="chip ${k === curveKey ? "on" : ""}" data-k="${k}">${S[k].he}</span>`).join("");
+  $("#curveChips").querySelectorAll(".chip").forEach(c => c.onclick = () => { curveKey = c.dataset.k; curve(); });
+  const pts = S[curveKey].pts.filter(p => p[0] && p[1] != null);
+  const start = pts[0][1], end = pts[pts.length - 1][1];
+  $("#curveNote").innerHTML = `${num(ils(start))} ← ${num(ils(end))}`;
+  if (pts.length < 2) { $("#curve").innerHTML = `<div class="empty">אין עדיין עסקאות סגורות בספר הזה. הקו יתחיל עם העסקה הראשונה.</div>`; return; }
+  const W = 640, H = 220, P = {l: 8, r: 52, t: 12, b: 24};
+  const vs = pts.map(p => p[1]), lo = Math.min(...vs, start), hi = Math.max(...vs, start), pad = Math.max((hi - lo) * 0.12, 20);
+  const y0 = lo - pad, y1 = hi + pad;
+  const X = i => P.l + (W - P.l - P.r) * (i / (pts.length - 1)), Y = v => P.t + (H - P.t - P.b) * (1 - (v - y0) / (y1 - y0));
+  const line = pts.map((p, i) => `${i ? "L" : "M"}${X(i).toFixed(1)},${Y(p[1]).toFixed(1)}`).join("");
+  const area = `${line}L${X(pts.length - 1).toFixed(1)},${H - P.b}L${X(0).toFixed(1)},${H - P.b}Z`;
+  const ticks = [y1 - pad, (y0 + y1) / 2, y0 + pad].map(v => `<line x1="${P.l}" x2="${W - P.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="#232734" stroke-dasharray="3 4"/><text x="${W - P.r + 6}" y="${Y(v) + 4}" fill="#8a90a2" font-size="11">${Math.round(v).toLocaleString("en-US")}</text>`).join("");
+  const step = Math.max(1, Math.ceil(pts.length / 6));
+  const xl = pts.map((p, i) => i % step === 0 || i === pts.length - 1 ? `<text x="${X(i)}" y="${H - 6}" fill="#8a90a2" font-size="10.5" text-anchor="middle">${String(p[0]).slice(8, 10)}.${String(p[0]).slice(5, 7)}</text>` : "").join("");
+  const up = end >= start, col = up ? "#33d17a" : "#f2c14e";
+  $("#curve").innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block;direction:ltr">
+    <defs><linearGradient id="g" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".28"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>
+    ${ticks}<line x1="${P.l}" x2="${W - P.r}" y1="${Y(start)}" y2="${Y(start)}" stroke="#5a4718" stroke-width="1"/>
+    <path d="${area}" fill="url(#g)"/><path d="${line}" fill="none" stroke="${col}" stroke-width="2.4" stroke-linejoin="round"/>
+    <circle cx="${X(pts.length - 1)}" cy="${Y(end)}" r="4.5" fill="${col}"/>${xl}</svg>
+    <div class="mut" style="font-size:11.5px">קו זהב = נקודת ההתחלה. נקודה לכל יום מסחר עם תוצאה.</div>`;
+}
+function result() {
+  const r = D.robot, sm = r?.summary || {};
+  if (!r) { $("#result").innerHTML = `<div class="empty">אין נתונים</div>`; return; }
+  const by = sm.by_day || [];
+  const nyP = by.reduce((s, d) => s + (d.us_ils || 0), 0), taP = by.reduce((s, d) => s + (d.tase_ils || 0), 0);
+  const rt = (r.trades || []), w = rt.filter(t => t.pnl_ils > 0).length;
+  const green = by.filter(d => d.total_ils > 0).length, red = by.filter(d => d.total_ils < 0).length;
+  const fill = Math.max(4, Math.min(100, 50 + (sm.ret_pct || 0) * 5));
+  $("#resNote").textContent = `מאז ${DT(r.start)}`;
+  $("#result").innerHTML = `
+    <div style="display:flex;justify-content:space-between"><span class="mut">התחלה</span><b class="num">${ils(r.start_ils)}</b></div>
+    <div class="bar"><i style="width:${fill}%"></i></div>
+    <div style="display:flex;justify-content:space-between"><span class="mut">עכשיו</span><b class="num ${cls(sm.pnl_ils)}">${ils(sm.equity_ils)} (${pct(sm.ret_pct)})</b></div>
+    <table class="tbl" style="margin-top:10px">
+      <tr><td>🇺🇸 ניו יורק</td><td class="num ${cls(nyP)}" style="text-align:left">${sils(nyP)}</td></tr>
+      <tr><td>🇮🇱 תל אביב</td><td class="num ${cls(taP)}" style="text-align:left">${sils(taP)}</td></tr>
+      <tr><td>עסקאות</td><td class="num" style="text-align:left">${rt.length} · ${rt.length ? Math.round(100 * w / rt.length) : 0}% ברווח</td></tr>
+      <tr><td>ימים ירוקים / אדומים</td><td class="num" style="text-align:left"><span class="pos">${green}</span> / <span class="neg">${red}</span></td></tr>
+      <tr><td>מס אם נמכר היום</td><td class="num" style="text-align:left">${sils(sm.tax_year_ils ? -sm.tax_year_ils : 0)}</td></tr>
+    </table>`;
+}
+
+// ---------------------------------------------------------------- books
+function books() {
+  const B = [];
+  const r = D.robot, by = r?.summary?.by_day || [], rt = r?.trades || [];
+  const nyT = rt.filter(t => t.market !== "תל אביב"), taT = rt.filter(t => t.market === "תל אביב");
+  const tdays = D.tase?.days || {}, tk = Object.keys(tdays).sort().pop();
+  if (r) {
+    B.push({n: "🇺🇸 ניו יורק · פריצות A", e: by.reduce((s, d) => s + (d.us_ils || 0), 0), pl: true, m: `${nyT.length} עסקאות · ${nyT.filter(t => t.pnl_ils > 0).length} ברווח · חלק מהחשבון הראשי`, u: r.updated});
+    B.push({n: "🇮🇱 תל אביב · דואליות", e: by.reduce((s, d) => s + (d.tase_ils || 0), 0), pl: true, m: `${taT.length} עסקאות · ${taT.filter(t => t.pnl_ils > 0).length} ברווח · תכנית אחרונה ${tk ? DT(tk) : "—"}`, u: D.tase?.updated});
+  }
+  const pd = D.paper_day;
+  if (pd) B.push({n: "📊 ספר יומי ניו יורק · כל השיטות", e: pd.portfolio?.equity_ils, r: pd.stats?.return_pct, m: pd.stats ? `${pd.stats.trades} עסקאות · ${pd.stats.win_rate_pct}% ברווח · ${(pd.portfolio?.positions || []).length} פתוחות` : "", u: pd.last_step});
+  const sc = D.smallcap_book;
+  if (sc) B.push({n: "🚀 פריצות מניות קטנות", e: sc.equity_ils, r: sc.ret_pct, m: sc.n_trades ? `${sc.n_trades} עסקאות · ${sc.wins} ברווח · ${(sc.open || []).length} פתוחות` : `אין עסקאות עדיין · התחיל ${DT(sc.start)}`, u: sc.updated});
+  for (const [k, he] of [["limit", "₿ קריפטו · פקודות לימיט"], ["flush", "₿ קריפטו · נפילה חדה"]]) {
+    const b = D.crypto_paper?.[k]; if (!b) continue;
+    const pnl = (b.closed || []).reduce((s, t) => s + (t.pnl_ils || 0), 0), eq = (b.account_ils || 20000) + pnl;
+    const st = k === "limit" && b.btc_trend && !b.btc_trend.on ? " · מושהה: ביטקוין מתחת לממוצע 50" : "";
+    B.push({n: he, e: eq, r: 100 * (eq / (b.account_ils || 20000) - 1), m: (b.closed || []).length ? `${b.closed.length} עסקאות · ${(b.open || []).length} פתוחות${st}` : `אין עסקאות עדיין${st}`});
+  }
+  const mx = D.crypto_paper?.mix;
+  if (mx) B.push({n: "🧺 תיק משולב · קריפטו + SOXL", e: mx.equity_ils, r: mx.return_pct, m: `הופקד ${ils(mx.deposited_ils)} · קריפטו ${ils(mx.crypto_ils)} · SOXL ${ils(mx.ny_ils)} · התחיל ${DT(mx.start)}`});
+  $("#books").innerHTML = B.length ? B.map(b => `<div class="bk">
+      <div class="n">${b.n}</div>
+      <div class="e num ${b.pl ? cls(b.e) : ""}">${b.pl ? sils(b.e) : ils(b.e)}</div>
+      <div class="m">${esc(b.m)}${b.u ? ` · עודכן ${ago(b.u)}` : ""}</div>
+      <div class="r num ${cls(b.r)}">${b.pl ? "" : pct(b.r)}</div></div>`).join("") : `<div class="empty">אין נתונים</div>`;
+}
+
+// ---------------------------------------------------------------- trade log
+let logKey = "all";
+function log() {
+  const all = trades();
+  const K = [["all", "הכול"], ["ny", "ניו יורק"], ["ta", "תל אביב"], ["day", "יומי NY"], ["small", "מניות קטנות"], ["crypto", "קריפטו"]].filter(([k]) => k === "all" || all.some(t => t.book === k));
+  $("#logChips").innerHTML = K.map(([k, he]) => `<span class="chip ${k === logKey ? "on" : ""}" data-k="${k}">${he}</span>`).join("");
+  $("#logChips").querySelectorAll(".chip").forEach(c => c.onclick = () => { logKey = c.dataset.k; log(); });
+  const rows = all.filter(t => logKey === "all" || t.book === logKey).slice(0, 30);
+  $("#logNote").textContent = `${all.length} עסקאות סגורות`;
+  if (!rows.length) { $("#log").innerHTML = `<tr><td class="empty">אין עסקאות בספר הזה עדיין</td></tr>`; return; }
+  const f = (v, c) => v == null ? "—" : c + (+v >= 100 ? (+v).toFixed(2) : (+v).toPrecision(4));
+  $("#log").innerHTML = `<tr><th>מתי</th><th>מה</th><th>כניסה ← יציאה</th><th style="text-align:left">₪</th></tr>` + rows.map(t => `<tr>
+      <td class="mut">${DT(t.closed)}<br>${T(t.closed)}</td>
+      <td><b>${esc(t.sym)}</b> <span class="tag">${esc(t.bookHe)}</span><div class="mut" style="font-size:11.5px">${esc(t.why)}</div></td>
+      <td class="num">${f(t.entry, t.cur)} → ${f(t.exit, t.cur)}</td>
+      <td class="num ${cls(t.pnl)}" style="text-align:left;font-weight:700">${sils(t.pnl)}</td></tr>`).join("");
+}
+
+// ---------------------------------------------------------------- activity feed
+function feed() {
+  const F = [];
+  const grp = {};
+  for (const e of (D.paper_day?.events || []).slice(-80)) {
+    const k = `${e.time}|${e.kind}|${e.reason || e.strategy || ""}`;
+    (grp[k] = grp[k] || {t: e.time, kind: e.kind, list: []}).list.push(e);
+  }
+  for (const g of Object.values(grp)) {
+    const e = g.list[0], syms = g.list.map(x => esc(x.symbol)).join(", ");
+    if (g.list.length === 1) F.push({t: g.t, a: g.kind === "rejected" ? "מסנן" : "סורק", x: esc(e.message)});
+    else if (g.kind === "rejected") F.push({t: g.t, a: "מסנן", x: `ספר יומי: ${g.list.length} כניסות נדחו (${syms}) · ${esc((e.message || "").split("—").pop().trim())}`});
+    else F.push({t: g.t, a: "סורק", x: `ספר יומי: ${g.list.length} איתותים (${syms}) · ${esc(e.strategy || "")}`});
+  }
+  for (const o of (D.robot?.orders || []).slice(-20)) F.push({t: o.time, a: "מבצע", x: `${esc(o.side)} ${o.shares} ${esc(o.symbol)} · ${esc(o.note || "")}`});
+  for (const r of reviews().slice(0, 15)) F.push({t: r.signal_time, a: "מסנן", x: `${esc(r.symbol)} (${esc(r.grade || "")}) ${VERD[r.verdict] || esc(r.verdict)}: ${esc(r.reason_he || "")}`});
+  for (const k of ["limit", "flush"]) for (const t of D.crypto_paper?.[k]?.closed || []) {
+    F.push({t: t.entered_at, a: "מבצע", x: `קריפטו: קנייה ${esc(t.coin)} ב-${t.entry}`});
+    F.push({t: t.closed_at, a: "יומן", x: `קריפטו: ${esc(t.coin)} נסגר ${pct(t.ret_pct)} (${sils(t.pnl_ils)}) · ${out(t.exit_reason)}`});
+  }
+  for (const t of trades().slice(0, 15)) if (t.book !== "crypto") F.push({t: t.closed, a: "יומן", x: `${esc(t.bookHe)}: ${esc(t.sym)} נסגר ${sils(t.pnl)} · ${esc(t.why)}`});
+  for (const al of (D.alerts?.alerts || []).slice(0, 8)) F.push({t: al.time, a: "דוח", x: esc(al.title)});
+  const rows = F.filter(f => f.t).sort((a, b) => String(b.t).localeCompare(String(a.t))).slice(0, 45);
+  $("#feed").innerHTML = rows.length ? rows.map(f => `<div class="fi"><div class="t">${T(f.t)}<br>${DT(f.t)}</div><div><span class="a">${f.a}</span>${f.x}</div></div>`).join("") : `<div class="empty">אין פעילות עדיין</div>`;
+}
+function stamp() {
+  const u = [D.robot?.updated, D.paper_day?.last_step, D.agents?.updated, D.alerts?.updated, D.smallcap_book?.updated, D.tase?.updated].filter(Boolean).sort().pop();
+  $("#upd").textContent = u ? `נתונים עודכנו ${ago(u)}` : "";
+}
+function clock() {
+  const n = new Date();
+  $("#clock").textContent = n.toLocaleTimeString("he-IL", {timeZone: "Asia/Jerusalem", hour12: false});
+  $("#date").textContent = n.toLocaleDateString("he-IL", {timeZone: "Asia/Jerusalem", weekday: "long", day: "numeric", month: "numeric"});
+}
+clock(); setInterval(clock, 1000);
+load(); setInterval(load, 60000);
+setInterval(() => { try { markets(); stamp(); } catch (e) {} }, 15000);
+</script>
+</body>
+</html>
