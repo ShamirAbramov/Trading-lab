@@ -575,6 +575,7 @@ function robotCard() {
   return `<div class="card" style="border:1px solid var(--line)">
     <div style="display:flex;align-items:center;justify-content:space-between"><b style="font-size:18px">🤖 החשבון שלנו (₪20,000 אחד)</b><span class="pill ${stCls}">${m.open ? "🟢 " : ""}${esc(st)}</span></div>
     ${exchangeLine()}
+    <a href="agents.html" style="display:inline-block;margin-top:6px;font-size:13px;font-weight:700;color:#b8860b;text-decoration:none">🧠 מרכז הסוכנים: מה כל חלק עושה עכשיו ←</a>
     <div style="display:flex;gap:10px;margin-top:10px">
       <div style="flex:1"><div class="mut" style="font-size:12px">שווי החשבון</div><div class="num" style="font-size:22px;font-weight:800">${ils(sm.equity_ils ?? 20000)}</div><div class="${cls(sm.ret_pct)}" style="font-weight:700">${sm.ret_pct != null ? pctTxt(sm.ret_pct) : "מתחיל עכשיו"}</div></div>
       <div style="flex:1"><div class="mut" style="font-size:12px">היום</div><div class="num ${cls(sm.today_pnl_ils)}" style="font-size:22px;font-weight:800">${sm.today_pnl_ils ? (sm.today_pnl_ils > 0 ? "+" : "") + ils(sm.today_pnl_ils) : "₪0"}</div><div class="mut" style="font-size:12px">${sm.trades ? `${sm.trades} עסקאות · ${sm.win_rate_pct}% ברווח` : "עוד אין עסקאות"}</div></div></div>
