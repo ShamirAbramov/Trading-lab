@@ -81,6 +81,12 @@ MAX_FEE_SHARE_OF_RISK = 0.25   # skip a trade whose round-trip fees would eat ov
 # the opening bar (no Tel Aviv entry from 23.12 on). Until a real-time source exists, Tel Aviv records candidates
 # only: no cash is reserved and nothing is admitted or booked.
 TASE_TRACK_ONLY_SINCE = "2026-12-24"
+TASE_TRACK_ONLY_UNTIL = "2026-12-24"   # owner 24.12 15:08 "תל אביב תסחר": tracking only was that one day
+# From 25.12 Tel Aviv trades again with a late, honest entry: the robot decides once the delayed feed shows the
+# opening bar (10:05-10:40 Israel time) and the paper fill is the open of the first 5-minute bar that starts at or
+# after that decision, never the 10:00 opening price it could not have traded at.
+TASE_LATE_SINCE = "2026-12-25"
+TASE_LATE_UNTIL_MIN = 10 * 60 + 40
 TASE_TRACK_ONLY_WHY = "תל אביב במעקב בלבד: הנתונים מגיעים באיחור של כ-17 דקות (החלטה 24.12)"
 TASE_FRACTION = 1.0        # Tel Aviv may use the whole free cash (New York is tracking-only); each trade a fixed
                            # tase.TRADE_ILS. (Was 0.5 while New York shared the cash. A 1.0 test on 9.12 looked great
@@ -242,7 +248,7 @@ class Robot:
         d = self.s["days"].setdefault(day, dict(entries=0, pnl_ils=0.0, halted=None))
         if d.get("tase_admissions") is not None:
             return d["tase_admissions"]
-        if day >= TASE_TRACK_ONLY_SINCE:                   # owner 24.12: Tel Aviv tracking only
+        if TASE_TRACK_ONLY_SINCE <= day <= TASE_TRACK_ONLY_UNTIL:   # owner 24.12: Tel Aviv tracking only
             d["tase_admissions"], d["tase_admission_refs"], d["tase_admission_at"] = {}, {}, now.isoformat()
             return d["tase_admissions"]
         slots = self.remaining_entries(day, "tase")
@@ -253,6 +259,9 @@ class Robot:
         selected = sorted(candidates, key=lambda s: (-abs(candidates[s].get("gap_diff", 0)), s))[:slots]
         d["tase_admissions"] = {s: int(candidates[s]["size_ils"]) for s in selected}
         d["tase_admission_refs"] = {s: {k: candidates[s].get(k) for k in ("open", "opened", "side")} for s in selected}
+        if day >= TASE_LATE_SINCE:                         # the paper fill is the first bar from the decision on
+            for s in selected:
+                d["tase_admission_refs"][s]["entry_after"] = now.isoformat()
         d["tase_admission_at"] = now.isoformat()
         return d["tase_admissions"]
 
@@ -280,7 +289,7 @@ class Robot:
         r = self.s.get("tase_reserved") or {}
         if r.get("day") == day:
             return r["ils"]
-        if day >= TASE_TRACK_ONLY_SINCE:
+        if TASE_TRACK_ONLY_SINCE <= day <= TASE_TRACK_ONLY_UNTIL:
             self.s["tase_reserved"] = dict(day=day, ils=0.0, blocked=TASE_TRACK_ONLY_WHY)
             return 0.0
         why = self.guard(now or datetime.now(cal.ET), day)
