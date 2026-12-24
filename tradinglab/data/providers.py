@@ -11,6 +11,7 @@ import json
 import math
 import os
 import random
+import threading
 import time as _time
 import zlib
 from datetime import date, datetime, time, timedelta, timezone
@@ -570,7 +571,10 @@ class AlpacaProvider(Provider):
     def _series(self, symbol, tf, start, end, label):
         from .alpaca import AlpacaError
         try:
-            got = self.data.bars([symbol.upper()], tf, start, end, feed="sip").get(symbol.upper()) or []
+            result = self.data.bars([symbol.upper()], tf, start, end, feed="sip")
+            got = result.get(symbol.upper()) or []
+            if getattr(result, "feed", "sip") != "sip":
+                raise ProviderError("alpaca: non-SIP data cannot be used as SIP")
         except AlpacaError as e:
             raise ProviderError(f"alpaca: {e}")
         if label == "1d":
@@ -578,11 +582,12 @@ class AlpacaProvider(Provider):
                                                                b.close, b.volume) for b in got}.values())
         elif label != "1d":
             got = [b for b in got if (lambda s: s and s[0] <= b.time.astimezone(cal.ET) < s[1])(cal.session(b.time.astimezone(cal.ET).date()))]
-        return Series(symbol, label, got, source="alpaca", adjusted=False)
+        return Series(symbol, label, got, source="alpaca", adjusted=getattr(result, "adjustment", "split") != "raw")
 
     def daily(self, symbol, start, end):
         return self._series(symbol, "1Day", datetime.combine(start, time(0), UTC),
-                            datetime.combine(end + timedelta(days=1), time(0), UTC), "1d")
+                            min(datetime.combine(end + timedelta(days=1), time(0), UTC),
+                                datetime.now(UTC) - timedelta(minutes=16)), "1d")
 
     def intraday(self, symbol, interval="5m", days=30):
         if interval not in self.TF:
@@ -605,14 +610,27 @@ class FallbackProvider(Provider):
         self._hint: List[str] = []
         self._repair_src = None            # AlpacaProvider, made on first need (only when its keys are set)
         self._repair_cache: Dict[tuple, Dict[str, list]] = {}
+        self._repair_lock = threading.Lock()
+        self._repair_failed = set()
         self.repaired: Dict[str, List[str]] = {}
 
     def hint(self, symbols: Iterable[str]) -> None:
         """The symbols about to be fetched, so a missing-close repair asks Alpaca for all of them in a few batched
         requests instead of one request per symbol."""
-        self._hint = [x.upper() for x in symbols]
+        with self._repair_lock:
+            self._hint = [x.upper() for x in symbols]
+            # Empty results are only negative-cache entries for this scan.
+            self._repair_failed.clear()
+            for key, old in self._repair_cache.items():
+                self._repair_cache[key] = {s: bars for s, bars in old.items() if bars}
 
     def _repair_bars(self, symbol: str, start: date, end: date) -> list:
+        # Multiple scanner workers must not issue the same 200-symbol request.
+        with self._repair_lock:
+            return self._repair_bars_locked(symbol, start, end)
+
+    def _repair_bars_locked(self, symbol: str, start: date, end: date) -> list:
+        from .alpaca import AlpacaError
         if self._repair_src is None:
             try:
                 ap = AlpacaProvider()
@@ -623,20 +641,41 @@ class FallbackProvider(Provider):
             return []
         key = (start, end)
         got = self._repair_cache.setdefault(key, {})
-        if symbol.upper() not in got:
-            batch = [x for x in ([symbol.upper()] + self._hint) if x not in got]
-            batch = list(dict.fromkeys(batch))
-            for i in range(0, len(batch), 200):
-                part = batch[i:i + 200]
+        if symbol.upper() not in got and key not in self._repair_failed:
+            batch = list(dict.fromkeys(x for x in [symbol.upper()] + self._hint if x not in got))[:200]
+            limit = 32  # bound calls even if the vendor refuses an entire roster
+            def acquire(part):
+                nonlocal limit
+                if not part or limit <= 0:
+                    self._repair_failed.add(key)
+                    return
+                limit -= 1
                 try:
-                    rows = self._repair_src.data.bars(part, "1Day", datetime.combine(start, time(0), UTC),
-                                                      datetime.combine(end + timedelta(days=1), time(0), UTC))
+                    rows = self._repair_src.data.bars(
+                        part, "1Day", datetime.combine(start, time(0), UTC),
+                        min(datetime.combine(end + timedelta(days=1), time(0), UTC),
+                            datetime.now(UTC) - timedelta(minutes=16)))
+                    if getattr(rows, "feed", "sip") != "sip":
+                        raise AlpacaError("non-SIP repair response")
+                except AlpacaError as exc:
+                    refused = any(str(exc).startswith(code) for code in ("HTTP 400", "HTTP 404", "HTTP 422"))
+                    if refused and len(part) > 1:
+                        mid = len(part) // 2
+                        acquire(part[:mid])
+                        if key not in self._repair_failed:
+                            acquire(part[mid:])
+                    elif refused:
+                        got[part[0]] = []
+                    else:
+                        # Plan, rate limit or transport errors are not invalid tickers.
+                        self._repair_failed.add(key)
+                    return
                 except Exception:
-                    rows = {}
+                    self._repair_failed.add(key)
+                    return
                 for x in part:
                     got[x] = rows.get(x) or []
-                if symbol.upper() in got:
-                    break
+            acquire(batch)
         return got.get(symbol.upper(), [])
 
     def _fill_gaps(self, s: Series) -> Series:

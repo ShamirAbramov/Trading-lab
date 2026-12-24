@@ -149,8 +149,10 @@ class AlpacaTest(unittest.TestCase):
                 raise alpaca.AlpacaError("HTTP 403")
             return {"bars": {"AAA": [self._bar("2024-03-04T14:30:00Z", 10.0)]}}
         out = alpaca.AlpacaData("k", "s", transport=transport, sleep=lambda s: None).bars(
-            ["AAA"], "5Min", datetime(2024, 3, 4, tzinfo=UTC), datetime(2024, 3, 5, tzinfo=UTC))
+            ["AAA"], "5Min", datetime(2024, 3, 4, tzinfo=UTC), datetime(2024, 3, 5, tzinfo=UTC), allow_iex_fallback=True)
         self.assertEqual(feeds, ["sip", "iex"])
+        self.assertEqual(out.feed, "iex")
+        self.assertEqual(out.adjustment, "split")
         self.assertEqual(len(out["AAA"]), 1)
 
 

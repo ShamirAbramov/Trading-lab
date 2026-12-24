@@ -25,6 +25,7 @@ class AlpacaProviderTest(unittest.TestCase):
         s = p.intraday("AAPL", "5m", 5)
         self.assertEqual(len(s.bars), 1)                   # pre-market bar left out, like Yahoo's regular series
         self.assertEqual(s.source, "alpaca")
+        self.assertTrue(s.adjusted)
         d = p.daily("AAPL", date(2026, 12, 1), date(2026, 12, 11))
         self.assertEqual(len(d.bars), 1)                   # one bar per day
 
