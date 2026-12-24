@@ -1107,8 +1107,8 @@ class Cloud:
             auth = {}
         fx = self._mark_robot_fx(bot, yp.spark(["ILS=X"]).get("ILS=X"))
         eq = bot.equity({}, fx)
-        from .robot import TASE_TRACK_ONLY_SINCE
-        if day >= TASE_TRACK_ONLY_SINCE:                   # owner 24.12 "רק מעקב": record what the gap rule sees, trade nothing
+        from .robot import TASE_LATE_SINCE, TASE_LATE_UNTIL_MIN, TASE_TRACK_ONLY_SINCE, TASE_TRACK_ONLY_UNTIL
+        if TASE_TRACK_ONLY_SINCE <= day <= TASE_TRACK_ONLY_UNTIL:   # owner 24.12 "רק מעקב": record, trade nothing
             watch = tase.live_rows(yp, day, dd["plan"], 0.0, 0.0, 1.0, equity=eq)
             tase.save_watch(self.ws.home, day, watch, self.now)
             return dict(track_only=True, watch=len(watch), new_alerts=0)
@@ -1118,17 +1118,29 @@ class Cloud:
         if day >= DAILY_ENTRY_CAP_SINCE and fixed is None:
             # Admit only during the opening window. Do not manufacture late paper fills from the daily close.
             minute = il.hour * 60 + il.minute
-            if minute >= 10 * 60 + 15 or bot.guard(self.now, day):
+            until = TASE_LATE_UNTIL_MIN if day >= TASE_LATE_SINCE else 10 * 60 + 15   # the feed is ~17 min late
+            if minute >= until or bot.guard(self.now, day):
                 fixed = bot.admit_tase(day, {}, self.now)
             elif minute < 10 * 60 + 5 or not bot.fresh_fx_mark(self.now):
                 return dict(skipped="waiting for opening observation and verified FX")
+        def late_entries():
+            if day < TASE_LATE_SINCE or fixed is None:
+                return None
+            refs = (bot.s["days"].get(day) or {}).get("tase_admission_refs") or {}
+            return {s: (refs.get(s) or {}).get("entry_after") or bot.s["days"][day].get("tase_admission_at") for s in fixed}
         live = tase.live_rows(yp, day, dd["plan"], budget, eq / 3, manager.multiplier(self.ws.home, "tase"),
                               equity=eq, target_ils=bot.day_target(day),
                               max_entries=bot.remaining_entries(day, "tase") if fixed is None and day >= DAILY_ENTRY_CAP_SINCE else None,
-                              fixed_sizes=fixed, **auth)
+                              fixed_sizes=fixed, entries=late_entries(), **auth)
         if day >= DAILY_ENTRY_CAP_SINCE:
             if fixed is None and any(row.get("size_ils", 0) > 0 for row in live.values()):
+                if day >= TASE_LATE_SINCE:                 # keep the candidates the robot saw at its decision
+                    tase.save_watch(self.ws.home, day, live, self.now)
                 fixed = bot.admit_tase(day, live, self.now)
+                if day >= TASE_LATE_SINCE and fixed:       # re-price from the late fill, not the 10:00 open
+                    live = tase.live_rows(yp, day, dd["plan"], budget, eq / 3, manager.multiplier(self.ws.home, "tase"),
+                                          equity=eq, target_ils=bot.day_target(day), fixed_sizes=fixed,
+                                          entries=late_entries(), **auth)
             if fixed is not None:
                 live = {sym: row for sym, row in live.items() if sym in fixed}
                 refs = bot.s["days"][day].get("tase_admission_refs") or {}
@@ -1139,7 +1151,7 @@ class Cloud:
                         continue
                     row["data_status"] = "observed"
                     row["detection_time"] = bot.s["days"][day].get("tase_admission_at")
-                    row["execution_basis"] = "simulated_open_model"
+                    row["execution_basis"] = "late_fill_after_decision" if day >= TASE_LATE_SINCE else "simulated_open_model"
                 # Temporarily missing price data cannot erase an admitted position or reopen its slot.
                 for sym in fixed:
                     if sym not in live and sym in old:

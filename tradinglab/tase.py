@@ -206,7 +206,15 @@ def evaluate(provider, day: str, p: List[dict], mult: float = 1.0, position: flo
                     t[k] = lv[k]
             if lv.get("size_after_ils") is not None:
                 t["desk_active"] = True
-            if lv.get("exit_reason"):                # the intraday bars know the order of events
+            if lv.get("entry_after"):                # late entry: only the intraday path from the fill counts
+                t["entry_after"], t["entry"], t["entry_at"] = lv["entry_after"], lv.get("entry"), lv.get("entry_at")
+                t["ret_pct"] = round((0.0 if lv.get("entry_pending") else lv.get("ret_pct", 0.0)) - COST, 3)
+                t["exit"] = lv.get("exit_reason") or ("no_fill" if lv.get("entry_pending") else "close")
+                if lv.get("entry_pending"):
+                    t["ret_pct"] = 0.0               # never filled: no trade, no cost
+                if lv.get("exited_at"):
+                    t["exited_at"] = lv["exited_at"]
+            elif lv.get("exit_reason"):                # the intraday bars know the order of events
                 t["ret_pct"], t["exit"] = round(lv["ret_pct"] - COST, 3), lv["exit_reason"]
                 if lv.get("opened"):                 # the robot's log shows the real entry and exit times
                     t["opened_at"] = lv["opened"]
@@ -323,13 +331,16 @@ def risk_size(size: float, stop: float, equity: Optional[float], day: Optional[s
 
 
 def live_rows(provider, il_day, plan_rows, budget, cap, mult=1.0, equity=None, manage=None, reviews=None,
-              desk_active=False, target_ils=None, max_entries=None, fixed_sizes=None):
+              desk_active=False, target_ils=None, max_entries=None, fixed_sizes=None, entries=None):
     """Which planned stocks really opened 1%+ away from the New York price, from today's intraday bars
     (Yahoo .TA; prices in agorot for most). Returns {symbol: row} with open/last/return and the robot's size.
     manage: an exit method that earned authority (authority.py: "break_even" / "trailing"), else None.
     reviews: {symbol: {"at": iso time, "mult": size vs normal}} from the AI desk. The price at the first 5-minute
     bar that starts 5+ minutes after the review is recorded (ret_at_review), so the desk is judged only on what came
-    after its decision. With desk_active (it earned authority) the size from that bar on is the desk's."""
+    after its decision. With desk_active (it earned authority) the size from that bar on is the desk's.
+    entries: {symbol: iso decision time} for a late entry (owner 24.12 "תל אביב תסחר", from TASE_LATE_SINCE): the gap
+    is still judged at the 10:00 open, but the paper fill is the open of the first 5-minute bar starting at or after
+    the decision, and returns, stop and exits are measured from that fill. Until that bar shows up the row is pending."""
     from zoneinfo import ZoneInfo
     il = ZoneInfo("Asia/Jerusalem")
     trig = {}
@@ -357,7 +368,16 @@ def live_rows(provider, il_day, plan_rows, budget, cap, mult=1.0, equity=None, m
             continue
         long = diff > 0
         sign = 1 if long else -1
-        ret = 100 * (last / o - 1) * sign
+        k0, sig_open, pending = 0, o, False
+        when = (entries or {}).get(r["symbol"])
+        if when:
+            at = datetime.fromisoformat(when)
+            k0 = next((k for k, b in enumerate(today) if b.time >= at), None)
+            if k0 is None:
+                k0, pending = len(today), True
+            else:
+                o = today[k0].open or o                     # the late fill: first bar from the decision on
+        ret = 0.0 if pending else 100 * (last / o - 1) * sign
         exited, reason, path, stop = None, None, [], None
         if improved:                                       # sell when the price reaches the New York price
             tgt = r.get("implied_raw") or r["implied"] * unit
@@ -371,6 +391,8 @@ def live_rows(provider, il_day, plan_rows, budget, cap, mult=1.0, equity=None, m
             for k, b in enumerate(today):
                 pv += (b.high + b.low + b.close) / 3 * (b.volume or 0)
                 vv += b.volume or 0
+                if k < k0:
+                    continue                               # before the late fill: no position yet
                 lo = 100 * ((b.low if long else b.high) / o - 1) * sign
                 if lo <= floor:                            # same bar as target: count the stop (pessimistic)
                     ret, exited = floor, b.time.isoformat()
@@ -391,11 +413,15 @@ def live_rows(provider, il_day, plan_rows, budget, cap, mult=1.0, equity=None, m
                     if best >= MANAGE_START:
                         floor = max(floor, 0.0 if manage == "break_even" else best / 2)
         trig[r["symbol"]] = dict(symbol=r["symbol"], ta=r["ta"], name=r["name"], side="קנייה" if long else "שורט",
-                                 open=round(o / unit, 2), last=round(last / unit, 2), implied=r["implied"],
+                                 open=round(sig_open / unit, 2), last=round(last / unit, 2), implied=r["implied"],
                                  gap_diff=round(diff, 2), ret_pct=round(ret, 3),
                                  opened=today[0].time.isoformat(), last_time=today[-1].time.isoformat(),
                                  exited_at=exited, exit_reason=reason, stop_pct=stop, manage=manage, _path=path,
                                  spark=[round(b.close / unit, 2) for b in today][:100])   # the app's chart
+        if when:
+            trig[r["symbol"]].update(entry_after=when, entry_pending=pending,
+                                     entry=None if pending else round(o / unit, 2),
+                                     entry_at=None if pending else today[k0].time.isoformat())
         rv = (reviews or {}).get(r["symbol"])
         if rv and improved:
             at = datetime.fromisoformat(rv["at"]) + timedelta(minutes=5)
