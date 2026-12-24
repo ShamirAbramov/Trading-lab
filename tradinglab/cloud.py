@@ -1107,6 +1107,11 @@ class Cloud:
             auth = {}
         fx = self._mark_robot_fx(bot, yp.spark(["ILS=X"]).get("ILS=X"))
         eq = bot.equity({}, fx)
+        from .robot import TASE_TRACK_ONLY_SINCE
+        if day >= TASE_TRACK_ONLY_SINCE:                   # owner 24.12 "רק מעקב": record what the gap rule sees, trade nothing
+            watch = tase.live_rows(yp, day, dd["plan"], 0.0, 0.0, 1.0, equity=eq)
+            tase.save_watch(self.ws.home, day, watch, self.now)
+            return dict(track_only=True, watch=len(watch), new_alerts=0)
         old = dd.get("live") or {}
         from .robot import DAILY_ENTRY_CAP_SINCE
         fixed = bot.tase_admissions(day) if day >= DAILY_ENTRY_CAP_SINCE else None

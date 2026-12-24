@@ -77,6 +77,11 @@ TASE_RESERVE_UNTIL_MIN = 16 * 60   # Israel time: Tel Aviv holds the whole accou
                                    # מחזיקה את כל הכסף עד 16:00"). New York may enter from its 16:30 open (22.12).
 MAX_FEE_SHARE_OF_RISK = 0.25   # skip a trade whose round-trip fees would eat over a quarter of its risk (9.12: 1 share
                                # of NU, ₪0.4 of risk and ₪6 of fees -> -16.8R)
+# Owner 24.12 "רק מעקב": Yahoo's Tel Aviv bars come ~17 minutes late, so the 10:05-10:15 admission window never saw
+# the opening bar (no Tel Aviv entry from 23.12 on). Until a real-time source exists, Tel Aviv records candidates
+# only: no cash is reserved and nothing is admitted or booked.
+TASE_TRACK_ONLY_SINCE = "2026-12-24"
+TASE_TRACK_ONLY_WHY = "תל אביב במעקב בלבד: הנתונים מגיעים באיחור של כ-17 דקות (החלטה 24.12)"
 TASE_FRACTION = 1.0        # Tel Aviv may use the whole free cash (New York is tracking-only); each trade a fixed
                            # tase.TRADE_ILS. (Was 0.5 while New York shared the cash. A 1.0 test on 9.12 looked great
                            # only because of thin stocks, which tase.MIN_TURNOVER_ILS now filters out.)
@@ -237,6 +242,9 @@ class Robot:
         d = self.s["days"].setdefault(day, dict(entries=0, pnl_ils=0.0, halted=None))
         if d.get("tase_admissions") is not None:
             return d["tase_admissions"]
+        if day >= TASE_TRACK_ONLY_SINCE:                   # owner 24.12: Tel Aviv tracking only
+            d["tase_admissions"], d["tase_admission_refs"], d["tase_admission_at"] = {}, {}, now.isoformat()
+            return d["tase_admissions"]
         slots = self.remaining_entries(day, "tase")
         if slots is None:
             raise ValueError("admission ledger is prospective only")
@@ -272,6 +280,9 @@ class Robot:
         r = self.s.get("tase_reserved") or {}
         if r.get("day") == day:
             return r["ils"]
+        if day >= TASE_TRACK_ONLY_SINCE:
+            self.s["tase_reserved"] = dict(day=day, ils=0.0, blocked=TASE_TRACK_ONLY_WHY)
+            return 0.0
         why = self.guard(now or datetime.now(cal.ET), day)
         if why:
             self.s["tase_reserved"] = dict(day=day, ils=0.0, blocked=why)
