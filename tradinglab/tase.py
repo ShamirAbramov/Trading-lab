@@ -253,6 +253,21 @@ def save_market(home, day, key, snap):
     _finish(home, doc)
 
 
+def save_watch(home, day, rows, now):
+    """Tracking only (owner 24.12): the planned stocks that opened inside the gap range, with the open and the latest
+    price the delayed feed shows, and when they were first seen. Nothing is sized, admitted or booked."""
+    doc = read_json(_path(home)) or dict(days={})
+    dd = doc["days"].setdefault(day, {})
+    w = dd.setdefault("watch", {})
+    for sym, row in (rows or {}).items():
+        keep = {k: row.get(k) for k in ("side", "open", "last", "gap_diff", "ret_pct", "opened") if k in row}
+        first = (w.get(sym) or {}).get("first_seen") or now.isoformat()
+        w[sym] = dict(keep, first_seen=first, seen_at=now.isoformat())
+    dd["watch_at"] = now.isoformat()
+    doc["updated"] = now.isoformat()
+    _finish(home, doc)
+
+
 def save_live(home, day, live, now):
     """During the Tel Aviv session: the trades the robot opened at the open, with their latest price."""
     doc = read_json(_path(home)) or dict(days={})
