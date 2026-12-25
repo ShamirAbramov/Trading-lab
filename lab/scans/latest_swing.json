@@ -1,6 +1,6 @@
 {
  "mode": "swing",
- "created": "2026-12-25T09:01:04+00:00",
+ "created": "2026-12-25T10:24:23+00:00",
  "universe": 1526,
  "fetched": 1521,
  "passed": 1491,
@@ -130,8 +130,8 @@
     "mean_r": 0.266
    },
    "news_24h": {
-    "n": 16,
-    "sentiment": 0.11,
+    "n": 17,
+    "sentiment": 0.1,
     "top": "RTX (RTX), Why Is The Market Taking A Closer Look Today?"
    },
    "forecast": {
@@ -196,7 +196,7 @@
     "mean_r": 0.267
    },
    "news_24h": {
-    "n": 9,
+    "n": 8,
     "sentiment": -0.06,
     "top": "(WELL.DB) Risk-Controlled Trading Report (WELL.DB:CA) - Stock Traders Daily"
    },
@@ -265,7 +265,7 @@
    "news_24h": {
     "n": 4,
     "sentiment": 0.06,
-    "top": "American Tower (AMT) Jumps 1.6%, GF Score 81/100 - GuruFocus"
+    "top": "MEXC Cash Dividend Settlement for AMT and STRC Stock Futures - https://www.mexc.co/"
    },
    "forecast": {
     "lines": [
@@ -460,8 +460,8 @@
     "mean_r": 0.363
    },
    "news_24h": {
-    "n": 8,
-    "sentiment": 0.06,
+    "n": 6,
+    "sentiment": 0.02,
     "top": "TRP Jan 2027 62.500 put (TRP270115P00062500) Stock Historical Prices & Data - Yahoo Finance - Yahoo! Finance Canada"
    },
    "forecast": {
@@ -523,7 +523,7 @@
     "mean_r": 0.532
    },
    "news_24h": {
-    "n": 17,
+    "n": 15,
     "sentiment": 0.0,
     "top": "5 Stocks Jim Cramer Has Warned Are Too Expensive"
    },
@@ -661,6 +661,70 @@
    }
   },
   {
+   "symbol": "BSX",
+   "strategy": "donchian",
+   "strategy_he": "פריצת ערוץ דונצ'יאן (צבים)",
+   "tag": "donchian",
+   "signal_time": "2026-12-24T09:30:00-05:00",
+   "ref_price": 47.05,
+   "stop": 44.4,
+   "target": null,
+   "risk_per_share": 2.65,
+   "reward_r": null,
+   "suggested_qty": 11,
+   "trailing": false,
+   "time_stop": null,
+   "news_level": "low",
+   "news_summary": "לא זוהו אירועי סיכון בדיווחים/כותרות",
+   "earnings_date": null,
+   "synthetic": false,
+   "source": "yahoo",
+   "tags": [
+    "חזקה מהשוק",
+    "מתחת לממוצע 200"
+   ],
+   "agree": [
+    "donchian"
+   ],
+   "agree_n": 1,
+   "small_cap": null,
+   "score": 53.4,
+   "evidence_grade": "inconclusive",
+   "evidence_label": "לא הוכח — תוצאה לא מובהקת",
+   "proven": false,
+   "evidence_n": 268,
+   "evidence_mean_r": 0.4053,
+   "evidence_ci_low": -0.0553,
+   "symbol_history": null,
+   "components": {
+    "evidence": 0.4,
+    "setup": 0.5,
+    "liquidity": 0.946,
+    "news": 1.0
+   },
+   "ai_prob": 0.286,
+   "ai_active": false,
+   "ai_analogs": {
+    "n": 40,
+    "win_pct": 27.5,
+    "mean_r": -0.005
+   },
+   "news_24h": {
+    "n": 2,
+    "sentiment": 0.0,
+    "top": "Boston Scientific (BSX), Why Is It Back In Focus?"
+   },
+   "forecast": {
+    "lines": [
+     "אין כיסוי אנליסטים למניה הזו (נפוץ במניות קטנות) — אין תחזיות לבדוק"
+    ],
+    "tags": [
+     "no_coverage"
+    ],
+    "summary": "תמונה ניטרלית / חסרה"
+   }
+  },
+  {
    "symbol": "F",
    "strategy": "donchian",
    "strategy_he": "פריצת ערוץ דונצ'יאן (צבים)",
@@ -772,15 +836,6 @@
     "n": 40,
     "win_pct": 30.0,
     "mean_r": 0.203
-   },
-   "forecast": {
-    "lines": [
-     "אין כיסוי אנליסטים למניה הזו (נפוץ במניות קטנות) — אין תחזיות לבדוק"
-    ],
-    "tags": [
-     "no_coverage"
-    ],
-    "summary": "תמונה ניטרלית / חסרה"
    }
   },
   {
@@ -834,7 +889,7 @@
     "mean_r": -0.115
    },
    "news_24h": {
-    "n": 4,
+    "n": 3,
     "sentiment": 0.0,
     "top": "JPMorgan Calls Palantir a Top 2027 Pick While Michael Burry Shorts It. My Take on Whether You Should Buy PLTR Stock Now - Barchart.com"
    }
@@ -2251,8 +2306,8 @@
     "mean_r": 0.1
    },
    "news_24h": {
-    "n": 7,
-    "sentiment": 0.02,
+    "n": 5,
+    "sentiment": 0.03,
     "top": "Disney Is Up 20% in a Year. Needham Sees Another 19% - TIKR.com"
    }
   },
@@ -2308,7 +2363,7 @@
     "mean_r": -0.231
    },
    "news_24h": {
-    "n": 3,
+    "n": 2,
     "sentiment": 0.0,
     "top": "Opinion: Booking’s Selloff Is “Mostly Over AI Fears Which Are Unfounded.” Time to Buy?"
    }
@@ -2674,65 +2729,6 @@
     "win_pct": 40.0,
     "mean_r": 0.171
    }
-  },
-  {
-   "symbol": "BSX",
-   "strategy": "donchian",
-   "strategy_he": "פריצת ערוץ דונצ'יאן (צבים)",
-   "tag": "donchian",
-   "signal_time": "2026-12-24T09:30:00-05:00",
-   "ref_price": 47.05,
-   "stop": 44.4,
-   "target": null,
-   "risk_per_share": 2.65,
-   "reward_r": null,
-   "suggested_qty": 11,
-   "trailing": false,
-   "time_stop": null,
-   "news_level": "low",
-   "news_summary": "לא זוהו אירועי סיכון בדיווחים/כותרות",
-   "earnings_date": null,
-   "synthetic": false,
-   "source": "yahoo",
-   "tags": [
-    "חזקה מהשוק",
-    "מתחת לממוצע 200"
-   ],
-   "agree": [
-    "donchian"
-   ],
-   "agree_n": 1,
-   "small_cap": null,
-   "score": 43.4,
-   "evidence_grade": "inconclusive",
-   "evidence_label": "לא הוכח — תוצאה לא מובהקת",
-   "proven": false,
-   "evidence_n": 268,
-   "evidence_mean_r": 0.4053,
-   "evidence_ci_low": -0.0553,
-   "symbol_history": null,
-   "components": {
-    "evidence": 0.4,
-    "setup": 0.5,
-    "liquidity": 0.946,
-    "news": 1.0
-   },
-   "ai_prob": 0.286,
-   "ai_active": false,
-   "ai_analogs": {
-    "n": 40,
-    "win_pct": 27.5,
-    "mean_r": -0.005
-   },
-   "news_24h": {
-    "n": 4,
-    "sentiment": -0.3,
-    "top": "Boston Scientific (BSX), Why Is It Back In Focus?"
-   },
-   "live_tags": [
-    "חדשות שליליות היום"
-   ],
-   "live_adj": -10.0
   },
   {
    "symbol": "MMM",
@@ -9967,7 +9963,7 @@
     "mean_r": -0.014
    },
    "news_24h": {
-    "n": 4,
+    "n": 3,
     "sentiment": 0.0,
     "top": "METR report finds Anthropic struggling to monitor its AI agents"
    }
@@ -12937,7 +12933,7 @@
     "mean_r": -0.368
    },
    "news_24h": {
-    "n": 2,
+    "n": 1,
     "sentiment": 0.0,
     "top": "Ex-Div Reminder for Xcel Energy - Nasdaq"
    }
@@ -13945,7 +13941,7 @@
     "mean_r": -0.232
    },
    "news_24h": {
-    "n": 4,
+    "n": 2,
     "sentiment": 0.0,
     "top": "How Long Has The KOMP ETF Taken To Recover?"
    }
