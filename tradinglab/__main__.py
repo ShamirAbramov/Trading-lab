@@ -432,8 +432,13 @@ def cmd_cloud(a):
         ws = Workspace(a.home)
         if a.on:
             open(ws.kill_switch, "w").write(datetime.now().isoformat())
-        elif os.path.exists(ws.kill_switch):
-            os.remove(ws.kill_switch)
+        else:
+            if os.path.exists(ws.kill_switch):
+                os.remove(ws.kill_switch)
+            from .robot import Robot                       # resume also lifts the drawdown lock (owner's decision)
+            bot = Robot(ws.home)
+            bot.resume(datetime.now().astimezone())
+            bot.save(datetime.now().astimezone())
         c.alerts().notify("kill", "מתג חירום", "הופעל — הפוזיציות ייסגרו בהרצה הבאה" if a.on else "כובה",
                           key=f"kill-{time.time()}")
         print("kill switch", "ON" if a.on else "OFF")
@@ -453,6 +458,11 @@ def cmd_cloud(a):
         print(json.dumps(c.opening(), ensure_ascii=False))
     elif a.action == "tase-live":
         print(json.dumps(c.tase_live(), ensure_ascii=False))
+    elif a.action == "charts":                       # owner 22.12: candle charts with the robot's entries and targets
+        from . import charts
+        from .data.providers import YahooProvider
+        yp = next((p for p in getattr(c.provider, "providers", [c.provider]) if isinstance(p, YahooProvider)), None)
+        print(json.dumps(charts.run(c.ws.home, yp or YahooProvider()), ensure_ascii=False))
     elif a.action == "ml-train":                     # research only: New York ML archive (Yahoo weekly + Alpaca back-fill)
         import time as _t
         from . import ml_us
@@ -552,13 +562,24 @@ def main(argv=None):
     p.set_defaults(fn=cmd_paper)
     p = sub.add_parser("ui", help="Hebrew management UI (phone-friendly)"); common(p, False)
     p.add_argument("--port", type=int); p.add_argument("--host", default="0.0.0.0"); p.set_defaults(fn=cmd_ui)
+    p = sub.add_parser("research-vwap-pullback", help="offline A/B replay on a verified local minute archive")
+    from .research_vwap_pullback import add_arguments as add_vwap_research_arguments
+    add_vwap_research_arguments(p)
+    p = sub.add_parser("research-daily-swing", help="offline daily momentum A/B replay")
+    from .research_daily_swing import add_arguments as add_daily_swing_arguments
+    add_daily_swing_arguments(p)
+    p = sub.add_parser("research-daily-mean-reversion", help="offline RSI-2 versus pullback A/B replay")
+    from .research_daily_mean_reversion import add_arguments as add_daily_mean_arguments
+    add_daily_mean_arguments(p)
     p = sub.add_parser("alert-test", help="send a test notification"); common(p, False, False); p.set_defaults(fn=cmd_alert_test)
     p = sub.add_parser("cloud", help="GitHub Actions jobs: run | research | site | kill | test-alert"); common(p, True, False)
-    p.add_argument("action", choices=["run", "research", "site", "kill", "test-alert", "demo-signal", "session", "watch", "premarket", "afterhours", "tase-morning", "tase-evening", "tase-live", "missed", "strategy-track", "opening", "universe", "agents", "ml-train"])
+    p.add_argument("action", choices=["run", "research", "site", "kill", "test-alert", "demo-signal", "session", "watch", "premarket", "afterhours", "tase-morning", "tase-evening", "tase-live", "missed", "strategy-track", "opening", "universe", "agents", "ml-train", "charts"])
     p.add_argument("--out", default="site"); p.add_argument("--on", action="store_true")
     p.set_defaults(fn=cmd_cloud)
     from .brain.cli import add_parser as _brain
     _brain(sub, common)
+    from .opening_watch_replay import add_parser as _opening_watch_replay
+    _opening_watch_replay(sub)
     p = sub.add_parser("demo", help="full end-to-end demo on SYNTHETIC data (separate workspace)"); common(p, False, False)
     p.set_defaults(fn=cmd_demo)
     a = ap.parse_args(argv)

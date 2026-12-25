@@ -11,6 +11,7 @@ import json
 import math
 import os
 import random
+import threading
 import time as _time
 import zlib
 from datetime import date, datetime, time, timedelta, timezone
@@ -25,6 +26,10 @@ UTC = timezone.utc
 
 class ProviderError(Exception):
     pass
+
+
+def _now() -> datetime:
+    return datetime.now(timezone.utc)
 
 
 def _daily_stamp(d: date) -> datetime:
@@ -239,6 +244,47 @@ class YahooProvider(Provider):
             raise ProviderError(f"yahoo: {e}")
 
     @staticmethod
+    def _close_from_meta(meta, d, o, h, l, v, us_hours):
+        """23.12.2026: for a whole night Yahoo's daily chart returned the finished 22.12 session with close=None
+        (open/high/low present), so every series ended on 21.12 and the swing scan kept 1-3 of 1,526 names.
+        The same answer carries Yahoo's own official close in meta (regularMarketPrice, stamped at the 16:00 ET
+        close). Use it only when that stamp is on this bar's day and at or after the session's end, i.e. the
+        session is finished and the price is its real close; otherwise leave the bar out as before."""
+        price, stamp = meta.get("regularMarketPrice"), meta.get("regularMarketTime")
+        if price is None or not stamp or not us_hours:
+            return o, h, l, None, v
+        at = datetime.fromtimestamp(stamp, UTC).astimezone(cal.ET)
+        sess = cal.session(d)
+        if not sess or at.date() != d or at < sess[1]:
+            return o, h, l, None, v
+        hi = max(x for x in (h, meta.get("regularMarketDayHigh"), price) if x is not None)
+        lo = min(x for x in (l, meta.get("regularMarketDayLow"), price) if x is not None)
+        vol = meta.get("regularMarketVolume") or v
+        return (o if o is not None else price), hi, lo, price, vol
+
+    @staticmethod
+    def _foreign_close(meta, now=None):
+        """23.12.2026 (found from the Tel Aviv plans 10.12-23.12): on Tuesday-Friday mornings Yahoo's daily chart for
+        a .TA listing has yesterday's session without a close (or not at all), so the plan took the close from two
+        sessions back as "yesterday's close" and every expected gap was measured from the wrong price (it matched
+        only on Mondays). Yahoo's meta carries the last trade of the finished session (regularMarketPrice, stamped
+        regularMarketTime). Returns (day, price, high, low, volume) when that stamp is on a day that is over in the
+        exchange's own time zone (a later local day has begun), else None."""
+        price, stamp, tzname = meta.get("regularMarketPrice"), meta.get("regularMarketTime"), meta.get("exchangeTimezoneName")
+        if price is None or not stamp or not tzname:
+            return None
+        try:
+            from zoneinfo import ZoneInfo
+            tz = ZoneInfo(tzname)
+        except Exception:  # noqa: BLE001
+            return None
+        at = datetime.fromtimestamp(stamp, UTC).astimezone(tz)
+        if (now or _now()).astimezone(tz).date() <= at.date():
+            return None
+        return (at.date(), float(price), meta.get("regularMarketDayHigh"), meta.get("regularMarketDayLow"),
+                meta.get("regularMarketVolume"))
+
+    @staticmethod
     def parse(symbol: str, js: dict, timeframe: str) -> Series:
         ch = js.get("chart", {})
         if ch.get("error"):
@@ -254,6 +300,8 @@ class YahooProvider(Provider):
         tz = (res.get("meta") or {}).get("exchangeTimezoneName")
         us_hours = (tz in (None, "", "America/New_York")) and not symbol.upper().endswith(".TA")
         bars = []
+        meta = res.get("meta") or {}
+        last = len(res["timestamp"]) - 1
         for i, ts in enumerate(res["timestamp"]):
             t = datetime.fromtimestamp(ts, UTC)
             o, h, l, c, v = (q[k][i] for k in ("open", "high", "low", "close", "volume"))
@@ -261,6 +309,15 @@ class YahooProvider(Provider):
                 d = t.astimezone(cal.ET).date()
                 if us_hours and not cal.is_trading_day(d):    # Tel Aviv trades on US holidays (e.g. Dec 25)
                     continue
+                if c is None and i == last:
+                    o, h, l, c, v = YahooProvider._close_from_meta(meta, d, o, h, l, v, us_hours)
+                    fc = None if us_hours else YahooProvider._foreign_close(meta)
+                    if c is None and fc and fc[0] == d:
+                        c = fc[1]
+                        h = max(x for x in (h, fc[2], c) if x is not None)
+                        l = min(x for x in (l, fc[3], c) if x is not None)
+                        o = o if o is not None else c
+                        v = fc[4] or v
                 t = _daily_stamp(d)
                 if adj and adj[i] and c:
                     f = adj[i] / c
@@ -273,9 +330,25 @@ class YahooProvider(Provider):
             b = _safe_bar(t, o, h, l, c, v)
             if b:
                 bars.append(b)
+        if timeframe == "1d" and not us_hours:            # the finished session is missing from the bars altogether
+            fc = YahooProvider._foreign_close(meta)
+            if fc and (not bars or cal.to_et(bars[-1].time).date() < fc[0]):
+                hi = max(x for x in (fc[2], fc[1]) if x is not None)
+                lo = min(x for x in (fc[3], fc[1]) if x is not None)
+                b = _safe_bar(_daily_stamp(fc[0]), fc[1], hi, lo, fc[1], fc[4] or 0)
+                if b:
+                    bars.append(b)
         dedup = {b.time: b for b in bars}
-        return Series(symbol, timeframe, [dedup[k] for k in sorted(dedup)], source="yahoo",
-                      adjusted=bool(adj) and timeframe == "1d")
+        out = Series(symbol, timeframe, [dedup[k] for k in sorted(dedup)], source="yahoo",
+                     adjusted=bool(adj) and timeframe == "1d")
+        if timeframe == "1d":
+            # finished trading days that Yahoo sent without a close (left out above); FallbackProvider can fill them
+            # from another real source instead of the series silently skipping a day
+            have = {cal.to_et(b.time).date() for b in out.bars}
+            out.gaps = sorted({d for d in (datetime.fromtimestamp(ts, UTC).astimezone(cal.ET).date()
+                                           for i, ts in enumerate(res["timestamp"]) if q["close"][i] is None)
+                               if d not in have and (not us_hours or cal.is_trading_day(d))})
+        return out
 
 
 # ------------------------------------------------------------------ Alpha Vantage (free key, 25 req/day)
@@ -498,7 +571,10 @@ class AlpacaProvider(Provider):
     def _series(self, symbol, tf, start, end, label):
         from .alpaca import AlpacaError
         try:
-            got = self.data.bars([symbol.upper()], tf, start, end, feed="sip").get(symbol.upper()) or []
+            result = self.data.bars([symbol.upper()], tf, start, end, feed="sip")
+            got = result.get(symbol.upper()) or []
+            if getattr(result, "feed", "sip") != "sip":
+                raise ProviderError("alpaca: non-SIP data cannot be used as SIP")
         except AlpacaError as e:
             raise ProviderError(f"alpaca: {e}")
         if label == "1d":
@@ -506,11 +582,12 @@ class AlpacaProvider(Provider):
                                                                b.close, b.volume) for b in got}.values())
         elif label != "1d":
             got = [b for b in got if (lambda s: s and s[0] <= b.time.astimezone(cal.ET) < s[1])(cal.session(b.time.astimezone(cal.ET).date()))]
-        return Series(symbol, label, got, source="alpaca", adjusted=False)
+        return Series(symbol, label, got, source="alpaca", adjusted=getattr(result, "adjustment", "split") != "raw")
 
     def daily(self, symbol, start, end):
         return self._series(symbol, "1Day", datetime.combine(start, time(0), UTC),
-                            datetime.combine(end + timedelta(days=1), time(0), UTC), "1d")
+                            min(datetime.combine(end + timedelta(days=1), time(0), UTC),
+                                datetime.now(UTC) - timedelta(minutes=16)), "1d")
 
     def intraday(self, symbol, interval="5m", days=30):
         if interval not in self.TF:
@@ -530,6 +607,101 @@ class FallbackProvider(Provider):
         if not allow_synthetic and any(p.synthetic for p in self.providers):
             raise ValueError("synthetic provider in a real-data chain; pass allow_synthetic=True explicitly")
         self.errors: Dict[str, List[str]] = {}
+        self._hint: List[str] = []
+        self._repair_src = None            # AlpacaProvider, made on first need (only when its keys are set)
+        self._repair_cache: Dict[tuple, Dict[str, list]] = {}
+        self._repair_lock = threading.Lock()
+        self._repair_failed = set()
+        self.repaired: Dict[str, List[str]] = {}
+
+    def hint(self, symbols: Iterable[str]) -> None:
+        """The symbols about to be fetched, so a missing-close repair asks Alpaca for all of them in a few batched
+        requests instead of one request per symbol."""
+        with self._repair_lock:
+            self._hint = [x.upper() for x in symbols]
+            # Empty results are only negative-cache entries for this scan.
+            self._repair_failed.clear()
+            for key, old in self._repair_cache.items():
+                self._repair_cache[key] = {s: bars for s, bars in old.items() if bars}
+
+    def _repair_bars(self, symbol: str, start: date, end: date) -> list:
+        # Multiple scanner workers must not issue the same 200-symbol request.
+        with self._repair_lock:
+            return self._repair_bars_locked(symbol, start, end)
+
+    def _repair_bars_locked(self, symbol: str, start: date, end: date) -> list:
+        from .alpaca import AlpacaError
+        if self._repair_src is None:
+            try:
+                ap = AlpacaProvider()
+                self._repair_src = ap if ap.available() else False
+            except Exception:
+                self._repair_src = False
+        if not self._repair_src:
+            return []
+        key = (start, end)
+        got = self._repair_cache.setdefault(key, {})
+        if symbol.upper() not in got and key not in self._repair_failed:
+            batch = list(dict.fromkeys(x for x in [symbol.upper()] + self._hint if x not in got))[:200]
+            limit = 32  # bound calls even if the vendor refuses an entire roster
+            def acquire(part):
+                nonlocal limit
+                if not part or limit <= 0:
+                    self._repair_failed.add(key)
+                    return
+                limit -= 1
+                try:
+                    rows = self._repair_src.data.bars(
+                        part, "1Day", datetime.combine(start, time(0), UTC),
+                        min(datetime.combine(end + timedelta(days=1), time(0), UTC),
+                            datetime.now(UTC) - timedelta(minutes=16)))
+                    if getattr(rows, "feed", "sip") != "sip":
+                        raise AlpacaError("non-SIP repair response")
+                except AlpacaError as exc:
+                    refused = any(str(exc).startswith(code) for code in ("HTTP 400", "HTTP 404", "HTTP 422"))
+                    if refused and len(part) > 1:
+                        mid = len(part) // 2
+                        acquire(part[:mid])
+                        if key not in self._repair_failed:
+                            acquire(part[mid:])
+                    elif refused:
+                        got[part[0]] = []
+                    else:
+                        # Plan, rate limit or transport errors are not invalid tickers.
+                        self._repair_failed.add(key)
+                    return
+                except Exception:
+                    self._repair_failed.add(key)
+                    return
+                for x in part:
+                    got[x] = rows.get(x) or []
+            acquire(batch)
+        return got.get(symbol.upper(), [])
+
+    def _fill_gaps(self, s: Series) -> Series:
+        """Fill finished days that the answering provider sent without a close (23.12.2026: Yahoo, for the whole
+        22.12 session) from Alpaca's consolidated daily bars. A filled day must sit next to a day both sources have,
+        whose closes agree within 2%, so a different price basis (split, other listing) is never stitched in."""
+        gaps = getattr(s, "gaps", None)
+        if not gaps or s.timeframe != "1d" or not s.bars:
+            return s
+        ref_day = max((cal.to_et(b.time).date() for b in s.bars if cal.to_et(b.time).date() < gaps[0]), default=None)
+        if ref_day is None:
+            return s
+        alp = {b.time.astimezone(cal.ET).date(): b for b in self._repair_bars(s.symbol, ref_day, gaps[-1])}
+        ref = next(b for b in s.bars if cal.to_et(b.time).date() == ref_day)
+        if ref_day not in alp or not ref.close or abs(alp[ref_day].close / ref.close - 1) > 0.02:
+            return s
+        add = [Bar(_daily_stamp(d), alp[d].open, alp[d].high, alp[d].low, alp[d].close, alp[d].volume)
+               for d in gaps if d in alp]
+        if not add:
+            return s
+        self.repaired[s.symbol] = [b.time.date().isoformat() for b in add]
+        bars = sorted(s.bars + add, key=lambda b: b.time)
+        out = Series(s.symbol, s.timeframe, bars, source=s.source + "+alpaca", synthetic=s.synthetic,
+                     adjusted=s.adjusted)
+        out.gaps = [d for d in gaps if d not in alp]
+        return out
 
     def _try(self, fn_name, symbol, *args):
         errs = []
@@ -549,7 +721,7 @@ class FallbackProvider(Provider):
         raise ProviderError(f"all providers failed for {symbol}: " + " | ".join(errs))
 
     def daily(self, symbol, start, end):
-        return self._try("daily", symbol, start, end)
+        return self._fill_gaps(self._try("daily", symbol, start, end))
 
     def intraday(self, symbol, interval="5m", days=30):
         return self._try("intraday", symbol, interval, days)

@@ -64,6 +64,8 @@ def _ctx_tags(o: dict) -> List[str]:
         t.append("ai_hi" if o["ai_prob"] >= 0.5 else "ai_lo")
     if o.get("live_catalyst"):
         t.append("catalyst")
+    if o.get("earnings_calendar_watch"):
+        t.append("earnings_calendar_watch")
     if o.get("earnings_in") is not None and o["earnings_in"] <= 3:
         t.append("earnings_soon")
     n = o.get("news_24h") or {}

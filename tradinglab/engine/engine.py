@@ -14,6 +14,7 @@ No component ever reads a bar after the current one.
 from __future__ import annotations
 
 import heapq
+from ..paper_audit import eligible, tie_key
 from collections import deque
 from dataclasses import asdict, dataclass, field
 from datetime import date, datetime, timedelta
@@ -297,8 +298,12 @@ class Engine:
                     if log is None:
                         log = self.signal_log = {}
                     log.setdefault(sym, deque(maxlen=60)).append((t, name))   # every strategy that fired (confluence)
+                    if not eligible(self, name, t):
+                        continue
                     pri = act.score + (self.priority_fn(sym, name) if self.priority_fn else 0.0)
-                    if best is None or pri > best[0]:
+                    if (best is None or pri > best[0] or
+                            (pri == best[0] and getattr(self, "proof_rules", None) is not None
+                             and tie_key(t, sym, name) < tie_key(t, sym, best[1]))):
                         best = (pri, name, act)
             if best:
                 self.last_signals[sym] = (t, best[1], best[2], b.close)
@@ -307,7 +312,16 @@ class Engine:
         if candidates and self.trading:
             free = cfg.risk.max_positions - len(pf.positions) - sum(
                 1 for s in self.state.values() if s.pend_entry is not None)
-            for pri, sym, name, act, b in sorted(candidates, key=lambda x: -x[0]):
+            proof = getattr(self, "proof_rules", None) is not None
+            ranked = sorted(candidates, key=lambda x: (-x[0], tie_key(t, x[1], x[2]) if proof else b""))
+            for pri, sym, name, act, b in ranked:
+                if getattr(self, "proof_rules", None) is not None:   # proof book only (Claude review 22.12)
+                    if not hasattr(self, "selection"):
+                        self.selection = []
+                    self.selection.append(dict(time=t.isoformat(), symbol=sym, strategy=name,
+                                               priority=pri, score=act.score, decision="max_positions"))
+                    if len(self.selection) > 500:
+                        del self.selection[:-500]
                 if free <= 0:
                     risk.rejections["max_positions"] += 1
                     continue
@@ -315,8 +329,12 @@ class Engine:
                     st = self.state[sym]
                     bar_min = self._bar_minutes(st)
                     if st.sess.minutes_to_close - bar_min < cfg.last_entry_min:
+                        if getattr(self, "proof_rules", None) is not None:
+                            self.selection[-1]["decision"] = "after_cutoff"
                         risk.rejections["after_cutoff"] += 1
                         continue
+                if getattr(self, "proof_rules", None) is not None:
+                    self.selection[-1]["decision"] = "queued"
                 self.state[sym].pend_entry = (name, act, t)
                 free -= 1
                 self._event(t, "signal", f"איתות קנייה {sym} — {STRATEGIES[name].title_he} ({act.tag})", sym,
@@ -388,6 +406,8 @@ class Engine:
 
         if not self.trading:
             return
+        if not eligible(self, name, created):
+            return reject("evidence")
         if cfg.mode == "day" and st.sess.minutes_to_close < cfg.last_entry_min:
             return reject("after_cutoff")
         ok, reason = risk.check(sym, d, pf.equity_usd(), pf.positions, b.open, adv, cfg.mode == "day")

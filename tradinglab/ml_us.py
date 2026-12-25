@@ -100,6 +100,9 @@ def daily_feats(prior) -> Optional[dict]:
                 adv=sum(b.volume for b in prior[-20:]) / 20)
 
 
+BAR = timedelta(minutes=5)                         # the replay works on 5-minute bars
+
+
 def replay_day(bars, df: dict, spy_weak_at: Dict[datetime, bool]) -> List[dict]:
     """Every breakout the live radar would have fired on one session of 5-minute bars, with features and R."""
     out, used = [], set()
@@ -107,6 +110,12 @@ def replay_day(bars, df: dict, spy_weak_at: Dict[datetime, bool]) -> List[dict]:
     if not s:
         return out
     o = s[0]
+    if any(b.time <= a.time for a, b in zip(bars, bars[1:])):
+        return out                                   # Codex 20.12: two bars at one time (or out of order) make the
+                                                     # label depend on their order, so the day gives no labels
+    if any((b.time - o) % BAR for b in bars):
+        return out                                   # Codex 20.12: a bar off the 5-minute grid from the open (even by
+                                                     # a second) is the same problem in disguise
     for i in range(3, len(bars) - 1):
         lv = radar.arm_levels(bars[:i], df["prev_close"], df["adv"])
         if not lv or round(lv["hod"], 2) in used:
@@ -128,16 +137,26 @@ def replay_day(bars, df: dict, spy_weak_at: Dict[datetime, bool]) -> List[dict]:
         if risk <= 0:
             continue
         exit_px = None
+        gap = False
         if b.low <= stop:
             exit_px = stop
         else:
+            prev = b.time
             for x in bars[i + 1:]:
+                if x.time - prev > BAR:              # Codex 19.12: a missing bar before the exit can hide the stop
+                    gap = True
+                    break
+                prev = x.time
                 if x.low <= stop:
                     exit_px = min(stop, x.open)
                     break
                 if x.high >= target:
                     exit_px = max(target, x.open)
                     break
+            if exit_px is None and not gap and bars[-1].time + BAR < s[1]:
+                gap = True                           # the day ends before the close: the time exit is not known
+        if gap:
+            continue                                 # no label rather than a wrong one
         if exit_px is None:
             exit_px = bars[-1].close if b.high < target else target
         R = (exit_px - entry - SLIP) / risk
@@ -344,6 +363,15 @@ CHUNK_DAYS = 91
 BATCH = 20                   # symbols per request
 
 
+REFUSED = ("HTTP 400", "HTTP 404", "HTTP 422")    # Alpaca's answers for a symbol it does not know
+
+
+def _refused(e: Exception) -> bool:
+    """Only a refused symbol is skipped. HTTP 429 (rate limit), 401/403 (keys, plan) and network errors are not about
+    one symbol: skipping on them would advance backfilled_to past a period with no rows (Codex, 19.12 on #1)."""
+    return any(str(e).startswith(c) for c in REFUSED)
+
+
 def backfill(home: str, data, now: Optional[datetime] = None, log=print, chunks: int = 1) -> dict:
     """Alpaca (free account, data only): add older quarters to the archive, newest first, back to 2016.
     Each call adds `chunks` quarters for the fixed symbol list and returns how far back the archive now goes."""
@@ -373,7 +401,7 @@ def backfill(home: str, data, now: Optional[datetime] = None, log=print, chunks:
                 daily = data.bars(grp, "1Day", t0 - timedelta(days=45), t1)
                 intra = data.bars(grp, "5Min", t0, t1)
             except Exception as e:                       # 18.12: one bad symbol (HTTP 400) stopped the whole back-fill
-                if "HTTP 4" not in str(e):
+                if not _refused(e):                      # a rate limit or a key problem stops here: the chunk stays to do
                     raise
                 daily, intra = {}, {}
                 for s1 in grp:                           # one at a time; a symbol Alpaca refuses is skipped and logged
@@ -381,7 +409,7 @@ def backfill(home: str, data, now: Optional[datetime] = None, log=print, chunks:
                         daily.update(data.bars([s1], "1Day", t0 - timedelta(days=45), t1))
                         intra.update(data.bars([s1], "5Min", t0, t1))
                     except Exception as e1:
-                        if "HTTP 4" not in str(e1):
+                        if not _refused(e1):
                             raise
                         skipped.append(s1)
             for s in grp:

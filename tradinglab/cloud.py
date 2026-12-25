@@ -26,6 +26,8 @@ from .news.sources import EdgarClient, FinnhubClient, RssClient
 from .paper import PaperBook
 from .scanner import ScanFilters, Scanner, save_scan
 
+SWING_FETCH_SEC = 900  # leave time for screening and enrichment before the 1500s outer cap
+SWING_SCAN_SEC = 1200  # network deadline; the shell timeout remains the hard backstop
 DAY_ENRICH_SEC = 20
 SCAN_FETCH_SEC = 180     # day scan: seconds for fetching 5-minute bars (14.12 median scan 228 s, 2 of 64 over 300 s)
 
@@ -105,33 +107,66 @@ class Cloud:
         """Weekly: every NASDAQ/NYSE common stock -> liquidity screen -> lab/universe_all.json (+ names)."""
         from .core.io import write_json
         from .data.market_universe import fetch_directory, liquidity_screen
-        names = fetch_directory(self.http)
-        end = self.now.astimezone(cal.ET).date()
-        keep = liquidity_screen(self.provider, sorted(names), end, log=_log)
+        from . import swing_fetch
+        names=fetch_directory(self.http,now=self.now)
+        end=self.now.astimezone(cal.ET).date()
+        expected=swing_fetch.completed_session(self.now)
+        keep,stats=liquidity_screen(self.provider,sorted(names),end,log=_log,
+                                    expected_session=expected,return_stats=True)
+        write_json(os.path.join(self.ws.home,"universe_attempt.json"),
+                   dict(updated=self.now.isoformat(),**stats),indent=None)
+        # Do not replace the prior measured ranking with an incomplete vendor response.
+        if not keep or stats["coverage_pct"]<95.0:
+            raise RuntimeError(f"whole-market screen incomplete: {stats['evaluated']}/{stats['requested']} evaluated")
         for k in keep:
-            keep[k]["name"] = names.get(k)
-        write_json(os.path.join(self.ws.home, "universe_all.json"),
-                   dict(updated=self.now.isoformat(), listed=len(names), rule="price >= $1 and median 20-day $volume >= $2M",
-                        symbols=keep), indent=None)
-        return dict(listed=len(names), tradable=len(keep))
+            keep[k]["name"]=names.get(k)
+        write_json(os.path.join(self.ws.home,"universe_all.json"),
+                   dict(updated=self.now.isoformat(),listed=len(names),rule="price >= $1 and median 20-day $volume >= $2M",
+                        symbols=keep,coverage=stats),indent=None)
+        return dict(listed=len(names),tradable=len(keep),coverage=stats)
 
-    def _pick_day_universe(self, daily, n: int = 250):
-        """Top-n by 20-day average dollar volume (+ index ETFs), from the swing scan's daily data."""
+    def _pick_day_universe(self, daily, n: int = 250, requested_symbols=None):
+        """Top-n using actual completed-session turnover; tolerate at most 2% missing fetches."""
         from .core.io import write_json
+        from . import swing_fetch
+        import math
+        finished = swing_fetch.completed_session(self.now)
+        expected = list(cal.trading_days(finished - timedelta(days=45), finished))[-20:]
+        daily = daily or {}
+        requested = set(requested_symbols if requested_symbols is not None else daily)
+        fetched = requested.intersection(daily)
+        missing = sorted(requested - fetched)
         adv = {}
-        for sym, s in (daily or {}).items():
-            b = s.bars[-20:]
-            if len(b) >= 10:
-                adv[sym] = sum(x.close * x.volume for x in b) / len(b)
-        if len(adv) < 60:
+        for sym in sorted(fetched):
+            s = daily[sym]
+            b = [x for x in s.bars if cal.to_et(x.time).date() <= finished][-20:]
+            if (not s.synthetic and len(b) == 20
+                    and [cal.to_et(x.time).date() for x in b] == expected
+                    and all(math.isfinite(x.close) and x.close > 0 and math.isfinite(x.volume) and x.volume >= 0 for x in b)):
+                turnover = sum(x.close * x.volume for x in b) / 20
+                if math.isfinite(turnover) and turnover > 0:
+                    adv[sym] = turnover
+        invalid = sorted(fetched - set(adv))
+        coverage = len(fetched) / len(requested) if requested else 0.0
+        status = "RANK_READY" if coverage >= .98 and len(adv) >= 60 else "RANK_BLOCKED"
+        evidence = dict(updated=self.now.isoformat(), market_as_of=finished.isoformat(),
+                        requested_count=len(requested), fetched_count=len(fetched),
+                        fetch_coverage=coverage, missing_symbols=missing,
+                        invalid_history_symbols=invalid, eligible_history=len(adv), status=status)
+        # Failed refresh is visible but never overwrites a prior valid ranking.
+        write_json(os.path.join(self.ws.home, "day_universe_coverage.json"), evidence)
+        if status != "RANK_READY":
             return None
-        top = [k for k, _ in sorted(adv.items(), key=lambda kv: -kv[1])][:n]
+        top = [k for k, _ in sorted(adv.items(), key=lambda kv: (-kv[1], kv[0]))][:n]
         for etf in ("SPY", "QQQ", "IWM", "SMH"):
             if etf in adv and etf not in top:
                 top.append(etf)
-        write_json(os.path.join(self.ws.home, "day_universe.json"),
-                   dict(updated=self.now.isoformat(), rule=f"top {n} by 20-day dollar volume", symbols=top,
-                        adv={k: round(adv[k]) for k in top}))
+        from .strategylab import forward_universe
+        roster = dict(evidence, rule=f"top {n} by 20 completed sessions of dollar volume",
+                      symbols=top, universe_size=len(requested), adv={k: round(adv[k]) for k in top})
+        write_json(os.path.join(self.ws.home, "day_universe.json"), roster)
+        next_day = cal.next_trading_day(finished)
+        forward_universe.freeze(self.ws.home, next_day, self.now, roster)
         return top
 
     def alerts(self):
@@ -225,6 +260,9 @@ class Cloud:
         return out
 
     def scan(self, mode: str, hub=None) -> int:
+        if mode == "swing":
+            with self.http.with_deadline(time.monotonic() + SWING_SCAN_SEC):
+                return self._scan(mode, hub)
         if mode != "day":
             return self._scan(mode, hub)
         self.last_scan_market_as_of = None
@@ -264,9 +302,42 @@ class Cloud:
         daily, intra = {}, {}
         sc.errors = {}
         if mode == "swing":
-            daily = {k: completed(v, self.now) for k, v in sc.fetch_daily(session_date).items()}
+            from . import swing_fetch
+            resume_path = os.path.join(self.ws.home, "cache", "swing-daily-resume.json")
+            expected = swing_fetch.completed_session(self.now)
+            if hasattr(self.provider, "hint"):
+                self.provider.hint(syms)
+            resume_context = swing_fetch.cache_context(syms, self.ws.config["providers"], self.provider)
+            daily = swing_fetch.load_resume(resume_path, syms, expected, resume_context)
+            pending = [sym for sym in syms if sym not in daily]
+            phase(f"daily fetch starting ({len(pending)} remaining; {len(daily)} cached)")
+            fetch_deadline = time.monotonic() + SWING_FETCH_SEC
+            with self.http.with_deadline(fetch_deadline):
+                fetched = sc.fetch_daily(session_date, deadline=fetch_deadline, symbols=pending)
+            for sym, series in fetched.items():
+                series = completed(series, self.now)
+                if swing_fetch.valid_series(sym, series, expected):
+                    daily[sym] = series
+                else:
+                    sc.errors[sym] = "latest completed daily bar unavailable"
+            capped = sum("deadline" in str(e).lower() or "scan time cap" in str(e).lower()
+                         for e in sc.errors.values())
+            coverage = f"{len(daily)}/{len(syms)} fetched, {capped} capped"
+            phase(f"daily fetch done ({coverage})")
+            # Never advance heartbeat or replace the prior complete scan with a
+            # cap-truncated universe (or a largely unavailable feed). In particular,
+            # do not rerank day_universe or update portfolio tracking from such a batch.
+            if capped or not daily or len(daily) < 0.7 * len(syms):
+                swing_fetch.save_resume(resume_path, daily, expected, resume_context)
+                raise RuntimeError(f"swing daily fetch incomplete: {coverage}")
+            swing_fetch.clear_resume(resume_path)
+            phase("swing screening starting")
             res = sc.scan_swing(daily, always=set(self.watchlist()))
-            self._pick_day_universe(daily)
+            res["coverage_status"] = "complete" if len(daily) == len(syms) else "partial"
+            res["market_as_of"] = expected.isoformat()
+            if self._pick_day_universe(daily, requested_symbols=syms) is None:
+                phase("dynamic rank blocked: see day_universe_coverage.json; retain last dated ranking")
+            phase("swing screening done")
         else:
             from .core.parallel import pmap
             try:                                       # what is moving today across the WHOLE market
@@ -344,6 +415,8 @@ class Cloud:
                     raise ProviderError("daily scan time cap")
                 return completed(self.provider.daily(sym, session_date - timedelta(days=420), session_date), self.now)
             daily_deadline = time.monotonic() + 35
+            if hasattr(self.provider, "hint"):
+                self.provider.hint(list(intra))
             with self.http.with_deadline(daily_deadline):
                 for sym, (ok, r) in pmap(fetch_daily, intra, workers=10).items():
                     if ok and valid_daily(r):
@@ -678,10 +751,12 @@ class Cloud:
         from .core.io import write_json
         from .data.market_universe import movers
         from .radar import arm_levels
-        new = [m["symbol"] for m in movers(self.http) if m["symbol"] not in armed][:max_new]
+        day = self.now.astimezone(cal.ET).date()
+        # Yesterday's levels do not mean the symbol is armed for today's opening.
+        armed = {sym: levels for sym, levels in armed.items() if levels.get("day") == day.isoformat()}
+        new = list(dict.fromkeys(m["symbol"] for m in movers(self.http) if m["symbol"] not in armed))[:max_new]
         if not new:
             return armed
-        day = self.now.astimezone(cal.ET).date()
         for sym in new:
             try:
                 bars = self.provider.intraday(sym, "5m", 2).bars
@@ -697,6 +772,32 @@ class Cloud:
                 armed[sym] = dict(day=day.isoformat(), fast=True, **lv)
         write_json(os.path.join(self.ws.home, "market", "armed.json"), dict(updated=self.now.isoformat(), levels=armed))
         return armed
+
+    def _mark_robot_fx(self, bot, quote=None):
+        """Use an actual observed USD/ILS quote or the newest genuine paper book rate.
+        Keep the timestamp/source and carry a known mark forward if a source is unavailable.
+        The configured fallback is not falsely labelled a market observation.
+        """
+        from .core.io import read_json
+        if quote:
+            at = quote.get("time")
+            if isinstance(at, datetime) and at.tzinfo is not None and timedelta(0) <= self.now - at <= timedelta(days=3):
+                if bot.valid_fx(quote.get("price")):
+                    bot.set_fx_mark(quote["price"], at, "yahoo USD/ILS quote")
+                    return bot.valuation_fx(self.ws.config["fx"].get("fallback", 3.3))
+        for mode in ("day", "swing"):
+            st = read_json(os.path.join(self.ws.home, "paper", mode, "status.json")) or {}
+            portfolio = st.get("portfolio") or {}
+            if portfolio.get("fx_source") != "bank-of-israel":
+                continue
+            try:
+                at = datetime.fromisoformat(st["last_step"])
+                if at.tzinfo is not None and timedelta(0) <= self.now - at <= timedelta(days=3):
+                    # last_step is the valuation observation, not the underlying FX quote timestamp.
+                    bot.set_fx_mark(portfolio.get("fx_rate"), at, "bank-of-israel paper valuation")
+            except (KeyError, TypeError, ValueError):
+                continue
+        return bot.valuation_fx(self.ws.config["fx"].get("fallback", 3.3))
 
     def watch(self) -> dict:
         """1-minute check between full scans: stop/target hits on the auto portfolios and live breakouts
@@ -723,9 +824,13 @@ class Cloud:
         if not syms:
             return dict(watched=0)
         yp = next((p for p in getattr(self.provider, "providers", [self.provider]) if isinstance(p, YahooProvider)), None)
-        prices = yp.spark(syms) if yp else {}
+        prices = yp.spark(syms + ["ILS=X"]) if yp else {}
+        fx_rate = self._mark_robot_fx(bot, prices.pop("ILS=X", None))
         hub, sent = self.alerts(), 0
-        for t in bot.manage({k: v["price"] for k, v in prices.items() if v}, self.now):   # robot exits first
+        closed = bot.manage({k: v["price"] for k, v in prices.items() if v}, self.now, quotes=prices)
+        if closed:
+            bot.save(self.now)  # commit paper state before emitting exit alerts: reruns cannot sell twice
+        for t in closed:   # robot exits first
             a, b = robot_exit_alert(t)
             sent += hub.notify("exit", a, b, key=f"robot-exit-{t['symbol']}-{t['opened']}", priority=4,
                                extras=radar.alert_extras(t["symbol"]), phone=True)
@@ -747,12 +852,10 @@ class Cloud:
         breakouts = []
         from . import radar, tracking
         events = []
-        fx_rate = 3.7
-        for _m in ("day", "swing"):
-            _st = read_json(os.path.join(self.ws.home, "paper", _m, "status.json")) or {}
-            if (_st.get("portfolio") or {}).get("fx_rate"):
-                fx_rate = _st["portfolio"]["fx_rate"]
-                break
+        # Risk checks use the same current mark as sizing/reporting and run even outside TASE booking.
+        for why in bot.check_guards(day, self.now):
+            sent += bool(hub.notify("halt", "🛑 Trading Lab — הגנה על הכסף", why,
+                                    key=f"guard-{day}-{why}", priority=5, phone=True))
         today_on = radar.day_on([r for r in tracking.load(self.ws.home, "radar") if r.get("strategy") != "radar_nv"],
                                 day, self.now.isoformat())
         spy_lv, spy_q = armed.get("SPY"), prices.get("SPY")
@@ -779,7 +882,7 @@ class Cloud:
                 from .robot import RISK_FRACTION, MAX_POSITION_FRACTION
                 ev.update(radar.size(ev["price"], ev["stop"], fx_rate, risk_ils=_eq * RISK_FRACTION,
                                      max_pos_ils=_eq * MAX_POSITION_FRACTION))
-                ev["time"] = self.now.isoformat()
+                ev.update(time=self.now.isoformat(), **radar.observation_timing(q, self.now))
                 events.append(ev)
                 breakouts.append(sym)
                 # alerts only for A-grade breakouts (the ones the breakouts-only book takes); one per level
@@ -791,19 +894,19 @@ class Cloud:
                         forecasts.save(self.ws.home, {sym: fa}, self.now)
                     except Exception as e:
                         _log(f"forecast failed for {sym}: {type(e).__name__}: {e}")
-                    # the robot executes it by itself; one alert per stock per day (a higher break is not a new trade)
-                    from .robot import TARGET_R
-                    shown = dict(ev, target=round(ev["price"] + TARGET_R * (ev["price"] - ev["stop"]), 4))
-                    res = bot.enter(ev, fx_rate, self.now)
+                    # The internal paper book decides; the alert must describe that decision.
+                    from .robot import DAILY_ENTRY_CAP_SINCE
+                    if day >= DAILY_ENTRY_CAP_SINCE and not bot.fresh_fx_mark(self.now):
+                        res = dict(ok=False, reason="שער דולר עדכני לא אומת — מעקב בלבד")
+                    else:
+                        res = bot.enter(ev, fx_rate, self.now, quote=q)
                     if res["ok"]:
+                        bot.save(self.now)  # persist each accepted paper entry before its notification
                         o = res["order"]
                         ev.update(robot=dict(ok=True, shares=o["shares"], price=o["price"]))
-                        title = f"🤖 הרובוט קנה {sym} · {o['shares']} מניות"
-                        body = radar.alert_text(dict(shown, shares=o["shares"], price=o["price"],
-                                                     cost_ils=round(o["shares"] * o["price"] * fx_rate)))
                     else:
                         ev.update(robot=dict(ok=False, reason=res["reason"]))
-                        title, body = radar.alert_title(ev), radar.alert_text(shown) + f"\n🤖 הרובוט לא נכנס: {res['reason']}"
+                    title, body = radar.entry_notice(ev, res)
                     sent += hub.notify("signal", title, body, key=f"radar-{sym}-{day}",
                                        priority=5, tags=["zap"], extras=radar.alert_extras(sym), phone=True)
                 continue
@@ -835,7 +938,7 @@ class Cloud:
                 rv = round(q["day_volume"] / (lv["adv"] * radar.expected_volume_fraction(mins)), 2)
             thin = rv is not None and rv < radar.MIN_RVOL
             ev = dict(symbol=sym, price=round(q["price"], 4), level=float(th), change_pct=round(chg, 2), rvol=rv,
-                      grade="W", time=self.now.isoformat(), thin=thin)
+                      grade="W", time=self.now.isoformat(), thin=thin, **radar.observation_timing(q, self.now))
             events.append(ev)
             breakouts.append(sym)
             vol_txt = (f"נפח נמוך (פי {rv} מהרגיל לשעה הזו) — תנועה דלילה, לא איתות כניסה" if thin else
@@ -952,10 +1055,15 @@ class Cloud:
             pass
         from .robot import Robot
         bot = Robot(self.ws.home, self.ws.kill_switch)
+        blocked = None
         if rows:
-            bot.reserve_tase(day)                          # one account: today's Tel Aviv money comes out of the same ₪20,000
+            self._mark_robot_fx(bot, fxq)
+            bot.reserve_tase(day, now=self.now)            # one account: today's Tel Aviv money comes out of the same ₪20,000
+            blocked = (bot.s.get("tase_reserved") or {}).get("blocked")
             bot.save(self.now)
         a = tase.morning_alert(rows, day)
+        if blocked:                                        # a money guard is on: the plan is shown, nothing is traded
+            a = (a[0], a[1] + f"\n🛑 הרובוט לא נכנס היום: {blocked}")
         try:                                               # Tel Aviv indices at yesterday's close (record + one line)
             from . import ta_index
             snap = ta_index.snapshot(yp, il.date() - timedelta(days=1))
@@ -990,16 +1098,67 @@ class Cloud:
             return dict(skipped="no yahoo provider")
         bot = Robot(self.ws.home, self.ws.kill_switch)
         res = bot.s.get("tase_reserved") or {}
-        budget = res["ils"] if res.get("day") == day else bot.free_cash() * 0.5
+        budget = res["ils"] if res.get("day") == day else (0.0 if bot.guard(self.now, day) else bot.free_cash() * 0.5)
         from . import authority
         try:                                               # agents that earned authority on their own record
             auth = dict(manage=authority.manager(self.ws.home), reviews=authority.desk_reviews(self.ws.home, day),
                         desk_active=authority.active(self.ws.home, "desk"))
         except Exception:
             auth = {}
-        live = tase.live_rows(yp, day, dd["plan"], budget, bot.equity({}, 3.6) / 3, manager.multiplier(self.ws.home, "tase"),
-                              equity=bot.equity({}, 3.6), **auth)
+        fx = self._mark_robot_fx(bot, yp.spark(["ILS=X"]).get("ILS=X"))
+        eq = bot.equity({}, fx)
+        from .robot import TASE_LATE_SINCE, TASE_LATE_UNTIL_MIN, TASE_TRACK_ONLY_SINCE, TASE_TRACK_ONLY_UNTIL
+        if TASE_TRACK_ONLY_SINCE <= day <= TASE_TRACK_ONLY_UNTIL:   # owner 24.12 "רק מעקב": record, trade nothing
+            watch = tase.live_rows(yp, day, dd["plan"], 0.0, 0.0, 1.0, equity=eq)
+            tase.save_watch(self.ws.home, day, watch, self.now)
+            return dict(track_only=True, watch=len(watch), new_alerts=0)
         old = dd.get("live") or {}
+        from .robot import DAILY_ENTRY_CAP_SINCE
+        fixed = bot.tase_admissions(day) if day >= DAILY_ENTRY_CAP_SINCE else None
+        if day >= DAILY_ENTRY_CAP_SINCE and fixed is None:
+            # Admit only during the opening window. Do not manufacture late paper fills from the daily close.
+            minute = il.hour * 60 + il.minute
+            until = TASE_LATE_UNTIL_MIN if day >= TASE_LATE_SINCE else 10 * 60 + 15   # the feed is ~17 min late
+            if minute >= until or bot.guard(self.now, day):
+                fixed = bot.admit_tase(day, {}, self.now)
+            elif minute < 10 * 60 + 5 or not bot.fresh_fx_mark(self.now):
+                return dict(skipped="waiting for opening observation and verified FX")
+        def late_entries():
+            if day < TASE_LATE_SINCE or fixed is None:
+                return None
+            refs = (bot.s["days"].get(day) or {}).get("tase_admission_refs") or {}
+            return {s: (refs.get(s) or {}).get("entry_after") or bot.s["days"][day].get("tase_admission_at") for s in fixed}
+        live = tase.live_rows(yp, day, dd["plan"], budget, eq / 3, manager.multiplier(self.ws.home, "tase"),
+                              equity=eq, target_ils=bot.day_target(day),
+                              max_entries=bot.remaining_entries(day, "tase") if fixed is None and day >= DAILY_ENTRY_CAP_SINCE else None,
+                              fixed_sizes=fixed, entries=late_entries(), **auth)
+        if day >= DAILY_ENTRY_CAP_SINCE:
+            if fixed is None and any(row.get("size_ils", 0) > 0 for row in live.values()):
+                if day >= TASE_LATE_SINCE:                 # keep the candidates the robot saw at its decision
+                    tase.save_watch(self.ws.home, day, live, self.now)
+                fixed = bot.admit_tase(day, live, self.now)
+                if day >= TASE_LATE_SINCE and fixed:       # re-price from the late fill, not the 10:00 open
+                    live = tase.live_rows(yp, day, dd["plan"], budget, eq / 3, manager.multiplier(self.ws.home, "tase"),
+                                          equity=eq, target_ils=bot.day_target(day), fixed_sizes=fixed,
+                                          entries=late_entries(), **auth)
+            if fixed is not None:
+                live = {sym: row for sym, row in live.items() if sym in fixed}
+                refs = bot.s["days"][day].get("tase_admission_refs") or {}
+                for sym, row in list(live.items()):
+                    ref = refs.get(sym) or {}
+                    if any(ref.get(k) is not None and ref[k] != row.get(k) for k in ("open", "opened", "side")):
+                        live.pop(sym)
+                        continue
+                    row["data_status"] = "observed"
+                    row["detection_time"] = bot.s["days"][day].get("tase_admission_at")
+                    row["execution_basis"] = "late_fill_after_decision" if day >= TASE_LATE_SINCE else "simulated_open_model"
+                # Temporarily missing price data cannot erase an admitted position or reopen its slot.
+                for sym in fixed:
+                    if sym not in live and sym in old:
+                        live[sym] = dict(old[sym], data_status="stale_or_missing")
+            else:
+                live = {}
+            bot.save(self.now)
         tase.save_live(self.ws.home, day, live, self.now)
         try:                                               # record-only agent: concentration of today's trades
             from . import desk
@@ -1027,16 +1186,31 @@ class Cloud:
         if not dd.get("plan") or dd.get("evaluated_at"):
             return dict(skipped="nothing to score")
         yp = next((p for p in getattr(self.provider, "providers", [self.provider]) if isinstance(p, YahooProvider)), None)
+        if not yp:
+            return dict(skipped="no yahoo provider; retry settlement")
         from . import manager
         from .robot import Robot
         bot = Robot(self.ws.home, self.ws.kill_switch)
         res = bot.s.get("tase_reserved") or {}
-        budget = res["ils"] if res.get("day") == day else bot.free_cash() * 0.5
-        cap = bot.equity({}, 3.6) / 3                       # like New York: one trade at most a third of the account
+        budget = res["ils"] if res.get("day") == day else (0.0 if bot.guard(self.now, day) else bot.free_cash() * 0.5)
+        fx = self._mark_robot_fx(bot, yp.spark(["ILS=X"]).get("ILS=X"))
+        eq = bot.equity({}, fx)
+        from .robot import DAILY_ENTRY_CAP_SINCE
+        fixed = (bot.tase_admissions(day) or {}) if day >= DAILY_ENTRY_CAP_SINCE else None
         trades = tase.evaluate(yp, day, dd["plan"], manager.multiplier(self.ws.home, "tase"),
-                               budget=budget, cap=cap, equity=bot.equity({}, 3.6), live=dd.get("live"))
-        if not trades and not any(True for _ in dd["plan"]):
+                               budget=budget, cap=eq / 3, equity=eq, live=dd.get("live"), fixed_sizes=fixed)
+        if fixed is not None:
+            refs = (bot.s["days"].get(day) or {}).get("tase_admission_refs") or {}
+            trades = [t for t in trades if all((refs.get(t["symbol"]) or {}).get(k) is None or refs[t["symbol"]][k] == t.get(k)
+                                               for k in ("open", "side"))]
+        if fixed is not None and set(fixed) != {t["symbol"] for t in trades}:
+            return dict(skipped="admitted TASE trade data incomplete; retry settlement", missing=sorted(set(fixed) - {t["symbol"] for t in trades}))
+        if not trades and not dd["plan"]:
             return dict(skipped="no data")
+        # Save the idempotent shared-account settlement before marking the TASE report evaluated.
+        bot.book_tase(day, trades, self.now)
+        guard_notices = bot.check_guards(day, self.now)
+        bot.save(self.now)
         tase.save_trades(self.ws.home, day, trades, self.now)
         try:                                               # keep today's 1-minute bars (the entry agent's test grows)
             from . import entry
@@ -1059,8 +1233,9 @@ class Cloud:
                                      key=f"authority-{day}-{ch['agent']}", priority=4, phone=True)
         except Exception:
             pass
-        bot.book_tase(day, trades, self.now)
-        bot.save(self.now)
+        for why in guard_notices:       # money guards: one phone alert per new trip
+            self.alerts().notify("halt", "🛑 Trading Lab — הגנה על הכסף", why + "\nהרובוט לא ייכנס לעסקאות חדשות עד שזה ישתחרר.",
+                                 key=f"guard-{day}-{why}", priority=5, phone=True)
         mline = ""
         try:                                               # Tel Aviv indices at today's close (record + one line)
             from . import ta_index
@@ -1142,15 +1317,17 @@ class Cloud:
         sess = cal.session(et.date())
         if not sess or et < sess[1] + timedelta(minutes=45):
             return dict(skipped="not after the close")
-        op = ((read_json(os.path.join(self.ws.home, "opening.json")) or {}).get("days") or {}).get(et.date().isoformat()) or {}
-        mi = read_json(os.path.join(self.ws.home, "missed", f"{et.date().isoformat()}-us.json")) or {}
-        syms = list(dict.fromkeys([w["symbol"] for w in op.get("watch", [])] +
-                                  [m["symbol"] for m in mi.get("movers", []) if m.get("symbol")] +
-                                  self.universe("day")))[:250]
+        # After-close movers are a hindsight analysis, not prospective universe selection.
+        from .strategylab import forward_universe
+        cohort = forward_universe.load(self.ws.home, et.date())
+        if cohort is None:
+            return dict(skipped="no pre-open dynamic research cohort", new_alerts=0)
+        syms = cohort["symbols"]
         res = {}
         if not os.path.exists(os.path.join(self.ws.home, "strategy_track", f"{et.date().isoformat()}.json")):
             try:
-                res = track.run(self.ws.home, yp, et.date(), syms, self.now.isoformat(), budget_sec=420)
+                res = track.run(self.ws.home, yp, et.date(), syms, self.now.isoformat(), budget_sec=420,
+                                roster_digest=cohort["digest"])
             except Exception as e:  # noqa: BLE001  (counted as an attempt in the partial file; closes the day after 6)
                 return dict(skipped="error", error=str(e)[:120], new_alerts=0)
             if "partial" in res or "skipped" in res:
@@ -1166,7 +1343,8 @@ class Cloud:
             return dict(skipped="done today", new_alerts=0)
         try:
             from .strategylab import track_daily
-            res = dict(daily=track_daily.run(self.ws.home, yp, et.date(), syms, self.now.isoformat(), budget_sec=240))
+            res = dict(daily=track_daily.run(self.ws.home, yp, et.date(), syms, self.now.isoformat(), budget_sec=240,
+                                              roster_digest=cohort["digest"]))
         except Exception as e:  # noqa: BLE001
             res = dict(daily_error=str(e)[:120])
         return dict(res, new_alerts=0)
@@ -1236,6 +1414,9 @@ class Cloud:
         to_open = (sess[0] - et).total_seconds() / 60
         if to_open > window_min:
             return dict(skipped=f"{to_open:.0f} min to open")
+        from .strategylab import forward_universe
+        forward_universe.freeze(self.ws.home, et.date(), self.now,
+                                read_json(os.path.join(self.ws.home, "day_universe.json")))
         yp = next((p for p in getattr(self.provider, "providers", [self.provider]) if isinstance(p, YahooProvider)), None)
         if not yp:
             return dict(skipped="no yahoo provider")
@@ -1662,6 +1843,25 @@ def build_site(home: str, out: str, repo: Optional[str] = None) -> str:
     rd = _read(os.path.join(md, "radar.json"))
     if rd:
         dump("market_radar.json", rd)
+    # The event radar is a different, read-only surface from the legacy radar.
+    from .radar_aggregator import aggregate as aggregate_event_radar
+    def approved_event_batch(market):
+        data = _rj(os.path.join(md, f"event_radar_{market}.json"), None)
+        if isinstance(data, dict) and data.get("visibility") == "public_approved":
+            return data
+        return None
+
+    try:
+        dump("live_radar.json", aggregate_event_radar(now=datetime.now(UTC),
+             tase=approved_event_batch("tase"), us=approved_event_batch("us"),
+             previous=_rj(os.path.join(md, "prev_live_radar.json"), None)))
+    except Exception as e:
+        # An optional observation feed must not stop the main dashboard.
+        # The new site has no stale radar payload; the UI displays unavailable.
+        _log(f"event radar build failed: {type(e).__name__}")
+        radar_path = os.path.join(data, "live_radar.json")
+        if os.path.isfile(radar_path):
+            os.unlink(radar_path)
     fc = _read(os.path.join(ws.home, "forecasts.json"))
     if fc:
         dump("forecasts.json", fc)
@@ -1713,6 +1913,24 @@ def build_site(home: str, out: str, repo: Optional[str] = None) -> str:
     if compact:
         upd = (_read(os.path.join(md, "daily.json")) or _read(os.path.join(md, "prev_daily.json")) or {}).get("updated")
         dump("market_daily.json", dict(updated=upd, bars=compact, full="bars/"))
+    cpd = os.path.join(ws.home, "crypto_paper")             # crypto paper books (virtual money)
+    if os.path.isdir(cpd):
+        mix = None
+        mp = os.path.join(ws.home, "mix_paper", "book.json")
+        if os.path.exists(mp):
+            from . import mix_paper
+            mx = mix_paper.load(mp)
+            mix = dict(mix_paper.summary(mx), start=mx["start"], weights=mx["weights"], etf=mx["etf"],
+                       nights=mx["nights"][-5:])
+        dump("crypto_paper.json", dict(flush=_read(os.path.join(cpd, "book.json")), limit=_read(os.path.join(cpd, "limit.json")),
+                                       mix=mix))
+    scb = _read(os.path.join(ws.home, "smallcap_book.json"))   # small-cap breakout paper book (agents screen)
+    if scb:
+        scb.pop("adv_cache", None)
+        dump("smallcap_book.json", scb)
+    chd = os.path.join(md, "charts")                       # candle charts (charts.py), one file per symbol
+    if os.path.isdir(chd):
+        shutil.copytree(chd, os.path.join(data, "charts"), dirs_exist_ok=True)
     cur_i, prev_i = _read(os.path.join(md, "intraday.json")), _read(os.path.join(md, "prev_intraday.json"))
     if cur_i or prev_i:
         dump("market_intraday.json", cur_i or prev_i)
@@ -1738,6 +1956,7 @@ def build_site(home: str, out: str, repo: Optional[str] = None) -> str:
     with open(os.path.join(out, "full.html"), "w", encoding="utf-8") as f:   # advanced view
         f.write(page)
     shutil.copy(os.path.join(STATIC, "app.html"), os.path.join(out, "index.html"))      # default: the app
+    shutil.copy(os.path.join(STATIC, "agents.html"), os.path.join(out, "agents.html"))   # read-only agents screen
     for fn in ("manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png", "lwc.js"):
         shutil.copy(os.path.join(STATIC, fn), out)
     with open(os.path.join(out, ".nojekyll"), "w") as f:

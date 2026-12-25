@@ -25,24 +25,38 @@ from tradinglab.data.alpaca import AlpacaData  # noqa: E402
 
 BOOK = os.path.join(ROOT, AP.BOOK_DIR, "book.json")
 REPORT = os.path.join(ROOT, AP.BOOK_DIR, "report.md")
+LOSERS = os.path.join(ROOT, AP.BOOK_DIR, "losers.json")
+LOSERS_REPORT = os.path.join(ROOT, AP.BOOK_DIR, "losers.md")
 LIST_URL = "https://apimedia.tiingo.com/docs/tiingo/daily/supported_tickers.zip"
 US = {"NYSE", "NASDAQ", "AMEX", "NYSE ARCA", "NYSE MKT", "BATS", "NYSE AMERICAN"}
 
 
+def _day(t: str):
+    """The New York trading day of an Alpaca bar stamp (daily bars are stamped at New York midnight, e.g.
+    2026-03-12T04:00:00Z), or None for a stamp that can't be placed (a time with no zone, unreadable): such a bar
+    is skipped, never cut to its first ten characters (Codex 20.12)."""
+    d = AP._ny_day(t)
+    return d.isoformat() if d else None
+
+
 def bars(al, syms, start, end, adjustment):
     """{symbol: [(day, close, volume)]} from Alpaca SIP daily bars; batches that Alpaca refuses are split in halves."""
+    from datetime import datetime, timezone
     out = {}
+    # the free SIP plan refuses the last 15 minutes: never ask past 30 minutes ago
+    cap = (datetime.now(timezone.utc) - timedelta(minutes=30)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    end_ts = min(f"{end}T23:59:59Z", cap)
 
     def one(batch):
         token = None
         while True:
-            p = dict(symbols=",".join(batch), timeframe="1Day", start=f"{start}T00:00:00Z", end=f"{end}T23:59:59Z",
+            p = dict(symbols=",".join(batch), timeframe="1Day", start=f"{start}T00:00:00Z", end=end_ts,
                      limit=10000, adjustment=adjustment, feed="sip", sort="asc")
             if token:
                 p["page_token"] = token
             js = al._call(p)
             for s, bs in (js.get("bars") or {}).items():
-                out.setdefault(s, []).extend((b["t"][:10], float(b["c"]), float(b["v"])) for b in bs)
+                out.setdefault(s, []).extend((_day(b["t"]), float(b["c"]), float(b["v"])) for b in bs if _day(b["t"]))
             token = js.get("next_page_token")
             if not token:
                 return
@@ -52,8 +66,9 @@ def bars(al, syms, start, end, adjustment):
             one(batch)
         except Exception as e:
             if "HTTP 4" not in str(e) or len(batch) == 1:
-                if len(batch) > 1:
+                if len(batch) > 1 or batch[0] == "SPY":
                     raise
+                print(f"  skipped {batch[0]}: {str(e)[:80]}", flush=True)
                 return
             h = len(batch) // 2
             safe(batch[:h])
@@ -129,6 +144,36 @@ def main():
             AP.add_cohort(book, sig, picks, model.meta)
             book["cohorts"][-1]["universe"] = info
             print("NEW_COHORT " + json.dumps(dict(signal_day=sig, picks=[p[0] for p in picks])), flush=True)
+    # second paper strategy (owner 19.12): every week the 20 worst 5-day returns, out after 5 closes
+    lb = AP.load_book(LOSERS) if os.path.exists(LOSERS) else AP.empty_losers_book()
+    last_week = date.fromisoformat(last).isocalendar()[:2]
+    if week_done:
+        sig = max(d for d, _ in spy if date.fromisoformat(d).isocalendar()[:2] == last_week)
+        if not any(c["signal_day"] == sig for c in lb["cohorts"]):
+            syms = universe(sig)
+            start = (date.fromisoformat(sig) - timedelta(days=45)).isoformat()
+            sp = bars(al, syms, start, sig, "split")
+            rw = bars(al, syms, start, sig, "raw")
+            closes = {}
+            for s_, bs in sp.items():
+                raw = {d: c for d, c, _ in rw.get(s_, [])}
+                closes[s_] = [(d, c, raw[d], v) for d, c, v in bs if d in raw]
+            picks = AP.pick_losers(closes, sig)
+            AP.add_cohort(lb, sig, picks)
+            print("NEW_LOSERS " + json.dumps(dict(signal_day=sig, picks=picks)), flush=True)
+    lopen = sorted({t["symbol"] for c in lb["cohorts"] for t in c["trades"] if t["status"] != "closed"})
+    if lopen:
+        first = min(c["signal_day"] for c in lb["cohorts"] if any(t["status"] != "closed" for t in c["trades"]))
+        b = bars(al, lopen, first, today.isoformat(), "split")
+        AP.update_fixed(lb, {s_: [(d, c) for d, c, _ in v] for s_, v in b.items()}, [x for x in spy if x[0] >= first])
+    lb["updated"] = today.isoformat()
+    lb["summary"] = AP.summary(lb)
+    AP.save_book(lb, LOSERS)
+    open(LOSERS_REPORT, "w").write(AP.report_md(
+        lb, "# ספר נייר: 20 המפסידות של השבוע (רק רישום, בלי כסף)",
+        "כל שבוע: 20 המניות שירדו הכי הרבה ב-5 ימים (מחיר $5 ומעלה, מחזור $20M ומעלה ביום). כניסה בסגירה הבאה, "
+        "יציאה אחרי 5 ימי מסחר. עמלה 0.10% לכל צד. מול S&P באותם ימים."))
+    print("LOSERS_SUMMARY " + json.dumps(lb["summary"]))
     open_syms = sorted({t["symbol"] for c in book["cohorts"] for t in c["trades"] if t["status"] != "closed"})
     if open_syms:
         first = min(c["signal_day"] for c in book["cohorts"] if any(t["status"] != "closed" for t in c["trades"]))

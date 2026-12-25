@@ -1,7 +1,7 @@
 import tempfile
 import unittest
-from build import calendar, setup, aggregate, duckdb, pd
-from finviz import ingest
+from .build import calendar, setup, aggregate, duckdb, pd
+from .finviz import ingest
 
 
 class Data(unittest.TestCase):

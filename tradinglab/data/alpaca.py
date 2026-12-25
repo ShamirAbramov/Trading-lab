@@ -29,6 +29,13 @@ class AlpacaError(Exception):
     pass
 
 
+class BarsResult(dict):
+    """Dict-compatible bars plus feed and adjustment provenance for each whole response."""
+    def __init__(self, symbols, feed, adjustment):
+        super().__init__((s, []) for s in symbols)
+        self.feed, self.adjustment = feed, adjustment
+
+
 def _get(url: str, headers: Dict[str, str]) -> dict:
     req = urllib.request.Request(url, headers=headers, method="GET")
     try:
@@ -74,38 +81,59 @@ class AlpacaData:
                 raise
 
     def bars(self, symbols: List[str], timeframe: str, start: datetime, end: datetime,
-             feed: str = "sip") -> Dict[str, List[Bar]]:
-        """All bars for `symbols` between start and end (UTC), following page tokens. timeframe: '5Min', '1Day'."""
+             feed: str = "sip", *, adjustment: str = "split", allow_iex_fallback: bool = False) -> BarsResult:
+        """Fetch one explicitly identified feed/basis; never silently substitute IEX for SIP."""
+        if adjustment not in {"split", "raw"}:
+            raise ValueError("unsupported explicit adjustment")
         if not self.available:
             raise AlpacaError("no Alpaca keys")
-        out: Dict[str, List[Bar]] = {s: [] for s in symbols}
+        out = BarsResult(symbols, feed, adjustment)
         back = {alpaca_symbol(s): s for s in symbols}          # BRK-B (Yahoo) is BRK.B at Alpaca: a dash is HTTP 400
         token = None
+        pages = set()
+        timestamps = {s: {} for s in symbols}
         while True:
             p = dict(symbols=",".join(back), timeframe=timeframe, start=_iso(start), end=_iso(end), limit=10000,
-                     adjustment="split", feed=feed, sort="asc")
+                     adjustment=adjustment, feed=feed, sort="asc")
             if token:
                 p["page_token"] = token
             try:
                 js = self._call(p)
             except AlpacaError as e:
-                if feed == "sip" and "HTTP 403" in str(e):          # plan without SIP history: use the free IEX feed
+                if allow_iex_fallback and feed == "sip" and "HTTP 403" in str(e):
+                    # Explicit alternative only. Restart entirely; never mix partial SIP pages with IEX.
                     feed, token = "iex", None
-                    out = {s: [] for s in symbols}
+                    out = BarsResult(symbols, feed, adjustment)
+                    pages.clear()
+                    timestamps = {s: {} for s in symbols}
                     continue
                 raise
             for sym, rows in (js.get("bars") or {}).items():
-                sym = back.get(sym, sym)
+                sym = back.get(sym)
+                if sym is None:
+                    continue
                 for r in rows or []:
                     try:
                         t = datetime.fromisoformat(r["t"].replace("Z", "+00:00"))
-                        out.setdefault(sym, []).append(Bar(t, float(r["o"]), float(r["h"]), float(r["l"]), float(r["c"]),
-                                                           float(r.get("v") or 0)))
-                    except (KeyError, ValueError, TypeError):
-                        continue                                     # a bad print: skip the bar
+                        bar = Bar(t, float(r["o"]), float(r["h"]), float(r["l"]), float(r["c"]), float(r["v"]))
+                    except (KeyError, ValueError, TypeError, AttributeError):
+                        continue  # Missing volume is not a zero-volume trade.
+                    if not start <= t <= end:
+                        continue
+                    old = timestamps[sym].get(t)
+                    if old is not None and old != bar:
+                        raise AlpacaError("conflicting duplicate bar")
+                    if old is None:
+                        timestamps[sym][t] = bar
+                        out[sym].append(bar)
             token = js.get("next_page_token")
             if not token:
+                for values in out.values():
+                    values.sort(key=lambda b: b.time)
                 return out
+            if token in pages:
+                raise AlpacaError("repeated pagination token")
+            pages.add(token)
 
 
 def alpaca_symbol(s: str) -> str:

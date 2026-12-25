@@ -10,6 +10,7 @@ record, so we will MEASURE which live context actually helps — nothing here is
 from __future__ import annotations
 
 import json
+import math
 import os
 import re
 from datetime import date, datetime, timedelta, timezone
@@ -98,34 +99,81 @@ def _sessions_until(today: date, d: date) -> int:
     return n
 
 
+def _utc_time(value) -> Optional[datetime]:
+    """Reject missing/naive/malformed timestamps, never substitute detection time."""
+    if not isinstance(value, str):
+        return None
+    try:
+        t = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        return t.astimezone(timezone.utc) if t.tzinfo is not None else None
+    except (ValueError, OverflowError):
+        return None
+
+
+def _current_calendar(ctx, now: datetime) -> bool:
+    if not isinstance(ctx, dict):
+        return False
+    updated = _utc_time(ctx.get("updated"))
+    return (updated is not None and timedelta(0) <= now - updated <= timedelta(hours=3)
+            and ctx.get("day") == now.astimezone(cal.ET).date().isoformat())
+
+
 def news_today(news_fn, sym: str, now: datetime) -> Optional[dict]:
     rep = news_fn(sym) if news_fn else None
-    if not rep:
+    if not isinstance(rep, dict):
         return None
-    since = (now - timedelta(hours=24)).isoformat()
-    hl = [h for h in rep.get("headlines") or [] if h.get("time", "") >= since]
+    observed = _utc_time(rep.get("as_of"))
+    if observed is None or observed > now:
+        return None
+    since = now - timedelta(hours=24)
+    eligible = []
+    for h in rep.get("headlines") or []:
+        if not isinstance(h, dict):
+            continue
+        t = _utc_time(h.get("time"))
+        if t is None or not (since <= t <= observed):
+            continue
+        title = h.get("title")
+        if not isinstance(title, str) or not title.strip():
+            continue
+        sentiment = h.get("sentiment", 0)
+        if not isinstance(sentiment, (int, float)) or not math.isfinite(sentiment) or not -1 <= sentiment <= 1:
+            continue
+        eligible.append((t, h, sentiment))
+    # Syndication/repeated cache rows must not multiply the score.
+    seen_urls, seen_titles, hl = set(), set(), []
+    for t, h, sentiment in sorted(eligible, key=lambda x: x[0], reverse=True):
+        key = " ".join(h["title"].casefold().split())
+        url = h.get("url") if isinstance(h.get("url"), str) else None
+        if key in seen_titles or (url and url in seen_urls):
+            continue
+        seen_titles.add(key)
+        if url:
+            seen_urls.add(url)
+        hl.append((h, sentiment))
     if not hl:
         return dict(n=0)
-    s = [h.get("sentiment") or 0 for h in hl]
-    return dict(n=len(hl), sentiment=round(sum(s) / len(s), 2), top=hl[0].get("title"))
-
+    return dict(n=len(hl), sentiment=round(sum(s for _, s in hl) / len(hl), 2),
+                top=hl[0][0]["title"])
 
 def apply(opps: List[dict], mode: str, ctx: Optional[dict], news_fn, now: datetime) -> None:
     """Add live tags and a capped score adjustment (max +8 / -20) to every opportunity, in place."""
     if not opps:
         return
     today = now.astimezone(cal.ET).date()
-    er = (ctx or {}).get("earnings") or {}
-    macro = (ctx or {}).get("economic") or []
+    ctx = ctx if _current_calendar(ctx, now) else {}
+    er = ctx.get("earnings") or {}
+    macro = ctx.get("economic") or []
     for o in opps:
         tags, adj = [], 0.0
         e = er.get(o["symbol"])
         if e:
             d = date.fromisoformat(e["date"])
-            if d < today or (d == today and e["when"] == "pre"):
-                tags.append("דיווח רבעוני היום — יש סיבה לתנועה")
-                o["live_catalyst"] = "earnings"
-                adj += 5 if mode == "day" else 0
+            if d < today or (d == today and e.get("when") == "pre"):
+                # A scheduled earnings calendar is NOT evidence of a release.
+                # Preserve the watch tag without promoting the setup or claiming a catalyst.
+                tags.append("דוח רבעוני מתוכנן — פרסום בפועל לא אומת")
+                o["earnings_calendar_watch"] = True
             else:
                 n = _sessions_until(today, d)
                 o["earnings_in"] = n

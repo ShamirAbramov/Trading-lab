@@ -55,7 +55,69 @@ class RobotTest(unittest.TestCase):
         self.assertEqual(b.s["positions"], {})
         self.assertAlmostEqual(b.s["cash_ils"], robot.START_ILS + t["pnl_ils"], places=1)
 
+    def test_slippage_scales_with_price_and_never_improves_a_verified_spread(self):
+        self.assertAlmostEqual(robot._adverse_slippage(.81, "buy"), .01)
+        self.assertAlmostEqual(robot._adverse_slippage(100., "sell"), .10)
+        q = (99.80, 100.30, at(1, 10))
+        self.assertAlmostEqual(robot._adverse_slippage(100., "buy", q), .30)
+        self.assertAlmostEqual(robot._adverse_slippage(100., "sell", q), .25)
+
+    def test_sub_two_requires_current_bid_ask_and_ignores_last_trade_timestamp(self):
+        b = robot.Robot(self.home)
+        now = at(1, 10)
+        candidate = ev("DOGZ", price=.81, stop=.75, target=.93)
+        for q in (None, dict(bid=.807, ask=.814, time=now),
+                  dict(bid=.807, ask=.814, bid_ask_at=now-timedelta(seconds=61)),
+                  dict(bid=.807, ask=.814, bid_ask_at=now+timedelta(seconds=1)),
+                  dict(bid=.815, ask=.814, bid_ask_at=now)):
+            with self.subTest(q=q):
+                res = b.enter(candidate, 3.5, now, quote=q)
+                self.assertFalse(res["ok"])
+                self.assertIn("Bid/Ask", res["reason"])
+                self.assertNotIn("DOGZ", b.s["positions"])
+        res = b.enter(candidate, 3.5, now,
+                      quote=dict(bid=.807, ask=.814, bid_ask_at=(now-timedelta(seconds=30)).isoformat()))
+        self.assertTrue(res["ok"])
+        self.assertTrue(res["order"]["simulated"])
+        self.assertEqual(res["order"]["price"], .82)
+        exit_=b.manage({"DOGZ": .74}, now+timedelta(minutes=1))[0]
+        self.assertEqual(exit_["exit"], .73)
+        self.assertTrue(exit_["simulated"])
+
+    def test_adverse_fill_at_or_above_target_rejects_before_cash_or_admission_dot(self):
+        b = robot.Robot(self.home)
+        now = at(1, 10)
+        initial_cash = b.s["cash_ils"]
+        for ask in (10.6, 10.61, 11.0):
+            with self.subTest(ask=ask):
+                res = b.enter(ev(), 3.5, now,
+                              quote=dict(bid=9.99, ask=ask, bid_ask_at=now))
+                self.assertFalse(res["ok"])
+                self.assertIn("יעד", res["reason"])
+                self.assertEqual(b.s["cash_ils"], initial_cash)
+                self.assertEqual(b.s["positions"], {})
+                self.assertEqual(b.s["orders"], [])
+                self.assertEqual(b.today(now)["entries"], 0)
+
+    def test_invalid_stop_rejects_without_booking_dot(self):
+        b = robot.Robot(self.home)
+        now = at(1, 10)
+        for stop in (None, True, float("nan"), float("inf"), 0, 10, 11):
+            with self.subTest(stop=stop):
+                res = b.enter(ev(stop=stop), 3.5, now)
+                self.assertFalse(res["ok"])
+                self.assertEqual(b.s["positions"], {})
+                self.assertEqual(b.s["orders"], [])
+
+    def test_two_dollars_and_above_keeps_relative_fallback_without_quote(self):
+        b = robot.Robot(self.home)
+        res = b.enter(ev(price=2., stop=1.85, target=2.3),3.5,at(1, 10))
+        self.assertTrue(res["ok"])
+        self.assertEqual(res["order"]["price"], 2.01)
+
     def test_stop_daily_loss_halt_and_limits(self):
+        old, robot.WEEKLY_LOSS_ILS = robot.WEEKLY_LOSS_ILS, 1e9    # the weekly guard (tested apart) would stop it first
+        self.addCleanup(setattr, robot, "WEEKLY_LOSS_ILS", old)
         b = robot.Robot(self.home)
         for i, sym in enumerate(["A1", "A2", "A3"]):
             self.assertTrue(b.enter(ev(sym), 3.5, at(0, 30 + i))["ok"] or i > 0)
@@ -65,6 +127,12 @@ class RobotTest(unittest.TestCase):
         b2 = robot.Robot(tempfile.mkdtemp())
         b2.enter(ev("Z"), 3.5, at(0, 30))
         self.assertIn("כבר", b2.enter(ev("Z"), 3.5, at(0, 31))["reason"])
+
+    def test_weekly_guard_stops_new_york_entries_too(self):
+        b = robot.Robot(self.home)
+        self.assertTrue(b.enter(ev("A1"), 3.5, at(0, 30))["ok"])
+        b.manage({"A1": 9.0}, at(0, 31))                                   # one stop: about -₪700 this week
+        self.assertIn("שבועי", b.enter(ev("A2"), 3.5, at(0, 40))["reason"])
 
     def test_close_before_end_and_kill_switch(self):
         ks = os.path.join(self.home, "KILL")
@@ -88,7 +156,7 @@ class RobotTest(unittest.TestCase):
     def test_size_compounds_with_equity(self):
         b = robot.Robot(self.home)
         n0 = b.enter(ev("A1", price=100, stop=90, target=120), 3.5, at(0, 30))["order"]["shares"]
-        b.manage({"A1": 121}, at(0, 40))                                    # a winner: equity up
+        b.manage({"A1": 138}, at(0, 40))                                    # a winner: equity up
         n1 = b.enter(ev("A2", price=100, stop=90, target=120), 3.5, at(0, 50))["order"]["shares"]
         self.assertGreater(n1, n0)
 
@@ -101,9 +169,9 @@ class RobotTest(unittest.TestCase):
 
 
 class ImprovementsTest(unittest.TestCase):
-    def test_new_york_paused_by_default(self):
-        import tradinglab.robot as rmod
-        self.assertFalse(rmod.US_TRADING)
+    def test_new_york_paper_trading_on(self):
+        import tradinglab.robot as rmod                  # owner 21.12 "תבצע עסקאות, זה גם ככה כסף וירטואלי"
+        self.assertTrue(rmod.US_TRADING)
 
     def test_tase_fixed_amount_per_trade(self):
         from tradinglab import tase
@@ -189,3 +257,39 @@ def test_tel_aviv_log_shows_the_real_exit(tmp_path):
     assert (log["CLS"]["outcome"], log["CLS"]["exit"]) == ("time", 10.3)
     assert log["ICL"]["opened"] == now.isoformat()            # no live times: falls back to the booking time, as before
     assert round(bot.s["cash_ils"] - 20000.0, 2) == round(80.92 - 29.92 - 250.23 + 48.0 + 28.0, 2)   # P&L unchanged
+    notes = {o["symbol"]: o["note"] for o in bot.s["orders"]}   # Codex 19.12: the order note follows the real exit too
+    assert "יציאה ₪285.49" in notes["ORA"] and "286.0" not in notes["ORA"]
+    assert "סגירה ₪10.5" in notes["OLD"] and "סגירה ₪10.3" in notes["CLS"]
+
+
+def test_tel_aviv_reserve_frees_new_york_cash_from_16(tmp_path):
+    # 22.12: owner "תל אביב מחזיקה את כל הכסף עד 16:00". Tel Aviv reserved the whole account in the morning and its evening run releases it only from 17:40,
+    # so New York's first allowed entries (17:30 Israel time, an hour after the open) found no free cash.
+    from datetime import datetime, timezone
+    from tradinglab.robot import Robot
+    bot = Robot(str(tmp_path))
+    bot.reserve_tase("2026-12-22", 1.0, now=datetime(2026, 12, 22, 7, 15, tzinfo=timezone.utc))
+    assert bot.free_cash() == 0.0                                                    # no time given: still held
+    assert bot.free_cash(datetime(2026, 12, 22, 13, 0, tzinfo=timezone.utc)) == 0.0  # 15:00 Israel: Tel Aviv trading
+    assert bot.free_cash(datetime(2026, 12, 22, 13, 59, tzinfo=timezone.utc)) == 0.0  # 15:59 Israel: still held
+    assert bot.free_cash(datetime(2026, 12, 22, 14, 0, tzinfo=timezone.utc)) == 20000.0   # 16:00 Israel: released (owner)
+    assert bot.free_cash(datetime(2026, 12, 23, 7, 0, tzinfo=timezone.utc)) == 20000.0    # a stale reserve from yesterday
+    res = bot.enter(dict(symbol="TEST", price=50.0, stop=49.0), 3.6, datetime(2026, 12, 22, 15, 32, tzinfo=timezone.utc))
+    assert res["ok"], res
+
+
+def test_paper_slippage_follows_the_measured_opening_spreads():
+    # 22.12 measurement: half-spreads are widest in the first minutes and narrow through the first two hours.
+    from datetime import datetime, timezone
+    from tradinglab.robot import _adverse_slippage, _minutes_from_open
+    open_ = datetime(2026, 12, 22, 14, 30, tzinfo=timezone.utc)                     # 09:30 ET
+    assert round(_minutes_from_open(open_.replace(minute=31)), 1) == 1.0
+    m = lambda t: _minutes_from_open(datetime(2026, 12, 22, *t, tzinfo=timezone.utc))
+    assert round(_adverse_slippage(100.0, "buy", None, m((14, 31))), 4) == 0.15               # first 5 minutes: 0.15%
+    assert round(_adverse_slippage(100.0, "buy", None, m((14, 40))), 4) == 0.10               # 5-15 minutes: 0.10%
+    assert round(_adverse_slippage(100.0, "buy", None, m((15, 0))), 4) == 0.06       # 15-60 minutes: 0.06%
+    assert round(_adverse_slippage(100.0, "buy", None, m((17, 0))), 4) == 0.04       # after an hour: 0.04%
+    assert _adverse_slippage(5.0, "buy", None, m((17, 0))) == 0.01                   # never under one cent
+    assert _adverse_slippage(100.0, "buy", None, None) == 0.10                       # time unknown: PR #24's 0.10%
+    q = (99.80, 100.20, open_)                                                       # a real wide quote still wins
+    assert round(_adverse_slippage(100.0, "buy", q, m((17, 0))), 4) == 0.20

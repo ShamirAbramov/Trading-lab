@@ -13,7 +13,7 @@ concurrency:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -25,4 +25,11 @@ jobs:
           ALPACA_API_SECRET_KEY: ${{ secrets.ALPACA_API_SECRET_KEY }}
           UNIVERSE_TOP: "500"
         run: python .github/scripts/ai_paper_run.py
+      # owner 20.12 "להוסיף לתיק נייר": two more paper books for 3 months (harmonic patterns, opening-15-minute break)
+      - name: Extra paper books (harmonic patterns, opening 15 minutes)
+        continue-on-error: true
+        env:
+          ALPACA_API_KEY_ID: ${{ secrets.ALPACA_API_KEY_ID }}
+          ALPACA_API_SECRET_KEY: ${{ secrets.ALPACA_API_SECRET_KEY }}
+        run: python .github/scripts/paper_patterns_run.py
       - run: bash .github/scripts/commit_state.sh "ai paper book"

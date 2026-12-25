@@ -1,0 +1,83 @@
+{
+ "kind": "crypto_limit",
+ "start": "2026-12-21",
+ "account_ils": 20000.0,
+ "open": [],
+ "closed": [
+  {
+   "coin": "FIL",
+   "signal_bar": "2026-12-22T05:20:00+00:00",
+   "entry": 0.429322,
+   "limit": 0.429322,
+   "entered_at": "2026-12-22T05:25:00+00:00",
+   "size_ils": 6666.67,
+   "target": 0.04,
+   "stop": 0.08,
+   "hold_min": 360,
+   "day": "2026-12-22",
+   "exit": 0.4311,
+   "exit_reason": "time",
+   "closed_at": "2026-12-22T11:30:27.138506+00:00",
+   "ret_pct": 0.214,
+   "pnl_ils": 14.28
+  },
+  {
+   "coin": "WLD",
+   "signal_bar": "2026-12-22T11:35:00+00:00",
+   "entry": 0.25026,
+   "limit": 0.25026,
+   "entered_at": "2026-12-22T11:40:00+00:00",
+   "size_ils": 6666.67,
+   "target": 0.04,
+   "stop": 0.08,
+   "hold_min": 360,
+   "day": "2026-12-22",
+   "exit": 0.2354,
+   "exit_reason": "time",
+   "closed_at": "2026-12-22T19:00:31.906187+00:00",
+   "ret_pct": -6.138,
+   "pnl_ils": -409.19
+  },
+  {
+   "coin": "ZEC",
+   "signal_bar": "2026-12-22T22:25:00+00:00",
+   "entry": 807.9421,
+   "limit": 807.9421,
+   "entered_at": "2026-12-22T22:30:00+00:00",
+   "size_ils": 6666.67,
+   "target": 0.04,
+   "stop": 0.08,
+   "hold_min": 360,
+   "day": "2026-12-23",
+   "exit": 743.3067,
+   "exit_reason": "stop",
+   "closed_at": "2026-12-23T01:50:00+00:00",
+   "ret_pct": -8.18,
+   "pnl_ils": -545.33,
+   "corrected": {
+    "on": "2026-12-23",
+    "by": "owner 23.12 'לתקן'",
+    "why": "run gap 00:50-05:36 UTC: stop bar 01:45 UTC never seen; Coinbase 5m replay experiments/zec_replay.py (low 736.49, open 745.24)",
+    "recorded_before": {
+     "exit": 716.41,
+     "ret_pct": -11.509,
+     "pnl_ils": -767.27,
+     "closed_at": "2026-12-23T05:36:23.210774+00:00"
+    }
+   }
+  }
+ ],
+ "seen": {
+  "FIL@2026-12-22T05:20:00+00:00": "opened",
+  "WLD@2026-12-22T11:35:00+00:00": "opened",
+  "ZEC@2026-12-22T22:25:00+00:00": "opened",
+  "WLFI@2026-12-23T10:15:00+00:00": "skipped_btc_trend",
+  "FIGHT@2026-12-24T07:00:00+00:00": "skipped_btc_trend",
+  "FIGHT@2026-12-24T08:00:00+00:00": "skipped_btc_trend",
+  "FIGHT@2026-12-24T15:55:00+00:00": "skipped_btc_trend"
+ },
+ "btc_trend": {
+  "day": "2026-12-25",
+  "on": false
+ }
+}

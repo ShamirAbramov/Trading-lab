@@ -61,6 +61,20 @@ def ratio(us_bars, ta_bars, fx_bars, n: int = 250) -> Optional[float]:
     return median(ks) if len(ks) >= 30 else None
 
 
+def last_us_session(now: datetime) -> date:
+    """The New York trading day whose close is the latest one before `now`."""
+    from .core import calendar as cal
+    d = now.astimezone(cal.ET).date()
+    sess = cal.session(d) if cal.is_trading_day(d) else None
+    return d if sess and now >= sess[1] else cal.prev_trading_day(d)
+
+
+def fresh_us_close(bar_day: date, now: datetime) -> bool:
+    """Money guard (owner 19.12): plan a stock only when its New York close is the latest session's. A missing
+    day in the data made 16.12's plan use 14.12's close, so the 'gap' was partly a day of New York news."""
+    return bar_day >= last_us_session(now)
+
+
 def plan(provider, now: datetime, fx_now: float) -> List[dict]:
     """Morning plan: implied Tel Aviv price per stock from the last New York close."""
     end = now.date() + timedelta(days=1)
@@ -75,6 +89,8 @@ def plan(provider, now: datetime, fx_now: float) -> List[dict]:
         k = ratio(u, t, fxd)
         if not k or not u or not t:
             continue
+        if not fresh_us_close(u[-1].time.date(), now):
+            continue                                       # stale New York close -> a fake gap (16.12 used 14.12's)
         thr = gap_range(now.date().isoformat())[0]
         implied = u[-1].close * k * fx_now                 # in Tel Aviv quote units (Yahoo: agorot for most)
         unit = 100.0 if k > 20 else 1.0                    # agorot -> shekels for display
@@ -147,7 +163,7 @@ def half_gap_exit(provider, ta: str, d: date, entry: float, implied_raw: float, 
 
 def evaluate(provider, day: str, p: List[dict], mult: float = 1.0, position: float = POSITION_ILS,
              budget: Optional[float] = None, cap: Optional[float] = None, equity: Optional[float] = None,
-             live: Optional[dict] = None) -> List[dict]:
+             live: Optional[dict] = None, fixed_sizes: Optional[dict] = None) -> List[dict]:
     """After the close: which plans triggered at the real open, and what the paper trade made.
     mult = the manager's size multiplier (0 = paused: trades are recorded at size 0 so the record keeps growing).
     From RISK_SINCE the protective stop and the day's loss stop are enforced: a live row's stop/day_stop/target exit
@@ -156,6 +172,8 @@ def evaluate(provider, day: str, p: List[dict], mult: float = 1.0, position: flo
     d = date.fromisoformat(day)
     improved = day >= IMPROVED_SINCE
     for r in p:
+        if fixed_sizes is not None and r["symbol"] not in fixed_sizes:
+            continue
         if improved and r.get("skip"):
             continue
         try:
@@ -183,12 +201,20 @@ def evaluate(provider, day: str, p: List[dict], mult: float = 1.0, position: flo
             stop = stop_pct(provider, r, d)
             t["stop_pct"] = stop
             lv = (live or {}).get(r["symbol"]) or {}
-            for k in ("review_at", "desk_mult", "ret_at_review", "manage"):
+            for k in ("review_at", "desk_mult", "ret_at_review", "manage", "detection_time", "execution_basis"):
                 if lv.get(k) is not None:
                     t[k] = lv[k]
             if lv.get("size_after_ils") is not None:
                 t["desk_active"] = True
-            if lv.get("exit_reason"):                # the intraday bars know the order of events
+            if lv.get("entry_after"):                # late entry: only the intraday path from the fill counts
+                t["entry_after"], t["entry"], t["entry_at"] = lv["entry_after"], lv.get("entry"), lv.get("entry_at")
+                t["ret_pct"] = round((0.0 if lv.get("entry_pending") else lv.get("ret_pct", 0.0)) - COST, 3)
+                t["exit"] = lv.get("exit_reason") or ("no_fill" if lv.get("entry_pending") else "close")
+                if lv.get("entry_pending"):
+                    t["ret_pct"] = 0.0               # never filled: no trade, no cost
+                if lv.get("exited_at"):
+                    t["exited_at"] = lv["exited_at"]
+            elif lv.get("exit_reason"):                # the intraday bars know the order of events
                 t["ret_pct"], t["exit"] = round(lv["ret_pct"] - COST, 3), lv["exit_reason"]
                 if lv.get("opened"):                 # the robot's log shows the real entry and exit times
                     t["opened_at"] = lv["opened"]
@@ -206,10 +232,13 @@ def evaluate(provider, day: str, p: List[dict], mult: float = 1.0, position: flo
         size = position * eff_mult(day, mult)
         if t.get("stop_pct"):
             size = risk_size(size, t["stop_pct"], equity, day)
+        if fixed_sizes is not None:
+            size = fixed_sizes[t["symbol"]]  # use the actual recorded paper admission, never rescale retrospectively
         t["size_ils"] = round(size)
         t["pnl_ils"] = round(size * t["ret_pct"] / 100, 2)
         if t.pop("desk_active", None) and t.get("ret_at_review") is not None:   # the desk's size after its decision
-            after = desk_size(size, t["desk_mult"], t.get("stop_pct"), equity, day)
+            after = (int((live or {})[t["symbol"]]["size_after_ils"]) if fixed_sizes is not None else
+                     desk_size(size, t["desk_mult"], t.get("stop_pct"), equity, day))
             t["size_after_ils"] = after
             t["pnl_ils"] = round((size * t["ret_at_review"] + after * (t["ret_pct"] - t["ret_at_review"])) / 100, 2)
     return trades
@@ -232,6 +261,21 @@ def save_market(home, day, key, snap):
     _finish(home, doc)
 
 
+def save_watch(home, day, rows, now):
+    """Tracking only (owner 24.12): the planned stocks that opened inside the gap range, with the open and the latest
+    price the delayed feed shows, and when they were first seen. Nothing is sized, admitted or booked."""
+    doc = read_json(_path(home)) or dict(days={})
+    dd = doc["days"].setdefault(day, {})
+    w = dd.setdefault("watch", {})
+    for sym, row in (rows or {}).items():
+        keep = {k: row.get(k) for k in ("side", "open", "last", "gap_diff", "ret_pct", "opened") if k in row}
+        first = (w.get(sym) or {}).get("first_seen") or now.isoformat()
+        w[sym] = dict(keep, first_seen=first, seen_at=now.isoformat())
+    dd["watch_at"] = now.isoformat()
+    doc["updated"] = now.isoformat()
+    _finish(home, doc)
+
+
 def save_live(home, day, live, now):
     """During the Tel Aviv session: the trades the robot opened at the open, with their latest price."""
     doc = read_json(_path(home)) or dict(days={})
@@ -249,6 +293,9 @@ RISK_TRADE = 0.02            # one trade may lose at most 2% of the account at i
 RISK_TRADE_3 = 0.03          # owner 14.12 "סיכון 3%": 3% of the account per trade from RISK_3_SINCE (days before keep 2%)
 RISK_3_SINCE = "2026-12-15"
 DAY_LOSS_STOP = 0.02         # if the day's trades together are down 2% of the account, everything still open is closed
+DAY_TARGET_ILS = 200.0       # owner 20.12 "מגיעים ליעד שלנו ומפסיקים לאותו היום", amount "₪200": when the day's trades
+                             # together are up ₪200, everything still open is closed and nothing new starts today
+TARGET_SINCE = "2026-12-21"  # first Tel Aviv day with the daily profit target
 
 
 def _vol20(bars) -> Optional[float]:
@@ -284,38 +331,53 @@ def risk_size(size: float, stop: float, equity: Optional[float], day: Optional[s
 
 
 def live_rows(provider, il_day, plan_rows, budget, cap, mult=1.0, equity=None, manage=None, reviews=None,
-              desk_active=False):
+              desk_active=False, target_ils=None, max_entries=None, fixed_sizes=None, entries=None):
     """Which planned stocks really opened 1%+ away from the New York price, from today's intraday bars
     (Yahoo .TA; prices in agorot for most). Returns {symbol: row} with open/last/return and the robot's size.
     manage: an exit method that earned authority (authority.py: "break_even" / "trailing"), else None.
     reviews: {symbol: {"at": iso time, "mult": size vs normal}} from the AI desk. The price at the first 5-minute
     bar that starts 5+ minutes after the review is recorded (ret_at_review), so the desk is judged only on what came
-    after its decision. With desk_active (it earned authority) the size from that bar on is the desk's."""
+    after its decision. With desk_active (it earned authority) the size from that bar on is the desk's.
+    entries: {symbol: iso decision time} for a late entry (owner 24.12 "תל אביב תסחר", from TASE_LATE_SINCE): the gap
+    is still judged at the 10:00 open, but the paper fill is the open of the first 5-minute bar starting at or after
+    the decision, and returns, stop and exits are measured from that fill. Until that bar shows up the row is pending."""
     from zoneinfo import ZoneInfo
     il = ZoneInfo("Asia/Jerusalem")
     trig = {}
     improved = il_day >= IMPROVED_SINCE
     for r in plan_rows:
+        if fixed_sizes is not None and r["symbol"] not in fixed_sizes:
+            continue
         if improved and r.get("skip"):
             continue                                       # a stock with a negative own record: not traded
         try:
             bars = provider.intraday(r["ta"], "5m", 2).bars
         except Exception:
             continue
-        today = [b for b in bars if b.time.astimezone(il).date().isoformat() == il_day]
-        if not today:
-            continue
+        today = [b for b in bars if b.time.astimezone(il).date().isoformat() == il_day
+                 and (il_day < PREOPEN_FIX_SINCE or b.time.astimezone(il).hour >= 10)]
+        if not today:          # 22.12: Yahoo now adds a 09:55 pre-open bar with no volume, which made the guard
+            continue           # below drop every stock (21-22.12). From 23.12 bars before 10:00 are ignored.
         unit = r.get("unit") or 1.0
         o, last = today[0].open, today[-1].close
-        if not o:
-            continue
+        if not o or not (today[0].volume or 0):
+            continue                                       # money guard: no trade in the first bar = no real open price
         diff = 100 * ((r.get("implied_raw") or r["implied"] * unit) / o - 1)
         lo_gap, hi_gap = gap_range(il_day)
         if not (lo_gap <= abs(diff) < hi_gap):
             continue
         long = diff > 0
         sign = 1 if long else -1
-        ret = 100 * (last / o - 1) * sign
+        k0, sig_open, pending = 0, o, False
+        when = (entries or {}).get(r["symbol"])
+        if when:
+            at = datetime.fromisoformat(when)
+            k0 = next((k for k, b in enumerate(today) if b.time >= at), None)
+            if k0 is None:
+                k0, pending = len(today), True
+            else:
+                o = today[k0].open or o                     # the late fill: first bar from the decision on
+        ret = 0.0 if pending else 100 * (last / o - 1) * sign
         exited, reason, path, stop = None, None, [], None
         if improved:                                       # sell when the price reaches the New York price
             tgt = r.get("implied_raw") or r["implied"] * unit
@@ -329,6 +391,8 @@ def live_rows(provider, il_day, plan_rows, budget, cap, mult=1.0, equity=None, m
             for k, b in enumerate(today):
                 pv += (b.high + b.low + b.close) / 3 * (b.volume or 0)
                 vv += b.volume or 0
+                if k < k0:
+                    continue                               # before the late fill: no position yet
                 lo = 100 * ((b.low if long else b.high) / o - 1) * sign
                 if lo <= floor:                            # same bar as target: count the stop (pessimistic)
                     ret, exited = floor, b.time.isoformat()
@@ -349,11 +413,15 @@ def live_rows(provider, il_day, plan_rows, budget, cap, mult=1.0, equity=None, m
                     if best >= MANAGE_START:
                         floor = max(floor, 0.0 if manage == "break_even" else best / 2)
         trig[r["symbol"]] = dict(symbol=r["symbol"], ta=r["ta"], name=r["name"], side="קנייה" if long else "שורט",
-                                 open=round(o / unit, 2), last=round(last / unit, 2), implied=r["implied"],
+                                 open=round(sig_open / unit, 2), last=round(last / unit, 2), implied=r["implied"],
                                  gap_diff=round(diff, 2), ret_pct=round(ret, 3),
                                  opened=today[0].time.isoformat(), last_time=today[-1].time.isoformat(),
                                  exited_at=exited, exit_reason=reason, stop_pct=stop, manage=manage, _path=path,
                                  spark=[round(b.close / unit, 2) for b in today][:100])   # the app's chart
+        if when:
+            trig[r["symbol"]].update(entry_after=when, entry_pending=pending,
+                                     entry=None if pending else round(o / unit, 2),
+                                     entry_at=None if pending else today[k0].time.isoformat())
         rv = (reviews or {}).get(r["symbol"])
         if rv and improved:
             at = datetime.fromisoformat(rv["at"]) + timedelta(minutes=5)
@@ -361,17 +429,24 @@ def live_rows(provider, il_day, plan_rows, budget, cap, mult=1.0, equity=None, m
             if sw and (not exited or exited >= sw.time.isoformat()):
                 trig[r["symbol"]].update(review_at=sw.time.isoformat(), desk_mult=rv["mult"],
                                          ret_at_review=round(100 * (sw.open / o - 1) * sign, 3))
+    if max_entries is not None and fixed_sizes is None:
+        selected = sorted(trig, key=lambda sym: (-abs(trig[sym]["gap_diff"]), sym))[:max(0, max_entries)]
+        trig = {sym: trig[sym] for sym in selected}
     if trig:
         pos = day_size(il_day, budget, len(trig), cap, equity) * eff_mult(il_day, mult)
         for t in trig.values():
-            t["size_ils"] = round(risk_size(pos, t["stop_pct"], equity, il_day) if t["stop_pct"] else pos)
+            t["size_ils"] = (fixed_sizes[t["symbol"]] if fixed_sizes is not None else
+                             round(risk_size(pos, t["stop_pct"], equity, il_day) if t["stop_pct"] else pos))
         if il_day >= RISK_SINCE and equity:
-            _day_stop(trig, equity)
+            tgt = target_ils if target_ils is not None else DAY_TARGET_ILS
+            _day_stop(trig, equity, tgt / equity if il_day >= TARGET_SINCE else None)
         for t in trig.values():
             t.pop("_path", None)
             t["pnl_ils"] = round(t["size_ils"] * t["ret_pct"] / 100, 2)
             if desk_active and t.get("ret_at_review") is not None:
                 after = desk_size(t["size_ils"], t["desk_mult"], t["stop_pct"], equity, il_day)
+                if fixed_sizes is not None or max_entries is not None:
+                    after = min(t["size_ils"], after)  # the shared-cap ledger never admits extra capital later
                 t["size_after_ils"] = after
                 t["pnl_ils"] = round((t["size_ils"] * t["ret_at_review"] + after * (t["ret_pct"] - t["ret_at_review"])) / 100, 2)
     return trig
@@ -390,9 +465,11 @@ def desk_size(size: float, m: float, stop: Optional[float], equity: Optional[flo
     return round(s)
 
 
-def _day_stop(trig: Dict[str, dict], equity: float) -> Optional[str]:
+def _day_stop(trig: Dict[str, dict], equity: float, target: Optional[float] = None) -> Optional[str]:
     """Walk the day bar by bar: when the trades together (closed at their exit, open at the bar's close) are down
-    DAY_LOSS_STOP of the account, close every trade still open at that bar's close. Returns that time, if any."""
+    DAY_LOSS_STOP of the account, close every trade still open at that bar's close. With `target` (a share of the
+    account), the same when they are UP that much: the day's goal is reached, the rest is closed (exit "day_target").
+    Returns that time, if any."""
     times = sorted({tm for t in trig.values() for tm, _ in t["_path"]})
     for tm in times:
         tot, still = 0.0, []
@@ -409,10 +486,16 @@ def _day_stop(trig: Dict[str, dict], equity: float) -> Optional[str]:
             for t, r in still:
                 t["ret_pct"], t["exited_at"], t["exit_reason"] = round(r, 3), tm, "day_stop"
             return tm
+        if target and tot >= target * equity and still:
+            for t, r in still:
+                t["ret_pct"], t["exited_at"], t["exit_reason"] = round(r, 3), tm, "day_target"
+            return tm
     return None
 
 
 VWAP_EXIT_SINCE = "2026-12-15"   # early exit when the price loses VWAP (see live_rows)
+PREOPEN_FIX_SINCE = "2026-12-23"   # merged 22.12 mid-session (owner "תמזג עכשיו"): from the next day, so no late
+                                  # alerts for trades that opened at 10:00 today
 IMPROVED_SINCE = "2026-12-14"   # owner's yes 13.12: the robot trades the improved rule from this Tel Aviv day
 IMPROVED_MAX_GAP = 6.0      # 5-year test (experiments/tase_improve.py, 13.12): gaps over 6% are news, they rarely close
 BAD_MIN_SIGNALS = 20        # a stock is "bad" when its own past open->close record (>= 20 signals) is negative
@@ -528,7 +611,8 @@ def morning_alert(rows: List[dict], day: Optional[str] = None) -> Optional[tuple
 
 # ---------------------------------------------------------------- phone alerts for the live Tel Aviv trades
 EXIT_HE = {"ny_price": "הגיע למחיר של ניו יורק", "vwap": "עבר לצד הלא נכון של ממוצע היום (VWAP)",
-           "stop": "סטופ מגן", "manager": "נעילת רווח", "day_stop": "עצירה יומית (הפסד 2% מהחשבון)"}
+           "stop": "סטופ מגן", "manager": "נעילת רווח", "day_stop": "עצירה יומית (הפסד 2% מהחשבון)",
+           "day_target": "יעד יומי הושג, נסגר הכול להיום"}
 
 
 def _il_hm(iso: Optional[str]) -> str:
@@ -560,6 +644,7 @@ def live_alerts(il_day: str, live: Dict[str, dict], old: Dict[str, dict], advice
            + " · ".join(f"{t['name']} ₪{t['size_ils']:,}" for t in resized)) if resized else ""
     for sym, t in live.items():
         verb = "קנה" if t["side"] == "קנייה" else "מכר בחסר"
+        simulated = t.get("execution_basis") == "simulated_open_model"
         if sym not in old:
             head = (f"מחיר פתיחה: ₪{t['open']:,.2f} · סכום ₪{t['size_ils']:,}\n"
                     f"לפי ניו יורק המחיר צריך להיות ₪{t['implied']:,.2f} (פער {abs(t['gap_diff']):.1f}%)")
@@ -576,6 +661,9 @@ def live_alerts(il_day: str, live: Dict[str, dict], old: Dict[str, dict], advice
                         + f" · עכשיו: ₪{t['last']:,.2f} ({t['ret_pct']:+.2f}%)"
                         + (("\n🕯️ סוכן הכניסה: " + advice) if advice else ""))
                 title = f"🇮🇱 הרובוט {verb} {t['name']} · ₪{t['size_ils']:,}"
+            if simulated:
+                title = f"🇮🇱 סימולציית פתיחה — {t['name']} · ₪{t['size_ils']:,}"
+                body += f"\nמחיר פתיחה מודל בלבד; זוהה ב-{_il_hm(t.get('detection_time'))}. לא בוצעה פקודה אמיתית."
             out.append((f"tase-live-{il_day}-{sym}", title, body + fix))
             fix = ""                                       # the correction goes once, on the first new message
         elif t.get("exited_at") and not old[sym].get("exited_at"):

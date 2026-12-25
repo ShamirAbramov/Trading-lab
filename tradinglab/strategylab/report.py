@@ -123,22 +123,59 @@ def add_forward(home: str, now: str = None) -> dict:
     lab = json.load(open(lab_p)) if os.path.exists(lab_p) else {}
     rpath = os.path.join(home, "strategy_registry.json")
     reg = json.load(open(rpath)) if os.path.exists(rpath) else rg.empty()
-    summ = json.load(open(os.path.join(home, "strategy_track.json"))) if os.path.exists(os.path.join(home, "strategy_track.json")) else {}
+    # Historical "forward" days selected post-close movers or lacked an immutable roster.
+    # Preserve those records, but they cannot promote a strategy or generate new paper accounting.
+    from datetime import date
+    from . import forward_universe
+    import math
+    verified, excluded, values = [], [], {}
+    for path in sorted(glob.glob(os.path.join(home, "strategy_track", "*.json"))):
+        day = os.path.basename(path)[:-5]
+        if day.endswith(".partial"):
+            continue
+        try:
+            doc = json.load(open(path))
+            cohort = forward_universe.load(home, date.fromisoformat(day))
+        except (ValueError, OSError):
+            excluded.append(day); continue
+        if (not cohort or doc.get("day") != day or doc.get("universe_status") != "FROZEN_PREOPEN"
+            or doc.get("roster_digest") != cohort["digest"] or doc.get("coverage_complete") is not True
+            or doc.get("engine_digest") != cohort["engine_digest"]
+            or doc.get("strategy_versions") != cohort["strategy_versions"]
+            or doc.get("symbols") != len(cohort["symbols"]) or doc.get("done") != len(cohort["symbols"])
+            or doc.get("missing") != 0):
+            excluded.append(day); continue
+        rows = doc.get("signals") or []
+        keys = [(r.get("symbol"), r.get("strategy")) for r in rows]
+        if len(keys) != len(set(keys)) or any(sym not in cohort["symbols"] for sym,_ in keys):
+            excluded.append(day); continue
+        verified.append((day,doc))
+        # Old versions remain valid observations but cannot qualify a different current rule.
+        current_versions=forward_universe.strategy_versions(home)
+        if doc["engine_digest"] != forward_universe.engine_digest():
+            continue
+        for row in rows:
+            sid=row["strategy"]
+            if not current_versions.get(sid) or doc["strategy_versions"].get(sid) != current_versions[sid]:
+                continue
+            for cfg,x in (row.get("results") or {}).items():
+                r = x.get("R")
+                if isinstance(r,(int,float)) and not isinstance(r,bool) and math.isfinite(r):
+                    values.setdefault(row["strategy"],{}).setdefault(cfg,[]).append(r)
     fwd = {}
-    for sid, cfgs in (summ.get("by_strategy") or {}).items():
-        x = cfgs.get("b:fixed2r") or {}
-        fwd[sid] = dict(n=x.get("n", 0), avg_r=round(x["sum_r"] / x["n"], 4) if x.get("n") else None,
-                        wins=x.get("wins", 0))
+    for sid,cfgs in values.items():
+        rs=cfgs.get("b:fixed2r",[])
+        fwd[sid]=dict(n=len(rs),avg_r=round(sum(rs)/len(rs),4) if rs else None,
+                      wins=sum(r>0 for r in rs))
     for sid in rg.active(reg, ("independent", "virtual", "evaluation", "approved")):
-        rs = [x["R"] for x in (((summ.get("by_strategy") or {}).get(sid) or {}).get(
-            (reg["strategies"][sid]["versions"][reg["strategies"][sid]["current"]].get("results") or {}).get("config") or "b:fixed2r") or {}).get("rs", [])]
-        rg.apply_virtual(reg, sid, rs, now=now)
+        cfg=(reg["strategies"][sid]["versions"][reg["strategies"][sid]["current"]].get("results") or {}).get("config") or "b:fixed2r"
+        rs=values.get(sid,{}).get(cfg,[])
+        if rs:
+            rg.apply_virtual(reg,sid,rs,now=now)
     acc_p = os.path.join(home, "strategy_accounts.json")
     acc = json.load(open(acc_p)) if os.path.exists(acc_p) else dict(start_ils=20000.0, accounts={
         k: dict(equity=20000.0, trades=[], days=[]) for k in "BCD"})
-    for path in sorted(glob.glob(os.path.join(home, "strategy_track", "*.json"))):
-        day = os.path.basename(path)[:-5]
-        doc = json.load(open(path))
+    for day,doc in verified:
         for k, a in acc["accounts"].items():
             if day in a["days"]:
                 continue
@@ -146,7 +183,8 @@ def add_forward(home: str, now: str = None) -> dict:
             act = rg.active(reg)
             picks = []
             for r in doc.get("signals", []):
-                if r["strategy"] not in act:
+                if (r["strategy"] not in act or doc["engine_digest"] != forward_universe.engine_digest()
+                    or doc["strategy_versions"].get(r["strategy"]) != act[r["strategy"]]):
                     continue
                 cur = reg["strategies"][r["strategy"]]["versions"][act[r["strategy"]]]
                 cfg = (cur.get("results") or {}).get("config") or "b:fixed2r"
@@ -170,7 +208,8 @@ def add_forward(home: str, now: str = None) -> dict:
     with open(acc_p, "w", encoding="utf-8") as fh:
         json.dump(clean(acc), fh, ensure_ascii=False, indent=1, allow_nan=False)
     if lab:
-        lab["forward"] = dict(days=len(summ.get("days") or []), by_strategy=fwd, updated=now,
+        lab["forward"] = dict(days=len(verified), excluded_unverified_days=len(excluded),
+                              evidence_status="FROZEN_PREOPEN_COMPLETE_ONLY", by_strategy=fwd, updated=now,
                               accounts={k: dict(equity=a["equity"], trades=len(a["trades"]),
                                                 last=a["trades"][-5:]) for k, a in acc["accounts"].items()})
         lab["strategies"] = rg.summary_he(reg) if not lab.get("strategies") else [
@@ -178,7 +217,8 @@ def add_forward(home: str, now: str = None) -> dict:
             for r in lab["strategies"] for x in rg.summary_he(reg) if x["id"] == r["id"]]
         with open(lab_p, "w", encoding="utf-8") as fh:
             json.dump(clean(lab), fh, ensure_ascii=False, indent=1, allow_nan=False)
-    return dict(forward_strategies=len(fwd))
+    return dict(forward_strategies=len(fwd), verified_days=len(verified),
+                excluded_unverified_days=len(excluded))
 
 
 def conclusion(doc: dict) -> str:
