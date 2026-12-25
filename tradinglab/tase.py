@@ -235,6 +235,26 @@ def evaluate(provider, day: str, p: List[dict], mult: float = 1.0, position: flo
             continue
         if improved and r.get("skip"):
             continue
+        lv = (live or {}).get(r["symbol"]) or {}
+        if fixed_sizes is not None and lv.get("entry_after"):
+            # Late entry (from 25.12): the robot traded what it saw on the 5-minute bars, so the booking is that row.
+            # Yahoo's daily .TA bar can differ from the 10:00 bar (25.12: ICL open=close=1481 vs 1502 at 10:00) and
+            # must not re-test the gap or drop an admitted trade.
+            pend = bool(lv.get("entry_pending"))
+            t = dict(symbol=r["symbol"], name=r["name"], side=lv["side"], open=lv["open"], close=lv.get("last"),
+                     implied=r["implied"], gap_diff=lv.get("gap_diff"), stop_pct=lv.get("stop_pct"),
+                     entry_after=lv["entry_after"], entry=lv.get("entry"), entry_at=lv.get("entry_at"),
+                     ret_pct=0.0 if pend else round(lv.get("ret_pct", 0.0) - COST, 3),
+                     exit="no_fill" if pend else (lv.get("exit_reason") or "close"))
+            for k in ("review_at", "desk_mult", "ret_at_review", "manage", "detection_time", "execution_basis", "exited_at"):
+                if lv.get(k) is not None:
+                    t[k] = lv[k]
+            if lv.get("opened"):
+                t["opened_at"] = lv["opened"]
+            if lv.get("size_after_ils") is not None:
+                t["desk_active"] = True
+            trades.append(t)
+            continue
         try:
             bars = provider.daily(r["ta"], d - timedelta(days=5), d + timedelta(days=1)).bars
         except Exception:

@@ -1176,15 +1176,36 @@ class Cloud:
                                               extras=dict(click="https://shamirabramov.github.io/Trading-lab/")))
         return dict(live=len(live), new_alerts=sent)
 
-    def tase_evening(self) -> dict:
-        """After the Tel Aviv close (from 17:40 Israel time): score the day's plan from the real open/close."""
+    TASE_SETTLE_BACK_DAYS = 7
+
+    def _tase_unsettled(self, today) -> Optional[str]:
+        """The oldest recent Tel Aviv day with admitted robot trades that tase.json never marked evaluated."""
+        from .robot import Robot
+        doc = _read(os.path.join(self.ws.home, "tase.json")) or {}
+        days = (Robot(self.ws.home, self.ws.kill_switch).s.get("days") or {})
+        for d in sorted(days):
+            if not (today - timedelta(days=self.TASE_SETTLE_BACK_DAYS) <= date.fromisoformat(d) < today):
+                continue
+            dd = (doc.get("days") or {}).get(d) or {}
+            if days[d].get("tase_admissions") and dd.get("plan") and not dd.get("evaluated_at"):
+                return d
+        return None
+
+    def tase_evening(self, day: Optional[str] = None) -> dict:
+        """After the Tel Aviv close (from 17:40 Israel time): score the day's plan from the real open/close.
+        A past day whose admitted paper trades were never booked (25.12: the evening check dropped them) is settled
+        first, one per call, up to TASE_SETTLE_BACK_DAYS back."""
         from zoneinfo import ZoneInfo
         from . import tase
         from .data.providers import YahooProvider
         il = self.now.astimezone(ZoneInfo("Asia/Jerusalem"))
-        if il.weekday() > 4 or il.hour * 60 + il.minute < 17 * 60 + 40:
-            return dict(skipped="Tel Aviv not closed yet")
-        day = il.date().isoformat()
+        if day is None:
+            past = self._tase_unsettled(il.date())
+            if past:
+                return dict(self.tase_evening(day=past), settled_past_day=past)
+            if il.weekday() > 4 or il.hour * 60 + il.minute < 17 * 60 + 40:
+                return dict(skipped="Tel Aviv not closed yet")
+            day = il.date().isoformat()
         doc = _read(os.path.join(self.ws.home, "tase.json")) or {}
         dd = (doc.get("days") or {}).get(day) or {}
         if not dd.get("plan") or dd.get("evaluated_at"):
@@ -1243,7 +1264,7 @@ class Cloud:
         mline = ""
         try:                                               # Tel Aviv indices at today's close (record + one line)
             from . import ta_index
-            snap = ta_index.snapshot(yp, il.date())
+            snap = ta_index.snapshot(yp, date.fromisoformat(day))
             if snap.get("day") == day:
                 ta_index.save(self.ws.home, "evening", snap, self.now)
                 tase.save_market(self.ws.home, day, "market", snap)
