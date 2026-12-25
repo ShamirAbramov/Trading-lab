@@ -1,0 +1,166 @@
+{
+ "etf_days": {
+  "symbols": [
+   "SPY",
+   "TQQQ"
+  ],
+  "first": "2019-01-01",
+  "last": "2024-12-31"
+ },
+ "T2_overnight": {
+  "chosen": "TQQQ",
+  "train_avg_month": -0.0109,
+  "hold": {
+   "avg_month": -0.0107,
+   "worst_month": -0.1109,
+   "best_month": 0.0828,
+   "losing_months": 17,
+   "months": 47,
+   "max_dd": -0.396,
+   "with_deposits": {
+    "m12": {
+     "median": 40100.0,
+     "bad10": 35500.0,
+     "deposited": 44000
+    },
+    "m24": {
+     "median": 57600.0,
+     "bad10": 49500.0,
+     "deposited": 68000
+    }
+   }
+  },
+  "baseline": {
+   "avg_month": -0.0058,
+   "worst_month": -0.1148,
+   "best_month": 0.0396,
+   "losing_months": 13,
+   "months": 47,
+   "max_dd": -0.245,
+   "with_deposits": {
+    "m12": {
+     "median": 42100.0,
+     "bad10": 38300.0,
+     "deposited": 44000
+    },
+    "m24": {
+     "median": 62400.0,
+     "bad10": 55500.0,
+     "deposited": 68000
+    }
+   }
+  },
+  "p_bonf_vs_baseline": 1.0,
+  "passed": false,
+  "all_train": {
+   "TQQQ": -0.0109,
+   "SPY": -0.0112
+  }
+ },
+ "T3_turn_of_month": {
+  "chosen": "TQQQ",
+  "train_avg_month": 0.0006,
+  "hold": {
+   "avg_month": -0.0015,
+   "worst_month": -0.0514,
+   "best_month": 0.0374,
+   "losing_months": 13,
+   "months": 47,
+   "max_dd": -0.07,
+   "with_deposits": {
+    "m12": {
+     "median": 43500.0,
+     "bad10": 41200.0,
+     "deposited": 44000
+    },
+    "m24": {
+     "median": 66400.0,
+     "bad10": 62200.0,
+     "deposited": 68000
+    }
+   }
+  },
+  "baseline": {
+   "avg_month": -0.0058,
+   "worst_month": -0.0442,
+   "best_month": 0.0467,
+   "losing_months": 15,
+   "months": 47,
+   "max_dd": -0.229,
+   "with_deposits": {
+    "m12": {
+     "median": 41800.0,
+     "bad10": 39400.0,
+     "deposited": 44000
+    },
+    "m24": {
+     "median": 62200.0,
+     "bad10": 57600.0,
+     "deposited": 68000
+    }
+   }
+  },
+  "p_bonf_vs_baseline": 0.047,
+  "passed": false,
+  "all_train": {
+   "TQQQ": 0.0006,
+   "SPY": -0.0005
+  }
+ },
+ "T1_crypto_flush_catcher": {
+  "chosen": "x0.08_tp0.02_sl0.04_h6",
+  "train_avg_month": -0.0038,
+  "hold": {
+   "avg_month": -0.0063,
+   "worst_month": -0.0689,
+   "best_month": 0.0181,
+   "losing_months": 12,
+   "months": 47,
+   "max_dd": -0.273,
+   "with_deposits": {
+    "m12": {
+     "median": 41900.0,
+     "bad10": 39200.0,
+     "deposited": 44000
+    },
+    "m24": {
+     "median": 62100.0,
+     "bad10": 57200.0,
+     "deposited": 68000
+    }
+   }
+  },
+  "baseline": {
+   "avg_month": 0.0004,
+   "worst_month": -0.0278,
+   "best_month": 0.0181,
+   "losing_months": 8,
+   "months": 47,
+   "max_dd": -0.051,
+   "with_deposits": {
+    "m12": {
+     "median": 44200.0,
+     "bad10": 43100.0,
+     "deposited": 44000
+    },
+    "m24": {
+     "median": 68500.0,
+     "bad10": 66300.0,
+     "deposited": 68000
+    }
+   }
+  },
+  "p_bonf_vs_baseline": 1.0,
+  "passed": false,
+  "all_train": {
+   "x0.08_tp0.02_sl0.04_h6": -0.0038,
+   "x0.08_tp0.02_sl0.08_h6": -0.0039,
+   "x0.08_tp0.04_sl0.08_h1": -0.004,
+   "x0.08_tp0.02_sl0.08_h1": -0.004,
+   "x0.08_tp0.04_sl0.04_h1": -0.0043,
+   "x0.08_tp0.02_sl0.04_h1": -0.0043,
+   "x0.08_tp0.04_sl0.04_h6": -0.0045,
+   "x0.08_tp0.04_sl0.08_h6": -0.0048
+  }
+ }
+}
