@@ -13,7 +13,7 @@ Evening (after the Tel Aviv close): evaluates each stock from the day's real ope
 from __future__ import annotations
 
 import os
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from statistics import median, pstdev
 from typing import Dict, List, Optional
 
@@ -75,12 +75,71 @@ def fresh_us_close(bar_day: date, now: datetime) -> bool:
     return bar_day >= last_us_session(now)
 
 
-def plan(provider, now: datetime, fx_now: float) -> List[dict]:
+# Owner 25.12 "כן, להחליף" (his 23.12 rule: no fixed stock lists): from PAIRS_DAILY_SINCE the robot re-picks its Tel
+# Aviv pairs every morning from the roster (lab/tase_universe.json): a share counts when the same ticker trades in New
+# York and TA close / (US close x USD/ILS) stays within 10% of its own 250-day median on 95% of the days (a real dual
+# listing, not a ticker clash; experiments/ta_dual.py). PAIRS stays only for older days and research scripts.
+PAIRS_DAILY_SINCE = "2026-12-28"
+PAIRS_MAX_AGE_DAYS = 3
+PAIRS_HISTORY_DAYS = 600
+
+
+def dual_pairs(provider, roster: List[str], end: date) -> Dict[str, str]:
+    """{New York ticker: Tel Aviv ticker} for every roster share that is a stable dual listing (see above)."""
+    try:
+        fx = {b.time.date(): b.close for b in provider.daily("ILS=X", end - timedelta(days=PAIRS_HISTORY_DAYS), end).bars}
+    except Exception:
+        return {}
+    out = {}
+    for ta in roster:
+        if not ta.endswith(".TA"):
+            continue
+        us = ta[:-3]
+        try:
+            u = {b.time.date(): b.close for b in provider.daily(us, end - timedelta(days=PAIRS_HISTORY_DAYS), end).bars}
+            if len(u) < 300:
+                continue
+            t = provider.daily(ta, end - timedelta(days=PAIRS_HISTORY_DAYS), end).bars
+        except Exception:
+            continue
+        r = [b.close / (u[b.time.date()] * fx[b.time.date()]) for b in t
+             if b.time.date() in u and b.time.date() in fx and u[b.time.date()] and fx[b.time.date()] and b.close]
+        if len(r) < 300:
+            continue
+        for unit in (1.0, 100.0):
+            rr = [x / unit for x in r]
+            if not 0.5 < median(rr) < 2.0:
+                continue
+            ok = [abs(rr[i] / median(rr[i - 250:i + 1]) - 1) < 0.10 for i in range(250, len(rr))]
+            if ok and sum(ok) / len(ok) >= 0.95:
+                out[us] = ta
+                break
+    return out
+
+
+def pairs_for_day(home: str, day: str, provider, roster: List[str], end: date) -> Dict[str, str]:
+    """Today's pairs, picked once a day (lab/tase_pairs.json). If the pick fails, a pick at most PAIRS_MAX_AGE_DAYS
+    old is kept; older than that, no pairs (no Tel Aviv plan, so no Tel Aviv trades) rather than a fixed list."""
+    path = os.path.join(home, "tase_pairs.json")
+    doc = read_json(path) or {}
+    if doc.get("day") == day and doc.get("pairs"):
+        return doc["pairs"]
+    picked = dual_pairs(provider, roster, end)
+    if picked:
+        write_json(path, dict(day=day, picked_at=datetime.now(timezone.utc).isoformat(), pairs=picked, roster=len(roster),
+                              rule="same ticker in New York; TA/(US x USD/ILS) within 10% of its 250-day median on 95% of days"))
+        return picked
+    if doc.get("pairs") and doc.get("day") and (date.fromisoformat(day) - date.fromisoformat(doc["day"])).days <= PAIRS_MAX_AGE_DAYS:
+        return doc["pairs"]
+    return {}
+
+
+def plan(provider, now: datetime, fx_now: float, pairs: Optional[Dict[str, str]] = None) -> List[dict]:
     """Morning plan: implied Tel Aviv price per stock from the last New York close."""
     end = now.date() + timedelta(days=1)
     fxd = provider.daily("ILS=X", end - timedelta(days=400), end).bars
     out = []
-    for us, ta in PAIRS.items():
+    for us, ta in (PAIRS if pairs is None else pairs).items():
         try:
             u = provider.daily(us, end - timedelta(days=400), end).bars
             t = provider.daily(ta, end - timedelta(days=400), end).bars
