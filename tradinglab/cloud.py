@@ -1039,7 +1039,11 @@ class Cloud:
         fxq = yp.spark(["ILS=X"]).get("ILS=X")
         if not fxq:
             return dict(skipped="no fx")
-        rows = tase.plan(yp, self.now, fxq["price"])
+        pairs = None
+        if day >= tase.PAIRS_DAILY_SINCE:                  # owner 25.12 "כן, להחליף": no fixed list
+            roster = (_read(os.path.join(self.ws.home, "tase_universe.json")) or {}).get("symbols") or []
+            pairs = tase.pairs_for_day(self.ws.home, day, yp, roster, il.date() + timedelta(days=1))
+        rows = tase.plan(yp, self.now, fxq["price"], pairs=pairs)
         if day >= tase.IMPROVED_SINCE:
             rows = tase.mark_bad(rows, tase.bad_stocks(self.ws.home))
         tase.save_plan(self.ws.home, day, rows, self.now)
