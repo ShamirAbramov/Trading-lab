@@ -79,7 +79,8 @@ def assess(now: datetime, live_runs: Optional[List[dict]], site: Dict[str, Optio
         else:
             running = [r for r in active if r.get("status") == "in_progress"]
             if running:
-                age = _age_min(now, running[0].get("run_started_at") or running[0].get("created_at"))
+                age = _age_min(now, running[0].get("job_started_at") or running[0].get("run_started_at")
+                               or running[0].get("created_at"))   # job start: a run can wait hours for a runner
                 if age is not None and age > 365:
                     add("critical", "run_stuck", f"A live run has been in progress for {age:.0f} min (limit ~355).")
             else:
