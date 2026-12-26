@@ -60,7 +60,7 @@ def test_admission_records_the_decision_time_and_trades_again():
 
 
 def test_evening_scores_a_late_entry_from_its_fill():
-    live = {"AAA": dict(entry_after=_at(18).isoformat(), entry=97.5, entry_at=_at(20).isoformat(),
+    live = {"AAA": dict(entry_after=_at(18).isoformat(), entry=97.5, entry_at=_at(20).isoformat(), side="קנייה", open=97.0,
                         entry_pending=False, ret_pct=0.5, exit_reason=None)}
 
     class D(P):
@@ -73,3 +73,33 @@ def test_evening_scores_a_late_entry_from_its_fill():
     live["AAA"].update(entry_pending=True, entry=None, ret_pct=0.0)
     t = tase.evaluate(D(), DAY, PLAN, live=live, fixed_sizes={"AAA": 5000})[0]
     assert t["ret_pct"] == 0.0 and t["exit"] == "no_fill"
+
+
+def test_evening_keeps_a_late_trade_when_the_daily_bar_disagrees():
+    # 25.12: Yahoo's daily ICL bar said open=close=1481 while the 10:00 bar opened 1502; the evening check dropped the
+    # admitted trades and never booked the day. A late row is booked from what the robot traded on.
+    live = {"AAA": dict(entry_after=_at(18).isoformat(), entry=97.5, entry_at=_at(20).isoformat(), side="קנייה",
+                        open=97.0, last=98.0, gap_diff=3.1, entry_pending=False, ret_pct=0.5, exit_reason="vwap",
+                        exited_at=_at(35).isoformat(), opened=_at(0).isoformat())}
+
+    class Odd(P):
+        def daily(self, sym, start, end):
+            return S(bars=[Bar(datetime(2026, 12, 25, tzinfo=timezone.utc), 9300, 9300, 9300, 9300, 1)])
+
+    t = tase.evaluate(Odd(), DAY, PLAN, live=live, fixed_sizes={"AAA": 5000})[0]
+    assert t["open"] == 97.0 and t["side"] == "קנייה" and t["exit"] == "vwap"
+    assert t["ret_pct"] == round(0.5 - tase.COST, 3) and t["size_ils"] == 5000
+
+
+def test_an_unbooked_past_day_is_found_for_settlement():
+    import json
+    from tradinglab.cloud import Cloud
+    with tempfile.TemporaryDirectory() as h:
+        b = R.Robot(h, os.path.join(h, "KILL"))
+        b.s["days"][DAY] = dict(entries=0, pnl_ils=0.0, halted=None, tase_admissions={"AAA": 5000})
+        b.save(datetime(2026, 12, 25, 9, tzinfo=timezone.utc))
+        json.dump(dict(days={DAY: dict(plan=PLAN)}), open(os.path.join(h, "tase.json"), "w"))
+        c = Cloud(home=h, now=datetime(2026, 12, 28, 6, tzinfo=timezone.utc))
+        assert c._tase_unsettled(date(2026, 12, 28)) == DAY
+        json.dump(dict(days={DAY: dict(plan=PLAN, evaluated_at="x")}), open(os.path.join(h, "tase.json"), "w"))
+        assert c._tase_unsettled(date(2026, 12, 28)) is None
