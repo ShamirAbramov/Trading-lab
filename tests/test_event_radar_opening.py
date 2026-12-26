@@ -40,7 +40,7 @@ class OpeningScannerTest(unittest.TestCase):
         self.assertEqual(w.detection_time, self.now.astimezone(UTC))
         self.assertLess(w.snapshot_time, w.detection_time)
         self.assertFalse({'order','side','shares','entry_price'} & asdict(w).keys())
-        with self.assertRaises(ValueError):
+        with self.assertRaises((ValueError, TypeError)):   # 3.12 raises ValueError, 3.13+ TypeError
             replace(w, status='BUY')
 
     def test_wire_contract_matches_both_event_types(self):

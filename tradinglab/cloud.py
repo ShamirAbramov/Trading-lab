@@ -1234,6 +1234,10 @@ class Cloud:
         # Save the idempotent shared-account settlement before marking the TASE report evaluated.
         bot.book_tase(day, trades, self.now)
         guard_notices = bot.check_guards(day, self.now)
+        try:                                               # 26.12: the app's account line waited for the next NY scan
+            bot.s["summary"] = bot.summary({}, fx, self.now)   # open NY positions keep their last price
+        except Exception:
+            pass
         bot.save(self.now)
         tase.save_trades(self.ws.home, day, trades, self.now)
         try:                                               # keep today's 1-minute bars (the entry agent's test grows)
