@@ -22,6 +22,17 @@ class RadarTest(unittest.TestCase):
     def setUp(self):
         self.lv = radar.arm_levels(bars(12), prev_close=98.0, avg_daily_volume=2e6)
 
+    def test_watch_to_a_is_recorded_once_at_same_level(self):
+        day = "2026-12-23"
+        b = dict(symbol="XYZ", level=10.123, grade="B", time=day + "T14:45:00+00:00")
+        a = dict(b, grade="A", time=day + "T15:00:00+00:00")
+        later_b = dict(b, time=day + "T15:01:00+00:00")
+        self.assertEqual(radar.new_events([a, a, later_b], [b], day), [a])
+        self.assertEqual(radar.new_events([a, later_b], [a, b], day), [])
+        self.assertEqual(radar.new_events([b, a, a], [], day), [b, a])
+        self.assertEqual(radar.new_events([a], [dict(a, time="2026-12-22T15:00:00+00:00")], day), [a])
+        self.assertEqual(radar.new_events([later_b], [b], day), [])
+
     def test_arm(self):
         self.assertAlmostEqual(self.lv["hod"], max(b.high for b in bars(12)), places=6)
         self.assertIsNotNone(self.lv["vwap"])
