@@ -151,3 +151,9 @@ def test_ledger_books_the_fill_and_skips_no_fill():
         t = b.s["trades"][0]
         assert t["entry"] == 97.5 and t["opened"] == _at(20).isoformat() and t["shares"] == round(5000 / 97.5)
         assert b.s["orders"][0]["price"] == 97.5 and round(b.s["cash_ils"] - cash, 2) == 15.0
+
+
+def test_tel_aviv_trade_is_at_most_3000_from_28_12():
+    assert tase.day_size("2026-12-28", 19365, 2, None, 19365) == 3000.0
+    assert tase.day_size("2026-12-25", 19365, 2, None, 19365) > 9000          # the old days stay as they were
+    assert tase.day_size("2026-12-28", 4000, 2, None, 19365) == 2000.0        # less cash than that: the cash
