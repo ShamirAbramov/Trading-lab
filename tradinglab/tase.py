@@ -173,6 +173,11 @@ def position_ils(home: str) -> float:
     return max(0.0, (START_ILS + ((doc.get("summary") or {}).get("pnl_ils") or 0.0)) / 2)
 
 
+# Owner 26.12 "להקטין ולהכניס": from 28.12 each Tel Aviv trade is at most ₪3,000 (it was ~₪9,100: the whole account
+# over the day's 2 trades) until the paper scoreboard shows the method winning (since 14.12: 28 trades, +0.08% a trade,
+# 95% range -0.30% to +0.46%).
+SMALL_TRADE_SINCE = "2026-12-28"
+SMALL_TRADE_ILS = 3000.0
 WHOLE_ACCOUNT_SINCE = "2026-12-14"   # owner's yes 14.12: the whole account each day, split over the day's trades,
 WHOLE_MAX_STOCK = 0.5                # at most half the account in one stock (5 years: CAGR +24%, worst drop -13%)
 
@@ -190,7 +195,10 @@ def day_size(day: str, budget: float, n: int, cap: Optional[float], equity: Opti
         if n <= 0:
             return 0.0
         half = WHOLE_MAX_STOCK * (equity if equity else budget)
-        return max(0.0, min(budget / n, half))
+        size = max(0.0, min(budget / n, half))
+        if day >= SMALL_TRADE_SINCE:                    # owner 26.12 "להקטין ולהכניס": until the record shows an edge
+            size = min(size, SMALL_TRADE_ILS)
+        return size
     return trade_size(budget, n, cap)
 
 
