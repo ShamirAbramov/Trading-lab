@@ -9,6 +9,21 @@ W=/tmp/wd; rm -rf "$W"; mkdir -p "$W/site"
 export WD_TITLE="Trading Lab watchdog"
 
 curl -sf -H "$AUTH" -H "$ACC" "$API/actions/workflows/live.yml/runs?per_page=10" -o "$W/runs.json" || rm -f "$W/runs.json"
+# 26.12: a run can wait hours for a runner (12:44 -> job 18:07), so "stuck" counts from its job's start, not the run's.
+if [ -f "$W/runs.json" ]; then
+  rid=$(python3 -c "import json;r=[x for x in json.load(open('$W/runs.json')).get('workflow_runs',[]) if x.get('status')=='in_progress'];print(r[0]['id'] if r else '')")
+  if [ -n "$rid" ] && curl -sf -H "$AUTH" -H "$ACC" "$API/actions/runs/$rid/jobs" -o "$W/jobs.json"; then
+    python3 - "$W/runs.json" "$W/jobs.json" "$rid" <<'PY' || true
+import json, sys
+runs, jobs, rid = json.load(open(sys.argv[1])), json.load(open(sys.argv[2])), int(sys.argv[3])
+st = sorted(j["started_at"] for j in jobs.get("jobs", []) if j.get("started_at"))
+for r in runs.get("workflow_runs", []):
+    if r.get("id") == rid and st:
+        r["job_started_at"] = st[0]
+json.dump(runs, open(sys.argv[1], "w"))
+PY
+  fi
+fi
 if git fetch -q --depth 1 origin gh-pages 2>/dev/null; then
   for f in overview settings market_live scan_day scan_swing; do
     git show "FETCH_HEAD:data/$f.json" > "$W/site/$f.json" 2>/dev/null || rm -f "$W/site/$f.json"
