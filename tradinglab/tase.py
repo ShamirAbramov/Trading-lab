@@ -454,8 +454,10 @@ def live_rows(provider, il_day, plan_rows, budget, cap, mult=1.0, equity=None, m
             k0 = next((k for k, b in enumerate(today) if b.time >= at), None)
             if k0 is None:
                 k0, pending = len(today), True
+            elif not today[k0].open:
+                k0, pending = len(today), True             # Dot #50: a bar with no open is no fill evidence
             else:
-                o = today[k0].open or o                     # the late fill: first bar from the decision on
+                o = today[k0].open                         # the late fill: first bar from the decision on
         ret = 0.0 if pending else 100 * (last / o - 1) * sign
         exited, reason, path, stop = None, None, [], None
         if improved:                                       # sell when the price reaches the New York price
@@ -721,9 +723,36 @@ def live_alerts(il_day: str, live: Dict[str, dict], old: Dict[str, dict], advice
     resized = [t for s, t in live.items() if s in old and old[s].get("size_ils") and t.get("size_ils") != old[s]["size_ils"]]
     fix = ("\nהסכומים עודכנו (כסף היום מתחלק בין כל העסקאות של הפתיחה): "
            + " · ".join(f"{t['name']} ₪{t['size_ils']:,}" for t in resized)) if resized else ""
+    close_hm = "13:50" if date.fromisoformat(il_day).weekday() == 4 else "17:25"   # Friday session (Dot #50)
     for sym, t in live.items():
         verb = "קנה" if t["side"] == "קנייה" else "מכר בחסר"
         simulated = t.get("execution_basis") == "simulated_open_model"
+        if t.get("entry_after"):
+            # Late entry (Dot #50): no "bought" while the fill is pending; one paper-only message at the modeled fill
+            # (entry price and time), also when first seen already exited; the exit message uses the same entry.
+            if t.get("entry_pending") or not t.get("entry"):
+                continue
+            was = old.get(sym) or {}
+            if not was.get("entry") or was.get("entry_pending"):
+                head = (f"כניסה מדומה: ₪{t['entry']:,.2f} ב-{_il_hm(t.get('entry_at'))} (פתיחה ₪{t['open']:,.2f}) · סכום ₪{t['size_ils']:,}\n"
+                        f"לפי ניו יורק המחיר צריך להיות ₪{t['implied']:,.2f} (פער בפתיחה {abs(t['gap_diff']):.1f}%)")
+                if t.get("exited_at"):
+                    body = (head + f"\nכבר יצא ב-{_il_hm(t['exited_at'])}: {EXIT_HE.get(t.get('exit_reason'), t.get('exit_reason') or '')}"
+                            f" · תוצאה {_pnl(t)}")
+                    title = f"🇮🇱 הרובוט {verb} {t['name']} ויצא · {_pnl(t)} (נייר)"
+                else:
+                    body = (head + f"\nיוצאים לבד כשהמחיר מגיע ל-₪{t['implied']:,.2f}, או בסגירה ({close_hm})"
+                            + (f"\nסטופ מגן: {t['stop_pct']:.1f}% מהכניסה" if t.get("stop_pct") else "")
+                            + f" · עכשיו: ₪{t['last']:,.2f} ({t['ret_pct']:+.2f}%)")
+                    title = f"🇮🇱 הרובוט {verb} {t['name']} · ₪{t['size_ils']:,} (נייר)"
+                body += f"\nכניסה מאוחרת: הוחלט ב-{_il_hm(t.get('entry_after'))}, מילוי מודל מהנר הראשון אחרי ההחלטה. לא בוצעה פקודה אמיתית."
+                out.append((f"tase-live-{il_day}-{sym}", title, body + fix))
+                fix = ""
+            elif t.get("exited_at") and not was.get("exited_at"):
+                body = (f"יציאה ב-{_il_hm(t['exited_at'])}: {EXIT_HE.get(t.get('exit_reason'), t.get('exit_reason') or '')}\n"
+                        f"כניסה ₪{t['entry']:,.2f} ב-{_il_hm(t.get('entry_at'))} · סכום ₪{t['size_ils']:,} · תוצאה {_pnl(t)}")
+                out.append((f"tase-exit-{il_day}-{sym}", f"🇮🇱 הרובוט יצא מ{t['name']} · {_pnl(t)} (נייר)", body))
+            continue
         if sym not in old:
             head = (f"מחיר פתיחה: ₪{t['open']:,.2f} · סכום ₪{t['size_ils']:,}\n"
                     f"לפי ניו יורק המחיר צריך להיות ₪{t['implied']:,.2f} (פער {abs(t['gap_diff']):.1f}%)")
@@ -733,8 +762,8 @@ def live_alerts(il_day: str, live: Dict[str, dict], old: Dict[str, dict], advice
                 title = f"🇮🇱 הרובוט {verb} {t['name']} ויצא · {_pnl(t)}"
             else:
                 body = (head + "\n"
-                        + (f"יוצאים לבד כשהמחיר מגיע ל-₪{t['implied']:,.2f}, או בסגירה (17:25)" if improved
-                           else "יוצאים לבד בסגירה (17:25)")
+                        + (f"יוצאים לבד כשהמחיר מגיע ל-₪{t['implied']:,.2f}, או בסגירה ({close_hm})" if improved
+                           else f"יוצאים לבד בסגירה ({close_hm})")
                         + (f"\nסטופ מגן: {t['stop_pct']:.1f}% מהכניסה · עצירה לכל היום בהפסד 2% מהחשבון"
                            if t.get("stop_pct") else "")
                         + f" · עכשיו: ₪{t['last']:,.2f} ({t['ret_pct']:+.2f}%)"

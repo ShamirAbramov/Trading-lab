@@ -103,3 +103,51 @@ def test_an_unbooked_past_day_is_found_for_settlement():
         assert c._tase_unsettled(date(2026, 12, 28)) == DAY
         json.dump(dict(days={DAY: dict(plan=PLAN, evaluated_at="x")}), open(os.path.join(h, "tase.json"), "w"))
         assert c._tase_unsettled(date(2026, 12, 28)) is None
+
+
+# ---- Dot #50: alerts and ledger follow the modeled late fill
+def _late_row(**kw):
+    r = dict(symbol="AAA", name="אאא", side="קנייה", open=97.0, last=98.0, implied=100.0, gap_diff=3.1, size_ils=5000,
+             ret_pct=0.5, stop_pct=3.0, entry_after=_at(18).isoformat(), entry_pending=False, entry=97.5,
+             entry_at=_at(20).isoformat(), exited_at=None, exit_reason=None)
+    r.update(kw)
+    return r
+
+
+def test_no_bought_alert_while_the_fill_is_pending():
+    assert tase.live_alerts(DAY, {"AAA": _late_row(entry_pending=True, entry=None, entry_at=None)}, {}) == []
+
+
+def test_one_paper_alert_at_the_fill_with_entry_price_and_time():
+    out = tase.live_alerts(DAY, {"AAA": _late_row()}, {"AAA": _late_row(entry_pending=True, entry=None)})
+    assert len(out) == 1 and out[0][0] == f"tase-live-{DAY}-AAA"
+    assert "97.50" in out[0][2] and "10:20" in out[0][2] and "לא בוצעה פקודה אמיתית" in out[0][2]
+    assert tase.live_alerts(DAY, {"AAA": _late_row()}, {"AAA": _late_row()}) == []          # repeat poll: nothing new
+    ex = tase.live_alerts(DAY, {"AAA": _late_row(exited_at=_at(35).isoformat(), exit_reason="vwap")}, {"AAA": _late_row()})
+    assert len(ex) == 1 and ex[0][0].startswith("tase-exit-") and "97.50" in ex[0][2]
+    assert "13:50" in out[0][2]                                                               # 25.12 is a Friday
+
+
+def test_bar_without_open_is_not_a_fill():
+    class NoOpen(P):
+        def intraday(self, sym, i, d):
+            bars = P().intraday(sym, i, d).bars
+            bars[4] = S(time=_at(20), open=None, high=9800, low=9745, close=9790, volume=50)   # a feed row with no open
+            return S(bars=bars)
+    row = tase.live_rows(NoOpen(), DAY, PLAN, budget=10000, cap=6667, entries={"AAA": _at(18).isoformat()})["AAA"]
+    assert row["entry_pending"] and row["entry"] is None
+
+
+def test_ledger_books_the_fill_and_skips_no_fill():
+    with tempfile.TemporaryDirectory() as h:
+        b = R.Robot(h, os.path.join(h, "KILL"))
+        b.s["days"][DAY] = dict(entries=0, pnl_ils=0.0, halted=None, tase_admissions={"AAA": 5000, "BBB": 5000})
+        cash = b.s["cash_ils"]
+        filled = dict(symbol="AAA", name="אאא", side="קנייה", open=97.0, close=98.0, entry=97.5, entry_at=_at(20).isoformat(),
+                      entry_after=_at(18).isoformat(), ret_pct=0.3, exit="close", size_ils=5000, pnl_ils=15.0)
+        nofill = dict(filled, symbol="BBB", entry=None, entry_at=None, exit="no_fill", ret_pct=0.0, pnl_ils=0.0)
+        b.book_tase(DAY, [filled, nofill], datetime(2026, 12, 25, 16, tzinfo=timezone.utc))
+        assert [t["symbol"] for t in b.s["trades"]] == ["AAA"] and len(b.s["orders"]) == 1
+        t = b.s["trades"][0]
+        assert t["entry"] == 97.5 and t["opened"] == _at(20).isoformat() and t["shares"] == round(5000 / 97.5)
+        assert b.s["orders"][0]["price"] == 97.5 and round(b.s["cash_ils"] - cash, 2) == 15.0
