@@ -63,9 +63,9 @@ def split_ratio(prev_close: float, open_: float, tol: float = 0.06) -> Optional[
 
 def _values(column):
     a = np.asarray(column)
-    if a.dtype.kind in "bmM" or (a.dtype.kind == "O" and
-            any(isinstance(x, (bool, np.bool_, date, timedelta, np.datetime64, np.timedelta64)) for x in a)):
-        raise ValueError("OHLCV requires numeric prices/volume, not bools or dates")
+    if a.dtype.kind in "bmMc" or (a.dtype.kind == "O" and any(isinstance(x, (bool, np.bool_, date, timedelta, complex,
+                                                                           np.complexfloating, np.datetime64, np.timedelta64)) for x in a)):
+        raise ValueError("OHLCV requires numeric prices/volume, not bools, dates or complex numbers")
     return a.astype(np.float64, copy=False)
 
 
@@ -254,10 +254,10 @@ def from_dataframe(symbol: str, df, source: str = "huggingface-syncster") -> Opt
     def numeric(column):
         col = df[column]
         if (pd.api.types.is_bool_dtype(col.dtype) or pd.api.types.is_timedelta64_dtype(col.dtype)
-                or pd.api.types.is_datetime64_any_dtype(col.dtype)
-                or (col.dtype.kind == "O" and any(isinstance(x, (bool, np.bool_, date, timedelta,
+                or pd.api.types.is_datetime64_any_dtype(col.dtype) or pd.api.types.is_complex_dtype(col.dtype)
+                or (col.dtype.kind == "O" and any(isinstance(x, (bool, np.bool_, date, timedelta, complex, np.complexfloating,
                                                            np.datetime64, np.timedelta64)) for x in col.dropna()))):
-            raise ValueError(f"{column} must contain numeric market data, not bools or dates")
+            raise ValueError(f"{column} must contain numeric market data, not bools, dates or complex numbers")
         return pd.to_numeric(col, errors="coerce").to_numpy(dtype=np.float64, na_value=np.nan)
 
     return from_minutes(symbol, mins, dates, *(numeric(col) for col in ("open", "high", "low", "close", "volume")),
