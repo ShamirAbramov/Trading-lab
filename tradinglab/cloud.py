@@ -1849,6 +1849,14 @@ def build_site(home: str, out: str, repo: Optional[str] = None) -> str:
     sl_ = _read(os.path.join(ws.home, "strategy_lab.json"))
     if sl_:
         dump("strategy_lab.json", sl_)
+    try:                                     # 27.12 owner "תמשיך לעבוד על מערכת הבינה המלאכותית": record vs zero, refreshed
+        from . import scoreboard as _sb      # on every publish (read-only), and the ledger of every tested idea
+        dump("scoreboard.json", _sb.build(ws.home))
+    except Exception:
+        pass
+    lg_ = _read(os.path.join(os.path.dirname(os.path.abspath(__file__)), "research_ledger.json"))
+    if lg_:
+        dump("research_ledger.json", lg_)
     std_ = _read(os.path.join(ws.home, "strategy_track_daily.json"))
     if std_:
         dump("strategy_track_daily.json", std_)
