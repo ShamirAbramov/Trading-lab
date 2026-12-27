@@ -125,6 +125,10 @@ taken = []
 for d, xs in by_day.items():
     taken += sorted(xs, key=lambda x: -abs(x["gap"]))[:CAP]
 taken.sort(key=lambda x: x["day"])
+taken_long = []                                     # long-only as the robot would run it: the cap fills with longs
+for d, xs in by_day.items():
+    taken_long += sorted([x for x in xs if x["long"]], key=lambda x: -abs(x["gap"]))[:CAP]
+taken_long.sort(key=lambda x: x["day"])
 
 
 def summary(xs, cost):
@@ -140,12 +144,23 @@ def summary(xs, cost):
 
 
 out = {}
-for cost in (0.2, 0.4):
-    for side in ("both", "long"):
-        xs = [x for x in taken if side == "both" or x["long"]]
+def maxdd(xs, cost):
+    eq, peak, dd = 1.0, 1.0, 0.0
+    for x in xs:
+        eq *= 1 + W * (x["ret"] - cost) / 100
+        peak = max(peak, eq)
+        dd = min(dd, eq / peak - 1)
+    return round(100 * dd, 1)
+
+
+for cost in (0.2, 0.3, 0.4):
+    for side in ("both", "long", "long_cap"):
+        xs = taken_long if side == "long_cap" else [x for x in taken if side == "both" or x["long"]]
         key = f"cost{cost}_{side}"
         out[key] = dict(all=summary(xs, cost), train=summary([x for x in xs if x["day"] < "2022"], cost),
                         test=summary([x for x in xs if x["day"] >= "2022"], cost),
+                        dd_train=maxdd([x for x in xs if x["day"] < "2022"], cost),
+                        dd_test=maxdd([x for x in xs if x["day"] >= "2022"], cost),
                         by_year={y: summary([x for x in xs if x["day"][:4] == y], cost)
                                  for y in sorted({x["day"][:4] for x in xs})})
         print("TA_JSON", json.dumps({key: out[key]}), flush=True)
