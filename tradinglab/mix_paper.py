@@ -23,6 +23,20 @@ NY = ZoneInfo("America/New_York")
 START = "2026-12-23"
 ACCOUNT_ILS, DEPOSIT_ILS = 20000.0, 2000.0
 W_CRYPTO, W_NY = 0.629, 0.371
+# Owner 27.12 "1, להוסיף ביטקוין": from BTC_SINCE 30% of the book is a BTC trend sleeve (experiments/combo_btc_trend.py,
+# 2023-01..2026-11: +3.9% a month, worst month -16.7%, drawdown -25.4%, vs +4.4% / -20.8% / -33.0% without it).
+# Rule (experiments/crypto_btc_regime.py S3, fixed before any result): hold BTC on UTC day d when the close of d-1 is
+# above the average of the 100 closes up to d-1, else cash; held from the open of d to the open of d+1; 0.25% a side
+# on each switch. The other 70% stays 62.9/37.1.
+BTC_SINCE = "2026-12-28"
+W_BTC = 0.30
+BTC_MA, BTC_COST = 100, 0.0025
+
+
+def weights_on(day: str) -> Dict[str, float]:
+    if day >= BTC_SINCE:
+        return dict(crypto=W_CRYPTO * (1 - W_BTC), ny=W_NY * (1 - W_BTC), btc=W_BTC)
+    return dict(crypto=W_CRYPTO, ny=W_NY, btc=0.0)
 ETF, NY_COST = "SOXL", 0.0005
 TAX = 0.25
 
@@ -34,7 +48,7 @@ def empty_book() -> dict:
 
 
 def equity(book: dict) -> float:
-    return book["crypto_ils"] + book["ny_ils"]
+    return book["crypto_ils"] + book["ny_ils"] + book.get("btc_ils", 0.0)
 
 
 def nav(book: dict) -> float:
@@ -59,7 +73,9 @@ def deposit_due(book: dict, today: date) -> None:
             _month_mark(book, d)
             book["units"] += DEPOSIT_ILS / nav(book)
             tot = equity(book) + DEPOSIT_ILS
-            book["crypto_ils"], book["ny_ils"] = tot * W_CRYPTO, tot * W_NY
+            w = weights_on(d)
+            book["crypto_ils"], book["ny_ils"] = tot * w["crypto"], tot * w["ny"]
+            book["btc_ils"] = tot * w["btc"]
             book["deposited"] += DEPOSIT_ILS
             book["deposits"].append(dict(day=d, ils=DEPOSIT_ILS))
             book["months"][d[:7]] = dict(nav_start=round(nav(book), 6), nav_end=round(nav(book), 6))
@@ -106,6 +122,46 @@ def add_nights(book: dict, bars: List) -> List[dict]:
     return out
 
 
+def start_btc(book: dict, today: str) -> bool:
+    """On the first update from BTC_SINCE: move the book to its three weights once (recorded)."""
+    if today < BTC_SINCE or book.get("btc_started"):
+        return False
+    tot = equity(book)
+    w = weights_on(today)
+    book["crypto_ils"], book["ny_ils"], book["btc_ils"] = tot * w["crypto"], tot * w["ny"], tot * w["btc"]
+    book["btc_started"] = today
+    book["weights"] = {k: round(v, 4) for k, v in w.items()}
+    book.setdefault("btc_days", [])
+    book.setdefault("rebalances", []).append(dict(day=today, why="owner 27.12: 30% BTC trend sleeve", equity_ils=round(tot, 2)))
+    return True
+
+
+def add_btc(book: dict, daily: List[dict]) -> List[dict]:
+    """daily: UTC daily BTC-USD bars {day, open, close}, oldest first. Day d is booked once the open of d+1 is known."""
+    if not book.get("btc_started"):
+        return []
+    bs = sorted(daily, key=lambda b: b["day"])
+    seen = {x["day"] for x in book.get("btc_days", [])}
+    prev_on = bool(book["btc_days"][-1]["on"]) if book.get("btc_days") else False
+    out = []
+    for i in range(BTC_MA, len(bs) - 1):
+        d = bs[i]["day"]
+        if d < book["btc_started"] or d in seen:
+            continue
+        closes = [b["close"] for b in bs[i - BTC_MA:i]]
+        on = closes[-1] > sum(closes) / BTC_MA
+        r = (bs[i + 1]["open"] / bs[i]["open"] - 1) if on else 0.0
+        r -= BTC_COST if on != prev_on else 0.0
+        book["btc_ils"] *= 1 + r
+        row = dict(day=d, on=on, ret_pct=round(100 * r, 3))
+        book["btc_days"].append(row)
+        seen.add(d)
+        prev_on = on
+        _month_mark(book, bs[i + 1]["day"])
+        out.append(row)
+    return out
+
+
 def summary(book: dict) -> Dict:
     months = {m: round(100 * (v["nav_end"] / v["nav_start"] - 1), 2) for m, v in sorted(book["months"].items())
               if v.get("nav_start")}
@@ -114,7 +170,9 @@ def summary(book: dict) -> Dict:
     return dict(equity_ils=round(equity(book), 2), deposited_ils=round(book["deposited"], 2),
                 tax_if_sold_ils=round(tax, 2), after_tax_equity_ils=round(equity(book) - tax, 2),
                 return_pct=round(100 * (nav(book) - 1), 2), crypto_ils=round(book["crypto_ils"], 2),
-                ny_ils=round(book["ny_ils"], 2), crypto_trades=len(book["crypto_done"]), nights=len(book["nights"]),
+                ny_ils=round(book["ny_ils"], 2), btc_ils=round(book.get("btc_ils", 0.0), 2),
+                btc_on=(book.get("btc_days") or [{}])[-1].get("on"), btc_days=len(book.get("btc_days") or []),
+                crypto_trades=len(book["crypto_done"]), nights=len(book["nights"]),
                 months_pct=months)
 
 
