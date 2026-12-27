@@ -35,6 +35,15 @@ def btc_daily_closes(end_day):
     return [float(r[4]) for r in rows if datetime.fromtimestamp(r[0], timezone.utc) < end_day]
 
 
+def btc_daily_bars(now):
+    """UTC daily BTC-USD bars {day, open, close}, the last 160 days, finished days plus today's (its open is final)."""
+    url = (f"https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=86400"
+           f"&start={(now - timedelta(days=160)).strftime('%Y-%m-%dT%H:%M:%SZ')}&end={now.strftime('%Y-%m-%dT%H:%M:%SZ')}")
+    rows = sorted(json.loads(http.get(url, headers=H).decode()), key=lambda r: r[0])
+    return [dict(day=datetime.fromtimestamp(r[0], timezone.utc).date().isoformat(), open=float(r[3]), close=float(r[4]))
+            for r in rows]
+
+
 UNIVERSE_PATH = os.environ.get("CRYPTO_UNIVERSE", os.path.join("lab", "crypto_paper", "universe.json"))
 
 
@@ -91,6 +100,12 @@ def update_mix(lbook):
     except Exception as e:
         print("MIX yahoo failed", repr(e)[:120], flush=True)
     MX.deposit_due(mx, CP.now_utc().astimezone(MX.IL).date())
+    MX.start_btc(mx, CP.now_utc().date().isoformat())
+    if mx.get("btc_started"):
+        try:                                               # owner 27.12: BTC trend sleeve (UTC days, Coinbase daily)
+            MX.add_btc(mx, btc_daily_bars(CP.now_utc()))
+        except Exception as e:
+            print("MIX btc failed", repr(e)[:120], flush=True)
     MX.save(MIX_PATH, mx)
     print("MIX", json.dumps(MX.summary(mx)), flush=True)
 
