@@ -69,7 +69,10 @@ MIN_MINUTES_AFTER_OPEN = 0    # owner 22.12: "הקנייה הראשונה לא �
                               # The paper book now measures the first hour forward; the owner decides from that.
 TARGET_R = 2.0             # reward:risk 2 (owner 14.12: "R2-2.5"). experiments/rr.py, confirmed New York breakouts after
                            # the first hour (158): 1R +0.43%/trade 66% win, 2R +0.56% 51% win, 2.5R +0.50%, 3R +0.28%.
-US_TRADING = True          # New York breakouts trade in the PAPER account again: owner 21.12 "תבצע עסקאות, זה גם ככה כסף
+US_TRADING = False         # 27.12 (owner "אנחנו רוצים כמה שפחות הפסדים"): New York breakouts back to tracking only.
+                           # Live paper 9-22.12: 5 trades, -₪682; Codex's 2025-26 replay of intraday breakouts on the daily
+                           # S&P universe: PF 0.82 at 3 bp a side, 0.61 at 10 bp. Signals and alerts go on as tracking.
+                           # Before: New York breakouts traded in the PAPER account: owner 21.12 "תבצע עסקאות, זה גם ככה כסף
                            # וירטואלי". (Tracking only from 13.12: A 2 of 11 in profit, avg -0.76R; B 51 of 133, -0.32R.)
                            # Every limit still applies (entries from the open since 22.12): the daily ₪200 target and its rising
                            # rule (one shared day with Tel Aviv), the daily and weekly loss caps, the 10% drawdown stop.
