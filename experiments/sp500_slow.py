@@ -88,6 +88,9 @@ def stats(r, lo, hi):
                 n_months=int(len(mon)))
 
 
+if os.environ.get("SAVE_DAILY"):                          # daily series for combo_lowvol.py (local only)
+    pd.DataFrame({k: run(k, 0.001) for k in ("SPY", "LOWVOL")}).to_parquet(os.environ["SAVE_DAILY"])
+    raise SystemExit
 out = {}
 for name in ("SPY", "EW", "MOM", "MOM_R", "REV", "LOWVOL"):
     out[name] = {}

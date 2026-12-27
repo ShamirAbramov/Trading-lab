@@ -1,0 +1,91 @@
+{
+ "base": {
+  "train": {
+   "avg": 5.31,
+   "median": 2.49,
+   "worst": -16.09,
+   "max_dd": -40.9,
+   "losing": 23,
+   "months": 72
+  },
+  "test": {
+   "avg": 3.94,
+   "median": 4.73,
+   "worst": -16.69,
+   "max_dd": -25.4,
+   "losing": 15,
+   "months": 47
+  }
+ },
+ "lowvol20": {
+  "train": {
+   "avg": 4.39,
+   "median": 2.35,
+   "worst": -14.19,
+   "max_dd": -33.8,
+   "losing": 22,
+   "months": 72
+  },
+  "test": {
+   "avg": 3.29,
+   "median": 3.16,
+   "worst": -12.05,
+   "max_dd": -20.5,
+   "losing": 14,
+   "months": 47
+  }
+ },
+ "lowvol30": {
+  "train": {
+   "avg": 3.94,
+   "median": 2.36,
+   "worst": -13.38,
+   "max_dd": -30.0,
+   "losing": 23,
+   "months": 72
+  },
+  "test": {
+   "avg": 2.97,
+   "median": 2.64,
+   "worst": -9.67,
+   "max_dd": -18.0,
+   "losing": 14,
+   "months": 47
+  }
+ },
+ "spy20": {
+  "train": {
+   "avg": 4.43,
+   "median": 2.31,
+   "worst": -14.48,
+   "max_dd": -35.8,
+   "losing": 24,
+   "months": 72
+  },
+  "test": {
+   "avg": 3.49,
+   "median": 3.99,
+   "worst": -13.6,
+   "max_dd": -21.9,
+   "losing": 14,
+   "months": 47
+  }
+ },
+ "corr_test": {
+  "base": {
+   "base": 1.0,
+   "lowvol": -0.05,
+   "spy": 0.47
+  },
+  "lowvol": {
+   "base": -0.05,
+   "lowvol": 1.0,
+   "spy": 0.3
+  },
+  "spy": {
+   "base": 0.47,
+   "lowvol": 0.3,
+   "spy": 1.0
+  }
+ }
+}
