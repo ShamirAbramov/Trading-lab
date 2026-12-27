@@ -15,8 +15,10 @@ Not proven forward: crypto's edge was about 0 in 2025-2026, and the overnight ho
 import json
 import os
 from datetime import date, datetime
-from typing import Dict, List
+from typing import Dict, List, Optional
 from zoneinfo import ZoneInfo
+
+from . import lowvol as LV
 
 IL = ZoneInfo("Asia/Jerusalem")
 NY = ZoneInfo("America/New_York")
@@ -33,10 +35,18 @@ W_BTC = 0.30
 BTC_MA, BTC_COST = 100, 0.0025
 
 
+# Owner 27.12 "אנחנו רוצים כמה שפחות הפסדים" (option 3): from LOWVOL_SINCE 30% of the book is the S&P 500
+# low-volatility sleeve (tradinglab/lowvol.py); the other three shrink pro rata (combo_lowvol.py lowvol30).
+LOWVOL_SINCE = "2026-12-28"
+W_LOWVOL = 0.30
+
+
 def weights_on(day: str) -> Dict[str, float]:
     if day >= BTC_SINCE:
-        return dict(crypto=W_CRYPTO * (1 - W_BTC), ny=W_NY * (1 - W_BTC), btc=W_BTC)
-    return dict(crypto=W_CRYPTO, ny=W_NY, btc=0.0)
+        k = W_LOWVOL if day >= LOWVOL_SINCE else 0.0
+        return dict(crypto=W_CRYPTO * (1 - W_BTC) * (1 - k), ny=W_NY * (1 - W_BTC) * (1 - k), btc=W_BTC * (1 - k),
+                    lowvol=k)
+    return dict(crypto=W_CRYPTO, ny=W_NY, btc=0.0, lowvol=0.0)
 ETF, NY_COST = "SOXL", 0.0005
 TAX = 0.25
 
@@ -48,7 +58,8 @@ def empty_book() -> dict:
 
 
 def equity(book: dict) -> float:
-    return book["crypto_ils"] + book["ny_ils"] + book.get("btc_ils", 0.0)
+    lv = LV.value(book["lowvol"]) if book.get("lowvol") else 0.0
+    return book["crypto_ils"] + book["ny_ils"] + book.get("btc_ils", 0.0) + lv
 
 
 def nav(book: dict) -> float:
@@ -74,8 +85,16 @@ def deposit_due(book: dict, today: date) -> None:
             book["units"] += DEPOSIT_ILS / nav(book)
             tot = equity(book) + DEPOSIT_ILS
             w = weights_on(d)
+            if book.get("lowvol") is None and w["lowvol"]:   # a sleeve not started yet takes no share
+                w = {k: (v / (1 - w["lowvol"]) if k != "lowvol" else 0.0) for k, v in w.items()}
             book["crypto_ils"], book["ny_ils"] = tot * w["crypto"], tot * w["ny"]
             book["btc_ils"] = tot * w["btc"]
+            if book.get("lowvol"):
+                v = LV.value(book["lowvol"])
+                if v > 0:
+                    LV.scale(book["lowvol"], tot * w["lowvol"] / v)
+                else:
+                    book["lowvol"]["cash"] = tot * w["lowvol"]
             book["deposited"] += DEPOSIT_ILS
             book["deposits"].append(dict(day=d, ils=DEPOSIT_ILS))
             book["months"][d[:7]] = dict(nav_start=round(nav(book), 6), nav_end=round(nav(book), 6))
@@ -129,11 +148,47 @@ def start_btc(book: dict, today: str) -> bool:
     tot = equity(book)
     w = weights_on(today)
     book["crypto_ils"], book["ny_ils"], book["btc_ils"] = tot * w["crypto"], tot * w["ny"], tot * w["btc"]
+    if w["lowvol"] and book.get("lowvol") is None:     # 28.12: both sleeves start on the same run
+        book["lowvol"] = LV.empty()
+        book["lowvol"]["cash"] = tot * w["lowvol"]
+        book["lowvol_started"] = today
     book["btc_started"] = today
     book["weights"] = {k: round(v, 4) for k, v in w.items()}
     book.setdefault("btc_days", [])
     book.setdefault("rebalances", []).append(dict(day=today, why="owner 27.12: 30% BTC trend sleeve", equity_ils=round(tot, 2)))
     return True
+
+
+def start_lowvol(book: dict, today: str) -> bool:
+    """On the first update from LOWVOL_SINCE (after the BTC start): move 30% of the book into the sleeve as cash,
+    which buys its first picks at the close after the first completed New York session."""
+    if today < LOWVOL_SINCE or book.get("lowvol") is not None or not book.get("btc_started"):
+        return False
+    tot = equity(book)
+    w = weights_on(today)
+    book["crypto_ils"], book["ny_ils"], book["btc_ils"] = tot * w["crypto"], tot * w["ny"], tot * w["btc"]
+    book["lowvol"] = LV.empty()
+    book["lowvol"]["cash"] = tot * w["lowvol"]
+    book["lowvol_started"] = today
+    book["weights"] = {k: round(v, 4) for k, v in w.items()}
+    book.setdefault("rebalances", []).append(dict(day=today, why="owner 27.12: 30% S&P 500 low-volatility sleeve",
+                                                  equity_ils=round(tot, 2)))
+    return True
+
+
+def update_lowvol(book: dict, session: str, closes: Dict[str, List[float]], last: Dict[str, float]) -> Optional[dict]:
+    """session: the latest completed New York session; closes: member -> completed closes up to it (for a signal);
+    last: member -> that session's close. Marks, enters a pending pick, or sets this month's signal."""
+    sl = book.get("lowvol")
+    if sl is None:
+        return None
+    out = LV.enter(sl, session, last)
+    LV.mark(sl, last)
+    if out is None and LV.signal_due(sl, session) and closes:
+        LV.set_signal(sl, session, LV.pick(closes))
+        out = dict(signal=session, picks=sl["pending"]["picks"])
+    _month_mark(book, session)
+    return out
 
 
 def add_btc(book: dict, daily: List[dict]) -> List[dict]:
@@ -171,6 +226,8 @@ def summary(book: dict) -> Dict:
                 tax_if_sold_ils=round(tax, 2), after_tax_equity_ils=round(equity(book) - tax, 2),
                 return_pct=round(100 * (nav(book) - 1), 2), crypto_ils=round(book["crypto_ils"], 2),
                 ny_ils=round(book["ny_ils"], 2), btc_ils=round(book.get("btc_ils", 0.0), 2),
+                lowvol_ils=round(LV.value(book["lowvol"]), 2) if book.get("lowvol") else 0.0,
+                lowvol_names=sorted((book.get("lowvol") or {}).get("units") or {}),
                 btc_on=(book.get("btc_days") or [{}])[-1].get("on"), btc_days=len(book.get("btc_days") or []),
                 crypto_trades=len(book["crypto_done"]), nights=len(book["nights"]),
                 months_pct=months)
