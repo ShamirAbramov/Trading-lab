@@ -143,6 +143,15 @@ def top(preds, k=20):
     return {d: list(s.nlargest(k).index) for d, s in preds.items()}
 
 
+def top_lowvol(preds, k=20, pool=100):
+    """Pre-registered 28.12 variant: the ranker only inside the day's 100 lowest-volatility members."""
+    out = {}
+    for d, s in preds.items():
+        v = F["vol63"].loc[d, s.index].dropna()
+        out[d] = list(s[v.nsmallest(pool).index].nlargest(k).index)
+    return out
+
+
 preds, coefs = predictions()
 test_from = min(preds)
 base = {}
@@ -162,6 +171,8 @@ periods = {"all": (str(test_from)[:10], "2100"), "test_2022_26": ("2022-01-01", 
            "pre_2022": (str(test_from)[:10], "2022-01-01")}
 res["MODEL20"] = {k: stats(model_daily, *v) for k, v in periods.items()}
 res["MODEL20"]["missing_price_days"] = miss
+lv_daily, _ = book(top_lowvol(preds))
+res["MODEL_IN_LOWVOL100"] = {k: stats(lv_daily, *v) for k, v in periods.items()}
 res["MODEL20_cost0.25"] = {k: stats(book(top(preds), 0.0025)[0], *v) for k, v in periods.items()}
 for name, pk in base.items():
     res[name] = {k: stats(book(pk, 0.0 if name == "SPY" else 0.001)[0], *v) for k, v in periods.items()}
@@ -172,10 +183,20 @@ res["by_year"] = {y: {n: stats(book(pk, 0.0 if n == "SPY" else 0.001)[0] if n !=
 print("RESULT", json.dumps(res), flush=True)
 print("COEF", json.dumps(coefs), flush=True)
 sh = []
+sh_lv = []
 for s in range(int(os.environ.get("SHUFFLES", "50"))):
     pr, _ = predictions(shuffle_seed=s)
     sh.append(stats(book(top(pr))[0], "2022-01-01", "2100")["month_avg"])
+    st = stats(book(top_lowvol(pr))[0], "2022-01-01", "2100")
+    sh_lv.append((st["month_avg"], st["worst_month"], st["dd"]))
 sh = np.array(sh) if sh else np.array([np.nan])
 real = res["MODEL20"]["test_2022_26"]["month_avg"]
 print("SHUFFLE", json.dumps(dict(n=len(sh), mean=round(float(sh.mean()), 2), p95=round(float(np.nanpercentile(sh, 95)), 2) if len(sh) > 1 else None,
                                  real=real, share_ge_real=round(float((sh >= real).mean()), 3))), flush=True)
+if sh_lv:
+    a = np.array(sh_lv)
+    rl = res["MODEL_IN_LOWVOL100"]["test_2022_26"]
+    print("SHUFFLE_LV", json.dumps(dict(n=len(a), month_avg_mean=round(float(a[:, 0].mean()), 2),
+                                        worst_mean=round(float(a[:, 1].mean()), 1), dd_mean=round(float(a[:, 2].mean()), 1),
+                                        real=rl, share_month_ge_real=round(float((a[:, 0] >= rl["month_avg"]).mean()), 3),
+                                        share_worst_ge_real=round(float((a[:, 1] >= rl["worst_month"]).mean()), 3))), flush=True)
