@@ -121,8 +121,8 @@
   "yahoo"
  ],
  "created": "2026-12-01T22:34:53.870359+00:00",
- "last_step": "2026-12-28T20:15:21.315073+00:00",
- "last_bar": "2026-12-28T20:10:00+00:00",
+ "last_step": "2026-12-28T21:10:12.956478+00:00",
+ "last_bar": "2026-12-28T20:55:00+00:00",
  "fetch_errors": {},
  "portfolio": {
   "cash_settled_usd": 5800.52,
@@ -165,7 +165,7 @@
   "rejections": {
    "max_positions": 12690,
    "no_cash": 65,
-   "max_trades": 1722,
+   "max_trades": 1723,
    "cooldown": 159,
    "news_risk": 1,
    "weekly_loss": 296
@@ -879,24 +879,6 @@
   }
  ],
  "events": [
-  {
-   "seq": 4393,
-   "time": "2026-12-28T17:20:00+00:00",
-   "kind": "rejected",
-   "symbol": "EBAY",
-   "message": "EBAY: כניסה נדחתה — מקסימום עסקאות ליום",
-   "strategy": "vwap_bounce",
-   "reason": "max_trades"
-  },
-  {
-   "seq": 4394,
-   "time": "2026-12-28T17:20:00+00:00",
-   "kind": "rejected",
-   "symbol": "MMM",
-   "message": "MMM: כניסה נדחתה — מקסימום עסקאות ליום",
-   "strategy": "ema_pullback",
-   "reason": "max_trades"
-  },
   {
    "seq": 4395,
    "time": "2026-12-28T17:20:00+00:00",
@@ -2777,6 +2759,25 @@
    "message": "ON: כניסה נדחתה — מקסימום עסקאות ליום",
    "strategy": "ema_pullback",
    "reason": "max_trades"
+  },
+  {
+   "seq": 4593,
+   "time": "2026-12-28T20:15:00+00:00",
+   "kind": "signal",
+   "symbol": "LNG",
+   "message": "איתות קנייה LNG — חזרה לממוצע VWAP (vwap_revert)",
+   "strategy": "vwap_revert",
+   "price": 313.57000732421875,
+   "score": 0.62
+  },
+  {
+   "seq": 4594,
+   "time": "2026-12-28T20:20:00+00:00",
+   "kind": "rejected",
+   "symbol": "LNG",
+   "message": "LNG: כניסה נדחתה — מקסימום עסקאות ליום",
+   "strategy": "vwap_revert",
+   "reason": "max_trades"
   }
  ],
  "daily_equity": {
@@ -2806,7 +2807,7 @@
   ],
   "mode": "day",
   "start": "2026-12-02T14:30:00+00:00",
-  "end": "2026-12-28T20:10:00+00:00",
+  "end": "2026-12-28T20:55:00+00:00",
   "trading_days": 18,
   "trades": 32,
   "start_ils": 20000,
@@ -2838,7 +2839,7 @@
   "rejections": {
    "max_positions": 12690,
    "no_cash": 65,
-   "max_trades": 1722,
+   "max_trades": 1723,
    "cooldown": 159,
    "news_risk": 1,
    "weekly_loss": 296
