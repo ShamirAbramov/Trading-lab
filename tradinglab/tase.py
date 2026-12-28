@@ -443,6 +443,8 @@ def live_rows(provider, il_day, plan_rows, budget, cap, mult=1.0, equity=None, m
             continue
         today = [b for b in bars if b.time.astimezone(il).date().isoformat() == il_day
                  and (il_day < PREOPEN_FIX_SINCE or b.time.astimezone(il).hour >= 10)]
+        if il_day >= COMPLETE_BARS_SINCE:
+            today = complete_bars(today, _now())
         if not today:          # 22.12: Yahoo now adds a 09:55 pre-open bar with no volume, which made the guard
             continue           # below drop every stock (21-22.12). From 23.12 bars before 10:00 are ignored.
         unit = r.get("unit") or 1.0
@@ -580,6 +582,29 @@ def _day_stop(trig: Dict[str, dict], equity: float, target: Optional[float] = No
                 t["ret_pct"], t["exited_at"], t["exit_reason"] = round(r, 3), tm, "day_target"
             return tm
     return None
+
+
+COMPLETE_BARS_SINCE = "2026-12-29"   # 28.12: Yahoo's newest 5-minute bar is still forming and carries the time of its
+# last trade (10:17, 10:18), not 10:15. The live book took it as the late-entry fill and as a VWAP exit ("out at
+# 10:22"), then, once the real 10:20 bar came, moved the entry and undid the exit (+₪0 became +₪4). From this day only
+# bars that start on a 5-minute mark and have ended count, so a decision once shown is never redone with later data.
+
+
+def _now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def complete_bars(bars, now: datetime):
+    """The 5-minute bars that have ended by `now` and start on a 5-minute mark (Yahoo's forming bar dropped)."""
+    out = []
+    for b in bars:
+        t = b.time.astimezone(timezone.utc)
+        if t.minute % 5 or t.second or t.microsecond:
+            continue
+        if t + timedelta(minutes=5) > now:
+            continue
+        out.append(b)
+    return out
 
 
 VWAP_EXIT_SINCE = "2026-12-15"   # early exit when the price loses VWAP (see live_rows)
