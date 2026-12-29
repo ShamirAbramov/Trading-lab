@@ -1,14 +1,50 @@
 {
  "rules": "BAT/GARTLEY/BUTTERFLY/CRAB/CYPHER on daily closes, entry next close, stop/target/40 days, 0.10%/side",
  "start": "2026-12-21",
- "scanned_through": null,
- "cohorts": [],
+ "scanned_through": "2026-12-24",
+ "cohorts": [
+  {
+   "signal_day": "2026-12-21",
+   "trades": [
+    {
+     "symbol": "HTO",
+     "pattern": "BUTTERFLY",
+     "status": "open",
+     "signal_px": 54.31,
+     "stop_ratio": 0.975014,
+     "target_ratio": 1.095932,
+     "entry_day": "2026-12-22",
+     "entry_px": 55.12,
+     "spy_entry": 728.7,
+     "last_day": "2026-12-24",
+     "last_px": 55.76,
+     "ret_open": 0.00961
+    }
+   ]
+  },
+  {
+   "signal_day": "2026-12-23",
+   "trades": [
+    {
+     "symbol": "FRSH",
+     "pattern": "CYPHER",
+     "status": "open",
+     "signal_px": 10.26,
+     "stop_ratio": 0.850624,
+     "target_ratio": 1.315724,
+     "entry_day": "2026-12-24",
+     "entry_px": 10.45,
+     "spy_entry": 740.23
+    }
+   ]
+  }
+ ],
  "tracked_until": "2027-03-21",
- "updated": "2026-12-20",
+ "updated": "2026-12-26",
  "summary": {
-  "cohorts": 0,
+  "cohorts": 2,
   "closed_trades": 0,
-  "open_trades": 0,
+  "open_trades": 2,
   "finished_cohorts": 0
  }
 }

@@ -69,7 +69,10 @@ MIN_MINUTES_AFTER_OPEN = 0    # owner 22.12: "הקנייה הראשונה לא �
                               # The paper book now measures the first hour forward; the owner decides from that.
 TARGET_R = 2.0             # reward:risk 2 (owner 14.12: "R2-2.5"). experiments/rr.py, confirmed New York breakouts after
                            # the first hour (158): 1R +0.43%/trade 66% win, 2R +0.56% 51% win, 2.5R +0.50%, 3R +0.28%.
-US_TRADING = True          # New York breakouts trade in the PAPER account again: owner 21.12 "תבצע עסקאות, זה גם ככה כסף
+US_TRADING = False         # 27.12 (owner "אנחנו רוצים כמה שפחות הפסדים"): New York breakouts back to tracking only.
+                           # Live paper 9-22.12: 5 trades, -₪682; Codex's 2025-26 replay of intraday breakouts on the daily
+                           # S&P universe: PF 0.82 at 3 bp a side, 0.61 at 10 bp. Signals and alerts go on as tracking.
+                           # Before: New York breakouts traded in the PAPER account: owner 21.12 "תבצע עסקאות, זה גם ככה כסף
                            # וירטואלי". (Tracking only from 13.12: A 2 of 11 in profit, avg -0.76R; B 51 of 133, -0.32R.)
                            # Every limit still applies (entries from the open since 22.12): the daily ₪200 target and its rising
                            # rule (one shared day with Tel Aviv), the daily and weekly loss caps, the 10% drawdown stop.
@@ -313,22 +316,28 @@ class Robot:
                 continue
             if day >= DAILY_ENTRY_CAP_SINCE and (not admitted or admitted.get(t["symbol"]) != t["size_ils"]):
                 continue  # no late retrospective allocation or duplicate settlement
+            late = bool(t.get("entry_after"))
+            if late and (t.get("exit") == "no_fill" or not t.get("entry") or not t.get("entry_at")):
+                continue  # Dot #50: no modeled fill = no cash, no order, no trade
+            px_in = t["entry"] if late else t["open"]
             self.s["cash_ils"] += t["pnl_ils"]
             booked.add(t["symbol"])
             tot += t["pnl_ils"]
-            sh = round(t["size_ils"] / t["open"]) if t.get("open") else 0
+            sh = round(t["size_ils"] / px_in) if px_in else 0
             why, px = _tase_exit(t)
             if why and why != "close":               # Codex 19.12: the note showed the close also when the exit was earlier
                 from .tase import EXIT_HE
                 out = f"יציאה ₪{px} ({EXIT_HE.get(why, why)})"
             else:
                 out = f"סגירה ₪{t['close']}"
-            self.s["orders"].append(dict(time=now.isoformat(), side=t["side"], symbol=t["symbol"], shares=sh, price=t["open"],
-                                         note=f"תל אביב · פתיחה ₪{t['open']} → {out} · {'+' if t['pnl_ils'] >= 0 else '-'}₪{abs(t['pnl_ils']):,.0f}",
+            self.s["orders"].append(dict(time=(t.get("entry_at") if late else None) or now.isoformat(), side=t["side"],
+                                         symbol=t["symbol"], shares=sh, price=px_in,
+                                         note=f"תל אביב · {'כניסה מאוחרת' if late else 'פתיחה'} ₪{px_in} → {out} · {'+' if t['pnl_ils'] >= 0 else '-'}₪{abs(t['pnl_ils']):,.0f}",
                                          market="תל אביב"))
             self.s["trades"].append(dict(symbol=t["symbol"], name=t.get("name"), day=day,
-                                         opened=t.get("opened_at") or now.isoformat(), closed=t.get("exited_at") or now.isoformat(),
-                                         shares=sh, entry=t["open"], exit=px, outcome=TASE_OUTCOME.get(why, "time"),
+                                         opened=(t.get("entry_at") if late else t.get("opened_at")) or now.isoformat(),
+                                         closed=t.get("exited_at") or now.isoformat(),
+                                         shares=sh, entry=px_in, exit=px, outcome=TASE_OUTCOME.get(why, "time"),
                                          exit_reason=why or "close", pnl_ils=t["pnl_ils"],
                                          detection_time=t.get("detection_time"), execution_basis=t.get("execution_basis"),
                                          R=None, market="תל אביב", size_ils=t["size_ils"]))
@@ -615,7 +624,8 @@ def _tase_exit(t: dict) -> tuple:
         return why, t["close"]
     from .tase import COST
     sign = 1 if t.get("side") == "קנייה" else -1
-    return why, round(t["open"] * (1 + sign * (t["ret_pct"] + COST) / 100), 2)
+    base = t["entry"] if t.get("entry_after") and t.get("entry") else t["open"]   # late entry: from the fill
+    return why, round(base * (1 + sign * (t["ret_pct"] + COST) / 100), 2)
 
 
 def by_day(trades: List[dict]) -> List[dict]:

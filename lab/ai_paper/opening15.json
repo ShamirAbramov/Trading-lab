@@ -1,14 +1,141 @@
 {
  "rules": "gap-ups >=4%, break of the 15-minute high 9:45-11:00, stop 15-minute low, out at the close, 0.10%/side",
  "start": "2026-12-21",
- "scanned_through": null,
- "cohorts": [],
+ "scanned_through": "2026-12-24",
+ "cohorts": [
+  {
+   "signal_day": "2026-12-21",
+   "candidates": 22,
+   "trades": [
+    {
+     "symbol": "ASTS",
+     "gap": 0.1575,
+     "status": "closed",
+     "entry_day": "2026-12-21",
+     "exit_day": "2026-12-21",
+     "entry_min": 40,
+     "entry_px": 35.4,
+     "exit_px": 32.37759,
+     "reason": "stop",
+     "ret": -0.08738
+    },
+    {
+     "symbol": "VST",
+     "gap": 0.0474,
+     "status": "closed",
+     "entry_day": "2026-12-21",
+     "exit_day": "2026-12-21",
+     "entry_min": 65,
+     "entry_px": 149.2,
+     "exit_px": 148.875,
+     "reason": "close",
+     "ret": -0.00418
+    }
+   ]
+  },
+  {
+   "signal_day": "2026-12-22",
+   "candidates": 5,
+   "trades": [
+    {
+     "symbol": "MP",
+     "gap": 0.0701,
+     "status": "closed",
+     "entry_day": "2026-12-22",
+     "exit_day": "2026-12-22",
+     "entry_min": 25,
+     "entry_px": 39.635,
+     "exit_px": 40.86,
+     "reason": "close",
+     "ret": 0.02891
+    }
+   ]
+  },
+  {
+   "signal_day": "2026-12-23",
+   "candidates": 5,
+   "trades": [
+    {
+     "symbol": "USAR",
+     "gap": 0.0708,
+     "status": "closed",
+     "entry_day": "2026-12-23",
+     "exit_day": "2026-12-23",
+     "entry_min": 15,
+     "entry_px": 6.495,
+     "exit_px": 5.91408,
+     "reason": "stop",
+     "ret": -0.09144
+    },
+    {
+     "symbol": "ALM",
+     "gap": 0.0575,
+     "status": "closed",
+     "entry_day": "2026-12-23",
+     "exit_day": "2026-12-23",
+     "entry_min": 15,
+     "entry_px": 9.35,
+     "exit_px": 9.2,
+     "reason": "close",
+     "ret": -0.01804
+    },
+    {
+     "symbol": "UUUU",
+     "gap": 0.0575,
+     "status": "closed",
+     "entry_day": "2026-12-23",
+     "exit_day": "2026-12-23",
+     "entry_min": 15,
+     "entry_px": 6.77,
+     "exit_px": 6.53,
+     "reason": "close",
+     "ret": -0.03745
+    },
+    {
+     "symbol": "MP",
+     "gap": 0.0534,
+     "status": "closed",
+     "entry_day": "2026-12-23",
+     "exit_day": "2026-12-23",
+     "entry_min": 20,
+     "entry_px": 44.38,
+     "exit_px": 42.24771,
+     "reason": "stop",
+     "ret": -0.05005
+    }
+   ]
+  },
+  {
+   "signal_day": "2026-12-24",
+   "candidates": 4,
+   "trades": [
+    {
+     "symbol": "AGLT",
+     "gap": 0.053,
+     "status": "closed",
+     "entry_day": "2026-12-24",
+     "exit_day": "2026-12-24",
+     "entry_min": 20,
+     "entry_px": 17.0492,
+     "exit_px": 17.835,
+     "reason": "close",
+     "ret": 0.04409
+    }
+   ]
+  }
+ ],
  "tracked_until": "2027-03-21",
- "updated": "2026-12-20",
+ "updated": "2026-12-26",
  "summary": {
-  "cohorts": 0,
-  "closed_trades": 0,
+  "cohorts": 4,
+  "closed_trades": 8,
   "open_trades": 0,
-  "finished_cohorts": 0
+  "win_rate": 0.25,
+  "avg_win": 0.0365,
+  "avg_loss": -0.0481,
+  "profit_factor": 0.253,
+  "expectancy": -0.0269,
+  "spy_same_days": null,
+  "finished_cohorts": 4
  }
 }

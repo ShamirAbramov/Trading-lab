@@ -947,8 +947,7 @@ class Cloud:
                                f"מחיר ${q['price']:.4g} (סגירה קודמת ${pc:.4g}) · {vol_txt}. למעקב.",
                                key=f"wl-{sym}-{day}-{th}", priority=5, tags=["eyes"], phone=True)
         prev = read_json(os.path.join(self.ws.home, "market", "radar.json")) or {}
-        seen = {(e["symbol"], round(e["level"], 2)) for e in prev.get("events", []) if e.get("time", "")[:10] == self.now.isoformat()[:10]}
-        new = [e for e in events if (e["symbol"], round(e["level"], 2)) not in seen]
+        new = radar.new_events(events, prev.get("events", []), self.now.isoformat()[:10])
         allev = (new + [e for e in prev.get("events", []) if e.get("time", "")[:10] == self.now.isoformat()[:10]])[:200]
         for e in allev:                                   # live move since detection
             q = prices.get(e["symbol"])
@@ -1163,6 +1162,7 @@ class Cloud:
             else:
                 live = {}
             bot.save(self.now)
+        live = tase.freeze_exits(day, live, old)
         tase.save_live(self.ws.home, day, live, self.now)
         try:                                               # record-only agent: concentration of today's trades
             from . import desk
@@ -1176,15 +1176,36 @@ class Cloud:
                                               extras=dict(click="https://shamirabramov.github.io/Trading-lab/")))
         return dict(live=len(live), new_alerts=sent)
 
-    def tase_evening(self) -> dict:
-        """After the Tel Aviv close (from 17:40 Israel time): score the day's plan from the real open/close."""
+    TASE_SETTLE_BACK_DAYS = 7
+
+    def _tase_unsettled(self, today) -> Optional[str]:
+        """The oldest recent Tel Aviv day with admitted robot trades that tase.json never marked evaluated."""
+        from .robot import Robot
+        doc = _read(os.path.join(self.ws.home, "tase.json")) or {}
+        days = (Robot(self.ws.home, self.ws.kill_switch).s.get("days") or {})
+        for d in sorted(days):
+            if not (today - timedelta(days=self.TASE_SETTLE_BACK_DAYS) <= date.fromisoformat(d) < today):
+                continue
+            dd = (doc.get("days") or {}).get(d) or {}
+            if days[d].get("tase_admissions") and dd.get("plan") and not dd.get("evaluated_at"):
+                return d
+        return None
+
+    def tase_evening(self, day: Optional[str] = None) -> dict:
+        """After the Tel Aviv close (from 17:40 Israel time): score the day's plan from the real open/close.
+        A past day whose admitted paper trades were never booked (25.12: the evening check dropped them) is settled
+        first, one per call, up to TASE_SETTLE_BACK_DAYS back."""
         from zoneinfo import ZoneInfo
         from . import tase
         from .data.providers import YahooProvider
         il = self.now.astimezone(ZoneInfo("Asia/Jerusalem"))
-        if il.weekday() > 4 or il.hour * 60 + il.minute < 17 * 60 + 40:
-            return dict(skipped="Tel Aviv not closed yet")
-        day = il.date().isoformat()
+        if day is None:
+            past = self._tase_unsettled(il.date())
+            if past:
+                return dict(self.tase_evening(day=past), settled_past_day=past)
+            if il.weekday() > 4 or il.hour * 60 + il.minute < 17 * 60 + 40:
+                return dict(skipped="Tel Aviv not closed yet")
+            day = il.date().isoformat()
         doc = _read(os.path.join(self.ws.home, "tase.json")) or {}
         dd = (doc.get("days") or {}).get(day) or {}
         if not dd.get("plan") or dd.get("evaluated_at"):
@@ -1214,6 +1235,10 @@ class Cloud:
         # Save the idempotent shared-account settlement before marking the TASE report evaluated.
         bot.book_tase(day, trades, self.now)
         guard_notices = bot.check_guards(day, self.now)
+        try:                                               # 26.12: the app's account line waited for the next NY scan
+            bot.s["summary"] = bot.summary({}, fx, self.now)   # open NY positions keep their last price
+        except Exception:
+            pass
         bot.save(self.now)
         tase.save_trades(self.ws.home, day, trades, self.now)
         try:                                               # keep today's 1-minute bars (the entry agent's test grows)
@@ -1243,7 +1268,7 @@ class Cloud:
         mline = ""
         try:                                               # Tel Aviv indices at today's close (record + one line)
             from . import ta_index
-            snap = ta_index.snapshot(yp, il.date())
+            snap = ta_index.snapshot(yp, date.fromisoformat(day))
             if snap.get("day") == day:
                 ta_index.save(self.ws.home, "evening", snap, self.now)
                 tase.save_market(self.ws.home, day, "market", snap)
@@ -1825,6 +1850,14 @@ def build_site(home: str, out: str, repo: Optional[str] = None) -> str:
     sl_ = _read(os.path.join(ws.home, "strategy_lab.json"))
     if sl_:
         dump("strategy_lab.json", sl_)
+    try:                                     # 27.12 owner "תמשיך לעבוד על מערכת הבינה המלאכותית": record vs zero, refreshed
+        from . import scoreboard as _sb      # on every publish (read-only), and the ledger of every tested idea
+        dump("scoreboard.json", _sb.build(ws.home))
+    except Exception:
+        pass
+    lg_ = _read(os.path.join(os.path.dirname(os.path.abspath(__file__)), "research_ledger.json"))
+    if lg_:
+        dump("research_ledger.json", lg_)
     std_ = _read(os.path.join(ws.home, "strategy_track_daily.json"))
     if std_:
         dump("strategy_track_daily.json", std_)

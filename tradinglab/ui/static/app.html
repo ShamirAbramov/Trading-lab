@@ -195,7 +195,7 @@ async function liveOverlay() {
 // ------------------------------------------------------------------ data
 const D = {};
 async function load() {
-  const files = ["overview", "paper_swing", "paper_day", "scan_swing", "scan_day", "evidence_swing", "evidence_day", "market_daily", "market_intraday", "calendar", "market_live", "market_premarket", "market_breadth", "track_swing", "track_day", "ai_swing", "ai_day", "names", "market_movers", "market_surges", "track_surge", "market_context", "market_radar", "live_radar", "track_radar", "radar_book", "momentum", "forecasts", "market_afterhours", "market_open_watch", "combined", "robot", "tase", "tase_indices", "agents", "desk", "authority", "missed", "opening", "opening_novol", "strategy_lab", "strategy_track_daily", "manager", "alerts", "settings"];
+  const files = ["overview", "paper_swing", "paper_day", "scan_swing", "scan_day", "evidence_swing", "evidence_day", "market_daily", "market_intraday", "calendar", "market_live", "market_premarket", "market_breadth", "track_swing", "track_day", "ai_swing", "ai_day", "names", "market_movers", "market_surges", "track_surge", "market_context", "market_radar", "live_radar", "track_radar", "radar_book", "momentum", "forecasts", "market_afterhours", "market_open_watch", "combined", "robot", "tase", "tase_indices", "agents", "desk", "authority", "missed", "opening", "opening_novol", "strategy_lab", "strategy_track_daily", "scoreboard", "research_ledger", "manager", "alerts", "settings"];
   const res = await Promise.all(files.map(f => get(`data/${f}.json`)));
   let failed = 0;
   files.forEach((f, i) => { if (res[i] != null) D[f] = res[i]; else { failed++; if (f === "live_radar") D[f] = null; } });   // do not retain stale event radar on fetch failure
@@ -1361,12 +1361,30 @@ function momentumCard() {
   if (hl.length) h += `<div class="sec"><h2>מה התיק מחזיק</h2><span>${hl.length} מניות</span></div>` + hl.map(x => `<button class="row" onclick="openStock('${x.symbol}','swing')">${logo(x.symbol)}<div class="nm"><b>${esc(name(x.symbol))}</b><small>בתיק מ-${new Date(x.since).toLocaleDateString("he-IL")}${fcOf(x.symbol) ? ` · 📊 ${esc(fcOf(x.symbol).summary)}` : ""}</small></div><div class="px"><b>${usd(x.last)}</b><small class="${cls(x.pnl_pct)}">${pctTxt(x.pnl_pct)}</small></div></button>`).join("");
   return h;
 }
+function renderProof() {   // 27.12: what is proven (paper record vs zero) and every idea tested, with its result
+  let h = "";
+  const S = D.scoreboard;
+  if (S?.books) {
+    const rows = Object.values(S.books).filter(b => b.n);
+    const col = v => v === "winning" ? "#15803d" : v === "losing" ? "#b91c1c" : "var(--mut)";
+    h += `<div class="card"><b>📊 מה הוכח בנייר</b><div class="mut" style="font-size:12px;margin:4px 0">ממוצע לעסקה אחרי עלויות, וטווח 95%. "מובהק" רק כשכל הטווח מעל או מתחת לאפס, ומ-${S.min_trades} עסקאות.</div>` +
+      (rows.length ? rows.map(b => `<div style="display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid var(--line)"><span>${esc(b.name_he)} <small class="mut">${b.n} עסקאות</small></span><span class="num">${b.mean_pct >= 0 ? "+" : ""}${Number(b.mean_pct).toFixed(2)}% <small style="color:${col(b.verdict)}">${esc(b.verdict_he)}</small></span></div>`).join("") : `<div class="mut">אין עדיין עסקאות סגורות.</div>`) +
+      `<div class="mut" style="font-size:11px;margin-top:4px">${ago(S.updated)}</div></div>`;
+  }
+  const G = D.research_ledger;
+  if (G?.items?.length) {
+    const tone = {paper: "#1d4ed8", live: "#1d4ed8", used: "#15803d", rejected: "#b91c1c", not_chosen: "var(--mut)"};
+    h += `<details class="card"><summary style="cursor:pointer;font-weight:700">🧾 כל הניסויים (${G.items.length})</summary><div class="mut" style="font-size:12px;margin:6px 0">${esc(G.about_he)}</div>` +
+      G.items.map(x => `<div style="padding:6px 0;border-bottom:1px solid var(--line)"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(x.idea_he)}</b><small style="color:${tone[x.status] || "var(--mut)"};white-space:nowrap">${esc(x.status_he)}</small></div><div style="font-size:13.5px">${esc(x.result_he)}</div><div class="mut" style="font-size:11.5px">${esc(x.market)} · מבחן ${esc(x.test)} · ${esc(x.date)}</div></div>`).join("") + `</details>`;
+  }
+  return h;
+}
 function renderLab() {   // strategy lab (owner's spec 14.12): stages, A-D accounts, phases, filters, debrief
   const L = D.strategy_lab;
-  if (!L?.strategies) return `<div class="empty">המעבדה תתמלא אחרי הרצת המחקר הראשונה.</div>`;
+  if (!L?.strategies) return renderProof() + `<div class="empty">המעבדה תתמלא אחרי הרצת המחקר הראשונה.</div>`;
   const r2 = v => v == null ? "—" : (v >= 0 ? "+" : "") + Number(v).toFixed(2) + "R";
   const p1 = v => v == null ? "—" : (v >= 0 ? "+" : "") + Number(v).toFixed(1) + "%";
-  let h = `<div class="card"><b>🧪 מעבדת אסטרטגיות</b><div style="font-size:14.5px;line-height:1.6;margin-top:6px">${esc(L.conclusion_he)}</div>
+  let h = renderProof() + `<div class="card"><b>🧪 מעבדת אסטרטגיות</b><div style="font-size:14.5px;line-height:1.6;margin-top:6px">${esc(L.conclusion_he)}</div>
     <div class="mut" style="font-size:12px;margin-top:6px">${esc(L.note_he)}</div></div>`;
   for (const [key, title] of [["dev", "חשבונות השוואה · בדיקת walk-forward 7.2023-6.2025"], ["holdout", "חשבונות השוואה · בדיקה עצמאית 7.2025-10.2026"]]) {
     const A = L.accounts?.[key];

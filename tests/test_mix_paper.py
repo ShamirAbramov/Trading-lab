@@ -45,7 +45,7 @@ class MixPaperTest(unittest.TestCase):
         s = MX.summary(b)
         self.assertEqual(s["deposited_ils"], 24000.0)
         self.assertAlmostEqual(s["return_pct"], r0, places=2)                # a deposit is not a profit
-        self.assertAlmostEqual(b["crypto_ils"] / MX.equity(b), 0.629, places=6)
+        self.assertAlmostEqual(b["crypto_ils"] / MX.equity(b), MX.W_CRYPTO * (1 - MX.W_BTC), places=6)   # 27.12: sleeves from 28.12; low-vol not started here
         MX.deposit_due(b, date(2027, 2, 20))
         self.assertEqual(MX.summary(b)["deposited_ils"], 24000.0)
 

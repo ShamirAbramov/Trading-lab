@@ -173,6 +173,11 @@ def position_ils(home: str) -> float:
     return max(0.0, (START_ILS + ((doc.get("summary") or {}).get("pnl_ils") or 0.0)) / 2)
 
 
+# Owner 26.12 "להקטין ולהכניס": from 28.12 each Tel Aviv trade is at most ₪3,000 (it was ~₪9,100: the whole account
+# over the day's 2 trades) until the paper scoreboard shows the method winning (since 14.12: 28 trades, +0.08% a trade,
+# 95% range -0.30% to +0.46%).
+SMALL_TRADE_SINCE = "2026-12-28"
+SMALL_TRADE_ILS = 3000.0
 WHOLE_ACCOUNT_SINCE = "2026-12-14"   # owner's yes 14.12: the whole account each day, split over the day's trades,
 WHOLE_MAX_STOCK = 0.5                # at most half the account in one stock (5 years: CAGR +24%, worst drop -13%)
 
@@ -190,7 +195,10 @@ def day_size(day: str, budget: float, n: int, cap: Optional[float], equity: Opti
         if n <= 0:
             return 0.0
         half = WHOLE_MAX_STOCK * (equity if equity else budget)
-        return max(0.0, min(budget / n, half))
+        size = max(0.0, min(budget / n, half))
+        if day >= SMALL_TRADE_SINCE:                    # owner 26.12 "להקטין ולהכניס": until the record shows an edge
+            size = min(size, SMALL_TRADE_ILS)
+        return size
     return trade_size(budget, n, cap)
 
 
@@ -234,6 +242,26 @@ def evaluate(provider, day: str, p: List[dict], mult: float = 1.0, position: flo
         if fixed_sizes is not None and r["symbol"] not in fixed_sizes:
             continue
         if improved and r.get("skip"):
+            continue
+        lv = (live or {}).get(r["symbol"]) or {}
+        if fixed_sizes is not None and lv.get("entry_after"):
+            # Late entry (from 25.12): the robot traded what it saw on the 5-minute bars, so the booking is that row.
+            # Yahoo's daily .TA bar can differ from the 10:00 bar (25.12: ICL open=close=1481 vs 1502 at 10:00) and
+            # must not re-test the gap or drop an admitted trade.
+            pend = bool(lv.get("entry_pending"))
+            t = dict(symbol=r["symbol"], name=r["name"], side=lv["side"], open=lv["open"], close=lv.get("last"),
+                     implied=r["implied"], gap_diff=lv.get("gap_diff"), stop_pct=lv.get("stop_pct"),
+                     entry_after=lv["entry_after"], entry=lv.get("entry"), entry_at=lv.get("entry_at"),
+                     ret_pct=0.0 if pend else round(lv.get("ret_pct", 0.0) - COST, 3),
+                     exit="no_fill" if pend else (lv.get("exit_reason") or "close"))
+            for k in ("review_at", "desk_mult", "ret_at_review", "manage", "detection_time", "execution_basis", "exited_at"):
+                if lv.get(k) is not None:
+                    t[k] = lv[k]
+            if lv.get("opened"):
+                t["opened_at"] = lv["opened"]
+            if lv.get("size_after_ils") is not None:
+                t["desk_active"] = True
+            trades.append(t)
             continue
         try:
             bars = provider.daily(r["ta"], d - timedelta(days=5), d + timedelta(days=1)).bars
@@ -335,6 +363,23 @@ def save_watch(home, day, rows, now):
     _finish(home, doc)
 
 
+FREEZE_EXITS_SINCE = "2026-12-30"   # 29.12: the ICL exit was alerted at -0.39% and booked at -0.33% minutes later, because
+# Yahoo revised the 10:25 bar after it had ended (27.12: ~4% of stored 5-minute bars were revised within 15 minutes).
+# From this day a trade that has exited keeps the exit it was first given; later bar revisions no longer change it.
+
+
+def freeze_exits(day: str, live: Dict[str, dict], old: Dict[str, dict]) -> Dict[str, dict]:
+    """A row that already exited (same side and fill as before) keeps its first exit, price and result."""
+    if day < FREEZE_EXITS_SINCE:
+        return live
+    out = dict(live)
+    for sym, row in live.items():
+        o = (old or {}).get(sym) or {}
+        if o.get("exited_at") and o.get("side") == row.get("side") and o.get("entry_at") == row.get("entry_at"):
+            out[sym] = dict(o)
+    return out
+
+
 def save_live(home, day, live, now):
     """During the Tel Aviv session: the trades the robot opened at the open, with their latest price."""
     doc = read_json(_path(home)) or dict(days={})
@@ -415,6 +460,8 @@ def live_rows(provider, il_day, plan_rows, budget, cap, mult=1.0, equity=None, m
             continue
         today = [b for b in bars if b.time.astimezone(il).date().isoformat() == il_day
                  and (il_day < PREOPEN_FIX_SINCE or b.time.astimezone(il).hour >= 10)]
+        if il_day >= COMPLETE_BARS_SINCE:
+            today = complete_bars(today, _now())
         if not today:          # 22.12: Yahoo now adds a 09:55 pre-open bar with no volume, which made the guard
             continue           # below drop every stock (21-22.12). From 23.12 bars before 10:00 are ignored.
         unit = r.get("unit") or 1.0
@@ -434,8 +481,10 @@ def live_rows(provider, il_day, plan_rows, budget, cap, mult=1.0, equity=None, m
             k0 = next((k for k, b in enumerate(today) if b.time >= at), None)
             if k0 is None:
                 k0, pending = len(today), True
+            elif not today[k0].open:
+                k0, pending = len(today), True             # Dot #50: a bar with no open is no fill evidence
             else:
-                o = today[k0].open or o                     # the late fill: first bar from the decision on
+                o = today[k0].open                         # the late fill: first bar from the decision on
         ret = 0.0 if pending else 100 * (last / o - 1) * sign
         exited, reason, path, stop = None, None, [], None
         if improved:                                       # sell when the price reaches the New York price
@@ -550,6 +599,29 @@ def _day_stop(trig: Dict[str, dict], equity: float, target: Optional[float] = No
                 t["ret_pct"], t["exited_at"], t["exit_reason"] = round(r, 3), tm, "day_target"
             return tm
     return None
+
+
+COMPLETE_BARS_SINCE = "2026-12-29"   # 28.12: Yahoo's newest 5-minute bar is still forming and carries the time of its
+# last trade (10:17, 10:18), not 10:15. The live book took it as the late-entry fill and as a VWAP exit ("out at
+# 10:22"), then, once the real 10:20 bar came, moved the entry and undid the exit (+₪0 became +₪4). From this day only
+# bars that start on a 5-minute mark and have ended count, so a decision once shown is never redone with later data.
+
+
+def _now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def complete_bars(bars, now: datetime):
+    """The 5-minute bars that have ended by `now` and start on a 5-minute mark (Yahoo's forming bar dropped)."""
+    out = []
+    for b in bars:
+        t = b.time.astimezone(timezone.utc)
+        if t.minute % 5 or t.second or t.microsecond:
+            continue
+        if t + timedelta(minutes=5) > now:
+            continue
+        out.append(b)
+    return out
 
 
 VWAP_EXIT_SINCE = "2026-12-15"   # early exit when the price loses VWAP (see live_rows)
@@ -701,9 +773,36 @@ def live_alerts(il_day: str, live: Dict[str, dict], old: Dict[str, dict], advice
     resized = [t for s, t in live.items() if s in old and old[s].get("size_ils") and t.get("size_ils") != old[s]["size_ils"]]
     fix = ("\nהסכומים עודכנו (כסף היום מתחלק בין כל העסקאות של הפתיחה): "
            + " · ".join(f"{t['name']} ₪{t['size_ils']:,}" for t in resized)) if resized else ""
+    close_hm = "13:50" if date.fromisoformat(il_day).weekday() == 4 else "17:25"   # Friday session (Dot #50)
     for sym, t in live.items():
         verb = "קנה" if t["side"] == "קנייה" else "מכר בחסר"
         simulated = t.get("execution_basis") == "simulated_open_model"
+        if t.get("entry_after"):
+            # Late entry (Dot #50): no "bought" while the fill is pending; one paper-only message at the modeled fill
+            # (entry price and time), also when first seen already exited; the exit message uses the same entry.
+            if t.get("entry_pending") or not t.get("entry"):
+                continue
+            was = old.get(sym) or {}
+            if not was.get("entry") or was.get("entry_pending"):
+                head = (f"כניסה מדומה: ₪{t['entry']:,.2f} ב-{_il_hm(t.get('entry_at'))} (פתיחה ₪{t['open']:,.2f}) · סכום ₪{t['size_ils']:,}\n"
+                        f"לפי ניו יורק המחיר צריך להיות ₪{t['implied']:,.2f} (פער בפתיחה {abs(t['gap_diff']):.1f}%)")
+                if t.get("exited_at"):
+                    body = (head + f"\nכבר יצא ב-{_il_hm(t['exited_at'])}: {EXIT_HE.get(t.get('exit_reason'), t.get('exit_reason') or '')}"
+                            f" · תוצאה {_pnl(t)}")
+                    title = f"🇮🇱 הרובוט {verb} {t['name']} ויצא · {_pnl(t)} (נייר)"
+                else:
+                    body = (head + f"\nיוצאים לבד כשהמחיר מגיע ל-₪{t['implied']:,.2f}, או בסגירה ({close_hm})"
+                            + (f"\nסטופ מגן: {t['stop_pct']:.1f}% מהכניסה" if t.get("stop_pct") else "")
+                            + f" · עכשיו: ₪{t['last']:,.2f} ({t['ret_pct']:+.2f}%)")
+                    title = f"🇮🇱 הרובוט {verb} {t['name']} · ₪{t['size_ils']:,} (נייר)"
+                body += f"\nכניסה מאוחרת: הוחלט ב-{_il_hm(t.get('entry_after'))}, מילוי מודל מהנר הראשון אחרי ההחלטה. לא בוצעה פקודה אמיתית."
+                out.append((f"tase-live-{il_day}-{sym}", title, body + fix))
+                fix = ""
+            elif t.get("exited_at") and not was.get("exited_at"):
+                body = (f"יציאה ב-{_il_hm(t['exited_at'])}: {EXIT_HE.get(t.get('exit_reason'), t.get('exit_reason') or '')}\n"
+                        f"כניסה ₪{t['entry']:,.2f} ב-{_il_hm(t.get('entry_at'))} · סכום ₪{t['size_ils']:,} · תוצאה {_pnl(t)}")
+                out.append((f"tase-exit-{il_day}-{sym}", f"🇮🇱 הרובוט יצא מ{t['name']} · {_pnl(t)} (נייר)", body))
+            continue
         if sym not in old:
             head = (f"מחיר פתיחה: ₪{t['open']:,.2f} · סכום ₪{t['size_ils']:,}\n"
                     f"לפי ניו יורק המחיר צריך להיות ₪{t['implied']:,.2f} (פער {abs(t['gap_diff']):.1f}%)")
@@ -713,8 +812,8 @@ def live_alerts(il_day: str, live: Dict[str, dict], old: Dict[str, dict], advice
                 title = f"🇮🇱 הרובוט {verb} {t['name']} ויצא · {_pnl(t)}"
             else:
                 body = (head + "\n"
-                        + (f"יוצאים לבד כשהמחיר מגיע ל-₪{t['implied']:,.2f}, או בסגירה (17:25)" if improved
-                           else "יוצאים לבד בסגירה (17:25)")
+                        + (f"יוצאים לבד כשהמחיר מגיע ל-₪{t['implied']:,.2f}, או בסגירה ({close_hm})" if improved
+                           else f"יוצאים לבד בסגירה ({close_hm})")
                         + (f"\nסטופ מגן: {t['stop_pct']:.1f}% מהכניסה · עצירה לכל היום בהפסד 2% מהחשבון"
                            if t.get("stop_pct") else "")
                         + f" · עכשיו: ₪{t['last']:,.2f} ({t['ret_pct']:+.2f}%)"

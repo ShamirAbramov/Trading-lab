@@ -169,9 +169,9 @@ class RobotTest(unittest.TestCase):
 
 
 class ImprovementsTest(unittest.TestCase):
-    def test_new_york_paper_trading_on(self):
-        import tradinglab.robot as rmod                  # owner 21.12 "תבצע עסקאות, זה גם ככה כסף וירטואלי"
-        self.assertTrue(rmod.US_TRADING)
+    def test_new_york_tracking_only(self):
+        import tradinglab.robot as rmod                  # 27.12 owner "אנחנו רוצים כמה שפחות הפסדים" (21.12 was on)
+        self.assertFalse(rmod.US_TRADING)
 
     def test_tase_fixed_amount_per_trade(self):
         from tradinglab import tase
@@ -262,10 +262,12 @@ def test_tel_aviv_log_shows_the_real_exit(tmp_path):
     assert "סגירה ₪10.5" in notes["OLD"] and "סגירה ₪10.3" in notes["CLS"]
 
 
-def test_tel_aviv_reserve_frees_new_york_cash_from_16(tmp_path):
+def test_tel_aviv_reserve_frees_new_york_cash_from_16(tmp_path, monkeypatch):
     # 22.12: owner "תל אביב מחזיקה את כל הכסף עד 16:00". Tel Aviv reserved the whole account in the morning and its evening run releases it only from 17:40,
     # so New York's first allowed entries (17:30 Israel time, an hour after the open) found no free cash.
     from datetime import datetime, timezone
+    from tradinglab import robot as _r
+    monkeypatch.setattr(_r, "US_TRADING", True)         # the cash rule itself, as when New York trades
     from tradinglab.robot import Robot
     bot = Robot(str(tmp_path))
     bot.reserve_tase("2026-12-22", 1.0, now=datetime(2026, 12, 22, 7, 15, tzinfo=timezone.utc))

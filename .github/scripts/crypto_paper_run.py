@@ -35,6 +35,18 @@ def btc_daily_closes(end_day):
     return [float(r[4]) for r in rows if datetime.fromtimestamp(r[0], timezone.utc) < end_day]
 
 
+NYZ = __import__("zoneinfo").ZoneInfo("America/New_York")
+
+
+def btc_daily_bars(now):
+    """UTC daily BTC-USD bars {day, open, close}, the last 160 days, finished days plus today's (its open is final)."""
+    url = (f"https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=86400"
+           f"&start={(now - timedelta(days=160)).strftime('%Y-%m-%dT%H:%M:%SZ')}&end={now.strftime('%Y-%m-%dT%H:%M:%SZ')}")
+    rows = sorted(json.loads(http.get(url, headers=H).decode()), key=lambda r: r[0])
+    return [dict(day=datetime.fromtimestamp(r[0], timezone.utc).date().isoformat(), open=float(r[3]), close=float(r[4]))
+            for r in rows]
+
+
 UNIVERSE_PATH = os.environ.get("CRYPTO_UNIVERSE", os.path.join("lab", "crypto_paper", "universe.json"))
 
 
@@ -91,8 +103,58 @@ def update_mix(lbook):
     except Exception as e:
         print("MIX yahoo failed", repr(e)[:120], flush=True)
     MX.deposit_due(mx, CP.now_utc().astimezone(MX.IL).date())
+    MX.start_btc(mx, CP.now_utc().date().isoformat())
+    if mx.get("btc_started"):
+        try:                                               # owner 27.12: BTC trend sleeve (UTC days, Coinbase daily)
+            MX.add_btc(mx, btc_daily_bars(CP.now_utc()))
+        except Exception as e:
+            print("MIX btc failed", repr(e)[:120], flush=True)
+    MX.start_lowvol(mx, CP.now_utc().date().isoformat())
+    if mx.get("lowvol") is not None:
+        try:                                               # owner 27.12: S&P 500 low-volatility sleeve (30%)
+            print("MIX lowvol", json.dumps(lowvol_step(mx, MX, YahooProvider(http))), flush=True)
+        except Exception as e:
+            print("MIX lowvol failed", repr(e)[:160], flush=True)
     MX.save(MIX_PATH, mx)
     print("MIX", json.dumps(MX.summary(mx)), flush=True)
+
+
+def _completed(series, now_ny):
+    """{day: close} of completed New York sessions: before today, or today once it is 16:30 New York time."""
+    out = {}
+    for b in getattr(series, "bars", series):
+        d = b.time.astimezone(NYZ).date()
+        if (d < now_ny.date() or now_ny.hour * 60 + now_ny.minute >= 16 * 60 + 30) and b.close and b.close > 0:
+            out[d.isoformat()] = float(b.close)
+    return out
+
+
+def lowvol_step(mx, MX, yp):
+    from datetime import date
+    from tradinglab.data.sp500 import SP500
+    sl = mx["lowvol"]
+    now_ny = CP.now_utc().astimezone(NYZ)
+    spy = _completed(yp.daily("SPY", now_ny.date() - timedelta(days=10), now_ny.date()), now_ny)
+    if not spy:
+        return dict(skipped="no completed session")
+    session = max(spy)
+    if session < mx["lowvol_started"]:
+        return dict(skipped=f"waiting for the first session from {mx['lowvol_started']}")
+    need_signal = MX.LV.signal_due(sl, session)
+    names = sorted(SP500) if need_signal else sorted(set(sl["units"]) | set((sl.get("pending") or {}).get("picks") or []))
+    closes, last = {}, {}
+    for sym in names:
+        try:
+            c = _completed(yp.daily(sym, now_ny.date() - timedelta(days=110), now_ny.date()), now_ny)
+        except Exception:
+            continue
+        if session in c:
+            last[sym] = c[session]
+            closes[sym] = [c[k] for k in sorted(c) if k <= session]
+    if need_signal and len(closes) < 0.8 * len(names):    # a pick from a partial list would not be the rule
+        return dict(session=session, skipped=f"only {len(closes)}/{len(names)} members priced; retry next run")
+    out = MX.update_lowvol(mx, session, closes if need_signal else {}, last)
+    return dict(session=session, priced=len(last), asked=len(names), result=out)
 
 
 def kick_smallcap(now, state):

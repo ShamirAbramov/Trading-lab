@@ -290,6 +290,9 @@ def cmd_paper(a):
         print(json.dumps(c.tase_evening(), ensure_ascii=False))
     elif a.action == "missed":
         print(json.dumps(c.missed(), ensure_ascii=False))
+    elif a.action == "scoreboard":                         # read-only: every paper book's record vs zero
+        from . import scoreboard
+        print(json.dumps(scoreboard.build(c.ws.home), ensure_ascii=False))
     elif a.action == "strategy-track":
         print(json.dumps(c.strategy_track(), ensure_ascii=False))
     elif a.action == "opening":
@@ -573,7 +576,7 @@ def main(argv=None):
     add_daily_mean_arguments(p)
     p = sub.add_parser("alert-test", help="send a test notification"); common(p, False, False); p.set_defaults(fn=cmd_alert_test)
     p = sub.add_parser("cloud", help="GitHub Actions jobs: run | research | site | kill | test-alert"); common(p, True, False)
-    p.add_argument("action", choices=["run", "research", "site", "kill", "test-alert", "demo-signal", "session", "watch", "premarket", "afterhours", "tase-morning", "tase-evening", "tase-live", "missed", "strategy-track", "opening", "universe", "agents", "ml-train", "charts"])
+    p.add_argument("action", choices=["run", "research", "site", "kill", "test-alert", "demo-signal", "session", "watch", "premarket", "afterhours", "tase-morning", "tase-evening", "tase-live", "missed", "strategy-track", "opening", "universe", "agents", "ml-train", "charts", "scoreboard"])
     p.add_argument("--out", default="site"); p.add_argument("--on", action="store_true")
     p.set_defaults(fn=cmd_cloud)
     from .brain.cli import add_parser as _brain
