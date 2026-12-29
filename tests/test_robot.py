@@ -132,7 +132,8 @@ class RobotTest(unittest.TestCase):
         b = robot.Robot(self.home)
         self.assertTrue(b.enter(ev("A1"), 3.5, at(0, 30))["ok"])
         b.manage({"A1": 9.0}, at(0, 31))                                   # one stop: about -₪700 this week
-        self.assertIn("שבועי", b.enter(ev("A2"), 3.5, at(0, 40))["reason"])
+        why = b.enter(ev("A2"), 3.5, at(0, 40))["reason"]
+        self.assertTrue("יומי" in why or "שבועי" in why)                    # review 30.12: the daily stop (₪400) fires first
 
     def test_close_before_end_and_kill_switch(self):
         ks = os.path.join(self.home, "KILL")

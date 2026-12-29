@@ -16,3 +16,7 @@ def test_sell_without_fx_uses_valuation_fx():
         b._sell("XYZ", b.s["positions"]["XYZ"], 100.0, "time", datetime(2026, 12, 30, 20, 0, tzinfo=timezone.utc))
         got = b.s["cash_ils"] - cash0
         assert 3000 < got < 3200          # 10 x ~$100 x 3.2, not x 3.6 (= 3600)
+
+
+def test_daily_stop_fires_before_weekly():
+    assert R.DAILY_LOSS_ILS < R.WEEKLY_LOSS_ILS

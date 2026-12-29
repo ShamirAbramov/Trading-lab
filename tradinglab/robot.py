@@ -40,7 +40,7 @@ DEFAULT_FX = 3.3
 RISK_FRACTION = 0.025      # risk per trade = 2.5% of the robot's CURRENT equity: grows with profits, shrinks with losses
 MAX_POSITION_FRACTION = 1 / 3   # one breakout may use at most a third of the account, so 3 can run at once
 MIN_FILL_FRACTION = 0.5    # skip a leftover position smaller than half of what the rule asks for
-DAILY_LOSS_ILS = 1000.0
+DAILY_LOSS_ILS = 400.0         # review 30.12 (proposal): 2% of ILS 20,000, below the weekly ILS 600 so it can fire first (was 1000)
 WEEKLY_LOSS_ILS = 600.0        # 3% of ₪20,000, the old engine's weekly limit (engine/risk.py)
 MAX_DRAWDOWN_FRACTION = 0.10   # 10% below the highest equity, the old engine's drawdown halt
 DAY_TARGET_ILS = 200.0         # owner 20.12 "מגיעים ליעד שלנו ומפסיקים לאותו היום", amount "₪200": once today's booked
