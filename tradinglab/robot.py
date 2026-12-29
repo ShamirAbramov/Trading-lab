@@ -91,6 +91,16 @@ TASE_TRACK_ONLY_UNTIL = "2026-12-24"   # owner 24.12 15:08 "תל אביב תסח
 TASE_LATE_SINCE = "2026-12-25"
 TASE_LATE_UNTIL_MIN = 10 * 60 + 40
 TASE_TRACK_ONLY_WHY = "תל אביב במעקב בלבד: הנתונים מגיעים באיחור של כ-17 דקות (החלטה 24.12)"
+# Owner 29.12 "כן, למעקב בלבד": from this day Tel Aviv records its signals only (no cash reserved, nothing admitted or
+# booked), because the method lost after costs: 118 entries over 59 sessions, -0.16% a trade, -ILS 576 at ILS 3,000
+# (experiments/ta_exit_5m.py). It goes back to paper trading only on the owner's word after 40 tracked trades whose
+# average is positive after 0.2% costs (measured from the saved 5-minute bars with the same entry and exit rules).
+TASE_WATCH_ONLY_SINCE = "2026-12-30"
+TASE_WATCH_ONLY_WHY = "תל אביב במעקב בלבד: השיטה הפסידה אחרי עלויות ב-59 ימים (החלטה 29.12)"
+
+
+def tase_track_only(day: str) -> bool:
+    return TASE_TRACK_ONLY_SINCE <= day <= TASE_TRACK_ONLY_UNTIL or day >= TASE_WATCH_ONLY_SINCE
 TASE_FRACTION = 1.0        # Tel Aviv may use the whole free cash (New York is tracking-only); each trade a fixed
                            # tase.TRADE_ILS. (Was 0.5 while New York shared the cash. A 1.0 test on 9.12 looked great
                            # only because of thin stocks, which tase.MIN_TURNOVER_ILS now filters out.)
@@ -251,7 +261,7 @@ class Robot:
         d = self.s["days"].setdefault(day, dict(entries=0, pnl_ils=0.0, halted=None))
         if d.get("tase_admissions") is not None:
             return d["tase_admissions"]
-        if TASE_TRACK_ONLY_SINCE <= day <= TASE_TRACK_ONLY_UNTIL:   # owner 24.12: Tel Aviv tracking only
+        if tase_track_only(day):                                    # owner 24.12 and from 30.12: tracking only
             d["tase_admissions"], d["tase_admission_refs"], d["tase_admission_at"] = {}, {}, now.isoformat()
             return d["tase_admissions"]
         slots = self.remaining_entries(day, "tase")
@@ -292,8 +302,9 @@ class Robot:
         r = self.s.get("tase_reserved") or {}
         if r.get("day") == day:
             return r["ils"]
-        if TASE_TRACK_ONLY_SINCE <= day <= TASE_TRACK_ONLY_UNTIL:
-            self.s["tase_reserved"] = dict(day=day, ils=0.0, blocked=TASE_TRACK_ONLY_WHY)
+        if tase_track_only(day):
+            why = TASE_WATCH_ONLY_WHY if day >= TASE_WATCH_ONLY_SINCE else TASE_TRACK_ONLY_WHY
+            self.s["tase_reserved"] = dict(day=day, ils=0.0, blocked=why)
             return 0.0
         why = self.guard(now or datetime.now(cal.ET), day)
         if why:
