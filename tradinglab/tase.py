@@ -363,6 +363,23 @@ def save_watch(home, day, rows, now):
     _finish(home, doc)
 
 
+FREEZE_EXITS_SINCE = "2026-12-30"   # 29.12: the ICL exit was alerted at -0.39% and booked at -0.33% minutes later, because
+# Yahoo revised the 10:25 bar after it had ended (27.12: ~4% of stored 5-minute bars were revised within 15 minutes).
+# From this day a trade that has exited keeps the exit it was first given; later bar revisions no longer change it.
+
+
+def freeze_exits(day: str, live: Dict[str, dict], old: Dict[str, dict]) -> Dict[str, dict]:
+    """A row that already exited (same side and fill as before) keeps its first exit, price and result."""
+    if day < FREEZE_EXITS_SINCE:
+        return live
+    out = dict(live)
+    for sym, row in live.items():
+        o = (old or {}).get(sym) or {}
+        if o.get("exited_at") and o.get("side") == row.get("side") and o.get("entry_at") == row.get("entry_at"):
+            out[sym] = dict(o)
+    return out
+
+
 def save_live(home, day, live, now):
     """During the Tel Aviv session: the trades the robot opened at the open, with their latest price."""
     doc = read_json(_path(home)) or dict(days={})
