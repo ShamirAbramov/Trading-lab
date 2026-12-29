@@ -92,9 +92,12 @@ for d, xs in byd.items():
     taken += sorted(xs, key=lambda s: -abs(s["gap"]))[:2]
 
 
+ENTRY_AT = os.environ.get("ENTRY_AT", "10:20")   # 29.12 delay check: "10:00" = the open itself, "10:05", "10:10"
+
+
 def simulate(s, v):
     bars = s["bars"]
-    k0 = next((i for i, b in enumerate(bars) if b.time.astimezone(IL).strftime("%H:%M") >= "10:20"), None)
+    k0 = next((i for i, b in enumerate(bars) if b.time.astimezone(IL).strftime("%H:%M") >= ENTRY_AT), None)
     if k0 is None:
         return None
     e = bars[k0].open
@@ -145,5 +148,5 @@ for v in "ABCDE":
                                       win=round(100 * sum(r > 0 for r in rr) / len(rr)) if rr else None,
                                       total_ils=round(sum(day.values())), worst_day_ils=round(min(day.values())) if day else None,
                                       max_dd_ils=round(dd), by_month_ils={k: round(x) for k, x in sorted(mon.items())})
-print("EXIT_JSON", json.dumps(res), flush=True)
+print("EXIT_JSON", ENTRY_AT, json.dumps(res), flush=True)
 print("DAYS", len({s["d"] for s in taken}), "first", str(min(s["d"] for s in taken)), "last", str(max(s["d"] for s in taken)))
