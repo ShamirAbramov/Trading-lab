@@ -92,7 +92,7 @@ for d, xs in byd.items():
     taken += sorted(xs, key=lambda s: -abs(s["gap"]))[:2]
 
 
-ENTRY_AT = os.environ.get("ENTRY_AT", "10:20")   # 29.12 delay check: "10:00" = the open itself, "10:05", "10:10"
+ENTRY_AT = sys.argv[1] if len(sys.argv) > 1 else os.environ.get("ENTRY_AT", "10:20")   # 29.12 delay check: "10:00" = the open itself, "10:05", "10:10"
 
 
 def simulate(s, v):
