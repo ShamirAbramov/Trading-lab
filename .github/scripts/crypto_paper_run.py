@@ -154,7 +154,8 @@ def lowvol_step(mx, MX, yp):
     if need_signal and len(closes) < 0.8 * len(names):    # a pick from a partial list would not be the rule
         return dict(session=session, skipped=f"only {len(closes)}/{len(names)} members priced; retry next run")
     out = MX.update_lowvol(mx, session, closes if need_signal else {}, last)
-    return dict(session=session, priced=len(last), asked=len(names), result=out)
+    rb = MX.rebalance_invvol(mx, session)                 # owner 29.12: once, at the close of INVVOL_SESSION
+    return dict(session=session, priced=len(last), asked=len(names), result=out, invvol=rb)
 
 
 def kick_smallcap(now, state):
