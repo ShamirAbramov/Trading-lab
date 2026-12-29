@@ -64,7 +64,15 @@ def sp500():
     html = urllib.request.urlopen(req, timeout=30).read().decode("utf8")
     tab = html[html.index('id="constituents"'):]
     tab = tab[:tab.index("</table>")]
-    syms = re.findall(r'<td><a[^>]*class="external text"[^>]*>([A-Z.]+)</a>', tab)
+    syms = []
+    for row in tab.split("<tr")[1:]:
+        m = re.search(r"<td[^>]*>(.*?)</td>", row, re.S)
+        if m:
+            t = re.sub(r"<[^>]+>", "", m.group(1)).strip()
+            if re.fullmatch(r"[A-Z][A-Z.]{0,6}", t):
+                syms.append(t)
+    if len(syms) < 400:
+        raise SystemExit(f"S&P 500 list parse failed: {len(syms)}")
     return sorted({x.replace(".", "-") for x in syms})
 
 
