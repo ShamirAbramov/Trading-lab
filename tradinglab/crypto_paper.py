@@ -27,6 +27,9 @@ FEE = 0.001                 # per side (exchange taker fee)
 # (experiments/crypto_fee_sens.py): small-account maker 0.08% for resting limits (the limit rule's entry and its
 # target), taker 0.10% for market orders (stops, time exits, the flush rule's entries).
 FEE_MAKER, FEE_TAKER = 0.0008, 0.0010
+# Review 30.12 (proposal, off until the owner says yes): market exits (stop, time) pay 0.1% slippage on top of the
+# taker fee, like the fill-bar stop already does. Set EXIT_SLIP_SINCE to a date to switch it on for trades entered then.
+EXIT_SLIP, EXIT_SLIP_SINCE = 0.001, None
 DROP, VOL_MULT = 0.05, 10.0
 TARGET, STOP, HOLD_MIN = 0.05, 0.04, 30
 # Owner 23.12 ("כן, להעביר"; rule of the same day: no fixed symbol list in any test or robot): the coins are picked
@@ -220,6 +223,8 @@ def manage(book: dict, coin: str, bars_after: List[dict], now: datetime) -> List
             fee_in = FEE_MAKER if limit_entry else FEE_TAKER
             fee_out = FEE_MAKER if (why == "target" and limit_entry) else FEE_TAKER
             ret = px / t["entry"] - 1 - fee_in - fee_out
+            if EXIT_SLIP_SINCE and why in ("stop", "time") and t["entered_at"][:10] >= EXIT_SLIP_SINCE:
+                ret -= EXIT_SLIP
             t.update(exit=round(px, 8), exit_reason=why, closed_at=now.isoformat(), ret_pct=round(100 * ret, 3),
                      pnl_ils=round(t["size_ils"] * ret, 2))
             book["open"].remove(t)

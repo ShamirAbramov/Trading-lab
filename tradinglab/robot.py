@@ -564,7 +564,7 @@ class Robot:
         # A missing quote must never prevent an existing simulated position from exiting.
         slip = _adverse_slippage(price, "sell", bidask, _minutes_from_open(now))
         px = round(max(0., price - slip), 4)
-        fx = p.get("fx") or 3.6
+        fx = p["fx"] if self.valid_fx(p.get("fx")) else self.valuation_fx()   # was a fixed 3.6 (review 30.12)
         proceeds = p["shares"] * px - _fee(p["shares"])
         self.s["cash_ils"] += proceeds * fx
         pnl_usd = proceeds - (p["shares"] * p["entry"] + _fee(p["shares"]))
