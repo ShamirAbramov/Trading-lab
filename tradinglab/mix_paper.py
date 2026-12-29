@@ -41,6 +41,15 @@ LOWVOL_SINCE = "2026-12-28"
 W_LOWVOL = 0.30
 
 
+# Owner 29.12 "חלוקה שמפסידה פחות": from the close of INVVOL_SESSION the four sleeves take inverse-volatility weights
+# (experiments/combo_walkforward.py W2, the weights it used for 2026, from monthly returns before 2026: 2023-26
+# +2.08% a month, worst month -6.6%, drawdown -11.2%, vs +2.97% / -9.7% / -18% for the weights above). The switch is
+# fixed here ahead of that session and booked at its close, like a low-volatility entry; buying the extra
+# low-volatility share costs 0.1% of the amount added.
+INVVOL_SESSION = "2026-12-30"
+W_INVVOL = dict(crypto=0.158, ny=0.119, btc=0.139, lowvol=0.584)
+
+
 def weights_on(day: str) -> Dict[str, float]:
     if day >= BTC_SINCE:
         k = W_LOWVOL if day >= LOWVOL_SINCE else 0.0
@@ -84,7 +93,7 @@ def deposit_due(book: dict, today: date) -> None:
             _month_mark(book, d)
             book["units"] += DEPOSIT_ILS / nav(book)
             tot = equity(book) + DEPOSIT_ILS
-            w = weights_on(d)
+            w = dict(W_INVVOL) if book.get("invvol_done") else weights_on(d)
             if book.get("lowvol") is None and w["lowvol"]:   # a sleeve not started yet takes no share
                 w = {k: (v / (1 - w["lowvol"]) if k != "lowvol" else 0.0) for k, v in w.items()}
             book["crypto_ils"], book["ny_ils"] = tot * w["crypto"], tot * w["ny"]
@@ -189,6 +198,30 @@ def update_lowvol(book: dict, session: str, closes: Dict[str, List[float]], last
         out = dict(signal=session, picks=sl["pending"]["picks"])
     _month_mark(book, session)
     return out
+
+
+def rebalance_invvol(book: dict, session: str) -> Optional[dict]:
+    """At the close of INVVOL_SESSION (once, after that session's marks): move the book to W_INVVOL."""
+    sl = book.get("lowvol")
+    if session < INVVOL_SESSION or book.get("invvol_done") or sl is None or not book.get("btc_started"):
+        return None
+    tot = equity(book)
+    v = LV.value(sl)
+    fee = LV.COST * max(0.0, tot * W_INVVOL["lowvol"] - v)
+    tot2 = tot - fee
+    w = W_INVVOL
+    book["crypto_ils"], book["ny_ils"], book["btc_ils"] = tot2 * w["crypto"], tot2 * w["ny"], tot2 * w["btc"]
+    if v > 0:
+        LV.scale(sl, tot2 * w["lowvol"] / v)
+    else:
+        sl["cash"] = tot2 * w["lowvol"]
+    book["invvol_done"] = session
+    book["weights"] = {k: round(x, 4) for k, x in w.items()}
+    row = dict(day=session, why="owner 29.12: inverse-volatility weights (loses less)", equity_ils=round(tot, 2),
+               cost_ils=round(fee, 2))
+    book.setdefault("rebalances", []).append(row)
+    _month_mark(book, session)
+    return row
 
 
 def add_btc(book: dict, daily: List[dict]) -> List[dict]:
