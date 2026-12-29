@@ -281,3 +281,27 @@ for cost in (0.05, 0.15):
 print("ML_JSON", MODEL, os.environ.get("SEQ", "1"), json.dumps(res), flush=True)
 imp = model.feature_importances_ if hasattr(model, "feature_importances_") else None
 print("FEATURES", NAMES, flush=True)
+
+# ---- diagnostics (added 29.12 19:00Z after the first NY run; descriptive only) ----
+import statistics as _st
+from datetime import datetime as _dt
+_today = _dt.now(IL).date()
+for T in SLOTS:
+    sel = {k: v for k, v in picks.items() if k[1] == T and k[0] < _today}
+    ks = sorted(sel)
+    h = len(ks) // 2
+    def _m(keys, f):
+        return round(_st.mean(f(k) for k in keys), 3)
+    mod = lambda k: _st.mean(r["hold"] for r in sel[k]) - 0.05
+    rnd = lambda k: _st.mean(r["hold"] for r in grp[k]) - 0.05
+    vol = lambda k: _st.mean(r["hold"] for r in sorted(grp[k], key=lambda r: -r["f"]["vol5"])[:5]) - 0.05
+    spy = []
+    for k in ks:
+        b = idx.get(k[0])
+        e = next((x for x in b if x[0] == T), None) if b else None
+        spy.append(100 * (b[-1][4] / e[1] - 1) if e else 0.0)
+    exc = [mod(k) - rnd(k) for k in ks]
+    corr = float(np.corrcoef(exc, spy)[0, 1]) if len(ks) > 2 else 0.0
+    print("DIAG", T, "days", len(ks), "model_hold", _m(ks, mod), "first_half", _m(ks[:h], mod), "second_half", _m(ks[h:], mod),
+          "random", _m(ks, rnd), "top5_vol5", _m(ks, vol), "spy_T_to_close_mean", round(_st.mean(spy), 3),
+          "corr(model-minus-random, spy)", round(corr, 2), flush=True)
