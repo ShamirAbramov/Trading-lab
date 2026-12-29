@@ -1162,6 +1162,7 @@ class Cloud:
             else:
                 live = {}
             bot.save(self.now)
+        live = tase.freeze_exits(day, live, old)
         tase.save_live(self.ws.home, day, live, self.now)
         try:                                               # record-only agent: concentration of today's trades
             from . import desk
