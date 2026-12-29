@@ -74,11 +74,27 @@ class RadarTest(unittest.TestCase):
         b = bars(30)
         e = radar.check("AAA", self.lv, dict(price=self.lv["hod"] * 1.004, day_volume=1.5e6), 60)
         t = b[11].time + timedelta(minutes=3)
-        tracking.record(home, "radar", [radar.as_opportunity(e, t.isoformat())], datetime(2026, 12, 3, 18, tzinfo=timezone.utc))
+        # The live alert must actually have been recorded before the modeled entry.
+        tracking.record(home, "radar", [radar.as_opportunity(e, t.isoformat())], t)
         tracking.update(home, "radar", {"AAA": type("S", (), {"bars": b})()}, datetime(2026, 12, 3, 18, tzinfo=timezone.utc))
         r = tracking.load(home, "radar")[0]
         self.assertEqual(r["entry_time"], b[12].time.isoformat())
+        self.assertEqual(r["entry"], round(b[12].open, 4))
+        self.assertEqual(r["entry_basis"], "post_seen_5m_open_v2")
         self.assertIn(r["status"], ("open", "closed"))
+
+    def test_late_radar_publication_never_backfills_earlier_entry(self):
+        home = tempfile.mkdtemp()
+        b = bars(30)
+        e = radar.check("AAA", self.lv, dict(price=self.lv["hod"] * 1.004, day_volume=1.5e6), 60)
+        t = b[11].time + timedelta(minutes=3)
+        observed = datetime(2026, 12, 3, 18, tzinfo=timezone.utc)
+        tracking.record(home, "radar", [radar.as_opportunity(e, t.isoformat())], observed)
+        tracking.update(home, "radar", {"AAA": type("S", (), {"bars": b})()}, observed)
+        r = tracking.load(home, "radar")[0]
+        self.assertNotIn("entry_time", r)
+        self.assertEqual(r["status"], "waiting")
+        self.assertEqual(r["entry_basis"], "unresolved")
 
     def test_volume_curve(self):
         self.assertAlmostEqual(radar.expected_volume_fraction(0), 0.12)
