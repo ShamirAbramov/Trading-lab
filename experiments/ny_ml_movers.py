@@ -36,7 +36,14 @@ from datetime import datetime
 from statistics import median, pstdev
 from zoneinfo import ZoneInfo
 
-import numpy as np
+try:
+    import numpy as np
+    import sklearn  # noqa: F401
+except ImportError:  # the experiment runner has bare Python
+    import subprocess
+    import sys
+    subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", "numpy", "scikit-learn"])
+    import numpy as np
 from sklearn.ensemble import HistGradientBoostingClassifier
 from sklearn.neural_network import MLPClassifier
 from sklearn.pipeline import make_pipeline
