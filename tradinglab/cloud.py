@@ -1110,8 +1110,8 @@ class Cloud:
             auth = {}
         fx = self._mark_robot_fx(bot, yp.spark(["ILS=X"]).get("ILS=X"))
         eq = bot.equity({}, fx)
-        from .robot import TASE_LATE_SINCE, TASE_LATE_UNTIL_MIN, TASE_TRACK_ONLY_SINCE, TASE_TRACK_ONLY_UNTIL
-        if TASE_TRACK_ONLY_SINCE <= day <= TASE_TRACK_ONLY_UNTIL:   # owner 24.12 "רק מעקב": record, trade nothing
+        from .robot import TASE_LATE_SINCE, TASE_LATE_UNTIL_MIN, tase_track_only
+        if tase_track_only(day):            # owner 24.12 "רק מעקב" and 29.12 "כן, למעקב בלבד": record, trade nothing
             watch = tase.live_rows(yp, day, dd["plan"], 0.0, 0.0, 1.0, equity=eq)
             tase.save_watch(self.ws.home, day, watch, self.now)
             return dict(track_only=True, watch=len(watch), new_alerts=0)
