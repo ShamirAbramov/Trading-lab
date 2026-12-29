@@ -305,3 +305,44 @@ for T in SLOTS:
     print("DIAG", T, "days", len(ks), "model_hold", _m(ks, mod), "first_half", _m(ks[:h], mod), "second_half", _m(ks[h:], mod),
           "random", _m(ks, rnd), "top5_vol5", _m(ks, vol), "spy_T_to_close_mean", round(_st.mean(spy), 3),
           "corr(model-minus-random, spy)", round(corr, 2), flush=True)
+
+# ---- market-neutral check (29.12 21:30Z): subtract beta x SPY from entry to the close. Beta per stock from its 5-minute
+# returns vs SPY over the 10 sessions before the day (known before the decision). Descriptive.
+def _beta(s, d):
+    ds = sorted(bars[s])
+    i = ds.index(d)
+    xs, ys = [], []
+    for dd in ds[max(0, i - 10):i]:
+        a = {x[0]: x[4] for x in bars[s][dd]}
+        m = {x[0]: x[4] for x in idx.get(dd, [])}
+        ks = sorted(set(a) & set(m))
+        for k0, k1 in zip(ks, ks[1:]):
+            xs.append(m[k1] / m[k0] - 1)
+            ys.append(a[k1] / a[k0] - 1)
+    if len(xs) < 100 or np.var(xs) == 0:
+        return 1.0
+    return float(np.cov(xs, ys)[0, 1] / np.var(xs))
+
+
+for T in SLOTS:
+    sel = {k: v for k, v in picks.items() if k[1] == T and k[0] < _today}
+    ks = sorted(sel)
+    out = dict(model_raw=[], model_b1=[], model_beta=[], rnd_beta=[], betas=[])
+    for k in ks:
+        b = idx.get(k[0])
+        e = next((x for x in b if x[0] == T), None) if b else None
+        spy = 100 * (b[-1][4] / e[1] - 1) if e else 0.0
+        for r in sel[k]:
+            be = _beta(r["s"], k[0])
+            out["betas"].append(be)
+            out["model_raw"].append(r["hold"] - 0.05)
+            out["model_b1"].append(r["hold"] - spy - 0.05)
+            out["model_beta"].append(r["hold"] - be * spy - 0.05)
+        sample = random.Random(hash(k) & 0xffff).sample(grp[k], min(25, len(grp[k])))
+        for r in sample:
+            out["rnd_beta"].append(r["hold"] - _beta(r["s"], k[0]) * spy - 0.05)
+    h = len(out["model_beta"]) // 2
+    print("HEDGE", T, {kk: round(float(np.mean(v)), 3) for kk, v in out.items()},
+          "model_beta_halves", round(float(np.mean(out["model_beta"][:h])), 3), round(float(np.mean(out["model_beta"][h:])), 3),
+          "t", round(float(np.mean(out["model_beta"]) / (np.std(out["model_beta"]) / np.sqrt(len(out["model_beta"])))), 2),
+          flush=True)
