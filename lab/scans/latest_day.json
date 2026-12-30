@@ -1,403 +1,18 @@
 {
  "mode": "day",
- "created": "2026-12-30T20:32:54+00:00",
+ "created": "2026-12-30T21:02:53+00:00",
  "universe": 250,
- "fetched": 275,
+ "fetched": 274,
  "passed": 272,
  "synthetic": false,
  "errors": {
-  "VRNS": "intraday data unavailable",
   "ANT": "daily context unavailable",
-  "U": "daily context unavailable",
   "SHW": "daily context unavailable",
   "MDLN": "daily context unavailable",
   "AMT": "daily context unavailable",
   "COR": "daily context unavailable"
  },
- "opportunities": [
-  {
-   "symbol": "TMO",
-   "strategy": "vwap_revert",
-   "strategy_he": "חזרה לממוצע VWAP",
-   "tag": "vwap_revert",
-   "signal_time": "2026-12-30T20:05:00+00:00",
-   "ref_price": 722.03,
-   "stop": 720.89,
-   "target": 727.54,
-   "risk_per_share": 1.14,
-   "reward_r": null,
-   "suggested_qty": 2,
-   "trailing": false,
-   "time_stop": null,
-   "news_level": "low",
-   "news_summary": "לא זוהו אירועי סיכון בדיווחים/כותרות",
-   "earnings_date": null,
-   "synthetic": false,
-   "source": "yahoo",
-   "tags": [
-    "ליד שיא שנתי"
-   ],
-   "agree": [
-    "ema_pullback",
-    "vwap_reclaim",
-    "vwap_revert"
-   ],
-   "agree_n": 3,
-   "small_cap": null,
-   "score": 54.5,
-   "evidence_grade": "negative",
-   "evidence_label": "שלילי בבדיקות — לא מומלץ",
-   "proven": false,
-   "evidence_n": 274,
-   "evidence_mean_r": -0.4322,
-   "evidence_ci_low": -0.5136,
-   "symbol_history": {
-    "n": 1,
-    "mean_r": 0.242
-   },
-   "components": {
-    "evidence": 0.0,
-    "setup": 0.9,
-    "liquidity": 1.0,
-    "news": 1.0
-   },
-   "confluence_bonus": 12.0,
-   "ai_prob": 0.31,
-   "ai_active": false,
-   "ai_analogs": {
-    "n": 40,
-    "win_pct": 35.0,
-    "mean_r": -0.422
-   },
-   "news_24h": {
-    "n": 10,
-    "sentiment": 0.04,
-    "top": "Thermo Fisher (TMO) and ASML Each Had 125 Hedge Fund Holders. ASML Led by $8 Billion in Holdings"
-   },
-   "forecast": {
-    "lines": [
-     "אין כיסוי אנליסטים למניה הזו (נפוץ במניות קטנות) — אין תחזיות לבדוק"
-    ],
-    "tags": [
-     "no_coverage"
-    ],
-    "summary": "תמונה ניטרלית / חסרה"
-   }
-  },
-  {
-   "symbol": "MOD",
-   "strategy": "vwap_revert",
-   "strategy_he": "חזרה לממוצע VWAP",
-   "tag": "vwap_revert",
-   "signal_time": "2026-12-30T20:05:00+00:00",
-   "ref_price": 252.95,
-   "stop": 252.86,
-   "target": 253.44,
-   "risk_per_share": 0.09,
-   "reward_r": null,
-   "suggested_qty": 5,
-   "trailing": false,
-   "time_stop": null,
-   "news_level": "low",
-   "news_summary": "לא זוהו אירועי סיכון בדיווחים/כותרות",
-   "earnings_date": null,
-   "synthetic": false,
-   "source": "yahoo",
-   "tags": [],
-   "agree": [
-    "bb_squeeze",
-    "vwap_revert"
-   ],
-   "agree_n": 2,
-   "small_cap": null,
-   "score": 48.0,
-   "evidence_grade": "negative",
-   "evidence_label": "שלילי בבדיקות — לא מומלץ",
-   "proven": false,
-   "evidence_n": 274,
-   "evidence_mean_r": -0.4322,
-   "evidence_ci_low": -0.5136,
-   "symbol_history": {
-    "n": 1,
-    "mean_r": -1.0
-   },
-   "components": {
-    "evidence": 0.0,
-    "setup": 0.881,
-    "liquidity": 1.0,
-    "news": 1.0
-   },
-   "confluence_bonus": 6.0,
-   "ai_prob": 0.287,
-   "ai_active": false,
-   "ai_analogs": {
-    "n": 40,
-    "win_pct": 32.5,
-    "mean_r": -0.47
-   },
-   "forecast": {
-    "lines": [
-     "אין כיסוי אנליסטים למניה הזו (נפוץ במניות קטנות) — אין תחזיות לבדוק"
-    ],
-    "tags": [
-     "no_coverage"
-    ],
-    "summary": "תמונה ניטרלית / חסרה"
-   }
-  },
-  {
-   "symbol": "HD",
-   "strategy": "vwap_revert",
-   "strategy_he": "חזרה לממוצע VWAP",
-   "tag": "vwap_revert",
-   "signal_time": "2026-12-30T20:10:00+00:00",
-   "ref_price": 324.85,
-   "stop": 324.38,
-   "target": 326.68,
-   "risk_per_share": 0.47,
-   "reward_r": null,
-   "suggested_qty": 4,
-   "trailing": false,
-   "time_stop": null,
-   "news_level": "low",
-   "news_summary": "לא זוהו אירועי סיכון בדיווחים/כותרות",
-   "earnings_date": null,
-   "synthetic": false,
-   "source": "yahoo",
-   "tags": [],
-   "agree": [
-    "vwap_revert"
-   ],
-   "agree_n": 1,
-   "small_cap": null,
-   "score": 45.0,
-   "evidence_grade": "negative",
-   "evidence_label": "שלילי בבדיקות — לא מומלץ",
-   "proven": false,
-   "evidence_n": 274,
-   "evidence_mean_r": -0.4322,
-   "evidence_ci_low": -0.5136,
-   "symbol_history": {
-    "n": 1,
-    "mean_r": -1.0
-   },
-   "components": {
-    "evidence": 0.0,
-    "setup": 1.0,
-    "liquidity": 1.0,
-    "news": 1.0
-   },
-   "ai_prob": 0.383,
-   "ai_active": false,
-   "ai_analogs": {
-    "n": 40,
-    "win_pct": 47.5,
-    "mean_r": -0.296
-   },
-   "news_24h": {
-    "n": 10,
-    "sentiment": 0.07,
-    "top": "Home Depot (HD) Detracted in Q3 Amid Frozen Housing Market Conditions"
-   },
-   "forecast": {
-    "lines": [
-     "אין כיסוי אנליסטים למניה הזו (נפוץ במניות קטנות) — אין תחזיות לבדוק"
-    ],
-    "tags": [
-     "no_coverage"
-    ],
-    "summary": "תמונה ניטרלית / חסרה"
-   }
-  },
-  {
-   "symbol": "PANW",
-   "strategy": "vwap_revert",
-   "strategy_he": "חזרה לממוצע VWAP",
-   "tag": "vwap_revert",
-   "signal_time": "2026-12-30T20:10:00+00:00",
-   "ref_price": 519.69,
-   "stop": 517.71,
-   "target": 529.13,
-   "risk_per_share": 1.98,
-   "reward_r": null,
-   "suggested_qty": 2,
-   "trailing": false,
-   "time_stop": null,
-   "news_level": "low",
-   "news_summary": "לא זוהו אירועי סיכון בדיווחים/כותרות",
-   "earnings_date": null,
-   "synthetic": false,
-   "source": "yahoo",
-   "tags": [],
-   "agree": [
-    "ema_pullback",
-    "orb",
-    "vwap_revert"
-   ],
-   "agree_n": 3,
-   "small_cap": null,
-   "score": 44.8,
-   "evidence_grade": "negative",
-   "evidence_label": "שלילי בבדיקות — לא מומלץ",
-   "proven": false,
-   "evidence_n": 274,
-   "evidence_mean_r": -0.4322,
-   "evidence_ci_low": -0.5136,
-   "symbol_history": null,
-   "components": {
-    "evidence": 0.0,
-    "setup": 0.513,
-    "liquidity": 1.0,
-    "news": 1.0
-   },
-   "confluence_bonus": 12.0,
-   "ai_prob": 0.365,
-   "ai_active": false,
-   "ai_analogs": {
-    "n": 40,
-    "win_pct": 42.5,
-    "mean_r": -0.347
-   },
-   "news_24h": {
-    "n": 25,
-    "sentiment": -0.02,
-    "top": "MSFT AI Chief Warning Leads to PANW and CRWD Stock Upgrade by Analysts as Palo Alto Networks and CrowdStrike Benfeit - FXLeaders"
-   },
-   "forecast": {
-    "lines": [
-     "אין כיסוי אנליסטים למניה הזו (נפוץ במניות קטנות) — אין תחזיות לבדוק"
-    ],
-    "tags": [
-     "no_coverage"
-    ],
-    "summary": "תמונה ניטרלית / חסרה"
-   }
-  },
-  {
-   "symbol": "DHR",
-   "strategy": "vwap_revert",
-   "strategy_he": "חזרה לממוצע VWAP",
-   "tag": "vwap_revert",
-   "signal_time": "2026-12-30T20:05:00+00:00",
-   "ref_price": 236.5,
-   "stop": 236.16,
-   "target": 238.17,
-   "risk_per_share": 0.34,
-   "reward_r": null,
-   "suggested_qty": 6,
-   "trailing": false,
-   "time_stop": null,
-   "news_level": "low",
-   "news_summary": "לא זוהו אירועי סיכון בדיווחים/כותרות",
-   "earnings_date": null,
-   "synthetic": false,
-   "source": "yahoo",
-   "tags": [
-    "ליד שיא שנתי"
-   ],
-   "agree": [
-    "vwap_revert"
-   ],
-   "agree_n": 1,
-   "small_cap": null,
-   "score": 42.0,
-   "evidence_grade": "negative",
-   "evidence_label": "שלילי בבדיקות — לא מומלץ",
-   "proven": false,
-   "evidence_n": 274,
-   "evidence_mean_r": -0.4322,
-   "evidence_ci_low": -0.5136,
-   "symbol_history": null,
-   "components": {
-    "evidence": 0.0,
-    "setup": 0.923,
-    "liquidity": 0.948,
-    "news": 1.0
-   },
-   "ai_prob": 0.259,
-   "ai_active": false,
-   "ai_analogs": {
-    "n": 40,
-    "win_pct": 27.5,
-    "mean_r": -0.514
-   },
-   "forecast": {
-    "lines": [
-     "אין כיסוי אנליסטים למניה הזו (נפוץ במניות קטנות) — אין תחזיות לבדוק"
-    ],
-    "tags": [
-     "no_coverage"
-    ],
-    "summary": "תמונה ניטרלית / חסרה"
-   }
-  },
-  {
-   "symbol": "AXP",
-   "strategy": "vwap_revert",
-   "strategy_he": "חזרה לממוצע VWAP",
-   "tag": "vwap_revert",
-   "signal_time": "2026-12-30T20:10:00+00:00",
-   "ref_price": 301.36,
-   "stop": 300.98,
-   "target": 303.2,
-   "risk_per_share": 0.38,
-   "reward_r": null,
-   "suggested_qty": 4,
-   "trailing": false,
-   "time_stop": null,
-   "news_level": "low",
-   "news_summary": "לא זוהו אירועי סיכון בדיווחים/כותרות",
-   "earnings_date": null,
-   "synthetic": false,
-   "source": "yahoo",
-   "tags": [
-    "מתחת לממוצע 200"
-   ],
-   "agree": [
-    "vwap_revert"
-   ],
-   "agree_n": 1,
-   "small_cap": null,
-   "score": 39.9,
-   "evidence_grade": "negative",
-   "evidence_label": "שלילי בבדיקות — לא מומלץ",
-   "proven": false,
-   "evidence_n": 274,
-   "evidence_mean_r": -0.4322,
-   "evidence_ci_low": -0.5136,
-   "symbol_history": {
-    "n": 1,
-    "mean_r": -1.0
-   },
-   "components": {
-    "evidence": 0.0,
-    "setup": 0.808,
-    "liquidity": 0.985,
-    "news": 1.0
-   },
-   "ai_prob": 0.326,
-   "ai_active": false,
-   "ai_analogs": {
-    "n": 40,
-    "win_pct": 37.5,
-    "mean_r": -0.417
-   },
-   "news_24h": {
-    "n": 15,
-    "sentiment": 0.1,
-    "top": "5 Stocks From Warren Buffett’s Final Portfolio as CEO That Beat Coca-Cola on Dividend Growth"
-   },
-   "forecast": {
-    "lines": [
-     "אין כיסוי אנליסטים למניה הזו (נפוץ במניות קטנות) — אין תחזיות לבדוק"
-    ],
-    "tags": [
-     "no_coverage"
-    ],
-    "summary": "תמונה ניטרלית / חסרה"
-   }
-  }
- ],
+ "opportunities": [],
  "metrics": [
   {
    "symbol": "AAL",
@@ -414,9 +29,9 @@
    "from_52w_high_pct": -35.23,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 12.46500015258789,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": 0.89,
+   "intraday_last": 12.359999656677246,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": 0.04,
    "passed": true
   },
   {
@@ -434,9 +49,9 @@
    "from_52w_high_pct": -4.83,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 339.2650146484375,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.92,
+   "intraday_last": 339.80999755859375,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -0.77,
    "passed": true
   },
   {
@@ -454,9 +69,9 @@
    "from_52w_high_pct": -2.62,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 292.44500732421875,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.78,
+   "intraday_last": 291.9200134277344,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -0.96,
    "passed": true
   },
   {
@@ -474,9 +89,9 @@
    "from_52w_high_pct": -7.96,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 181.86000061035156,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.3,
+   "intraday_last": 181.67999267578125,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -0.39,
    "passed": true
   },
   {
@@ -494,9 +109,9 @@
    "from_52w_high_pct": -15.31,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 110.94499969482422,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": 0.38,
+   "intraday_last": 111.41999816894531,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": 0.81,
    "passed": true
   },
   {
@@ -514,9 +129,9 @@
    "from_52w_high_pct": -18.46,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 229.7899932861328,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": 0.48,
+   "intraday_last": 231.25999450683594,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": 1.13,
    "passed": true
   },
   {
@@ -534,9 +149,9 @@
    "from_52w_high_pct": -42.52,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 201.39500427246094,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -1.63,
+   "intraday_last": 201.72999572753906,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -1.47,
    "passed": true
   },
   {
@@ -554,9 +169,9 @@
    "from_52w_high_pct": -19.07,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 354.2225036621094,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -1.84,
+   "intraday_last": 354.4200134277344,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -1.78,
    "passed": true
   },
   {
@@ -574,9 +189,9 @@
    "from_52w_high_pct": -1.2,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 321.375,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": 0.35,
+   "intraday_last": 321.4100036621094,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": 0.36,
    "passed": true
   },
   {
@@ -594,9 +209,9 @@
    "from_52w_high_pct": -26.26,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 124.66000366210938,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.93,
+   "intraday_last": 125.27999877929688,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -0.44,
    "passed": true
   },
   {
@@ -614,30 +229,10 @@
    "from_52w_high_pct": -60.41,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 194.97999572753906,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -1.97,
+   "intraday_last": 194.9499969482422,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -1.99,
    "passed": true
-  },
-  {
-   "symbol": "ALLT",
-   "date": "2026-12-29",
-   "close": 9.9399995803833,
-   "change_pct": 5.63,
-   "gap_pct": 0.43,
-   "avg_dollar_volume": 3323793,
-   "rvol": 1.41,
-   "atr_pct": 3.71,
-   "rsi14": 68.0,
-   "above_sma50": true,
-   "above_sma200": true,
-   "from_52w_high_pct": -16.61,
-   "source": "yahoo",
-   "synthetic": false,
-   "intraday_last": 10.699999809265137,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": 2.15,
-   "passed": false
   },
   {
    "symbol": "ALNY",
@@ -654,9 +249,9 @@
    "from_52w_high_pct": -59.69,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 172.13999938964844,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": 0.37,
+   "intraday_last": 173.0,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": 0.87,
    "passed": true
   },
   {
@@ -674,9 +269,9 @@
    "from_52w_high_pct": -59.6,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 290.7119140625,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -2.91,
+   "intraday_last": 291.260009765625,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -2.73,
    "passed": true
   },
   {
@@ -694,9 +289,9 @@
    "from_52w_high_pct": -27.57,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 473.2200012207031,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -2.37,
+   "intraday_last": 472.25,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -2.57,
    "passed": true
   },
   {
@@ -714,9 +309,9 @@
    "from_52w_high_pct": -2.44,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 472.7976379394531,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.88,
+   "intraday_last": 472.8900146484375,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -0.86,
    "passed": true
   },
   {
@@ -734,9 +329,9 @@
    "from_52w_high_pct": -4.6,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 271.3999938964844,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -1.03,
+   "intraday_last": 271.70001220703125,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -0.92,
    "passed": true
   },
   {
@@ -754,9 +349,9 @@
    "from_52w_high_pct": -1.99,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 232.8699951171875,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.24,
+   "intraday_last": 233.23500061035156,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -0.09,
    "passed": true
   },
   {
@@ -774,9 +369,9 @@
    "from_52w_high_pct": -12.68,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 77.58999633789062,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -1.01,
+   "intraday_last": 77.75499725341797,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -0.8,
    "passed": true
   },
   {
@@ -794,9 +389,9 @@
    "from_52w_high_pct": -76.95,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 10.98009967803955,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -5.95,
+   "intraday_last": 10.9399995803833,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -6.3,
    "passed": true
   },
   {
@@ -814,9 +409,9 @@
    "from_52w_high_pct": -29.98,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 494.6147766113281,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": 0.14,
+   "intraday_last": 495.1300048828125,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": 0.24,
    "passed": true
   },
   {
@@ -834,9 +429,9 @@
    "from_52w_high_pct": -60.28,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 175.19000244140625,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -3.42,
+   "intraday_last": 175.2899932861328,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -3.36,
    "passed": true
   },
   {
@@ -854,9 +449,9 @@
    "from_52w_high_pct": -31.05,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 1369.1400146484375,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -1.01,
+   "intraday_last": 1367.25,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -1.15,
    "passed": true
   },
   {
@@ -874,9 +469,9 @@
    "from_52w_high_pct": -80.23,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 24.784400939941406,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -5.26,
+   "intraday_last": 25.19499969482422,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -3.69,
    "passed": true
   },
   {
@@ -894,9 +489,9 @@
    "from_52w_high_pct": -19.18,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 393.1050109863281,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -1.66,
+   "intraday_last": 393.4100036621094,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -1.59,
    "passed": true
   },
   {
@@ -914,9 +509,9 @@
    "from_52w_high_pct": -35.4,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 433.69500732421875,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": 0.77,
+   "intraday_last": 433.04998779296875,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": 0.62,
    "passed": true
   },
   {
@@ -934,9 +529,9 @@
    "from_52w_high_pct": -20.1,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 301.7601013183594,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -1.39,
+   "intraday_last": 301.510009765625,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -1.47,
    "passed": true
   },
   {
@@ -954,9 +549,9 @@
    "from_52w_high_pct": -20.71,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 3054.280029296875,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.81,
+   "intraday_last": 3051.010009765625,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -0.92,
    "passed": false
   },
   {
@@ -974,9 +569,9 @@
    "from_52w_high_pct": -36.75,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 160.68499755859375,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.01,
+   "intraday_last": 160.5749969482422,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -0.08,
    "passed": true
   },
   {
@@ -994,9 +589,9 @@
    "from_52w_high_pct": -54.48,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 81.72010040283203,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -1.38,
+   "intraday_last": 81.55000305175781,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -1.59,
    "passed": true
   },
   {
@@ -1014,9 +609,9 @@
    "from_52w_high_pct": -26.79,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 46.744998931884766,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.86,
+   "intraday_last": 46.63999938964844,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -1.08,
    "passed": true
   },
   {
@@ -1034,9 +629,9 @@
    "from_52w_high_pct": -4.92,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 14.348899841308594,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": 4.97,
+   "intraday_last": 14.472000122070312,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": 5.87,
    "passed": true
   },
   {
@@ -1054,9 +649,9 @@
    "from_52w_high_pct": -40.64,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 208.8800048828125,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.38,
+   "intraday_last": 210.3300018310547,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": 0.31,
    "passed": true
   },
   {
@@ -1074,9 +669,9 @@
    "from_52w_high_pct": -31.74,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 146.83999633789062,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -1.58,
+   "intraday_last": 146.74000549316406,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -1.65,
    "passed": true
   },
   {
@@ -1094,9 +689,9 @@
    "from_52w_high_pct": -7.84,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 1120.9150390625,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -1.64,
+   "intraday_last": 1121.6800537109375,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -1.57,
    "passed": true
   },
   {
@@ -1114,9 +709,9 @@
    "from_52w_high_pct": -62.89,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 12.59000015258789,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -4.77,
+   "intraday_last": 12.5600004196167,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -4.99,
    "passed": true
   },
   {
@@ -1134,9 +729,9 @@
    "from_52w_high_pct": -16.97,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 56.08000183105469,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.58,
+   "intraday_last": 56.040000915527344,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -0.66,
    "passed": true
   },
   {
@@ -1154,9 +749,9 @@
    "from_52w_high_pct": -1.01,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 591.9849853515625,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": 0.29,
+   "intraday_last": 590.9600219726562,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": 0.11,
    "passed": true
   },
   {
@@ -1174,9 +769,9 @@
    "from_52w_high_pct": -54.4,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 45.42499923706055,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -1.14,
+   "intraday_last": 45.345001220703125,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -1.32,
    "passed": true
   },
   {
@@ -1194,9 +789,9 @@
    "from_52w_high_pct": -27.33,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 113.04000091552734,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -1.91,
+   "intraday_last": 113.41000366210938,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -1.59,
    "passed": true
   },
   {
@@ -1214,9 +809,9 @@
    "from_52w_high_pct": -23.72,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 110.69999694824219,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.74,
+   "intraday_last": 110.63500213623047,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -0.79,
    "passed": true
   },
   {
@@ -1234,9 +829,9 @@
    "from_52w_high_pct": -1.46,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 282.8999938964844,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": 0.1,
+   "intraday_last": 282.9599914550781,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": 0.12,
    "passed": true
   },
   {
@@ -1254,9 +849,9 @@
    "from_52w_high_pct": -45.37,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 573.9199829101562,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -1.64,
+   "intraday_last": 574.3250122070312,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -1.57,
    "passed": true
   },
   {
@@ -1274,9 +869,9 @@
    "from_52w_high_pct": -4.72,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 364.1499938964844,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.08,
+   "intraday_last": 364.19000244140625,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -0.07,
    "passed": true
   },
   {
@@ -1294,9 +889,9 @@
    "from_52w_high_pct": -69.21,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 114.12999725341797,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -4.64,
+   "intraday_last": 114.19999694824219,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -4.58,
    "passed": true
   },
   {
@@ -1314,9 +909,9 @@
    "from_52w_high_pct": -10.42,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 30.21500015258789,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": 1.14,
+   "intraday_last": 30.219999313354492,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": 1.15,
    "passed": true
   },
   {
@@ -1334,9 +929,9 @@
    "from_52w_high_pct": -58.01,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 11.21500015258789,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -3.32,
+   "intraday_last": 11.194999694824219,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -3.49,
    "passed": true
   },
   {
@@ -1354,9 +949,9 @@
    "from_52w_high_pct": -33.04,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 271.1099853515625,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -2.7,
+   "intraday_last": 272.0400085449219,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -2.37,
    "passed": true
   },
   {
@@ -1374,9 +969,29 @@
    "from_52w_high_pct": -25.9,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 270.0,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -3.73,
+   "intraday_last": 270.9200134277344,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -3.4,
+   "passed": true
+  },
+  {
+   "symbol": "CHKP",
+   "date": "2026-12-29",
+   "close": 189.7100067138672,
+   "change_pct": 1.82,
+   "gap_pct": 0.63,
+   "avg_dollar_volume": 246868071,
+   "rvol": 0.52,
+   "atr_pct": 3.01,
+   "rsi14": 72.5,
+   "above_sma50": true,
+   "above_sma200": true,
+   "from_52w_high_pct": -2.92,
+   "source": "yahoo",
+   "synthetic": false,
+   "intraday_last": 195.92999267578125,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": 1.13,
    "passed": true
   },
   {
@@ -1394,9 +1009,9 @@
    "from_52w_high_pct": -15.75,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 264.0799865722656,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.68,
+   "intraday_last": 264.2099914550781,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -0.63,
    "passed": true
   },
   {
@@ -1414,9 +1029,9 @@
    "from_52w_high_pct": -58.43,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 259.7900085449219,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -2.36,
+   "intraday_last": 260.9700012207031,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -1.92,
    "passed": true
   },
   {
@@ -1434,9 +1049,9 @@
    "from_52w_high_pct": -77.27,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 6.364999771118164,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -7.95,
+   "intraday_last": 6.425000190734863,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -7.09,
    "passed": true
   },
   {
@@ -1454,9 +1069,29 @@
    "from_52w_high_pct": -5.9,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 94.54000091552734,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -1.17,
+   "intraday_last": 94.19000244140625,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -1.54,
+   "passed": true
+  },
+  {
+   "symbol": "CLF",
+   "date": "2026-12-29",
+   "close": 13.8100004196167,
+   "change_pct": 0.8,
+   "gap_pct": 0.0,
+   "avg_dollar_volume": 224372112,
+   "rvol": 0.85,
+   "atr_pct": 4.62,
+   "rsi14": 66.4,
+   "above_sma50": true,
+   "above_sma200": true,
+   "from_52w_high_pct": -10.03,
+   "source": "yahoo",
+   "synthetic": false,
+   "intraday_last": 13.654999732971191,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -1.69,
    "passed": true
   },
   {
@@ -1474,9 +1109,9 @@
    "from_52w_high_pct": -51.77,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 223.65899658203125,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -2.33,
+   "intraday_last": 225.5850067138672,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -1.49,
    "passed": true
   },
   {
@@ -1494,9 +1129,9 @@
    "from_52w_high_pct": -12.82,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 27.342599868774414,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.37,
+   "intraday_last": 27.3700008392334,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -0.27,
    "passed": true
   },
   {
@@ -1514,9 +1149,9 @@
    "from_52w_high_pct": -0.27,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 322.8949890136719,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.19,
+   "intraday_last": 324.1199951171875,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": 0.19,
    "passed": true
   },
   {
@@ -1534,9 +1169,9 @@
    "from_52w_high_pct": -10.04,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 37.244998931884766,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.04,
+   "intraday_last": 37.2400016784668,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -0.05,
    "passed": true
   },
   {
@@ -1554,9 +1189,9 @@
    "from_52w_high_pct": -37.96,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 446.69000244140625,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -1.37,
+   "intraday_last": 446.1700134277344,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -1.49,
    "passed": true
   },
   {
@@ -1574,9 +1209,9 @@
    "from_52w_high_pct": -33.65,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 167.2899932861328,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -1.29,
+   "intraday_last": 166.83999633789062,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -1.55,
    "passed": true
   },
   {
@@ -1594,9 +1229,9 @@
    "from_52w_high_pct": -43.59,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 244.3800048828125,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -1.61,
+   "intraday_last": 244.4600067138672,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -1.57,
    "passed": true
   },
   {
@@ -1614,9 +1249,9 @@
    "from_52w_high_pct": -63.36,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 92.94999694824219,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -4.85,
+   "intraday_last": 93.30000305175781,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -4.49,
    "passed": true
   },
   {
@@ -1634,9 +1269,9 @@
    "from_52w_high_pct": -8.95,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 138.6199951171875,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.12,
+   "intraday_last": 138.375,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -0.3,
    "passed": true
   },
   {
@@ -1654,9 +1289,29 @@
    "from_52w_high_pct": -5.51,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 1052.3800048828125,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.12,
+   "intraday_last": 1053.469970703125,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -0.01,
+   "passed": true
+  },
+  {
+   "symbol": "CPRT",
+   "date": "2026-12-29",
+   "close": 34.09000015258789,
+   "change_pct": 0.38,
+   "gap_pct": -0.15,
+   "avg_dollar_volume": 488851611,
+   "rvol": 0.64,
+   "atr_pct": 2.64,
+   "rsi14": 65.2,
+   "above_sma50": true,
+   "above_sma200": true,
+   "from_52w_high_pct": -18.43,
+   "source": "yahoo",
+   "synthetic": false,
+   "intraday_last": 33.66999816894531,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -0.97,
    "passed": true
   },
   {
@@ -1674,9 +1329,9 @@
    "from_52w_high_pct": -70.99,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 87.92500305175781,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -2.57,
+   "intraday_last": 88.16999816894531,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -2.3,
    "passed": true
   },
   {
@@ -1694,9 +1349,9 @@
    "from_52w_high_pct": -41.47,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 153.0,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -2.16,
+   "intraday_last": 152.9600067138672,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -2.19,
    "passed": true
   },
   {
@@ -1714,9 +1369,9 @@
    "from_52w_high_pct": -8.31,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 272.1499938964844,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": 0.06,
+   "intraday_last": 272.0299987792969,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": 0.01,
    "passed": true
   },
   {
@@ -1734,9 +1389,9 @@
    "from_52w_high_pct": -59.16,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 53.439998626708984,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -5.63,
+   "intraday_last": 53.83000183105469,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -4.94,
    "passed": true
   },
   {
@@ -1754,9 +1409,9 @@
    "from_52w_high_pct": -0.24,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 136.8800048828125,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": 0.46,
+   "intraday_last": 137.3300018310547,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": 0.79,
    "passed": true
   },
   {
@@ -1774,9 +1429,9 @@
    "from_52w_high_pct": -5.97,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 49.6349983215332,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.93,
+   "intraday_last": 49.599998474121094,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -1.0,
    "passed": true
   },
   {
@@ -1794,9 +1449,9 @@
    "from_52w_high_pct": -0.39,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 197.35000610351562,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": 3.08,
+   "intraday_last": 198.21499633789062,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": 3.53,
    "passed": true
   },
   {
@@ -1814,9 +1469,9 @@
    "from_52w_high_pct": -18.09,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 77.76000213623047,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -2.65,
+   "intraday_last": 77.98999786376953,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -2.37,
    "passed": true
   },
   {
@@ -1834,9 +1489,9 @@
    "from_52w_high_pct": -26.39,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 79.69499969482422,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.75,
+   "intraday_last": 79.69000244140625,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -0.76,
    "passed": true
   },
   {
@@ -1854,9 +1509,9 @@
    "from_52w_high_pct": -8.27,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 213.27999877929688,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.46,
+   "intraday_last": 213.11000061035156,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -0.54,
    "passed": true
   },
   {
@@ -1874,9 +1529,9 @@
    "from_52w_high_pct": -26.97,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 171.77000427246094,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -1.59,
+   "intraday_last": 172.27999877929688,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -1.29,
    "passed": true
   },
   {
@@ -1894,9 +1549,9 @@
    "from_52w_high_pct": -35.13,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 201.55999755859375,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": 1.72,
+   "intraday_last": 202.42999267578125,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": 2.15,
    "passed": true
   },
   {
@@ -1914,9 +1569,9 @@
    "from_52w_high_pct": -11.59,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 628.8099975585938,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.75,
+   "intraday_last": 627.6400146484375,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -0.94,
    "passed": true
   },
   {
@@ -1934,9 +1589,9 @@
    "from_52w_high_pct": -39.94,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 357.3800048828125,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.37,
+   "intraday_last": 359.45001220703125,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": 0.21,
    "passed": true
   },
   {
@@ -1954,9 +1609,9 @@
    "from_52w_high_pct": -0.53,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 236.64500427246094,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -1.35,
+   "intraday_last": 237.16000366210938,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -1.14,
    "passed": true
   },
   {
@@ -1974,9 +1629,9 @@
    "from_52w_high_pct": -7.23,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 498.75,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.97,
+   "intraday_last": 498.8500061035156,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -0.96,
    "passed": true
   },
   {
@@ -1994,9 +1649,9 @@
    "from_52w_high_pct": -0.83,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 134.82000732421875,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.47,
+   "intraday_last": 134.83999633789062,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -0.45,
    "passed": true
   },
   {
@@ -2014,9 +1669,9 @@
    "from_52w_high_pct": -94.41,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 0.6304000020027161,
-   "intraday_time": "2026-12-30T20:20:00+00:00",
-   "day_change_pct": -9.1,
+   "intraday_last": 0.6441500186920166,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -7.12,
    "passed": true
   },
   {
@@ -2034,9 +1689,9 @@
    "from_52w_high_pct": -3.16,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 128.0449981689453,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.53,
+   "intraday_last": 127.94999694824219,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -0.61,
    "passed": true
   },
   {
@@ -2054,9 +1709,9 @@
    "from_52w_high_pct": -14.94,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 43.94499969482422,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": 0.45,
+   "intraday_last": 44.005001068115234,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": 0.58,
    "passed": true
   },
   {
@@ -2074,9 +1729,9 @@
    "from_52w_high_pct": -11.3,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 81.38999938964844,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.86,
+   "intraday_last": 81.98999786376953,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -0.13,
    "passed": true
   },
   {
@@ -2094,9 +1749,9 @@
    "from_52w_high_pct": -22.38,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 95.29000091552734,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -3.18,
+   "intraday_last": 95.30000305175781,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -3.17,
    "passed": true
   },
   {
@@ -2114,9 +1769,9 @@
    "from_52w_high_pct": -11.98,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 390.7300109863281,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.91,
+   "intraday_last": 392.3450012207031,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -0.5,
    "passed": true
   },
   {
@@ -2134,9 +1789,9 @@
    "from_52w_high_pct": -9.34,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 149.14999389648438,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.52,
+   "intraday_last": 149.47000122070312,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -0.31,
    "passed": true
   },
   {
@@ -2154,29 +1809,9 @@
    "from_52w_high_pct": -3.69,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 1065.4599609375,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.86,
-   "passed": true
-  },
-  {
-   "symbol": "ESTC",
-   "date": "2026-12-29",
-   "close": 79.08000183105469,
-   "change_pct": 0.37,
-   "gap_pct": 0.27,
-   "avg_dollar_volume": 187520694,
-   "rvol": 0.61,
-   "atr_pct": 4.39,
-   "rsi14": 46.2,
-   "above_sma50": false,
-   "above_sma200": true,
-   "from_52w_high_pct": -26.78,
-   "source": "yahoo",
-   "synthetic": false,
-   "intraday_last": 82.08000183105469,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": 2.6,
+   "intraday_last": 1064.8399658203125,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -0.91,
    "passed": true
   },
   {
@@ -2194,9 +1829,9 @@
    "from_52w_high_pct": -9.23,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 19.43000030517578,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": 0.1,
+   "intraday_last": 19.489999771118164,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": 0.41,
    "passed": true
   },
   {
@@ -2214,9 +1849,9 @@
    "from_52w_high_pct": -30.09,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 330.3599853515625,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.91,
+   "intraday_last": 331.3500061035156,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -0.61,
    "passed": true
   },
   {
@@ -2234,9 +1869,9 @@
    "from_52w_high_pct": -27.96,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 12.444999694824219,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.68,
+   "intraday_last": 12.4350004196167,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -0.76,
    "passed": true
   },
   {
@@ -2254,9 +1889,9 @@
    "from_52w_high_pct": -36.59,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 49.9900016784668,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -2.22,
+   "intraday_last": 50.01499938964844,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -2.17,
    "passed": true
   },
   {
@@ -2274,9 +1909,29 @@
    "from_52w_high_pct": -5.45,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 464.82501220703125,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.04,
+   "intraday_last": 465.79998779296875,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": 0.17,
+   "passed": true
+  },
+  {
+   "symbol": "FROG",
+   "date": "2026-12-29",
+   "close": 120.58000183105469,
+   "change_pct": 3.69,
+   "gap_pct": 2.74,
+   "avg_dollar_volume": 324083536,
+   "rvol": 0.41,
+   "atr_pct": 5.32,
+   "rsi14": 58.4,
+   "above_sma50": true,
+   "above_sma200": true,
+   "from_52w_high_pct": -2.85,
+   "source": "yahoo",
+   "synthetic": false,
+   "intraday_last": 124.62999725341797,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": 1.24,
    "passed": true
   },
   {
@@ -2294,9 +1949,9 @@
    "from_52w_high_pct": -0.8,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 213.74000549316406,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": 0.82,
+   "intraday_last": 214.7899932861328,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": 1.32,
    "passed": true
   },
   {
@@ -2314,9 +1969,9 @@
    "from_52w_high_pct": -8.58,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 350.6199951171875,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -1.23,
+   "intraday_last": 351.3299865722656,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -1.03,
    "passed": true
   },
   {
@@ -2334,9 +1989,9 @@
    "from_52w_high_pct": -0.21,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 34.54899978637695,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": 1.67,
+   "intraday_last": 34.869998931884766,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": 2.62,
    "passed": true
   },
   {
@@ -2354,9 +2009,9 @@
    "from_52w_high_pct": -32.29,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 802.4998779296875,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -1.02,
+   "intraday_last": 806.8599853515625,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -0.48,
    "passed": true
   },
   {
@@ -2374,9 +2029,9 @@
    "from_52w_high_pct": -7.2,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 164.55999755859375,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.8,
+   "intraday_last": 164.52000427246094,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -0.82,
    "passed": true
   },
   {
@@ -2394,9 +2049,9 @@
    "from_52w_high_pct": -36.39,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 322.55999755859375,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.55,
+   "intraday_last": 322.2300109863281,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -0.65,
    "passed": true
   },
   {
@@ -2414,9 +2069,9 @@
    "from_52w_high_pct": -60.87,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 103.91999816894531,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -2.31,
+   "intraday_last": 104.41000366210938,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -1.85,
    "passed": true
   },
   {
@@ -2434,9 +2089,9 @@
    "from_52w_high_pct": -3.07,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 90.5199966430664,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.18,
+   "intraday_last": 90.62000274658203,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -0.07,
    "passed": true
   },
   {
@@ -2454,9 +2109,9 @@
    "from_52w_high_pct": -30.2,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 278.05999755859375,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -1.1,
+   "intraday_last": 278.260009765625,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -1.02,
    "passed": true
   },
   {
@@ -2474,9 +2129,9 @@
    "from_52w_high_pct": -29.98,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 281.7300109863281,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -1.16,
+   "intraday_last": 281.82000732421875,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -1.12,
    "passed": true
   },
   {
@@ -2494,9 +2149,9 @@
    "from_52w_high_pct": -28.73,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 802.0800170898438,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -1.68,
+   "intraday_last": 803.280029296875,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -1.53,
    "passed": true
   },
   {
@@ -2514,9 +2169,9 @@
    "from_52w_high_pct": -7.3,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 513.3350219726562,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": 0.23,
+   "intraday_last": 512.3499755859375,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": 0.04,
    "passed": true
   },
   {
@@ -2534,9 +2189,9 @@
    "from_52w_high_pct": -14.56,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 325.6000061035156,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -1.31,
+   "intraday_last": 324.4111022949219,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -1.67,
    "passed": true
   },
   {
@@ -2554,9 +2209,9 @@
    "from_52w_high_pct": -66.87,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 10.997300148010254,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -2.59,
+   "intraday_last": 11.029999732971191,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -2.3,
    "passed": true
   },
   {
@@ -2574,9 +2229,9 @@
    "from_52w_high_pct": -6.03,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 357.05999755859375,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.32,
+   "intraday_last": 357.3699951171875,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -0.23,
    "passed": true
   },
   {
@@ -2594,9 +2249,9 @@
    "from_52w_high_pct": -8.2,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 233.06500244140625,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.94,
+   "intraday_last": 233.1199951171875,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -0.92,
    "passed": true
   },
   {
@@ -2614,9 +2269,9 @@
    "from_52w_high_pct": -41.73,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 169.44000244140625,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -1.49,
+   "intraday_last": 170.11000061035156,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -1.1,
    "passed": true
   },
   {
@@ -2634,9 +2289,9 @@
    "from_52w_high_pct": -43.14,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 69.7750015258789,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -3.81,
+   "intraday_last": 70.23999786376953,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -3.16,
    "passed": true
   },
   {
@@ -2654,9 +2309,9 @@
    "from_52w_high_pct": -33.01,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 49.2400016784668,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": 0.1,
+   "intraday_last": 49.41999816894531,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": 0.47,
    "passed": true
   },
   {
@@ -2674,9 +2329,9 @@
    "from_52w_high_pct": -3.56,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 441.6199951171875,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.76,
+   "intraday_last": 442.5,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -0.56,
    "passed": true
   },
   {
@@ -2694,9 +2349,9 @@
    "from_52w_high_pct": -19.85,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 246.22999572753906,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.44,
+   "intraday_last": 245.6999969482422,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -0.66,
    "passed": true
   },
   {
@@ -2714,9 +2369,9 @@
    "from_52w_high_pct": -13.21,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 283.9549865722656,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.28,
+   "intraday_last": 285.614990234375,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": 0.3,
    "passed": true
   },
   {
@@ -2734,9 +2389,9 @@
    "from_52w_high_pct": -1.14,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 180.66000366210938,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.7,
+   "intraday_last": 180.9550018310547,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -0.54,
    "passed": true
   },
   {
@@ -2754,9 +2409,9 @@
    "from_52w_high_pct": -8.55,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 170.2449951171875,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.01,
+   "intraday_last": 170.3300018310547,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": 0.04,
    "passed": true
   },
   {
@@ -2774,9 +2429,9 @@
    "from_52w_high_pct": -59.61,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 56.755001068115234,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -1.77,
+   "intraday_last": 56.531700134277344,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -2.15,
    "passed": true
   },
   {
@@ -2794,9 +2449,9 @@
    "from_52w_high_pct": -58.48,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 275.7200012207031,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.82,
+   "intraday_last": 275.80999755859375,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -0.79,
    "passed": true
   },
   {
@@ -2814,9 +2469,9 @@
    "from_52w_high_pct": -56.48,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 34.38999938964844,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": 4.05,
+   "intraday_last": 33.91999816894531,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": 2.63,
    "passed": true
   },
   {
@@ -2834,9 +2489,9 @@
    "from_52w_high_pct": -80.03,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 13.131999969482422,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -9.31,
+   "intraday_last": 13.050000190734863,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -9.88,
    "passed": true
   },
   {
@@ -2854,9 +2509,9 @@
    "from_52w_high_pct": -28.38,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 429.010009765625,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -1.1,
+   "intraday_last": 429.6099853515625,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -0.96,
    "passed": true
   },
   {
@@ -2874,9 +2529,9 @@
    "from_52w_high_pct": -12.06,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 262.1199951171875,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -1.72,
+   "intraday_last": 262.42999267578125,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -1.6,
    "passed": true
   },
   {
@@ -2894,9 +2549,9 @@
    "from_52w_high_pct": -11.54,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 140.60000610351562,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.59,
+   "intraday_last": 141.4949951171875,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": 0.04,
    "passed": true
   },
   {
@@ -2914,9 +2569,9 @@
    "from_52w_high_pct": -10.04,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 258.1000061035156,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.54,
+   "intraday_last": 257.92999267578125,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -0.61,
    "passed": true
   },
   {
@@ -2934,9 +2589,9 @@
    "from_52w_high_pct": -14.67,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 308.4049987792969,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.9,
+   "intraday_last": 308.2099914550781,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -0.96,
    "passed": true
   },
   {
@@ -2954,9 +2609,9 @@
    "from_52w_high_pct": -54.52,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 136.8800048828125,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -2.32,
+   "intraday_last": 137.2899932861328,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -2.03,
    "passed": true
   },
   {
@@ -2974,9 +2629,9 @@
    "from_52w_high_pct": -11.06,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 99.97000122070312,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -1.39,
+   "intraday_last": 99.75,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -1.61,
    "passed": true
   },
   {
@@ -2994,9 +2649,9 @@
    "from_52w_high_pct": -5.3,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 94.15499877929688,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.42,
+   "intraday_last": 94.06999969482422,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -0.51,
    "passed": true
   },
   {
@@ -3014,9 +2669,9 @@
    "from_52w_high_pct": -6.02,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 506.239990234375,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.93,
+   "intraday_last": 506.0400085449219,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -0.97,
    "passed": true
   },
   {
@@ -3034,9 +2689,9 @@
    "from_52w_high_pct": -45.15,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 619.6010131835938,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -1.31,
+   "intraday_last": 620.5499877929688,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -1.16,
    "passed": true
   },
   {
@@ -3054,9 +2709,9 @@
    "from_52w_high_pct": -8.46,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 1340.3699951171875,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.56,
+   "intraday_last": 1339.6199951171875,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -0.62,
    "passed": true
   },
   {
@@ -3074,9 +2729,9 @@
    "from_52w_high_pct": -7.64,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 632.8468017578125,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": 1.19,
+   "intraday_last": 634.260009765625,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": 1.42,
    "passed": true
   },
   {
@@ -3094,9 +2749,9 @@
    "from_52w_high_pct": -3.6,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 318.8550109863281,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": 0.23,
+   "intraday_last": 317.8699951171875,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -0.08,
    "passed": true
   },
   {
@@ -3114,9 +2769,9 @@
    "from_52w_high_pct": -23.62,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 216.3699951171875,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -1.65,
+   "intraday_last": 215.52499389648438,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -2.03,
    "passed": true
   },
   {
@@ -3134,9 +2789,9 @@
    "from_52w_high_pct": -58.56,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 175.9499969482422,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -3.09,
+   "intraday_last": 175.77999877929688,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -3.19,
    "passed": true
   },
   {
@@ -3154,9 +2809,9 @@
    "from_52w_high_pct": -5.3,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 179.06500244140625,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -2.05,
+   "intraday_last": 179.74000549316406,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -1.68,
    "passed": true
   },
   {
@@ -3174,9 +2829,9 @@
    "from_52w_high_pct": -1.84,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 193.4499969482422,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.43,
+   "intraday_last": 193.24000549316406,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -0.54,
    "passed": true
   },
   {
@@ -3194,9 +2849,9 @@
    "from_52w_high_pct": -0.41,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 677.0499877929688,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.87,
+   "intraday_last": 676.4500122070312,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -0.96,
    "passed": true
   },
   {
@@ -3214,9 +2869,9 @@
    "from_52w_high_pct": -6.16,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 407.79998779296875,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.22,
+   "intraday_last": 408.375,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -0.08,
    "passed": true
   },
   {
@@ -3234,8 +2889,8 @@
    "from_52w_high_pct": -12.83,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 288.68499755859375,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
+   "intraday_last": 288.70001220703125,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
    "day_change_pct": -0.5,
    "passed": true
   },
@@ -3254,9 +2909,9 @@
    "from_52w_high_pct": -35.15,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 65.9800033569336,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -2.68,
+   "intraday_last": 65.9000015258789,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -2.8,
    "passed": true
   },
   {
@@ -3274,9 +2929,9 @@
    "from_52w_high_pct": -1.22,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 1104.27001953125,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.09,
+   "intraday_last": 1104.8199462890625,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -0.04,
    "passed": true
   },
   {
@@ -3294,9 +2949,9 @@
    "from_52w_high_pct": -40.89,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 282.45001220703125,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.42,
+   "intraday_last": 285.1099853515625,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": 0.51,
    "passed": true
   },
   {
@@ -3314,9 +2969,9 @@
    "from_52w_high_pct": -6.56,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 63.279998779296875,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -1.46,
+   "intraday_last": 63.13999938964844,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -1.68,
    "passed": true
   },
   {
@@ -3334,9 +2989,9 @@
    "from_52w_high_pct": -11.41,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 93.01000213623047,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.5,
+   "intraday_last": 92.9800033569336,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -0.53,
    "passed": true
   },
   {
@@ -3354,9 +3009,9 @@
    "from_52w_high_pct": -36.22,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 1463.68505859375,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -1.96,
+   "intraday_last": 1464.8199462890625,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -1.89,
    "passed": true
   },
   {
@@ -3374,9 +3029,9 @@
    "from_52w_high_pct": -7.33,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 702.4600219726562,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -2.51,
+   "intraday_last": 704.8200073242188,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -2.18,
    "passed": true
   },
   {
@@ -3394,9 +3049,9 @@
    "from_52w_high_pct": -2.76,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 188.8249969482422,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.93,
+   "intraday_last": 188.47500610351562,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -1.11,
    "passed": true
   },
   {
@@ -3414,9 +3069,9 @@
    "from_52w_high_pct": -1.74,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 77.3375015258789,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.39,
+   "intraday_last": 77.22000122070312,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -0.54,
    "passed": true
   },
   {
@@ -3434,9 +3089,9 @@
    "from_52w_high_pct": -21.49,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 252.9550018310547,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.29,
+   "intraday_last": 253.4600067138672,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -0.09,
    "passed": true
   },
   {
@@ -3454,9 +3109,9 @@
    "from_52w_high_pct": -44.31,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 41.790000915527344,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -1.0,
+   "intraday_last": 42.025001525878906,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -0.44,
    "passed": true
   },
   {
@@ -3474,9 +3129,9 @@
    "from_52w_high_pct": -23.56,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 374.8500061035156,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.11,
+   "intraday_last": 376.0899963378906,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": 0.22,
    "passed": true
   },
   {
@@ -3494,9 +3149,9 @@
    "from_52w_high_pct": -16.55,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 1400.4100341796875,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -2.54,
+   "intraday_last": 1405.31005859375,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -2.19,
    "passed": true
   },
   {
@@ -3514,9 +3169,9 @@
    "from_52w_high_pct": -10.92,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 137.4499969482422,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.44,
+   "intraday_last": 137.19000244140625,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -0.63,
    "passed": true
   },
   {
@@ -3534,9 +3189,9 @@
    "from_52w_high_pct": -11.15,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 259.75,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": 3.07,
+   "intraday_last": 259.7900085449219,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": 3.08,
    "passed": true
   },
   {
@@ -3554,9 +3209,9 @@
    "from_52w_high_pct": -51.59,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 157.75999450683594,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -1.52,
+   "intraday_last": 157.8800048828125,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -1.45,
    "passed": true
   },
   {
@@ -3574,9 +3229,9 @@
    "from_52w_high_pct": -27.35,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 164.77499389648438,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -1.32,
+   "intraday_last": 164.42999267578125,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -1.53,
    "passed": true
   },
   {
@@ -3594,9 +3249,9 @@
    "from_52w_high_pct": -17.24,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 460.010009765625,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.15,
+   "intraday_last": 461.760009765625,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": 0.23,
    "passed": true
   },
   {
@@ -3614,9 +3269,9 @@
    "from_52w_high_pct": -0.07,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 572.6300048828125,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.06,
+   "intraday_last": 573.510009765625,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": 0.09,
    "passed": true
   },
   {
@@ -3634,9 +3289,9 @@
    "from_52w_high_pct": -68.22,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 62.31999969482422,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -3.05,
+   "intraday_last": 62.43000030517578,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -2.88,
    "passed": true
   },
   {
@@ -3654,9 +3309,9 @@
    "from_52w_high_pct": -43.21,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 698.6199951171875,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -2.47,
+   "intraday_last": 697.6799926757812,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -2.6,
    "passed": true
   },
   {
@@ -3674,9 +3329,9 @@
    "from_52w_high_pct": -69.62,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 88.36000061035156,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -3.4,
+   "intraday_last": 88.18000030517578,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -3.6,
    "passed": true
   },
   {
@@ -3694,9 +3349,9 @@
    "from_52w_high_pct": -29.92,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 18.0049991607666,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": 2.19,
+   "intraday_last": 17.950000762939453,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": 1.87,
    "passed": true
   },
   {
@@ -3714,9 +3369,9 @@
    "from_52w_high_pct": -12.88,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 83.1449966430664,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -1.01,
+   "intraday_last": 83.11000061035156,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -1.05,
    "passed": true
   },
   {
@@ -3734,9 +3389,9 @@
    "from_52w_high_pct": -21.01,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 104.80999755859375,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -1.59,
+   "intraday_last": 104.73999786376953,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -1.65,
    "passed": true
   },
   {
@@ -3754,9 +3409,9 @@
    "from_52w_high_pct": -1.42,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 415.80499267578125,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": 1.97,
+   "intraday_last": 417.0199890136719,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": 2.27,
    "passed": true
   },
   {
@@ -3774,9 +3429,9 @@
    "from_52w_high_pct": -42.15,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 62.307498931884766,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.92,
+   "intraday_last": 62.220001220703125,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -1.06,
    "passed": true
   },
   {
@@ -3794,9 +3449,9 @@
    "from_52w_high_pct": -49.34,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 32.650001525878906,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -2.1,
+   "intraday_last": 32.470001220703125,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -2.64,
    "passed": true
   },
   {
@@ -3814,9 +3469,9 @@
    "from_52w_high_pct": -21.53,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 17.78689956665039,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -1.7,
+   "intraday_last": 17.770000457763672,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -1.8,
    "passed": true
   },
   {
@@ -3834,9 +3489,9 @@
    "from_52w_high_pct": -52.78,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 8.234999656677246,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.84,
+   "intraday_last": 8.265000343322754,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -0.48,
    "passed": true
   },
   {
@@ -3854,9 +3509,9 @@
    "from_52w_high_pct": -49.69,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 80.77999877929688,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": 0.35,
+   "intraday_last": 81.0,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": 0.62,
    "passed": true
   },
   {
@@ -3874,9 +3529,9 @@
    "from_52w_high_pct": -0.48,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 44.84000015258789,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": 5.51,
+   "intraday_last": 44.869998931884766,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": 5.58,
    "passed": true
   },
   {
@@ -3894,9 +3549,9 @@
    "from_52w_high_pct": -31.4,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 12.800000190734863,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -1.54,
+   "intraday_last": 12.8100004196167,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -1.46,
    "passed": true
   },
   {
@@ -3914,9 +3569,9 @@
    "from_52w_high_pct": -42.34,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 136.27999877929688,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -2.93,
+   "intraday_last": 136.5749969482422,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -2.72,
    "passed": true
   },
   {
@@ -3934,9 +3589,9 @@
    "from_52w_high_pct": -19.89,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 266.32000732421875,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -2.0,
+   "intraday_last": 266.20001220703125,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -2.04,
    "passed": true
   },
   {
@@ -3954,9 +3609,9 @@
    "from_52w_high_pct": -1.02,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 254.1699981689453,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": 2.49,
+   "intraday_last": 254.0,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": 2.42,
    "passed": true
   },
   {
@@ -3974,9 +3629,9 @@
    "from_52w_high_pct": -49.93,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 66.32499694824219,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -2.46,
+   "intraday_last": 66.48500061035156,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -2.22,
    "passed": true
   },
   {
@@ -3994,9 +3649,9 @@
    "from_52w_high_pct": -53.61,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 113.0999984741211,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -2.48,
+   "intraday_last": 113.3949966430664,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -2.23,
    "passed": true
   },
   {
@@ -4014,9 +3669,9 @@
    "from_52w_high_pct": -11.04,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 89.79000091552734,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.94,
+   "intraday_last": 89.7699966430664,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -0.96,
    "passed": true
   },
   {
@@ -4034,29 +3689,9 @@
    "from_52w_high_pct": -1.16,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 521.7000122070312,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": 0.94,
-   "passed": true
-  },
-  {
-   "symbol": "PBR",
-   "date": "2026-12-29",
-   "close": 16.670000076293945,
-   "change_pct": 0.79,
-   "gap_pct": 0.48,
-   "avg_dollar_volume": 280899927,
-   "rvol": 0.72,
-   "atr_pct": 2.68,
-   "rsi14": 55.6,
-   "above_sma50": false,
-   "above_sma200": false,
-   "from_52w_high_pct": -33.53,
-   "source": "yahoo",
-   "synthetic": false,
-   "intraday_last": 16.454999923706055,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.81,
+   "intraday_last": 522.9000244140625,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": 1.17,
    "passed": true
   },
   {
@@ -4074,8 +3709,8 @@
    "from_52w_high_pct": -29.68,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 86.0,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
+   "intraday_last": 86.00499725341797,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
    "day_change_pct": -2.19,
    "passed": true
   },
@@ -4094,9 +3729,9 @@
    "from_52w_high_pct": -13.85,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 139.5,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -1.34,
+   "intraday_last": 138.7899932861328,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -1.84,
    "passed": true
   },
   {
@@ -4114,9 +3749,9 @@
    "from_52w_high_pct": -13.93,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 26.559999465942383,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.41,
+   "intraday_last": 26.540000915527344,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -0.49,
    "passed": true
   },
   {
@@ -4134,9 +3769,9 @@
    "from_52w_high_pct": -1.64,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 174.11000061035156,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.52,
+   "intraday_last": 173.80999755859375,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -0.69,
    "passed": true
   },
   {
@@ -4154,9 +3789,9 @@
    "from_52w_high_pct": -3.61,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 231.94000244140625,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": 0.14,
+   "intraday_last": 231.77999877929688,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": 0.07,
    "passed": true
   },
   {
@@ -4174,9 +3809,9 @@
    "from_52w_high_pct": -12.45,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 948.3699951171875,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.77,
+   "intraday_last": 950.9099731445312,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -0.5,
    "passed": true
   },
   {
@@ -4194,9 +3829,9 @@
    "from_52w_high_pct": -2.07,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 211.47999572753906,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": 0.58,
+   "intraday_last": 212.80999755859375,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": 1.22,
    "passed": true
   },
   {
@@ -4214,9 +3849,9 @@
    "from_52w_high_pct": -12.62,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 184.63999938964844,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.36,
+   "intraday_last": 184.50999450683594,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -0.43,
    "passed": true
   },
   {
@@ -4234,9 +3869,9 @@
    "from_52w_high_pct": -12.09,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 259.3399963378906,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.58,
+   "intraday_last": 260.2300109863281,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -0.24,
    "passed": true
   },
   {
@@ -4254,9 +3889,9 @@
    "from_52w_high_pct": -15.13,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 664.4400024414062,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.48,
+   "intraday_last": 669.5700073242188,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": 0.29,
    "passed": true
   },
   {
@@ -4274,9 +3909,9 @@
    "from_52w_high_pct": -36.33,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 160.5850067138672,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -2.15,
+   "intraday_last": 160.33999633789062,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -2.3,
    "passed": true
   },
   {
@@ -4294,9 +3929,9 @@
    "from_52w_high_pct": -3.47,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 255.69000244140625,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": 1.42,
+   "intraday_last": 257.1099853515625,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": 1.98,
    "passed": true
   },
   {
@@ -4314,9 +3949,9 @@
    "from_52w_high_pct": -11.4,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 668.6500244140625,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -1.14,
+   "intraday_last": 669.5499877929688,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -1.01,
    "passed": true
   },
   {
@@ -4334,9 +3969,9 @@
    "from_52w_high_pct": -61.06,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 10.194999694824219,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -4.63,
+   "intraday_last": 10.199999809265137,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -4.58,
    "passed": true
   },
   {
@@ -4354,9 +3989,9 @@
    "from_52w_high_pct": -13.29,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 79.11000061035156,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.42,
+   "intraday_last": 79.08999633789062,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -0.44,
    "passed": true
   },
   {
@@ -4374,9 +4009,9 @@
    "from_52w_high_pct": -0.81,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 164.4322967529297,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": 7.47,
+   "intraday_last": 164.59500122070312,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": 7.58,
    "passed": true
   },
   {
@@ -4394,9 +4029,9 @@
    "from_52w_high_pct": -13.04,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 306.4599914550781,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": 0.81,
+   "intraday_last": 306.8900146484375,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": 0.95,
    "passed": true
   },
   {
@@ -4414,9 +4049,9 @@
    "from_52w_high_pct": -1.87,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 1037.8399658203125,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.62,
+   "intraday_last": 1037.969970703125,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -0.61,
    "passed": true
   },
   {
@@ -4434,9 +4069,29 @@
    "from_52w_high_pct": -62.37,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 10.505000114440918,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.9,
+   "intraday_last": 10.460000038146973,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -1.32,
+   "passed": true
+  },
+  {
+   "symbol": "RIOT",
+   "date": "2026-12-29",
+   "close": 17.809999465942383,
+   "change_pct": -1.87,
+   "gap_pct": -0.28,
+   "avg_dollar_volume": 277389609,
+   "rvol": 0.53,
+   "atr_pct": 7.1,
+   "rsi14": 51.5,
+   "above_sma50": true,
+   "above_sma200": false,
+   "from_52w_high_pct": -41.26,
+   "source": "yahoo",
+   "synthetic": false,
+   "intraday_last": 17.010000228881836,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -4.97,
    "passed": true
   },
   {
@@ -4454,9 +4109,9 @@
    "from_52w_high_pct": -39.16,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 12.625,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -1.6,
+   "intraday_last": 12.725000381469727,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -0.82,
    "passed": true
   },
   {
@@ -4474,9 +4129,9 @@
    "from_52w_high_pct": -64.46,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 52.86000061035156,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -1.47,
+   "intraday_last": 53.40999984741211,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -0.45,
    "passed": true
   },
   {
@@ -4494,9 +4149,9 @@
    "from_52w_high_pct": -37.52,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 14.659600257873535,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -3.68,
+   "intraday_last": 14.614999771118164,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -3.98,
    "passed": true
   },
   {
@@ -4514,9 +4169,9 @@
    "from_52w_high_pct": -10.43,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 42.584999084472656,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.57,
+   "intraday_last": 42.6349983215332,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -0.46,
    "passed": true
   },
   {
@@ -4534,9 +4189,9 @@
    "from_52w_high_pct": -22.69,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 196.0399932861328,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -1.05,
+   "intraday_last": 196.14999389648438,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -1.0,
    "passed": true
   },
   {
@@ -4554,9 +4209,9 @@
    "from_52w_high_pct": -7.36,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 208.14500427246094,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.06,
+   "intraday_last": 209.27999877929688,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": 0.48,
    "passed": true
   },
   {
@@ -4574,9 +4229,9 @@
    "from_52w_high_pct": -0.08,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 39.5,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": 4.86,
+   "intraday_last": 39.43000030517578,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": 4.67,
    "passed": true
   },
   {
@@ -4594,9 +4249,9 @@
    "from_52w_high_pct": -2.35,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 29.44499969482422,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": 1.6,
+   "intraday_last": 29.479999542236328,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": 1.73,
    "passed": true
   },
   {
@@ -4614,9 +4269,9 @@
    "from_52w_high_pct": -3.84,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 107.26499938964844,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.03,
+   "intraday_last": 107.33999633789062,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": 0.04,
    "passed": true
   },
   {
@@ -4634,9 +4289,9 @@
    "from_52w_high_pct": -16.83,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 93.63990020751953,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -1.11,
+   "intraday_last": 93.46499633789062,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -1.29,
    "passed": true
   },
   {
@@ -4654,9 +4309,9 @@
    "from_52w_high_pct": -3.91,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 175.30999755859375,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -1.16,
+   "intraday_last": 176.00999450683594,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -0.77,
    "passed": true
   },
   {
@@ -4674,29 +4329,9 @@
    "from_52w_high_pct": -41.3,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 115.91500091552734,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -2.55,
-   "passed": true
-  },
-  {
-   "symbol": "SKYD",
-   "date": "2026-12-29",
-   "close": 8.680000305175781,
-   "change_pct": -2.69,
-   "gap_pct": 0.0,
-   "avg_dollar_volume": 175458682,
-   "rvol": 0.82,
-   "atr_pct": 4.71,
-   "rsi14": 66.4,
-   "above_sma50": true,
-   "above_sma200": false,
-   "from_52w_high_pct": -37.18,
-   "source": "yahoo",
-   "synthetic": false,
-   "intraday_last": 8.145000457763672,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -5.62,
+   "intraday_last": 116.05999755859375,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -2.43,
    "passed": true
   },
   {
@@ -4714,9 +4349,9 @@
    "from_52w_high_pct": -48.75,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 26.03499984741211,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -1.83,
+   "intraday_last": 26.059999465942383,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -1.73,
    "passed": true
   },
   {
@@ -4734,9 +4369,9 @@
    "from_52w_high_pct": -33.71,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 436.8500061035156,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -2.18,
+   "intraday_last": 437.3999938964844,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -2.06,
    "passed": true
   },
   {
@@ -4754,29 +4389,9 @@
    "from_52w_high_pct": -8.27,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 242.72500610351562,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -1.2,
-   "passed": true
-  },
-  {
-   "symbol": "SNAP",
-   "date": "2026-12-29",
-   "close": 5.579999923706055,
-   "change_pct": -1.41,
-   "gap_pct": -0.88,
-   "avg_dollar_volume": 163097653,
-   "rvol": 0.87,
-   "atr_pct": 5.08,
-   "rsi14": 51.4,
-   "above_sma50": true,
-   "above_sma200": true,
-   "from_52w_high_pct": -38.48,
-   "source": "yahoo",
-   "synthetic": false,
-   "intraday_last": 5.914999961853027,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": 6.0,
+   "intraday_last": 244.13999938964844,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -0.62,
    "passed": true
   },
   {
@@ -4794,9 +4409,9 @@
    "from_52w_high_pct": -70.6,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 85.66500091552734,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -2.63,
+   "intraday_last": 85.54000091552734,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -2.77,
    "passed": true
   },
   {
@@ -4814,9 +4429,9 @@
    "from_52w_high_pct": -21.05,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 306.2550048828125,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.83,
+   "intraday_last": 306.8500061035156,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -0.64,
    "passed": true
   },
   {
@@ -4834,9 +4449,9 @@
    "from_52w_high_pct": -22.21,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 408.6000061035156,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -2.37,
+   "intraday_last": 411.4100036621094,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -1.69,
    "passed": true
   },
   {
@@ -4854,9 +4469,9 @@
    "from_52w_high_pct": -3.64,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 93.28500366210938,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.63,
+   "intraday_last": 93.25,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -0.67,
    "passed": true
   },
   {
@@ -4874,9 +4489,9 @@
    "from_52w_high_pct": -57.2,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 12.634499549865723,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -1.56,
+   "intraday_last": 12.704999923706055,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -1.01,
    "passed": true
   },
   {
@@ -4894,9 +4509,9 @@
    "from_52w_high_pct": -31.53,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 149.89999389648438,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -2.97,
+   "intraday_last": 150.9499969482422,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -2.29,
    "passed": true
   },
   {
@@ -4914,9 +4529,9 @@
    "from_52w_high_pct": -9.02,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 469.0400085449219,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.42,
+   "intraday_last": 469.7300109863281,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -0.28,
    "passed": true
   },
   {
@@ -4934,9 +4549,9 @@
    "from_52w_high_pct": -4.95,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 619.635009765625,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.15,
+   "intraday_last": 622.9500122070312,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": 0.38,
    "passed": true
   },
   {
@@ -4954,9 +4569,9 @@
    "from_52w_high_pct": -5.49,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 729.1300048828125,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.99,
+   "intraday_last": 729.5900268554688,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -0.93,
    "passed": true
   },
   {
@@ -4974,9 +4589,9 @@
    "from_52w_high_pct": -47.21,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 601.75,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.5,
+   "intraday_last": 606.780029296875,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": 0.34,
    "passed": true
   },
   {
@@ -4994,9 +4609,9 @@
    "from_52w_high_pct": -23.41,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 293.2200012207031,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.94,
+   "intraday_last": 292.44000244140625,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -1.21,
    "passed": true
   },
   {
@@ -5014,9 +4629,9 @@
    "from_52w_high_pct": -14.14,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 24.18000030517578,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.9,
+   "intraday_last": 24.190000534057617,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -0.86,
    "passed": true
   },
   {
@@ -5034,9 +4649,9 @@
    "from_52w_high_pct": -0.82,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 62.31999969482422,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": 1.56,
+   "intraday_last": 62.29499816894531,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": 1.52,
    "passed": true
   },
   {
@@ -5054,9 +4669,9 @@
    "from_52w_high_pct": -54.8,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 216.58999633789062,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -2.32,
+   "intraday_last": 217.0399932861328,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -2.12,
    "passed": true
   },
   {
@@ -5074,9 +4689,9 @@
    "from_52w_high_pct": -10.45,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 159.1300048828125,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -1.58,
+   "intraday_last": 158.38999938964844,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -2.04,
    "passed": true
   },
   {
@@ -5094,9 +4709,9 @@
    "from_52w_high_pct": -16.4,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 139.9199981689453,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -1.01,
+   "intraday_last": 139.85000610351562,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -1.06,
    "passed": true
   },
   {
@@ -5114,9 +4729,9 @@
    "from_52w_high_pct": -8.74,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 79.26010131835938,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": 0.13,
+   "intraday_last": 79.16999816894531,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": 0.02,
    "passed": false
   },
   {
@@ -5134,9 +4749,9 @@
    "from_52w_high_pct": -0.04,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 723.135009765625,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.94,
+   "intraday_last": 724.7000122070312,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -0.73,
    "passed": true
   },
   {
@@ -5154,9 +4769,9 @@
    "from_52w_high_pct": -21.87,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 168.3300018310547,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -1.57,
+   "intraday_last": 168.0399932861328,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -1.74,
    "passed": true
   },
   {
@@ -5174,9 +4789,9 @@
    "from_52w_high_pct": -6.84,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 386.1000061035156,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.4,
+   "intraday_last": 385.3599853515625,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -0.59,
    "passed": true
   },
   {
@@ -5194,9 +4809,9 @@
    "from_52w_high_pct": -18.14,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 385.7900085449219,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.57,
+   "intraday_last": 387.4100036621094,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -0.15,
    "passed": true
   },
   {
@@ -5214,9 +4829,9 @@
    "from_52w_high_pct": -29.5,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 341.5299987792969,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -2.35,
+   "intraday_last": 341.6300048828125,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -2.32,
    "passed": true
   },
   {
@@ -5234,9 +4849,9 @@
    "from_52w_high_pct": -22.05,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 388.875,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.79,
+   "intraday_last": 389.739990234375,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -0.57,
    "passed": true
   },
   {
@@ -5254,9 +4869,9 @@
    "from_52w_high_pct": -21.48,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 205.27499389648438,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -1.78,
+   "intraday_last": 205.74000549316406,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -1.56,
    "passed": true
   },
   {
@@ -5274,29 +4889,29 @@
    "from_52w_high_pct": -11.7,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 285.9849853515625,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -2.74,
+   "intraday_last": 287.0799865722656,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -2.37,
    "passed": true
   },
   {
-   "symbol": "UA",
+   "symbol": "U",
    "date": "2026-12-29",
-   "close": 4.170000076293945,
-   "change_pct": 2.96,
-   "gap_pct": 2.47,
-   "avg_dollar_volume": 16381414,
-   "rvol": 1.36,
-   "atr_pct": 5.37,
-   "rsi14": 47.8,
-   "above_sma50": false,
-   "above_sma200": false,
-   "from_52w_high_pct": -47.26,
+   "close": 53.560001373291016,
+   "change_pct": -0.43,
+   "gap_pct": 0.63,
+   "avg_dollar_volume": 499269679,
+   "rvol": 0.8,
+   "atr_pct": 5.29,
+   "rsi14": 57.7,
+   "above_sma50": true,
+   "above_sma200": true,
+   "from_52w_high_pct": -4.71,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 4.355000019073486,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": 5.19,
+   "intraday_last": 53.18000030517578,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -0.73,
    "passed": true
   },
   {
@@ -5314,9 +4929,9 @@
    "from_52w_high_pct": -33.3,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 58.224998474121094,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -1.28,
+   "intraday_last": 58.290000915527344,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -1.17,
    "passed": true
   },
   {
@@ -5334,9 +4949,9 @@
    "from_52w_high_pct": -22.38,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 349.7500915527344,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -1.13,
+   "intraday_last": 349.6300048828125,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -1.16,
    "passed": true
   },
   {
@@ -5354,9 +4969,9 @@
    "from_52w_high_pct": -6.25,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 291.2250061035156,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.88,
+   "intraday_last": 291.239990234375,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -0.87,
    "passed": true
   },
   {
@@ -5374,9 +4989,9 @@
    "from_52w_high_pct": -4.48,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 114.33999633789062,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -1.43,
+   "intraday_last": 114.50499725341797,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -1.29,
    "passed": true
   },
   {
@@ -5394,9 +5009,9 @@
    "from_52w_high_pct": -5.69,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 1117.4599609375,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -1.0,
+   "intraday_last": 1120.22998046875,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -0.75,
    "passed": true
   },
   {
@@ -5414,9 +5029,9 @@
    "from_52w_high_pct": -77.93,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 6.622300148010254,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -7.64,
+   "intraday_last": 6.625,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -7.6,
    "passed": true
   },
   {
@@ -5434,29 +5049,9 @@
    "from_52w_high_pct": -0.39,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 443.2149963378906,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.83,
-   "passed": true
-  },
-  {
-   "symbol": "VALE",
-   "date": "2026-12-29",
-   "close": 9.640000343322754,
-   "change_pct": -0.62,
-   "gap_pct": 0.0,
-   "avg_dollar_volume": 264463883,
-   "rvol": 0.46,
-   "atr_pct": 2.72,
-   "rsi14": 38.2,
-   "above_sma50": false,
-   "above_sma200": false,
-   "from_52w_high_pct": -44.73,
-   "source": "yahoo",
-   "synthetic": false,
-   "intraday_last": 9.494999885559082,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -1.5,
+   "intraday_last": 442.75,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -0.94,
    "passed": true
   },
   {
@@ -5474,9 +5069,9 @@
    "from_52w_high_pct": -17.86,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 373.7300109863281,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.9,
+   "intraday_last": 375.1600036621094,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -0.52,
    "passed": true
   },
   {
@@ -5494,9 +5089,9 @@
    "from_52w_high_pct": -51.67,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 179.60499572753906,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -2.31,
+   "intraday_last": 180.5800018310547,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -1.78,
    "passed": true
   },
   {
@@ -5514,9 +5109,9 @@
    "from_52w_high_pct": -8.66,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 514.7100219726562,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -1.32,
+   "intraday_last": 513.5,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -1.55,
    "passed": true
   },
   {
@@ -5534,9 +5129,9 @@
    "from_52w_high_pct": -19.1,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 142.75999450683594,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -3.87,
+   "intraday_last": 142.5800018310547,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -3.99,
    "passed": true
   },
   {
@@ -5554,9 +5149,9 @@
    "from_52w_high_pct": -0.45,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 51.18000030517578,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.41,
+   "intraday_last": 51.20500183105469,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -0.36,
    "passed": true
   },
   {
@@ -5574,9 +5169,9 @@
    "from_52w_high_pct": -56.1,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 350.8500061035156,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.34,
+   "intraday_last": 352.6499938964844,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": 0.18,
    "passed": true
   },
   {
@@ -5594,9 +5189,9 @@
    "from_52w_high_pct": -1.71,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 262.7099914550781,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.07,
+   "intraday_last": 261.7200012207031,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -0.45,
    "passed": true
   },
   {
@@ -5614,9 +5209,9 @@
    "from_52w_high_pct": -17.03,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 78.5989990234375,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.95,
+   "intraday_last": 78.47000122070312,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -1.11,
    "passed": true
   },
   {
@@ -5634,9 +5229,9 @@
    "from_52w_high_pct": -4.94,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 73.7699966430664,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.87,
+   "intraday_last": 74.03500366210938,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -0.52,
    "passed": true
   },
   {
@@ -5654,9 +5249,9 @@
    "from_52w_high_pct": -7.4,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 123.44000244140625,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.45,
+   "intraday_last": 123.25,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -0.6,
    "passed": true
   },
   {
@@ -5674,9 +5269,9 @@
    "from_52w_high_pct": -64.44,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 9.8149995803833,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -7.71,
+   "intraday_last": 9.795000076293945,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -7.9,
    "passed": true
   },
   {
@@ -5694,9 +5289,9 @@
    "from_52w_high_pct": -3.18,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 78.87000274658203,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.79,
+   "intraday_last": 78.83499908447266,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -0.84,
    "passed": true
   },
   {
@@ -5714,9 +5309,9 @@
    "from_52w_high_pct": -9.44,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 62.595001220703125,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.28,
+   "intraday_last": 62.66999816894531,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -0.16,
    "passed": true
   },
   {
@@ -5734,9 +5329,9 @@
    "from_52w_high_pct": -6.42,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 55.474998474121094,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.76,
+   "intraday_last": 55.459999084472656,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -0.79,
    "passed": true
   },
   {
@@ -5754,9 +5349,9 @@
    "from_52w_high_pct": -9.59,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 167.67999267578125,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.79,
+   "intraday_last": 167.91000366210938,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -0.65,
    "passed": true
   },
   {
@@ -5774,9 +5369,9 @@
    "from_52w_high_pct": -18.05,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 164.89500427246094,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -1.22,
+   "intraday_last": 165.1999969482422,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -1.04,
    "passed": true
   },
   {
@@ -5794,9 +5389,9 @@
    "from_52w_high_pct": -3.85,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 88.25,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.85,
+   "intraday_last": 88.12000274658203,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -1.0,
    "passed": true
   },
   {
@@ -5814,9 +5409,9 @@
    "from_52w_high_pct": -6.62,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 43.029998779296875,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -1.1,
+   "intraday_last": 43.01499938964844,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -1.14,
    "passed": true
   },
   {
@@ -5834,9 +5429,9 @@
    "from_52w_high_pct": -5.14,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 180.6699981689453,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.56,
+   "intraday_last": 180.69000244140625,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -0.54,
    "passed": true
   },
   {
@@ -5854,9 +5449,9 @@
    "from_52w_high_pct": -4.46,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 117.62000274658203,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.85,
+   "intraday_last": 117.7300033569336,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -0.76,
    "passed": true
   },
   {
@@ -5874,9 +5469,9 @@
    "from_52w_high_pct": -13.07,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 161.64999389648438,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": -0.46,
+   "intraday_last": 161.77000427246094,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": -0.39,
    "passed": true
   },
   {
@@ -5894,23 +5489,21 @@
    "from_52w_high_pct": -5.13,
    "source": "yahoo",
    "synthetic": false,
-   "intraday_last": 304.4599914550781,
-   "intraday_time": "2026-12-30T20:25:00+00:00",
-   "day_change_pct": 0.81,
+   "intraday_last": 304.54998779296875,
+   "intraday_time": "2026-12-30T20:55:00+00:00",
+   "day_change_pct": 0.84,
    "passed": true
   }
  ],
  "disclaimer": "איתותים אלה מבוססים על כללים. אין בהם הבטחה לרווח. אסטרטגיה ללא ראיה סטטיסטית חיובית מסומנת 'לא הוכח'.",
  "scan_status": "partial",
  "coverage": {
-  "requested": 282,
-  "fresh": 281,
-  "daily": 275,
+  "requested": 279,
+  "fresh": 279,
+  "daily": 274,
   "capped": 0
  },
- "market_as_of": "2026-12-30T20:25:00+00:00",
- "enrichment_status": "partial",
- "enrichment_incomplete": [
-  "surges"
- ]
+ "market_as_of": "2026-12-30T20:55:00+00:00",
+ "enrichment_status": "complete",
+ "enrichment_incomplete": []
 }
