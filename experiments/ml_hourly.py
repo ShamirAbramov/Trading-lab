@@ -1,4 +1,10 @@
-"""(30.12 02:30 IL fix after the first TA run found no rows: decision slots now match the first bar that starts in
+"""(30.12 09:30 IL, Dot's causal review in Trading-lab-collab #1: (1) the decision gate no longer uses the entry bar's
+volume; a candidate with no entry bar stays in the ranking and, if picked, is counted as censored (no fill, 0, no
+cost); (2) ranks are made from decision-time features only (unchanged) and censored picks are reported, not dropped;
+(3) the 5-session exit (D) is the close of the 5th EXCHANGE session after the decision day (market-index calendar);
+a pick with no bar that day is censored. Costs also stressed at 0.20% (NY). Prints the decision ledger as LEDGER rows.
+Baseline settings, thresholds and model are unchanged.)
+(30.12 02:30 IL fix after the first TA run found no rows: decision slots now match the first bar that starts in
 [T, T+60) and 'known' means bars that ENDED by T; for NY, whose bars start on :30, this is identical.)
 Two-year walk-forward of the candle learning model on real HOURLY bars (owner 29.12 "המערכת תזהה פשוט", "ללמוד את
 הזויות והדפוסים", "תמשיך בפיתוח הבינה המלאכותית לזיהוי רווחיות"). PRE-REGISTERED 30.12 01:40 IL, before any run.
@@ -53,7 +59,7 @@ from sklearn.ensemble import HistGradientBoostingClassifier
 MKT = sys.argv[1] if len(sys.argv) > 1 else "ny"
 CFG = dict(
     ny=dict(tz="America/New_York", index="SPY", slots=["10:30", "11:30", "13:30"], start="09:30", end="16:00",
-            div=1.0, min_turn=20e6, costs=(0.05, 0.15),
+            div=1.0, min_turn=20e6, costs=(0.05, 0.15, 0.20),
             wiki="https://en.wikipedia.org/wiki/List_of_S%26P_500_companies", suffix=""),
     ta=dict(tz="Asia/Jerusalem", index="^TA125.TA", slots=["11:00", "12:00", "14:00"], start="10:00", end="17:30",
             div=100.0, min_turn=2e6, costs=(0.2, 0.3), wiki="https://en.wikipedia.org/wiki/TA-125_Index", suffix=".TA"),
@@ -165,14 +171,20 @@ for s, days in bars.items():
             continue
         prev_close = days[ds[i - 1]][-1][4]
         nxt_close = days[ds[i + 1]][-1][4]
-        c5 = days[ds[i + 5]][-1][4] if i + 5 < len(ds) else nxt_close
+        cal = sorted(idx)
+        ci = cal.index(d) if d in idx else -1
+        d5 = cal[ci + 5] if 0 <= ci < len(cal) - 5 else None
+        d1 = cal[ci + 1] if 0 <= ci < len(cal) - 1 else None
+        c5 = days[d5][-1][4] if d5 in days else None
+        nxt_close = days[d1][-1][4] if d1 in days else None
         for si, T in enumerate(SLOTS):
             ent = next((x for x in b if _m(T) <= _m(x[0]) < _m(T) + 60), None)
             today, seq = seq_known(days, ds, i, T)
-            if ent is None or not today or ent[5] <= 0 or len(seq) < 12:
+            if not today or len(seq) < 12:
                 continue
-            e = ent[1]
-            after = [x for x in b if _m(x[0]) >= _m(ent[0])]
+            censored = ent is None
+            e = ent[1] if ent else today[-1][4]
+            after = [x for x in b if _m(x[0]) >= _m(ent[0])] if ent else today[-1:]
             o = b[0][1]
             lc = today[-1][4]
             hi, lo = max(x[2] for x in today), min(x[3] for x in today)
@@ -199,7 +211,9 @@ for s, days in bars.items():
                 f[f"slope{w}"] = float(np.polyfit(np.arange(len(y)), y, 1)[0])
             last = after[-1][4]
             rows.append(dict(d=d, s=s, T=T, f=f, hiA=int(max(x[2] for x in after) >= e * 1.01),
-                             hold=100 * (last / e - 1), hold2=100 * (nxt_close / e - 1), hold5=100 * (c5 / e - 1)))
+                             hold=None if censored else 100 * (last / e - 1),
+                             hold2=None if censored or nxt_close is None else 100 * (nxt_close / e - 1),
+                             hold5=None if censored or c5 is None else 100 * (c5 / e - 1)))
 grp = defaultdict(list)
 for r in rows:
     grp[(r["d"], r["T"])].append(r)
@@ -260,7 +274,7 @@ for var in VARS:
             continue
         if model is None or k - last_fit >= 20:
             lag = {"C": 1, "D": 5}.get(var, 0)
-            tr = [r for r in rows if r["d"] < d and (lag == 0 or r["d"] < DAYS[k - lag])]
+            tr = [r for r in rows if r["d"] < d and (lag == 0 or r["d"] < DAYS[k - lag]) and r[field] is not None]
             model = HistGradientBoostingClassifier(max_iter=200, learning_rate=0.05, max_depth=3, min_samples_leaf=100,
                                                    random_state=0).fit(X(tr), np.array([lab(r) for r in tr]))
             last_fit = k
@@ -270,6 +284,14 @@ for var in VARS:
                 continue
             p = model.predict_proba(X(g))[:, 1]
             picks[(d, T)] = [g[j] for j in np.argsort(-p)[:5]]
+    def net(r, cost):
+        return 0.0 if r[field] is None else r[field] - cost
+    cens = sum(1 for v in picks.values() for r in v if r[field] is None)
+    print("CENSORED", MKT, var, cens, "of", sum(len(v) for v in picks.values()), flush=True)
+    if "ledger" in sys.argv[2:]:
+        for kk in sorted(picks):
+            for rk, r in enumerate(picks[kk], 1):
+                print("LEDGER", MKT, var, str(kk[0]), kk[1], rk, r["s"], "cens" if r[field] is None else round(r[field], 3), flush=True)
     rng = random.Random(0)
     for T in ([SLOTS[0] if MKT == "ny" else SLOTS[1]] if var == "D" else SLOTS + ["all"]):
         sel = {kk: v for kk, v in picks.items() if T == "all" or kk[1] == T}
@@ -278,18 +300,18 @@ for var in VARS:
         ks = sorted(sel)
         h = len(ks) // 2
         for cost in CFG["costs"]:
-            per = lambda keys: float(np.mean([r[field] - cost for kk in keys for r in sel[kk]]))
+            per = lambda keys: float(np.mean([net(r, cost) for kk in keys for r in sel[kk]]))
             rnd = []
             for _ in range(200):
-                rnd.append(float(np.mean([r[field] - cost for kk in ks for r in rng.sample(grp[kk], 5)])))
+                rnd.append(float(np.mean([net(r, cost) for kk in ks for r in rng.sample(grp[kk], 5)])))
             m_all = per(ks)
             wk = defaultdict(float)
             eq = peak = dd = 0.0
             day_pnl = defaultdict(float)
             for kk in ks:
                 for r in sel[kk]:
-                    day_pnl[kk[0]] += 30 * (r[field] - cost)
-                    wk[kk[0].isocalendar()[:2]] += 30 * (r[field] - cost)
+                    day_pnl[kk[0]] += 30 * net(r, cost)
+                    wk[kk[0].isocalendar()[:2]] += 30 * net(r, cost)
             for dday in sorted(day_pnl):
                 eq += day_pnl[dday]
                 peak = max(peak, eq)
@@ -302,19 +324,19 @@ for var in VARS:
                 hm, hr = [], []
                 for kk in ks:
                     mr = mkt_ret5(kk[0], kk[1]) if var == "D" else mkt_ret(kk[0], kk[1], var == "C")
-                    hm += [r[field] - beta(r["s"], kk[0]) * mr - cost for r in sel[kk]]
-                    hr += [r[field] - beta(r["s"], kk[0]) * mr - cost for r in rng.sample(grp[kk], 5)]
+                    hm += [net(r, cost) - (0 if r[field] is None else beta(r["s"], kk[0]) * mr) for r in sel[kk]]
+                    hr += [net(r, cost) - (0 if r[field] is None else beta(r["s"], kk[0]) * mr) for r in rng.sample(grp[kk], 5)]
                 out.update(hedged=round(float(np.mean(hm)), 3), random_hedged=round(float(np.mean(hr)), 3))
                 by_year = defaultdict(list)
                 for kk in ks:
-                    by_year[kk[0].year] += [r[field] - cost for r in sel[kk]]
+                    by_year[kk[0].year] += [net(r, cost) for r in sel[kk]]
                 out["by_year"] = {str(y): round(float(np.mean(v)), 3) for y, v in sorted(by_year.items())}
             if cost == CFG["costs"][0]:
                 contrib = defaultdict(float)
                 cnt = defaultdict(int)
                 for kk in ks:
                     for r in sel[kk]:
-                        contrib[r["s"]] += 30 * (r[field] - cost)
+                        contrib[r["s"]] += 30 * net(r, cost)
                         cnt[r["s"]] += 1
                 top = sorted(contrib.items(), key=lambda x: -x[1])[:10]
                 out["top10_ils"] = [(s_, round(v_), cnt[s_]) for s_, v_ in top]
