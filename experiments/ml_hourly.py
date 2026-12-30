@@ -121,7 +121,15 @@ def fetch(sym):
     return sym, []
 
 
-SYMS = members()
+PIT = None
+if "pit" in sys.argv[2:]:      # 30.12: point-in-time S&P 500 membership (private file, path in PIT_FILE; never committed here)
+    PIT = {}
+    for m_ in json.load(open(os.environ["PIT_FILE"])):
+        PIT.setdefault(m_["symbol"].replace(".", "-"), []).append((m_["start"], m_["end"]))
+    SYMS = sorted(PIT)
+    print("MEMBERS pit", len(SYMS), flush=True)
+else:
+    SYMS = members()
 bars = defaultdict(lambda: defaultdict(list))
 with ThreadPoolExecutor(8) as ex:
     for s, rows_ in ex.map(fetch, SYMS + [CFG["index"]]):
@@ -165,6 +173,8 @@ for s, days in bars.items():
     ds = sorted(days)
     for i in range(10, len(ds) - (5 if "D" in sys.argv[2:] else 1)):
         d = ds[i]
+        if PIT is not None and not any(a <= str(d) and (z is None or str(d) < z) for a, z in PIT.get(s, [])):
+            continue
         b = days[d]
         turn = [sum(x[4] * x[5] for x in days[ds[j]]) / CFG["div"] for j in range(i - 10, i)]
         if median(turn) < CFG["min_turn"]:
