@@ -19,6 +19,8 @@ Variants (all run, all reported):
   A  label = the day's high after entry >= +1% (as the 5-minute test), book = hold to the close
   B  label = return to the close > the round-trip cost, book = hold to the close
   C  as B, book = hold to the NEXT day's close (one overnight)
+  D  (added 30.12 02:55 IL, before running it, after A-C were seen) label = return to the close 5 sessions later > cost,
+     book = hold 5 sessions; only the 10:30/11:00-type first slot. Same pass rule. Run with args "<mkt> D".
 Model: sklearn HistGradientBoostingClassifier, fixed settings (max_iter 200, lr 0.05, depth 3, leaf 100), no tuning.
 Walk-forward: first test day = the 121st day; refit every 20 trading days on all earlier days only.
 Book: the 5 highest scores per decision, equal ILS 3,000 each. Chance: 200 draws of 5 random universe stocks per
@@ -151,7 +153,7 @@ def mkt_move(d, T):
 rows = []
 for s, days in bars.items():
     ds = sorted(days)
-    for i in range(10, len(ds) - 1):
+    for i in range(10, len(ds) - (5 if "D" in sys.argv[2:] else 1)):
         d = ds[i]
         b = days[d]
         turn = [sum(x[4] * x[5] for x in days[ds[j]]) / CFG["div"] for j in range(i - 10, i)]
@@ -159,6 +161,7 @@ for s, days in bars.items():
             continue
         prev_close = days[ds[i - 1]][-1][4]
         nxt_close = days[ds[i + 1]][-1][4]
+        c5 = days[ds[i + 5]][-1][4] if i + 5 < len(ds) else nxt_close
         for si, T in enumerate(SLOTS):
             ent = next((x for x in b if _m(T) <= _m(x[0]) < _m(T) + 60), None)
             today, seq = seq_known(days, ds, i, T)
@@ -192,7 +195,7 @@ for s, days in bars.items():
                 f[f"slope{w}"] = float(np.polyfit(np.arange(len(y)), y, 1)[0])
             last = after[-1][4]
             rows.append(dict(d=d, s=s, T=T, f=f, hiA=int(max(x[2] for x in after) >= e * 1.01),
-                             hold=100 * (last / e - 1), hold2=100 * (nxt_close / e - 1)))
+                             hold=100 * (last / e - 1), hold2=100 * (nxt_close / e - 1), hold5=100 * (c5 / e - 1)))
 grp = defaultdict(list)
 for r in rows:
     grp[(r["d"], r["T"])].append(r)
@@ -233,17 +236,27 @@ def mkt_ret(d, T, nxt=False):
     return 100 * (b[-1][4] / e[1] - 1)
 
 
+def mkt_ret5(d, T):
+    b = idx.get(d)
+    e = next((x for x in b if _m(T) <= _m(x[0]) < _m(T) + 60), None) if b else None
+    ds = sorted(idx)
+    i = ds.index(d) if d in idx else -1
+    return 100 * (idx[ds[i + 5]][-1][4] / e[1] - 1) if e and 0 <= i < len(ds) - 5 else 0.0
+
+
 X = lambda rs: np.nan_to_num(np.array([[r["f"][n] for n in NAMES] for r in rs]))
 res = {}
-for var in ("A", "B", "C"):
-    field = "hold2" if var == "C" else "hold"
+VARS = ["D"] if "D" in sys.argv[2:] else ["A", "B", "C"]
+for var in VARS:
+    field = {"C": "hold2", "D": "hold5"}.get(var, "hold")
     lab = (lambda r: r["hiA"]) if var == "A" else (lambda r, c=CFG["costs"][0]: int(r[field] > c))
     picks, model, last_fit = {}, None, -99
     for k, d in enumerate(DAYS):
         if k < 120:
             continue
         if model is None or k - last_fit >= 20:
-            tr = [r for r in rows if r["d"] < d and (var != "C" or r["d"] < DAYS[k - 1])]
+            lag = {"C": 1, "D": 5}.get(var, 0)
+            tr = [r for r in rows if r["d"] < d and (lag == 0 or r["d"] < DAYS[k - lag])]
             model = HistGradientBoostingClassifier(max_iter=200, learning_rate=0.05, max_depth=3, min_samples_leaf=100,
                                                    random_state=0).fit(X(tr), np.array([lab(r) for r in tr]))
             last_fit = k
@@ -254,7 +267,7 @@ for var in ("A", "B", "C"):
             p = model.predict_proba(X(g))[:, 1]
             picks[(d, T)] = [g[j] for j in np.argsort(-p)[:5]]
     rng = random.Random(0)
-    for T in SLOTS + ["all"]:
+    for T in ([SLOTS[0] if MKT == "ny" else SLOTS[1]] if var == "D" else SLOTS + ["all"]):
         sel = {kk: v for kk, v in picks.items() if T == "all" or kk[1] == T}
         if not sel:
             continue
@@ -284,7 +297,7 @@ for var in ("A", "B", "C"):
             if cost == CFG["costs"][0]:
                 hm, hr = [], []
                 for kk in ks:
-                    mr = mkt_ret(kk[0], kk[1], var == "C")
+                    mr = mkt_ret5(kk[0], kk[1]) if var == "D" else mkt_ret(kk[0], kk[1], var == "C")
                     hm += [r[field] - beta(r["s"], kk[0]) * mr - cost for r in sel[kk]]
                     hr += [r[field] - beta(r["s"], kk[0]) * mr - cost for r in rng.sample(grp[kk], 5)]
                 out.update(hedged=round(float(np.mean(hm)), 3), random_hedged=round(float(np.mean(hr)), 3))
