@@ -73,6 +73,10 @@ def members():
             if m:
                 t = re.sub(r"<[^>]+>", "", m.group(1)).strip()
                 if re.fullmatch(r"[A-Z][A-Z.]{0,6}", t):
+                    added = re.search(r"(\d{4})-\d{2}-\d{2}", re.sub(r"<[^>]+>", " ", row))
+                    # 30.12 03:20 IL survivorship check (arg "pre2024"): keep only members added before 2024
+                    if "pre2024" in sys.argv[2:] and not (added and int(added.group(1)) < 2024):
+                        continue
                     out.append(t.replace(".", "-"))
     else:
         out = []
@@ -305,6 +309,17 @@ for var in VARS:
                 for kk in ks:
                     by_year[kk[0].year] += [r[field] - cost for r in sel[kk]]
                 out["by_year"] = {str(y): round(float(np.mean(v)), 3) for y, v in sorted(by_year.items())}
+            if cost == CFG["costs"][0]:
+                contrib = defaultdict(float)
+                cnt = defaultdict(int)
+                for kk in ks:
+                    for r in sel[kk]:
+                        contrib[r["s"]] += 30 * (r[field] - cost)
+                        cnt[r["s"]] += 1
+                top = sorted(contrib.items(), key=lambda x: -x[1])[:10]
+                out["top10_ils"] = [(s_, round(v_), cnt[s_]) for s_, v_ in top]
+                out["share_of_total_top10"] = round(sum(v_ for _, v_ in top) / (sum(contrib.values()) or 1), 2)
+                out["distinct_symbols"] = len(contrib)
             res[f"{var}_{T}_cost{cost}"] = out
             print("RES", MKT, var, T, cost, json.dumps(out), flush=True)
 print("TEST_FROM", str(DAYS[120]), "TO", str(DAYS[-1]), flush=True)
