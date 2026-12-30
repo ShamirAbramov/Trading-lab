@@ -1,4 +1,6 @@
-"""Two-year walk-forward of the candle learning model on real HOURLY bars (owner 29.12 "המערכת תזהה פשוט", "ללמוד את
+"""(30.12 02:30 IL fix after the first TA run found no rows: decision slots now match the first bar that starts in
+[T, T+60) and 'known' means bars that ENDED by T; for NY, whose bars start on :30, this is identical.)
+Two-year walk-forward of the candle learning model on real HOURLY bars (owner 29.12 "המערכת תזהה פשוט", "ללמוד את
 הזויות והדפוסים", "תמשיך בפיתוח הבינה המלאכותית לזיהוי רווחיות"). PRE-REGISTERED 30.12 01:40 IL, before any run.
 
 Data: Yahoo 60-minute bars, range 730d (the longest real intraday history Yahoo serves), fetched at run time.
@@ -120,14 +122,20 @@ with ThreadPoolExecutor(8) as ex:
 for s in bars:
     for d in bars[s]:
         bars[s][d].sort()
+_s0 = next(iter(bars))
+print("SAMPLE_TIMES", _s0, [x[0] for x in bars[_s0][sorted(bars[_s0])[-2]]], flush=True)
 idx = bars.pop(CFG["index"], {})
 print("FETCHED", len(bars), "index days", len(idx), flush=True)
 SLOTS = CFG["slots"]
 
 
+def _m(hm):
+    return int(hm[:2]) * 60 + int(hm[3:])
+
+
 def seq_known(days, ds, i, T):
-    """Hourly bars that ended before T today, preceded by earlier days' bars (for the 12-candle sequence)."""
-    today = [x for x in days[ds[i]] if x[0] < T]
+    """Hourly bars that ended by T today (start + 60 <= T), preceded by earlier days' bars (12-candle sequence)."""
+    today = [x for x in days[ds[i]] if _m(x[0]) + 60 <= _m(T)]
     prev = [x for j in range(max(0, i - 3), i) for x in days[ds[j]]]
     return today, prev + today
 
@@ -136,7 +144,7 @@ def mkt_move(d, T):
     b = idx.get(d)
     if not b:
         return 0.0
-    k = [x for x in b if x[0] < T]
+    k = [x for x in b if _m(x[0]) + 60 <= _m(T)]
     return (k[-1][4] / b[0][1] - 1) if k else 0.0
 
 
@@ -152,18 +160,18 @@ for s, days in bars.items():
         prev_close = days[ds[i - 1]][-1][4]
         nxt_close = days[ds[i + 1]][-1][4]
         for si, T in enumerate(SLOTS):
-            ent = next((x for x in b if x[0] == T), None)
+            ent = next((x for x in b if _m(T) <= _m(x[0]) < _m(T) + 60), None)
             today, seq = seq_known(days, ds, i, T)
             if ent is None or not today or ent[5] <= 0 or len(seq) < 12:
                 continue
             e = ent[1]
-            after = [x for x in b if x[0] >= T]
+            after = [x for x in b if _m(x[0]) >= _m(ent[0])]
             o = b[0][1]
             lc = today[-1][4]
             hi, lo = max(x[2] for x in today), min(x[3] for x in today)
             cv = sum(x[5] for x in today)
             vw = sum((x[2] + x[3] + x[4]) / 3 * x[5] for x in today) / cv if cv else lc
-            hv = [sum(x[5] for x in days[ds[j]] if x[0] < T) for j in range(i - 10, i)]
+            hv = [sum(x[5] for x in days[ds[j]] if _m(x[0]) + 60 <= _m(T)) for j in range(i - 10, i)]
             rets = [seq[k][4] / seq[k - 1][4] - 1 for k in range(max(1, len(seq) - 12), len(seq))]
             f = dict(gap=o / prev_close - 1, r_open=lc / o - 1, rng_pos=(lc - lo) / (hi - lo) if hi > lo else 0.5,
                      vwap_d=lc / vw - 1, vol_ratio=cv / (median(hv) or 1.0), hvol=pstdev(rets) if len(rets) > 2 else 0.0,
@@ -192,6 +200,8 @@ for g in grp.values():
     o = sorted(g, key=lambda r: r["f"]["r_open"])
     for k, r in enumerate(o):
         r["f"]["rank_open"] = k / max(1, len(o) - 1)
+if not rows:
+    raise SystemExit("no rows")
 NAMES = sorted(rows[0]["f"])
 DAYS = sorted({r["d"] for r in rows})
 print("ROWS", len(rows), "DAYS", len(DAYS), "first", str(DAYS[0]), "last", str(DAYS[-1]), flush=True)
@@ -213,7 +223,7 @@ def beta(s, d):
 
 def mkt_ret(d, T, nxt=False):
     b = idx.get(d)
-    e = next((x for x in b if x[0] == T), None) if b else None
+    e = next((x for x in b if _m(T) <= _m(x[0]) < _m(T) + 60), None) if b else None
     if not e:
         return 0.0
     if nxt:
