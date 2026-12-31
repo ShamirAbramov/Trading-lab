@@ -2,17 +2,38 @@
  "kind": "smallcap_breakouts",
  "start": "2026-12-23",
  "start_ils": 20000.0,
- "fx": 3.332089900970459,
- "equity_ils": 20000.0,
- "pnl_ils": 0.0,
- "ret_pct": 0.0,
- "trades": [],
- "equity_ils_limit_exit": 20000.0,
- "ret_pct_limit_exit": 0.0,
+ "fx": 3.333199977874756,
+ "equity_ils": 20122.65,
+ "pnl_ils": 122.65,
+ "ret_pct": 0.61,
+ "trades": [
+  {
+   "symbol": "AVPT",
+   "day": "2026-12-30",
+   "signal_time": "2026-12-30T16:28:25.318836+00:00",
+   "entry": 21.605,
+   "stop": 21.378,
+   "target": 22.059,
+   "shares": 92,
+   "fx_entry": 3.335400104522705,
+   "adv_usd": 39933945,
+   "exit": 22.059,
+   "exit_time": "2026-12-30T17:20:00+00:00",
+   "outcome": "target",
+   "ret_pct": 1.85,
+   "pnl_ils": 122.65,
+   "ret_pct_limit_exit": 2.04,
+   "pnl_ils_limit_exit": 135.24
+  }
+ ],
+ "equity_ils_limit_exit": 20135.24,
+ "ret_pct_limit_exit": 0.68,
  "open": [],
- "n_trades": 0,
- "wins": 0,
- "by_day": {},
+ "n_trades": 1,
+ "wins": 1,
+ "by_day": {
+  "2026-12-30": 122.65
+ },
  "rule": {
   "max_adv_usd": 100000000.0,
   "min_price": 2.0,
@@ -21,6 +42,9 @@
   "max_position_fraction": 0.3333333333333333,
   "sizing": "equity known at entry; size and fx kept from entry"
  },
- "updated": "2026-12-30T15:36:47.506475+00:00",
- "adv_cache": {}
+ "updated": "2026-12-31T01:54:09.950591+00:00",
+ "adv_cache": {
+  "BB|2026-12-30": 214120637.56694794,
+  "AVPT|2026-12-30": 39933945.15706062
+ }
 }
