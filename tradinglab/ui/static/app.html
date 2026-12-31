@@ -840,6 +840,41 @@ function openChart(key, title) {          // a chart sheet for any market (Tel A
   if (!mountChart($("#pro2"), key)) $("#pro2").innerHTML = '<div class="empty">אין עדיין גרף למניה הזאת. הוא יופיע אחרי הריצה הבאה של הרובוט.</div>';
   history.pushState({s: key}, "", "#" + key);
 }
+function mixCard(m) {                     // combined paper book: value curve, the four sleeves, months vs the 4% goal (owner 30.12 "תתקדם את הגרפים")
+  if (!m) return "";
+  const eq = m.equity_ils || 0, ret = m.return_pct ?? 0;
+  const sl = [
+    {k: "crypto", nm: "קריפטו", why: `פקודה 3% מתחת למחיר · ${m.crypto_trades || 0} עסקאות`, v: m.crypto_ils, c: "#f59e0b"},
+    {k: "ny", nm: "ניו יורק", why: `${esc(m.etf || "SOXL")} מהסגירה לפתיחה${Array.isArray(m.nights) && m.nights.length ? ` · לילה אחרון ${m.nights[m.nights.length - 1].ret_pct >= 0 ? "+" : ""}${(+m.nights[m.nights.length - 1].ret_pct).toFixed(1)}%` : ""}`, v: m.ny_ils, c: "#2563eb"},
+    {k: "btc", nm: "ביטקוין במגמה", why: m.btc_on ? "מוחזק היום (מעל ממוצע 100 יום)" : "במזומן היום (מתחת לממוצע 100 יום)", v: m.btc_ils, c: "#8b5cf6"},
+    {k: "lowvol", nm: "מניות רגועות", why: `${(m.lowvol_names || []).length} מניות S&P 500 עם תנודה נמוכה`, v: m.lowvol_ils, c: "#16a34a"},
+  ].filter(x => (x.v || 0) > 0);
+  const tot = sl.reduce((a, x) => a + x.v, 0) || 1;
+  const bar = `<div style="display:flex;height:14px;border-radius:7px;overflow:hidden;margin:10px 0 6px;direction:ltr">${sl.map(x => `<div title="${x.nm}" style="width:${(100 * x.v / tot).toFixed(1)}%;background:${x.c}"></div>`).join("")}</div>`;
+  const legend = sl.map(x => `<div style="display:flex;justify-content:space-between;gap:8px;font-size:12.5px;padding:3px 0">
+      <div><span style="display:inline-block;width:9px;height:9px;border-radius:3px;background:${x.c};margin-left:6px"></span><b>${x.nm}</b> <span class="mut">${x.why}</span></div>
+      <div class="num" style="white-space:nowrap">${ils(x.v)} · ${Math.round(100 * x.v / tot)}%</div></div>`).join("");
+  const cv = (m.curve || []).filter(p => p.equity != null);
+  const curve = cv.length > 1 ? `<div style="margin-top:10px">${lineSvg(cv.map(p => p.equity), {base: cv[cv.length - 1].deposited ?? m.deposited_ils, ch: 110})}
+      <div class="mut" style="display:flex;justify-content:space-between;font-size:11.5px;direction:ltr"><span>${esc(cv[0].day)}</span><span>${esc(cv[cv.length - 1].day)}</span></div>
+      <div class="mut" style="font-size:11.5px">שווי הספר יום אחרי יום · הקו המקווקו הוא הכסף שהופקד</div></div>`
+    : `<div class="mut" style="font-size:12px;margin-top:8px">גרף השווי היומי מתחיל להיבנות מהיום, נקודה אחת בכל יום.</div>`;
+  const GOAL = 4, months = Object.entries(m.months_pct || {}), mx = Math.max(GOAL, ...months.map(([, v]) => Math.abs(v))) || GOAL;
+  const mName = k => { const [y, mo] = k.split("-"); return ["ינואר", "פברואר", "מרץ", "אפריל", "מאי", "יוני", "יולי", "אוגוסט", "ספטמבר", "אוקטובר", "נובמבר", "דצמבר"][+mo - 1] + " " + y; };
+  const mrows = months.map(([k, v]) => `<div style="display:flex;align-items:center;gap:8px;font-size:12.5px;padding:3px 0">
+      <div style="width:92px">${mName(k)}</div>
+      <div style="flex:1;position:relative;height:12px;background:var(--line);border-radius:6px;direction:ltr">
+        <div style="position:absolute;top:0;bottom:0;left:50%;width:${(50 * Math.abs(v) / mx).toFixed(1)}%;${v < 0 ? "transform:translateX(-100%);" : ""}background:${v >= 0 ? "#16a34a" : "#dc2626"};border-radius:6px"></div>
+        <div title="יעד 4%" style="position:absolute;top:-3px;bottom:-3px;left:${(50 + 50 * GOAL / mx).toFixed(1)}%;width:2px;background:#111827"></div></div>
+      <div class="num ${cls(v)}" style="width:56px;text-align:left">${v >= 0 ? "+" : ""}${v}%</div></div>`).join("");
+  const goal = months.length ? `<div style="margin-top:10px"><div class="mut" style="font-size:12px;margin-bottom:2px">תשואה בכל חודש מול היעד (+4%, הקו השחור). חודש שעוד לא נגמר זז כל יום.</div>${mrows}</div>` : "";
+  return `<div class="sec"><h2>🧩 ספר משולב: 4 חלקים (נייר)</h2></div><div class="card" style="border:1px solid var(--line);margin-bottom:8px">
+    <div style="display:flex;justify-content:space-between"><div><b>${ils(eq)}</b><div class="mut" style="font-size:12.5px">הופקד ${ils(m.deposited_ils)} · מ-${esc(m.start)}</div></div>
+    <div style="text-align:left"><div class="num ${cls(ret)}" style="font-weight:800">${ret >= 0 ? "+" : ""}${ret}%</div><div class="mut" style="font-size:12px">תשואה בלי ההפקדות</div></div></div>
+    ${curve}${bar}${legend}${goal}
+    ${m.after_tax_equity_ils != null ? `<div class="mut" style="font-size:12.5px;margin-top:6px">אחרי מס 25% אם מוכרים היום: ${ils(m.after_tax_equity_ils)}</div>` : ""}
+    <div class="mut" style="font-size:12px;margin-top:4px">כסף וירטואלי בלבד. ${m.invvol_done ? `מ-${esc(m.invvol_done)} החלוקה לפי תנודה (מפסידה פחות).` : "מסגירת 30.12 החלוקה עוברת לפי תנודה (מפסידה פחות)."} בבדיקה 2023-2026 החלוקה הזאת נתנה +2.1% בחודש, החודש הגרוע ‎−6.6%, ירידה מקסימלית ‎−11.2%. עוד לא הוכח קדימה.</div></div>`;
+}
 function cryptoCard() {                    // the crypto paper books (virtual money only)
   const c = D.crypto_paper;
   if (!c) return "";
@@ -847,13 +882,7 @@ function cryptoCard() {                    // the crypto paper books (virtual mo
   for (const [nm, b] of [["קנייה אחרי צניחה", c.flush], ["פקודה 3% מתחת למחיר", c.limit]]) {
     for (const t of [...(b?.open || []), ...((b?.closed || []).slice(-5).reverse())]) rows.push({nm, t});
   }
-  const m = c.mix;
-  const mixHtml = m ? `<div class="sec"><h2>🧩 ספר משולב: קריפטו וניו יורק (נייר)</h2></div><div class="card" style="border:1px solid var(--line);margin-bottom:8px">
-    <div style="display:flex;justify-content:space-between"><div><b>${ils(m.equity_ils)}</b><div class="mut" style="font-size:12.5px">הופקד ${ils(m.deposited_ils)} · מ-${esc(m.start)}</div></div>
-    <div style="text-align:left"><div class="num ${cls(m.return_pct)}" style="font-weight:800">${m.return_pct >= 0 ? "+" : ""}${m.return_pct}%</div><div class="mut" style="font-size:12px">תשואה בלי ההפקדות</div></div></div>
-    <div class="mut" style="font-size:12.5px;margin-top:6px">קריפטו ${Math.round(100 * m.weights.crypto)}%: ${ils(m.crypto_ils)} · ${m.crypto_trades} עסקאות · ניו יורק ${Math.round(100 * m.weights.ny)}% (${esc(m.etf)} בלילה): ${ils(m.ny_ils)} · ${m.nights} לילות</div>
-    ${m.after_tax_equity_ils != null ? `<div class="mut" style="font-size:12.5px;margin-top:4px">אחרי מס 25% אם מוכרים היום: ${ils(m.after_tax_equity_ils)}</div>` : ""}
-    <div class="mut" style="font-size:12px;margin-top:4px">כסף וירטואלי בלבד. בבדיקות 2023-2026 ‏+4.4% בחודש, עוד לא הוכח קדימה.</div></div>` : "";
+  const mixHtml = mixCard(c.mix);
   if (!rows.length) return mixHtml;
   return mixHtml + `<div class="sec"><h2>🪙 קריפטו בנייר</h2></div>` + rows.map(({nm, t}) => `<div class="card" style="border:1px solid var(--line);margin-bottom:8px" onclick="openChart('${t.coin}-USD','${t.coin}')">
     <div style="display:flex;justify-content:space-between"><div><b>${esc(t.coin)}</b><div class="mut" style="font-size:12.5px">${nm} · כניסה ${fmtPx(t.entry)} · ${ilTime(t.entered_at)}</div></div>

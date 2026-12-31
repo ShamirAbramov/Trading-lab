@@ -115,6 +115,7 @@ def update_mix(lbook):
             print("MIX lowvol", json.dumps(lowvol_step(mx, MX, YahooProvider(http))), flush=True)
         except Exception as e:
             print("MIX lowvol failed", repr(e)[:160], flush=True)
+    MX.mark_curve(mx, CP.now_utc().astimezone(MX.IL).date().isoformat())   # site chart, owner 30.12
     MX.save(MIX_PATH, mx)
     print("MIX", json.dumps(MX.summary(mx)), flush=True)
 

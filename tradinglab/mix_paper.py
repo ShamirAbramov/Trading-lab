@@ -250,9 +250,31 @@ def add_btc(book: dict, daily: List[dict]) -> List[dict]:
     return out
 
 
+def mark_curve(book: dict, day: str) -> dict:
+    """One value point a day (Israel date) for the site chart (owner 30.12 "תתקדם את הגרפים"). Written forward
+    only: the first call seeds the start (the first deposit) and the recorded rebalance values before it, nothing
+    else from the past; later calls replace today's point. Reads the book, changes no sleeve."""
+    c = book.setdefault("curve", [])
+    if not c:
+        first = book["deposits"][0]
+        c.append(dict(day=first["day"], equity=round(first["ils"], 2), nav=1.0, deposited=round(first["ils"], 2)))
+        for r in sorted(book.get("rebalances", []), key=lambda r: r["day"]):
+            if c[-1]["day"] < r["day"] < day and r.get("equity_ils") and len(book["deposits"]) == 1:
+                c.append(dict(day=r["day"], equity=round(r["equity_ils"], 2),
+                              nav=round(r["equity_ils"] / first["ils"], 6), deposited=round(first["ils"], 2)))
+    pt = dict(day=day, equity=round(equity(book), 2), nav=round(nav(book), 6), deposited=round(book["deposited"], 2))
+    if c[-1]["day"] == day:
+        c[-1] = pt
+    elif c[-1]["day"] < day:
+        c.append(pt)
+    return pt
+
+
 def summary(book: dict) -> Dict:
-    months = {m: round(100 * (v["nav_end"] / v["nav_start"] - 1), 2) for m, v in sorted(book["months"].items())
-              if v.get("nav_start")}
+    # The first month starts at nav 1.0 on START: its row was first marked on a later day (28.12), which hid the
+    # loss of 23-27.12 from the site's month bar (fixed 30.12; the book's own rows are left as they are).
+    months = {m: round(100 * (v["nav_end"] / (1.0 if m == book["start"][:7] else v["nav_start"]) - 1), 2)
+              for m, v in sorted(book["months"].items()) if v.get("nav_start")}
     gain = equity(book) - book["deposited"]
     tax = TAX * max(0.0, gain)                       # owner 22.12: 25% capital-gains tax, as if all sold today
     return dict(equity_ils=round(equity(book), 2), deposited_ils=round(book["deposited"], 2),
@@ -263,7 +285,8 @@ def summary(book: dict) -> Dict:
                 lowvol_names=sorted((book.get("lowvol") or {}).get("units") or {}),
                 btc_on=(book.get("btc_days") or [{}])[-1].get("on"), btc_days=len(book.get("btc_days") or []),
                 crypto_trades=len(book["crypto_done"]), nights=len(book["nights"]),
-                months_pct=months)
+                months_pct=months, curve=(book.get("curve") or [])[-400:],
+                invvol_done=book.get("invvol_done"))
 
 
 def load(path: str) -> dict:
