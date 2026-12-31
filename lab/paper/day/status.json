@@ -121,8 +121,8 @@
   "yahoo"
  ],
  "created": "2026-12-01T22:34:53.870359+00:00",
- "last_step": "2026-12-31T19:50:21.510310+00:00",
- "last_bar": "2026-12-31T19:45:00+00:00",
+ "last_step": "2026-12-31T20:55:25.081901+00:00",
+ "last_bar": "2026-12-31T20:50:00+00:00",
  "fetch_errors": {},
  "portfolio": {
   "cash_settled_usd": 5800.52,
@@ -163,34 +163,15 @@
    "start_equity_usd": 6125.27
   },
   "rejections": {
-   "max_positions": 14297,
+   "max_positions": 14349,
    "no_cash": 65,
-   "max_trades": 2293,
+   "max_trades": 2305,
    "cooldown": 159,
    "news_risk": 1,
    "weekly_loss": 296
   }
  },
- "pending": [
-  {
-   "symbol": "MELI",
-   "strategy": "ema_pullback",
-   "created": "2026-12-31T19:45:00+00:00",
-   "stop_hint": 1462.7686650936023
-  },
-  {
-   "symbol": "BSX",
-   "strategy": "ema_pullback",
-   "created": "2026-12-31T19:45:00+00:00",
-   "stop_hint": 45.39214829869024
-  },
-  {
-   "symbol": "MLM",
-   "strategy": "ema_pullback",
-   "created": "2026-12-31T19:45:00+00:00",
-   "stop_hint": 550.4353751215413
-  }
- ],
+ "pending": [],
  "trades": [
   {
    "symbol": "ABBV",
@@ -898,205 +879,6 @@
   }
  ],
  "events": [
-  {
-   "seq": 5538,
-   "time": "2026-12-31T16:50:00+00:00",
-   "kind": "signal",
-   "symbol": "NET",
-   "message": "איתות קנייה NET — חזרה לממוצע VWAP (vwap_revert)",
-   "strategy": "vwap_revert",
-   "price": 405.2900085449219,
-   "score": 0.51
-  },
-  {
-   "seq": 5539,
-   "time": "2026-12-31T16:55:00+00:00",
-   "kind": "rejected",
-   "symbol": "CDNS",
-   "message": "CDNS: כניסה נדחתה — מקסימום עסקאות ליום",
-   "strategy": "vwap_revert",
-   "reason": "max_trades"
-  },
-  {
-   "seq": 5540,
-   "time": "2026-12-31T16:55:00+00:00",
-   "kind": "rejected",
-   "symbol": "NET",
-   "message": "NET: כניסה נדחתה — מקסימום עסקאות ליום",
-   "strategy": "vwap_revert",
-   "reason": "max_trades"
-  },
-  {
-   "seq": 5541,
-   "time": "2026-12-31T16:55:00+00:00",
-   "kind": "signal",
-   "symbol": "AMAT",
-   "message": "איתות קנייה AMAT — חזרה לממוצע VWAP (vwap_revert)",
-   "strategy": "vwap_revert",
-   "price": 285.1400146484375,
-   "score": 0.93
-  },
-  {
-   "seq": 5542,
-   "time": "2026-12-31T16:55:00+00:00",
-   "kind": "signal",
-   "symbol": "HLT",
-   "message": "איתות קנייה HLT — חזרה לממוצע VWAP (vwap_revert)",
-   "strategy": "vwap_revert",
-   "price": 350.7200012207031,
-   "score": 0.87
-  },
-  {
-   "seq": 5543,
-   "time": "2026-12-31T16:55:00+00:00",
-   "kind": "signal",
-   "symbol": "V",
-   "message": "איתות קנייה V — חזרה לממוצע VWAP (vwap_revert)",
-   "strategy": "vwap_revert",
-   "price": 434.25,
-   "score": 0.69
-  },
-  {
-   "seq": 5544,
-   "time": "2026-12-31T17:00:00+00:00",
-   "kind": "rejected",
-   "symbol": "AMAT",
-   "message": "AMAT: כניסה נדחתה — מקסימום עסקאות ליום",
-   "strategy": "vwap_revert",
-   "reason": "max_trades"
-  },
-  {
-   "seq": 5545,
-   "time": "2026-12-31T17:00:00+00:00",
-   "kind": "rejected",
-   "symbol": "HLT",
-   "message": "HLT: כניסה נדחתה — מקסימום עסקאות ליום",
-   "strategy": "vwap_revert",
-   "reason": "max_trades"
-  },
-  {
-   "seq": 5546,
-   "time": "2026-12-31T17:00:00+00:00",
-   "kind": "rejected",
-   "symbol": "V",
-   "message": "V: כניסה נדחתה — מקסימום עסקאות ליום",
-   "strategy": "vwap_revert",
-   "reason": "max_trades"
-  },
-  {
-   "seq": 5547,
-   "time": "2026-12-31T17:00:00+00:00",
-   "kind": "signal",
-   "symbol": "CCL",
-   "message": "איתות קנייה CCL — חזרה לממוצע VWAP (vwap_revert)",
-   "strategy": "vwap_revert",
-   "price": 28.808300018310547,
-   "score": 0.87
-  },
-  {
-   "seq": 5548,
-   "time": "2026-12-31T17:00:00+00:00",
-   "kind": "signal",
-   "symbol": "CBRS",
-   "message": "איתות קנייה CBRS — חזרה מעל VWAP (vwap_reclaim)",
-   "strategy": "vwap_reclaim",
-   "price": 110.26499938964844,
-   "score": 0.87
-  },
-  {
-   "seq": 5549,
-   "time": "2026-12-31T17:00:00+00:00",
-   "kind": "signal",
-   "symbol": "BLK",
-   "message": "איתות קנייה BLK — חזרה לממוצע VWAP (vwap_revert)",
-   "strategy": "vwap_revert",
-   "price": 1104.800048828125,
-   "score": 0.73
-  },
-  {
-   "seq": 5550,
-   "time": "2026-12-31T17:05:00+00:00",
-   "kind": "rejected",
-   "symbol": "BLK",
-   "message": "BLK: כניסה נדחתה — מקסימום עסקאות ליום",
-   "strategy": "vwap_revert",
-   "reason": "max_trades"
-  },
-  {
-   "seq": 5551,
-   "time": "2026-12-31T17:05:00+00:00",
-   "kind": "rejected",
-   "symbol": "CBRS",
-   "message": "CBRS: כניסה נדחתה — מקסימום עסקאות ליום",
-   "strategy": "vwap_reclaim",
-   "reason": "max_trades"
-  },
-  {
-   "seq": 5552,
-   "time": "2026-12-31T17:05:00+00:00",
-   "kind": "rejected",
-   "symbol": "CCL",
-   "message": "CCL: כניסה נדחתה — מקסימום עסקאות ליום",
-   "strategy": "vwap_revert",
-   "reason": "max_trades"
-  },
-  {
-   "seq": 5553,
-   "time": "2026-12-31T17:05:00+00:00",
-   "kind": "signal",
-   "symbol": "MSFT",
-   "message": "איתות קנייה MSFT — חזרה לממוצע VWAP (vwap_revert)",
-   "strategy": "vwap_revert",
-   "price": 454.7900085449219,
-   "score": 0.75
-  },
-  {
-   "seq": 5554,
-   "time": "2026-12-31T17:05:00+00:00",
-   "kind": "signal",
-   "symbol": "HL",
-   "message": "איתות קנייה HL — תיקון לממוצע נע במגמה (ema_pullback)",
-   "strategy": "ema_pullback",
-   "price": 11.46500015258789,
-   "score": 0.22
-  },
-  {
-   "seq": 5555,
-   "time": "2026-12-31T17:05:00+00:00",
-   "kind": "signal",
-   "symbol": "VZ",
-   "message": "איתות קנייה VZ — תיקון לממוצע נע במגמה (ema_pullback)",
-   "strategy": "ema_pullback",
-   "price": 50.85499954223633,
-   "score": 0.07
-  },
-  {
-   "seq": 5556,
-   "time": "2026-12-31T17:10:00+00:00",
-   "kind": "rejected",
-   "symbol": "HL",
-   "message": "HL: כניסה נדחתה — מקסימום עסקאות ליום",
-   "strategy": "ema_pullback",
-   "reason": "max_trades"
-  },
-  {
-   "seq": 5557,
-   "time": "2026-12-31T17:10:00+00:00",
-   "kind": "rejected",
-   "symbol": "MSFT",
-   "message": "MSFT: כניסה נדחתה — מקסימום עסקאות ליום",
-   "strategy": "vwap_revert",
-   "reason": "max_trades"
-  },
-  {
-   "seq": 5558,
-   "time": "2026-12-31T17:10:00+00:00",
-   "kind": "rejected",
-   "symbol": "VZ",
-   "message": "VZ: כניסה נדחתה — מקסימום עסקאות ליום",
-   "strategy": "ema_pullback",
-   "reason": "max_trades"
-  },
   {
    "seq": 5559,
    "time": "2026-12-31T17:10:00+00:00",
@@ -2798,6 +2580,204 @@
    "strategy": "ema_pullback",
    "price": 1466.969970703125,
    "score": 0.79
+  },
+  {
+   "seq": 5738,
+   "time": "2026-12-31T19:50:00+00:00",
+   "kind": "rejected",
+   "symbol": "BSX",
+   "message": "BSX: כניסה נדחתה — מקסימום עסקאות ליום",
+   "strategy": "ema_pullback",
+   "reason": "max_trades"
+  },
+  {
+   "seq": 5739,
+   "time": "2026-12-31T19:50:00+00:00",
+   "kind": "rejected",
+   "symbol": "MELI",
+   "message": "MELI: כניסה נדחתה — מקסימום עסקאות ליום",
+   "strategy": "ema_pullback",
+   "reason": "max_trades"
+  },
+  {
+   "seq": 5740,
+   "time": "2026-12-31T19:50:00+00:00",
+   "kind": "rejected",
+   "symbol": "MLM",
+   "message": "MLM: כניסה נדחתה — מקסימום עסקאות ליום",
+   "strategy": "ema_pullback",
+   "reason": "max_trades"
+  },
+  {
+   "seq": 5741,
+   "time": "2026-12-31T19:50:00+00:00",
+   "kind": "signal",
+   "symbol": "LOW",
+   "message": "איתות קנייה LOW — תיקון לממוצע נע במגמה (ema_pullback)",
+   "strategy": "ema_pullback",
+   "price": 212.17999267578125,
+   "score": 0.93
+  },
+  {
+   "seq": 5742,
+   "time": "2026-12-31T19:50:00+00:00",
+   "kind": "signal",
+   "symbol": "FTNT",
+   "message": "איתות קנייה FTNT — חזרה מעל VWAP (vwap_reclaim)",
+   "strategy": "vwap_reclaim",
+   "price": 213.32000732421875,
+   "score": 0.85
+  },
+  {
+   "seq": 5743,
+   "time": "2026-12-31T19:50:00+00:00",
+   "kind": "signal",
+   "symbol": "COP",
+   "message": "איתות קנייה COP — תיקון לממוצע נע במגמה (ema_pullback)",
+   "strategy": "ema_pullback",
+   "price": 139.1999969482422,
+   "score": 0.83
+  },
+  {
+   "seq": 5744,
+   "time": "2026-12-31T19:55:00+00:00",
+   "kind": "rejected",
+   "symbol": "COP",
+   "message": "COP: כניסה נדחתה — מקסימום עסקאות ליום",
+   "strategy": "ema_pullback",
+   "reason": "max_trades"
+  },
+  {
+   "seq": 5745,
+   "time": "2026-12-31T19:55:00+00:00",
+   "kind": "rejected",
+   "symbol": "FTNT",
+   "message": "FTNT: כניסה נדחתה — מקסימום עסקאות ליום",
+   "strategy": "vwap_reclaim",
+   "reason": "max_trades"
+  },
+  {
+   "seq": 5746,
+   "time": "2026-12-31T19:55:00+00:00",
+   "kind": "rejected",
+   "symbol": "LOW",
+   "message": "LOW: כניסה נדחתה — מקסימום עסקאות ליום",
+   "strategy": "ema_pullback",
+   "reason": "max_trades"
+  },
+  {
+   "seq": 5747,
+   "time": "2026-12-31T19:55:00+00:00",
+   "kind": "signal",
+   "symbol": "BRK-B",
+   "message": "איתות קנייה BRK-B — תיקון לממוצע נע במגמה (ema_pullback)",
+   "strategy": "ema_pullback",
+   "price": 586.8189697265625,
+   "score": 0.63
+  },
+  {
+   "seq": 5748,
+   "time": "2026-12-31T19:55:00+00:00",
+   "kind": "signal",
+   "symbol": "ACN",
+   "message": "איתות קנייה ACN — פריצה מכיווץ בולינגר (bb_squeeze)",
+   "strategy": "bb_squeeze",
+   "price": 233.0800018310547,
+   "score": 0.5
+  },
+  {
+   "seq": 5749,
+   "time": "2026-12-31T19:55:00+00:00",
+   "kind": "signal",
+   "symbol": "ADBE",
+   "message": "איתות קנייה ADBE — פריצה מכיווץ בולינגר (bb_squeeze)",
+   "strategy": "bb_squeeze",
+   "price": 201.35000610351562,
+   "score": 0.5
+  },
+  {
+   "seq": 5750,
+   "time": "2026-12-31T20:00:00+00:00",
+   "kind": "rejected",
+   "symbol": "ACN",
+   "message": "ACN: כניסה נדחתה — מקסימום עסקאות ליום",
+   "strategy": "bb_squeeze",
+   "reason": "max_trades"
+  },
+  {
+   "seq": 5751,
+   "time": "2026-12-31T20:00:00+00:00",
+   "kind": "rejected",
+   "symbol": "ADBE",
+   "message": "ADBE: כניסה נדחתה — מקסימום עסקאות ליום",
+   "strategy": "bb_squeeze",
+   "reason": "max_trades"
+  },
+  {
+   "seq": 5752,
+   "time": "2026-12-31T20:00:00+00:00",
+   "kind": "rejected",
+   "symbol": "BRK-B",
+   "message": "BRK-B: כניסה נדחתה — מקסימום עסקאות ליום",
+   "strategy": "ema_pullback",
+   "reason": "max_trades"
+  },
+  {
+   "seq": 5753,
+   "time": "2026-12-31T20:00:00+00:00",
+   "kind": "signal",
+   "symbol": "MCD",
+   "message": "איתות קנייה MCD — תיקון לממוצע נע במגמה (ema_pullback)",
+   "strategy": "ema_pullback",
+   "price": 287.56500244140625,
+   "score": 1.0
+  },
+  {
+   "seq": 5754,
+   "time": "2026-12-31T20:00:00+00:00",
+   "kind": "signal",
+   "symbol": "COST",
+   "message": "איתות קנייה COST — תיקון לממוצע נע במגמה (ema_pullback)",
+   "strategy": "ema_pullback",
+   "price": 1049.469970703125,
+   "score": 0.92
+  },
+  {
+   "seq": 5755,
+   "time": "2026-12-31T20:00:00+00:00",
+   "kind": "signal",
+   "symbol": "PLD",
+   "message": "איתות קנייה PLD — חזרה לממוצע VWAP (vwap_revert)",
+   "strategy": "vwap_revert",
+   "price": 127.7249984741211,
+   "score": 0.7
+  },
+  {
+   "seq": 5756,
+   "time": "2026-12-31T20:05:00+00:00",
+   "kind": "rejected",
+   "symbol": "COST",
+   "message": "COST: כניסה נדחתה — מקסימום עסקאות ליום",
+   "strategy": "ema_pullback",
+   "reason": "max_trades"
+  },
+  {
+   "seq": 5757,
+   "time": "2026-12-31T20:05:00+00:00",
+   "kind": "rejected",
+   "symbol": "MCD",
+   "message": "MCD: כניסה נדחתה — מקסימום עסקאות ליום",
+   "strategy": "ema_pullback",
+   "reason": "max_trades"
+  },
+  {
+   "seq": 5758,
+   "time": "2026-12-31T20:05:00+00:00",
+   "kind": "rejected",
+   "symbol": "PLD",
+   "message": "PLD: כניסה נדחתה — מקסימום עסקאות ליום",
+   "strategy": "vwap_revert",
+   "reason": "max_trades"
   }
  ],
  "daily_equity": {
@@ -2830,7 +2810,7 @@
   ],
   "mode": "day",
   "start": "2026-12-02T14:30:00+00:00",
-  "end": "2026-12-31T19:45:00+00:00",
+  "end": "2026-12-31T20:50:00+00:00",
   "trading_days": 21,
   "trades": 32,
   "start_ils": 20000,
@@ -2860,9 +2840,9 @@
    "session_flat": 11
   },
   "rejections": {
-   "max_positions": 14297,
+   "max_positions": 14349,
    "no_cash": 65,
-   "max_trades": 2293,
+   "max_trades": 2305,
    "cooldown": 159,
    "news_risk": 1,
    "weekly_loss": 296
