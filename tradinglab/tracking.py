@@ -1,10 +1,10 @@
 """Live signal track record + market breadth.
 
 Every opportunity the scanner publishes is recorded once and then followed on real bars:
-  entry  = open of the first bar after the signal bar (what a person acting on the alert could get)
+  entry  = modeled bar open; day/radar require an exact completed regular-session bar strictly after publication
   outcome = stop or target touched first (stop wins a tie inside one bar), or the horizon ends
   swing horizon: 20 trading days, returns at +1/+5/+20 days;  day horizon: the signal's session.
-Nothing here is simulated: a record only moves when real bars arrive.
+Prices are observed bars but entries/exits are modeled, NOT confirmed executions. Legacy closed records are preserved; publication_audit separates them from new causal-model records.
 """
 from __future__ import annotations
 
@@ -15,6 +15,7 @@ from typing import Dict, List, Optional
 
 from .core import calendar as cal
 from .core.io import read_json, write_json, locked
+from .tracking_causal import causal_path, publication_audit
 
 HORIZON = {"swing": 20, "day": None, "surge": 10, "radar": None}          # day: until the end of the signal's session
 CHECKPOINTS = {"swing": (1, 5, 20), "day": (6, 12), "surge": (1, 3, 10), "radar": (3, 6, 12)}   # bars after entry (day: 5-minute bars = 30/60 min)
@@ -85,20 +86,46 @@ def _pct(a, b):
     return round(100 * (b / a - 1), 2)
 
 
-def follow(rec: dict, bars, mode: str) -> dict:
+def _unresolved_intraday(rec, status, outcome, issue):
+    # Only unfinished rows are recomputed. Never retain ghost entries from earlier replay.
+    r = dict(rec, status=status, outcome=outcome, entry_basis="unresolved", publication_issue=issue)
+    for k in ("entry", "entry_time", "exit", "exit_time", "exit_bar", "ret_final", "ret_now",
+              "ret_3", "ret_6", "ret_12", "mfe_pct", "mae_pct", "last"):
+        r.pop(k, None)
+    return r
+
+
+def follow(rec: dict, bars, mode: str, now=None) -> dict:
     """Recompute one record from the bars of its symbol (bars: objects with time/open/high/low/close)."""
-    st = datetime.fromisoformat(rec["signal_time"])
-    after = [b for b in bars if b.time > st]
-    if mode in ("day", "radar"):
-        day = cal.to_et(st).date()
-        after = [b for b in after if cal.to_et(b.time).date() == day]
+    intraday = mode in ("day", "radar")
+    if intraday:
+        # The causal helper validates both timestamps before any modeled execution.
+        try:
+            st = datetime.fromisoformat(rec["signal_time"])
+        except (KeyError, TypeError, ValueError):
+            return _unresolved_intraday(rec, "waiting", None, "missing_signal_time")
+    else:
+        st = datetime.fromisoformat(rec["signal_time"])
+    issue = None
+    if intraday:
+        after, issue = causal_path(rec, bars, now=now)
+        if not after:
+            # No eligible bar yet, or data/clock unavailable. Never reuse a retrospective entry.
+            return _unresolved_intraday(rec, "waiting", None, issue)
+    else:
+        after = [b for b in bars if b.time > st]
     if not after:
         return rec
     entry = after[0].open
-    if mode == "radar" and rec.get("ref_price"):
-        entry = rec["ref_price"]          # radar: enter WITH the breakout at the alert price (costs cover slippage)
-    r = dict(rec, entry=round(entry, 4), entry_time=after[0].time.isoformat(), status="open", outcome=None)
     stop, target = rec.get("stop"), rec.get("target")
+    if intraday and (stop is None or target is None or not stop < entry < target):
+        return _unresolved_intraday(rec, "expired", "levels_crossed_before_entry", "inadmissible_entry")
+    r = dict(rec, entry=round(entry, 4), entry_time=after[0].time.isoformat(), status="open", outcome=None)
+    if intraday:
+        r.update(entry_basis="post_seen_5m_open_v2", publication_issue=None)
+        # Remove stale historical outcome fields from unfinished legacy records.
+        for k in ("exit", "exit_time", "exit_bar", "ret_final", "ret_now", "ret_3", "ret_6", "ret_12"):
+            r.pop(k, None)
     horizon = HORIZON[mode] or len(after)
     path = after[:horizon]
     mfe = mae = 0.0
@@ -124,8 +151,12 @@ def follow(rec: dict, bars, mode: str) -> dict:
     r["cost_pct"] = c
     if r["outcome"]:
         r["status"], r["ret_final"] = "closed", round(_pct(entry, r["exit"]) - c, 2)
+    elif intraday and issue:
+        r.update(status="open", outcome=None, publication_issue=issue)
     elif done_by_time:
         r.update(status="closed", outcome="time", exit=path[-1].close, ret_final=round(_pct(entry, path[-1].close) - c, 2))
+        if intraday:
+            r["exit_time"] = (path[-1].time + timedelta(minutes=5)).isoformat()
     else:
         r["ret_now"] = round(_pct(entry, path[-1].close) - c, 2)
     return r
@@ -177,7 +208,7 @@ def _update(home: str, mode: str, series: Dict[str, object], now: datetime) -> d
         s = series.get(r["symbol"])
         if s is not None and getattr(s, "bars", None):
             try:
-                recs[i] = follow(r, s.bars, mode)
+                recs[i] = follow(r, s.bars, mode, now=now)
             except Exception:
                 pass
         recs[i] = _expire(recs[i], mode, now)
@@ -214,7 +245,8 @@ def summary(recs: List[dict]) -> dict:
                 tags.setdefault(t, []).append(r["ret_final"])
     by_tag = {t: dict(closed=len(v), avg_ret_pct=round(statistics.mean(v), 2),
                       win_rate_pct=round(100 * sum(1 for x in v if x > 0) / len(v), 1)) for t, v in tags.items()}
-    return dict(strategies=out, total=len(recs), closed=sum(g["closed"] for g in out), by_tag=by_tag)
+    return dict(strategies=out, total=len(recs), closed=sum(g["closed"] for g in out), by_tag=by_tag,
+                publication_audit=publication_audit(recs))
 
 
 # ---------------------------------------------------------------- market breadth
