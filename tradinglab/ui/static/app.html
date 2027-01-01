@@ -848,6 +848,7 @@ function mixCard(m) {                     // combined paper book: value curve, t
     {k: "ny", nm: "ניו יורק", why: `${esc(m.etf || "SOXL")} מהסגירה לפתיחה${Array.isArray(m.nights) && m.nights.length ? ` · לילה אחרון ${m.nights[m.nights.length - 1].ret_pct >= 0 ? "+" : ""}${(+m.nights[m.nights.length - 1].ret_pct).toFixed(1)}%` : ""}`, v: m.ny_ils, c: "#2563eb"},
     {k: "btc", nm: "ביטקוין במגמה", why: m.btc_on ? "מוחזק היום (מעל ממוצע 100 יום)" : "במזומן היום (מתחת לממוצע 100 יום)", v: m.btc_ils, c: "#8b5cf6"},
     {k: "lowvol", nm: "מניות רגועות", why: `${(m.lowvol_names || []).length} מניות S&P 500 עם תנודה נמוכה`, v: m.lowvol_ils, c: "#16a34a"},
+    {k: "spy", nm: "מדד S&P 500", why: "קרן SPY שמחזיקה את כל 500 החברות", v: m.spy_ils, c: "#0ea5e9"},
   ].filter(x => (x.v || 0) > 0);
   const tot = sl.reduce((a, x) => a + x.v, 0) || 1;
   const bar = `<div style="display:flex;height:14px;border-radius:7px;overflow:hidden;margin:10px 0 6px;direction:ltr">${sl.map(x => `<div title="${x.nm}" style="width:${(100 * x.v / tot).toFixed(1)}%;background:${x.c}"></div>`).join("")}</div>`;
@@ -873,7 +874,7 @@ function mixCard(m) {                     // combined paper book: value curve, t
     <div style="text-align:left"><div class="num ${cls(ret)}" style="font-weight:800">${ret >= 0 ? "+" : ""}${ret}%</div><div class="mut" style="font-size:12px">תשואה בלי ההפקדות</div></div></div>
     ${curve}${bar}${legend}${goal}
     ${m.after_tax_equity_ils != null ? `<div class="mut" style="font-size:12.5px;margin-top:6px">אחרי מס 25% אם מוכרים היום: ${ils(m.after_tax_equity_ils)}</div>` : ""}
-    <div class="mut" style="font-size:12px;margin-top:4px">כסף וירטואלי בלבד. ${m.invvol_done ? `מ-${esc(m.invvol_done)} החלוקה לפי תנודה (מפסידה פחות).` : "מסגירת 30.12 החלוקה עוברת לפי תנודה (מפסידה פחות)."} בבדיקה 2023-2026 החלוקה הזאת נתנה +2.1% בחודש, החודש הגרוע ‎−6.6%, ירידה מקסימלית ‎−11.2%. עוד לא הוכח קדימה.</div></div>`;
+    <div class="mut" style="font-size:12px;margin-top:4px">כסף וירטואלי בלבד. ${m.invvol_done ? `מ-${esc(m.invvol_done)} החלוקה לפי תנודה (מפסידה פחות).` : "מסגירת 30.12 החלוקה עוברת לפי תנודה (מפסידה פחות)."} ${m.spy_ils > 0 ? "מ-4.1.2027 מדד S&P 500 הוא החלק החמישי. בבדיקה 2023-2026 החלוקה הזאת נתנה +1.9% בחודש, החודש הגרוע ‎−4.7%, ירידה מקסימלית ‎−9.8%." : "בבדיקה 2023-2026 החלוקה הזאת נתנה +2.1% בחודש, החודש הגרוע ‎−6.6%, ירידה מקסימלית ‎−11.2%."} עוד לא הוכח קדימה.</div></div>`;
 }
 function cryptoCard() {                    // the crypto paper books (virtual money only)
   const c = D.crypto_paper;
