@@ -60,7 +60,7 @@ class _MeanBars(_Bars):
         return MeanBar(o, h, l, c, v, s if s == s else None, raw if raw == raw else None)
 
 
-def load_daily_mean(path: str | Path) -> DailyDataset:
+def load_daily_mean(path: str | Path, *, strict_rsi2=False) -> DailyDataset:
     """Load verified daily archive or documented local fixture; never fetch network."""
     import pandas as pd
 
@@ -99,7 +99,7 @@ def load_daily_mean(path: str | Path) -> DailyDataset:
             frame = pd.read_parquet(p)
     else:
         raise ValueError("expected local ZIP/Parquet or canonical CSV")
-    return from_frame(frame, metadata=meta)
+    return from_frame(frame, metadata=meta, strict_rsi2=strict_rsi2)
 
 
 
@@ -129,7 +129,7 @@ def wilder_rsi2(closes):
     return out
 
 
-def from_frame(frame, *, metadata=None) -> DailyDataset:
+def from_frame(frame, *, metadata=None, strict_rsi2=False) -> DailyDataset:
     """Frame columns: symbol,date,split/same-basis OHLCV; optional raw close and volume."""
     import numpy as np
     import pandas as pd
@@ -217,6 +217,12 @@ def from_frame(frame, *, metadata=None) -> DailyDataset:
         base = usable & (px_for_floor >= 5) & (avg20_dv >= 10_000_000) & (c > sma200)
         trigger_a = base & (rsi < 10) & (c < sma5)
         trigger_b = base & down3 & (c <= 0.95 * high5)
+        if strict_rsi2:
+            # All inputs close-t; strict crash filter excludes exactly −10%.
+            # Compare prices directly to avoid a floating-point division tie.
+            trigger_a &= (px_for_floor >= 10) & (avg20_dv >= 20_000_000) & (rsi < 5)
+            trigger_a &= np.isfinite(pc) & (c > .9 * pc)
+            trigger_b &= False
         if symbol != "SPY":
             for trigger, eligible in (("A", trigger_a), ("B", trigger_b)):
                 for i in np.flatnonzero(eligible):
@@ -241,6 +247,12 @@ def from_frame(frame, *, metadata=None) -> DailyDataset:
     meta.update({"archive_rows": archive_count, "archived_symbols": symbols,
                  "first_archive_date": first.isoformat(), "last_archive_date": last.isoformat(),
                  "price_floor": "Raw close if available, otherwise adjusted close proxy (non-PIT limitation)"})
+    if strict_rsi2:
+        meta["screen_ranking"] = "Strict RSI2 only: 100−RSI2 descending; ties by symbol"
+        meta["rsi2_limit_screen"] = {"price_floor_usd": 10, "avg20_dollar_volume_floor_usd": 20_000_000,
+                                      "strict_rsi2_upper": 5, "strict_return_floor_pct": -10,
+                                      "stock_regime": "close > SMA200", "market_regime": "SPY close > SMA200"}
+        meta.pop("setup_b", None)
     counts.update(archive_rows=archive_count, duplicate_rows=duplicate_rows, invalid_ohlcv_rows=corrupt_rows,
                   exchange_closed_rows=closed_rows, symbols=symbols, expected_market_sessions=len(sessions),
                   market_state_missing_sessions=int(np.sum(~np.isfinite(market_state))))
