@@ -50,6 +50,17 @@ INVVOL_SESSION = "2026-12-30"
 W_INVVOL = dict(crypto=0.158, ny=0.119, btc=0.139, lowvol=0.584)
 
 
+# Owner 01.01.2027 "להוסיף את המדד": from the close of IDX_SESSION (the first New York session of 2027) an S&P 500 index
+# sleeve (SPY) is the fifth part, and the five parts take inverse-volatility weights (experiments/index_core.py inv5,
+# the weights it used for 2026 from monthly returns before 2026: 2019-26 +2.12% a month, worst month -13.5%, drawdown
+# -20.9%; 2023-26 +1.86% / -4.74% / -9.8%, vs the four-part book +2.00% / -6.5% / -10.8%). Fixed here ahead of that
+# session and booked at its close; buying SPY costs 0.05% of the amount bought. The sleeve is marked at SPY's official
+# close of each completed session (price only: dividends are not added, about 1.3% a year left out).
+IDX_SESSION = "2027-01-04"
+IDX_ETF, IDX_COST = "SPY", 0.0005
+W_IDX = dict(crypto=0.108, ny=0.082, btc=0.095, lowvol=0.399, spy=0.316)
+
+
 def weights_on(day: str) -> Dict[str, float]:
     if day >= BTC_SINCE:
         k = W_LOWVOL if day >= LOWVOL_SINCE else 0.0
@@ -66,9 +77,14 @@ def empty_book() -> dict:
                 deposits=[dict(day=START, ils=ACCOUNT_ILS)], crypto_done=[], nights=[], months={})
 
 
+def idx_value(book: dict) -> float:
+    sl = book.get("spy")
+    return sl["units"] * sl["last"] + sl.get("cash", 0.0) if sl else 0.0
+
+
 def equity(book: dict) -> float:
     lv = LV.value(book["lowvol"]) if book.get("lowvol") else 0.0
-    return book["crypto_ils"] + book["ny_ils"] + book.get("btc_ils", 0.0) + lv
+    return book["crypto_ils"] + book["ny_ils"] + book.get("btc_ils", 0.0) + lv + idx_value(book)
 
 
 def nav(book: dict) -> float:
@@ -93,7 +109,7 @@ def deposit_due(book: dict, today: date) -> None:
             _month_mark(book, d)
             book["units"] += DEPOSIT_ILS / nav(book)
             tot = equity(book) + DEPOSIT_ILS
-            w = dict(W_INVVOL) if book.get("invvol_done") else weights_on(d)
+            w = dict(W_IDX) if book.get("idx_done") else dict(W_INVVOL) if book.get("invvol_done") else weights_on(d)
             if book.get("lowvol") is None and w["lowvol"]:   # a sleeve not started yet takes no share
                 w = {k: (v / (1 - w["lowvol"]) if k != "lowvol" else 0.0) for k, v in w.items()}
             book["crypto_ils"], book["ny_ils"] = tot * w["crypto"], tot * w["ny"]
@@ -104,6 +120,10 @@ def deposit_due(book: dict, today: date) -> None:
                     LV.scale(book["lowvol"], tot * w["lowvol"] / v)
                 else:
                     book["lowvol"]["cash"] = tot * w["lowvol"]
+            if book.get("spy"):
+                sp = book["spy"]
+                want, have = tot * w.get("spy", 0.0), idx_value(book)
+                sp["units"] += (want - have) / sp["last"] if sp["last"] else 0.0
             book["deposited"] += DEPOSIT_ILS
             book["deposits"].append(dict(day=d, ils=DEPOSIT_ILS))
             book["months"][d[:7]] = dict(nav_start=round(nav(book), 6), nav_end=round(nav(book), 6))
@@ -224,6 +244,39 @@ def rebalance_invvol(book: dict, session: str) -> Optional[dict]:
     return row
 
 
+def index_step(book: dict, session: str, close: float) -> Optional[dict]:
+    """session: the latest completed New York session; close: SPY's official close on it. Marks the index sleeve, and
+    once, at the close of IDX_SESSION, moves the book to W_IDX with the index as its fifth part."""
+    if not close or close <= 0:
+        return None
+    sp = book.get("spy")
+    if sp is not None:
+        if session > sp.get("day", ""):
+            sp["last"], sp["day"] = float(close), session
+        return None
+    if session < IDX_SESSION or book.get("lowvol") is None or not book.get("btc_started"):
+        return None
+    tot = equity(book)
+    v = LV.value(book["lowvol"])
+    fee = IDX_COST * tot * W_IDX["spy"] + LV.COST * max(0.0, tot * W_IDX["lowvol"] - v)
+    tot2 = tot - fee
+    w = W_IDX
+    book["crypto_ils"], book["ny_ils"], book["btc_ils"] = tot2 * w["crypto"], tot2 * w["ny"], tot2 * w["btc"]
+    if v > 0:
+        LV.scale(book["lowvol"], tot2 * w["lowvol"] / v)
+    else:
+        book["lowvol"]["cash"] = tot2 * w["lowvol"]
+    book["spy"] = dict(etf=IDX_ETF, units=tot2 * w["spy"] / float(close), last=float(close), day=session,
+                       entry=float(close), since=session)
+    book["idx_done"] = session
+    book["weights"] = {k: round(x, 4) for k, x in w.items()}
+    row = dict(day=session, why="owner 01.01.2027: S&P 500 index as the fifth part", equity_ils=round(tot, 2),
+               cost_ils=round(fee, 2))
+    book.setdefault("rebalances", []).append(row)
+    _month_mark(book, session)
+    return row
+
+
 def add_btc(book: dict, daily: List[dict]) -> List[dict]:
     """daily: UTC daily BTC-USD bars {day, open, close}, oldest first. Day d is booked once the open of d+1 is known."""
     if not book.get("btc_started"):
@@ -282,6 +335,7 @@ def summary(book: dict) -> Dict:
                 return_pct=round(100 * (nav(book) - 1), 2), crypto_ils=round(book["crypto_ils"], 2),
                 ny_ils=round(book["ny_ils"], 2), btc_ils=round(book.get("btc_ils", 0.0), 2),
                 lowvol_ils=round(LV.value(book["lowvol"]), 2) if book.get("lowvol") else 0.0,
+                spy_ils=round(idx_value(book), 2),
                 lowvol_names=sorted((book.get("lowvol") or {}).get("units") or {}),
                 btc_on=(book.get("btc_days") or [{}])[-1].get("on"), btc_days=len(book.get("btc_days") or []),
                 crypto_trades=len(book["crypto_done"]), nights=len(book["nights"]),

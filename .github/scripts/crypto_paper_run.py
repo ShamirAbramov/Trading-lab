@@ -156,7 +156,8 @@ def lowvol_step(mx, MX, yp):
         return dict(session=session, skipped=f"only {len(closes)}/{len(names)} members priced; retry next run")
     out = MX.update_lowvol(mx, session, closes if need_signal else {}, last)
     rb = MX.rebalance_invvol(mx, session)                 # owner 29.12: once, at the close of INVVOL_SESSION
-    return dict(session=session, priced=len(last), asked=len(names), result=out, invvol=rb)
+    ix = MX.index_step(mx, session, spy[session])         # owner 01.01.2027: S&P 500 index as the fifth part
+    return dict(session=session, priced=len(last), asked=len(names), result=out, invvol=rb, index=ix)
 
 
 def kick_smallcap(now, state):
