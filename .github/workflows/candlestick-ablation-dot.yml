@@ -1,0 +1,36 @@
+name: Candlestick isolated ablation [DOT]
+on:
+  # The initial archived study is already running; explicit reruns only.
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: candlestick-ablation-dot
+  cancel-in-progress: false
+jobs:
+  verified-archive-exploration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install pytest==8.4.2 pandas numpy pyarrow
+      - run: python -m pytest -q tests/test_candlestick_ablation_dot.py
+      - name: Retrieve pinned private minute archive, not top100 proof
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          curl -fsSL --retry 3 -H "Authorization: Bearer $GITHUB_TOKEN" -o /tmp/verified-minutes.zip "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/17399064285/zip"
+          printf '%s  %s\n' 333f4a9a49c0df6f493c24f61190e4cf5c67b6a29286c055532c356552798b02 /tmp/verified-minutes.zip | sha256sum -c -
+      - name: Run raw baseline and single-factor arms (no production)
+        run: python -m tradinglab.candlestick_engine.backtest.ablation_study --archive /tmp/verified-minutes.zip --out out/candlestick_ablation_dot.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: candlestick-ablation-dot
+          path: out/candlestick_ablation_dot.*
+          retention-days: 30

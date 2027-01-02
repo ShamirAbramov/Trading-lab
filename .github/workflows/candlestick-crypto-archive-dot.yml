@@ -1,0 +1,55 @@
+name: Alpaca crypto archive research [DOT]
+on:
+  workflow_dispatch:
+    inputs:
+      retain_private_raw:
+        description: "Retain raw archive as a short-lived private repository artifact"
+        required: true
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: candlestick-crypto-archive-dot
+  cancel-in-progress: false
+jobs:
+  archive:
+    if: github.event.repository.private == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install alpaca-py==0.45.0 pandas numpy pyarrow pytest
+      - run: python -m pytest -q tests/test_candlestick_crypto_archive_dot.py tests/test_candlestick_crypto_replay_dot.py tests/test_candlestick_portfolio_risk_dot.py
+      - name: Fetch only Alpaca US spot crypto, read-only
+        env:
+          ALPACA_API_KEY_ID: ${{ secrets.ALPACA_API_KEY_ID }}
+          ALPACA_API_SECRET_KEY: ${{ secrets.ALPACA_API_SECRET_KEY }}
+        run: python -m tradinglab.candlestick_engine.crypto_archive --out /tmp/alpaca-us-crypto --start 2025-01-01 --end-exclusive 2026-12-19 --timeframe 1m --chunk-days 7
+      - name: Run configured offline crypto replay
+        run: python -m tradinglab.candlestick_engine.backtest.crypto_replay --archive-dir /tmp/alpaca-us-crypto --out /tmp/alpaca-us-crypto/performance.json
+      - name: Upload coverage and aggregate metrics, not raw data
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: alpaca-us-crypto-coverage-dot
+          path: |
+            /tmp/alpaca-us-crypto/coverage.json
+            /tmp/alpaca-us-crypto/performance.json
+          retention-days: 14
+      - name: Optional private raw evidence for replay
+        if: github.event.repository.private == true && inputs.retain_private_raw == true
+        uses: actions/upload-artifact@v4
+        with:
+          name: alpaca-us-crypto-minute-private-dot
+          path: |
+            /tmp/alpaca-us-crypto/BTC_USD.parquet
+            /tmp/alpaca-us-crypto/ETH_USD.parquet
+            /tmp/alpaca-us-crypto/SOL_USD.parquet
+            /tmp/alpaca-us-crypto/coverage.json
+          retention-days: 7

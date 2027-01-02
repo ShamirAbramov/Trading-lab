@@ -1,0 +1,487 @@
+{
+  "report_id": "alpaca_crypto_candlestick_replay_dot_20261222",
+  "source_report_sha256": "2b85039366fa843f73143b238b15e747b4c3008e71f648bb736ba93352a58819",
+  "source_archive_manifest_sha256": "a8b4f076ae27cb0ec5f30d2d35bb1bdad5e5ef9e9dd94a8da6b020b4701e5e04",
+  "report": {
+    "data_status": "NOT_AVAILABLE_NO_COMPLETE_UTC_MONTHS",
+    "mode": "OFFLINE_RESEARCH",
+    "promotion_eligible": false,
+    "trading_enabled": false,
+    "pairs": [
+      "BTC/USD",
+      "ETH/USD",
+      "SOL/USD"
+    ],
+    "source": {
+      "manifest_status": "FETCHED_WITH_GAPS",
+      "config": {
+        "chunk_days": 7,
+        "end_exclusive_utc": "2026-12-19T00:00:00+00:00",
+        "feed": "us",
+        "is_simulated_fill": false,
+        "market_scope": "ALPACA_US_CRYPTO",
+        "point_in_time_receipt_history": false,
+        "schema_version": "1.0",
+        "source": "ALPACA_CRYPTO_HISTORICAL_REST",
+        "start_utc": "2025-01-01T00:00:00+00:00",
+        "symbols": [
+          "BTC/USD",
+          "ETH/USD",
+          "SOL/USD"
+        ],
+        "timeframe": "1m",
+        "trading_enabled": false
+      },
+      "files": {
+        "BTC/USD": {
+          "coverage_pct": 83.41614365411436,
+          "expected": 1032480,
+          "file": "BTC_USD.parquet",
+          "rows": 861255,
+          "sha256": "7408866941b20b585bd51f1d47be48df4783e04b8c993289da6d50dd5eb4daa2",
+          "unverified_due_request_failure": 0,
+          "vendor_missing_observed": 171225,
+          "zero_volume_bars": 604466
+        },
+        "ETH/USD": {
+          "coverage_pct": 74.05228188439486,
+          "expected": 1032480,
+          "file": "ETH_USD.parquet",
+          "rows": 764575,
+          "sha256": "ad18e44d13e3145e30730969a17af0878ee881e2150f6f3851d2ac49fead66e7",
+          "unverified_due_request_failure": 0,
+          "vendor_missing_observed": 267905,
+          "zero_volume_bars": 627257
+        },
+        "SOL/USD": {
+          "coverage_pct": 80.0554005888734,
+          "expected": 1032480,
+          "file": "SOL_USD.parquet",
+          "rows": 826556,
+          "sha256": "57c2ff6fb1f03a324295a35706e5b68f40da4bbe04cb6580d2d6348641bd794c",
+          "unverified_due_request_failure": 0,
+          "vendor_missing_observed": 205924,
+          "zero_volume_bars": 721960
+        }
+      }
+    },
+    "month_quality": [
+      {
+        "month": "2025-01",
+        "expected_utc_days": 31,
+        "all_pairs_complete": 0,
+        "pair_day_quality": {
+          "partial": 92,
+          "complete": 1
+        }
+      },
+      {
+        "month": "2025-02",
+        "expected_utc_days": 28,
+        "all_pairs_complete": 0,
+        "pair_day_quality": {
+          "partial": 84
+        }
+      },
+      {
+        "month": "2025-03",
+        "expected_utc_days": 31,
+        "all_pairs_complete": 0,
+        "pair_day_quality": {
+          "partial": 93
+        }
+      },
+      {
+        "month": "2025-04",
+        "expected_utc_days": 30,
+        "all_pairs_complete": 0,
+        "pair_day_quality": {
+          "partial": 90
+        }
+      },
+      {
+        "month": "2025-05",
+        "expected_utc_days": 31,
+        "all_pairs_complete": 0,
+        "pair_day_quality": {
+          "partial": 93
+        }
+      },
+      {
+        "month": "2025-06",
+        "expected_utc_days": 30,
+        "all_pairs_complete": 0,
+        "pair_day_quality": {
+          "partial": 90
+        }
+      },
+      {
+        "month": "2025-07",
+        "expected_utc_days": 31,
+        "all_pairs_complete": 0,
+        "pair_day_quality": {
+          "partial": 93
+        }
+      },
+      {
+        "month": "2025-08",
+        "expected_utc_days": 31,
+        "all_pairs_complete": 0,
+        "pair_day_quality": {
+          "partial": 93
+        }
+      },
+      {
+        "month": "2025-09",
+        "expected_utc_days": 30,
+        "all_pairs_complete": 0,
+        "pair_day_quality": {
+          "partial": 90
+        }
+      },
+      {
+        "month": "2025-10",
+        "expected_utc_days": 31,
+        "all_pairs_complete": 0,
+        "pair_day_quality": {
+          "partial": 91,
+          "complete": 2
+        }
+      },
+      {
+        "month": "2025-11",
+        "expected_utc_days": 30,
+        "all_pairs_complete": 0,
+        "pair_day_quality": {
+          "partial": 82,
+          "complete": 8
+        }
+      },
+      {
+        "month": "2025-12",
+        "expected_utc_days": 31,
+        "all_pairs_complete": 0,
+        "pair_day_quality": {
+          "complete": 3,
+          "partial": 90
+        }
+      },
+      {
+        "month": "2026-01",
+        "expected_utc_days": 31,
+        "all_pairs_complete": 0,
+        "pair_day_quality": {
+          "partial": 93
+        }
+      },
+      {
+        "month": "2026-02",
+        "expected_utc_days": 28,
+        "all_pairs_complete": 0,
+        "pair_day_quality": {
+          "complete": 14,
+          "partial": 70
+        }
+      },
+      {
+        "month": "2026-03",
+        "expected_utc_days": 31,
+        "all_pairs_complete": 0,
+        "pair_day_quality": {
+          "partial": 86,
+          "complete": 7
+        }
+      },
+      {
+        "month": "2026-04",
+        "expected_utc_days": 30,
+        "all_pairs_complete": 0,
+        "pair_day_quality": {
+          "complete": 2,
+          "partial": 88
+        }
+      },
+      {
+        "month": "2026-05",
+        "expected_utc_days": 31,
+        "all_pairs_complete": 0,
+        "pair_day_quality": {
+          "partial": 93
+        }
+      },
+      {
+        "month": "2026-06",
+        "expected_utc_days": 30,
+        "all_pairs_complete": 0,
+        "pair_day_quality": {
+          "partial": 83,
+          "complete": 7
+        }
+      },
+      {
+        "month": "2026-07",
+        "expected_utc_days": 31,
+        "all_pairs_complete": 0,
+        "pair_day_quality": {
+          "partial": 93
+        }
+      },
+      {
+        "month": "2026-08",
+        "expected_utc_days": 31,
+        "all_pairs_complete": 0,
+        "pair_day_quality": {
+          "partial": 88,
+          "complete": 5
+        }
+      },
+      {
+        "month": "2026-09",
+        "expected_utc_days": 30,
+        "all_pairs_complete": 0,
+        "pair_day_quality": {
+          "partial": 90
+        }
+      },
+      {
+        "month": "2026-10",
+        "expected_utc_days": 31,
+        "all_pairs_complete": 15,
+        "pair_day_quality": {
+          "partial": 46,
+          "complete": 47
+        }
+      },
+      {
+        "month": "2026-11",
+        "expected_utc_days": 30,
+        "all_pairs_complete": 28,
+        "pair_day_quality": {
+          "complete": 84,
+          "partial": 6
+        }
+      },
+      {
+        "month": "2026-12",
+        "expected_utc_days": 31,
+        "all_pairs_complete": 14,
+        "pair_day_quality": {
+          "partial": 12,
+          "complete": 42,
+          "outside_archive": 39
+        }
+      }
+    ],
+    "complete_months": [],
+    "candidate_counts": {
+      "BTC/USD": {
+        "15": {
+          "bars": 10176,
+          "qualified_longs": 26,
+          "warmup_blocked_bars": 3516,
+          "no_trade_evidence_next_minute": 9,
+          "triggered_next_open": 2,
+          "missing_positive_volume_execution_path": 2,
+          "missed_or_retraced_trigger": 8,
+          "no_confirmation": 7
+        },
+        "60": {
+          "bars": 2544,
+          "qualified_longs": 1,
+          "warmup_blocked_bars": 1917,
+          "triggered_next_open": 1,
+          "missing_positive_volume_execution_path": 1
+        }
+      },
+      "ETH/USD": {
+        "15": {
+          "bars": 5472,
+          "qualified_longs": 18,
+          "warmup_blocked_bars": 987,
+          "no_confirmation": 7,
+          "no_trade_evidence_next_minute": 8,
+          "triggered_next_open": 1,
+          "missing_positive_volume_execution_path": 1,
+          "missed_or_retraced_trigger": 2
+        },
+        "60": {
+          "bars": 1368,
+          "qualified_longs": 3,
+          "warmup_blocked_bars": 858,
+          "no_trade_evidence_next_minute": 2,
+          "no_confirmation": 1
+        }
+      },
+      "SOL/USD": {
+        "15": {
+          "bars": 5664,
+          "qualified_longs": 20,
+          "warmup_blocked_bars": 984,
+          "no_confirmation": 13,
+          "no_trade_evidence_next_minute": 6,
+          "missed_or_retraced_trigger": 1
+        },
+        "60": {
+          "bars": 1416,
+          "qualified_longs": 4,
+          "warmup_blocked_bars": 810,
+          "no_trade_evidence_next_minute": 2,
+          "no_confirmation": 2
+        }
+      }
+    },
+    "cost_model": {
+      "taker_fee": 0.0025,
+      "slippage": 0.0005,
+      "maker_sensitivity_only": 0.002,
+      "maker_fills_assumed": false
+    },
+    "risk_fraction": 0.0075,
+    "initial_equity_usd": 6000.0,
+    "max_heat_fraction": 0.03,
+    "day_loss_kill": -0.02,
+    "week_loss_kill": -0.045,
+    "primary_timeframe": "1h",
+    "portfolio_timezone": "America/New_York",
+    "adx_rule": "strict ADX < 40",
+    "limitations": [
+      "UTC-day cutoff five minutes before midnight; no overnight. New York day and ISO-week loss latches use realized equity plus open principal less initial stop exposure (conservative mark proxy; gaps may exceed it). Protective exits always continue.",
+      "Research tick $.01, qty increment 0.000001 coins and $10 minimum notional are assumptions, not attested historical asset metadata.",
+      "Archive is retrospective, no bid/ask, partial-day coverage excluded; zero-volume quote-derived OHLC cannot establish a trade. Require positive-volume cross, next minute and complete positive-volume exit path; no evidence of maker fills, execution prices or trading readiness.",
+      "No rolling real-money deployment; historical train/validation/test is not an untouched holdout."
+    ],
+    "coverage_counts": {
+      "BTC/USD": {
+        "partial": 611,
+        "complete": 106,
+        "outside_archive": 13
+      },
+      "ETH/USD": {
+        "partial": 660,
+        "complete": 57,
+        "outside_archive": 13
+      },
+      "SOL/USD": {
+        "partial": 658,
+        "complete": 59,
+        "outside_archive": 13
+      }
+    },
+    "results": {
+      "15m_rvol1.5": {
+        "status": "NOT_AVAILABLE",
+        "reason": "UNRESOLVED_EXECUTION_PATH",
+        "at": "2025-11-18T15:20:00+00:00",
+        "symbol": "BTC/USD",
+        "trades": null,
+        "win_rate_pct": null,
+        "end_usd": null,
+        "return_pct": null,
+        "rejected": {},
+        "performance": {
+          "trades": null,
+          "profit_factor": null,
+          "net_expectancy_R": null,
+          "return_months": 0,
+          "thresholds_met": false,
+          "promotion_eligible": false
+        }
+      },
+      "15m_rvol1.8": {
+        "status": "NOT_AVAILABLE",
+        "reason": "UNRESOLVED_EXECUTION_PATH",
+        "at": "2025-11-18T15:20:00+00:00",
+        "symbol": "BTC/USD",
+        "trades": null,
+        "win_rate_pct": null,
+        "end_usd": null,
+        "return_pct": null,
+        "rejected": {},
+        "performance": {
+          "trades": null,
+          "profit_factor": null,
+          "net_expectancy_R": null,
+          "return_months": 0,
+          "thresholds_met": false,
+          "promotion_eligible": false
+        }
+      },
+      "60m_rvol1.5": {
+        "status": "NOT_AVAILABLE",
+        "reason": "UNRESOLVED_EXECUTION_PATH",
+        "at": "2026-11-12T16:05:00+00:00",
+        "symbol": "BTC/USD",
+        "trades": null,
+        "win_rate_pct": null,
+        "end_usd": null,
+        "return_pct": null,
+        "rejected": {},
+        "performance": {
+          "trades": null,
+          "profit_factor": null,
+          "net_expectancy_R": null,
+          "return_months": 0,
+          "thresholds_met": false,
+          "promotion_eligible": false
+        }
+      },
+      "60m_rvol1.8": {
+        "status": "NOT_AVAILABLE",
+        "reason": "UNRESOLVED_EXECUTION_PATH",
+        "at": "2026-11-12T16:05:00+00:00",
+        "symbol": "BTC/USD",
+        "trades": null,
+        "win_rate_pct": null,
+        "end_usd": null,
+        "return_pct": null,
+        "rejected": {},
+        "performance": {
+          "trades": null,
+          "profit_factor": null,
+          "net_expectancy_R": null,
+          "return_months": 0,
+          "thresholds_met": false,
+          "promotion_eligible": false
+        }
+      }
+    },
+    "fold_selections": [
+      {
+        "partitions": {
+          "train": [
+            "2025-01-01",
+            "2025-06-30"
+          ],
+          "validation": [
+            "2025-07-01",
+            "2025-12-31"
+          ],
+          "test": [
+            "2026-01-01",
+            "2026-06-30"
+          ]
+        },
+        "selected": null,
+        "test": null
+      },
+      {
+        "partitions": {
+          "train": [
+            "2025-01-01",
+            "2025-12-31"
+          ],
+          "validation": [
+            "2026-01-01",
+            "2026-06-30"
+          ],
+          "test": [
+            "2026-07-01",
+            "2026-12-31"
+          ]
+        },
+        "selected": null,
+        "test": null
+      }
+    ]
+  }
+}
