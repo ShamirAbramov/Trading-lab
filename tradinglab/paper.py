@@ -262,8 +262,16 @@ class PaperBook:
              log=print, universe: Optional[List[str]] = None) -> dict:
         now = now or datetime.now(UTC)
         e = self.engine
-        if universe:
-            self.add_symbols(provider, universe, now, log)
+        if universe is not None:
+            eligible = {s.upper() for s in universe}
+            held = set(e.portfolio.positions) if e.portfolio else set()
+            for sym in list(e.state):
+                if sym not in eligible:
+                    e.state[sym].pend_entry = None
+                    if sym not in held:
+                        e.state.pop(sym)
+            self.add_symbols(provider, sorted(eligible), now, log)
+            self.meta["symbols"] = sorted(e.state)
         fx = self._fx(now)
         if fx is not None and not fx.is_fixed:       # keep revaluing at the latest official rate
             e.cfg.fx = fx
